@@ -82,8 +82,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--version", default="")
     ap.add_argument("--repo-root", type=Path, default=ROOT)
-    ap.add_argument("--platform", required=True,
-                    choices=["linux-amd64", "windows-amd64"])
+    ap.add_argument("--platform", required=True, choices=select_toolchain.PLATFORMS)
     ap.add_argument("--dest", type=Path, required=True)
     ap.add_argument("--chmod-x", action="store_true",
                     help="mark linux binaries executable after extraction")
@@ -91,7 +90,7 @@ def main() -> int:
 
     version = args.version or select_toolchain.read_version(args.repo_root)
     sel = select_toolchain.selection(version)
-    asset = sel["asset_linux"] if args.platform == "linux-amd64" else sel["asset_windows"]
+    asset = sel[f"asset_{args.platform.replace('-', '_')}"]
     url = f"{sel['release_base']}/{asset}"
 
     with tempfile.TemporaryDirectory(prefix="x-toolchain-") as td:

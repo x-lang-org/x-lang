@@ -17,7 +17,7 @@ permissions:
 jobs:
   validate:
     name: validate VERSION and toolchain mapping
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
       tag: ${{ steps.v.outputs.tag }}
@@ -69,21 +69,54 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: windows-amd64
-            os: windows-2022
-            platform: windows-amd64
-            xbin: x.exe
-            timeout_scale: "2"
           - name: linux-amd64
-            os: ubuntu-latest
+            os: ubuntu-26.04
             platform: linux-amd64
             xbin: x
             timeout_scale: "1"
+            python_version: '3.x'
+            python_arch: x64
+          - name: linux-arm64
+            os: ubuntu-26.04-arm
+            platform: linux-arm64
+            xbin: x
+            timeout_scale: "2"
+            python_version: '3.x'
+            python_arch: arm64
+          - name: darwin-amd64
+            os: macos-26-intel
+            platform: darwin-amd64
+            xbin: x
+            timeout_scale: "2"
+            python_version: '3.x'
+            python_arch: x64
+          - name: darwin-arm64
+            os: macos-26
+            platform: darwin-arm64
+            xbin: x
+            timeout_scale: "2"
+            python_version: '3.x'
+            python_arch: arm64
+          - name: windows-amd64
+            os: windows-2025
+            platform: windows-amd64
+            xbin: x.exe
+            timeout_scale: "2"
+            python_version: '3.x'
+            python_arch: x64
+          - name: windows-arm64
+            os: windows-11-arm
+            platform: windows-arm64
+            xbin: x.exe
+            timeout_scale: "2"
+            python_version: '3.13'
+            python_arch: arm64
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.x'
+          python-version: ${{ matrix.python_version }}
+          architecture: ${{ matrix.python_arch }}
       - name: Fetch previous bootstrap toolchain
         shell: bash
         env:
@@ -123,7 +156,7 @@ jobs:
   publish:
     name: publish x-toolchain release
     needs: [validate, build]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: write

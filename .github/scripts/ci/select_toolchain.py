@@ -32,6 +32,21 @@ VERSIONS_FILE = CI_DIR / "versions.json"
 DEFAULT_REPO = "x-lang-org/x-lang"
 RE_VERSION = re.compile(r"^x(\d+)\.(\d+)\.(\d+)$")
 
+# Phase 1 host platforms: 64-bit Linux, macOS and Windows on amd64/arm64.
+PLATFORMS = (
+    "linux-amd64",
+    "linux-arm64",
+    "darwin-amd64",
+    "darwin-arm64",
+    "windows-amd64",
+    "windows-arm64",
+)
+
+
+def asset_name(tag: str, platform: str) -> str:
+    archive = ".zip" if platform.startswith("windows-") else ".tar.gz"
+    return f"{tag}-{platform}{archive}"
+
 
 def read_version(root: Path) -> str:
     lines = (root / "VERSION").read_text(encoding="utf-8").splitlines()
@@ -63,21 +78,23 @@ def selection(version: str) -> dict:
     versions = json.loads(VERSIONS_FILE.read_text(encoding="utf-8"))
     boot = bootstrap_version(version)
     tag = f"x-toolchain-v{boot}"
-    return {
+    sel = {
         "version": version,
         "bootstrap_version": boot,
         "toolchain_tag": tag,
-        "asset_linux": f"{tag}-linux-amd64.tar.gz",
-        "asset_windows": f"{tag}-windows-amd64.zip",
+        "assets": {p: asset_name(tag, p) for p in PLATFORMS},
         "upstream_go": versions.get("upstream_go", ""),
         "upstream_go_sha": versions.get("upstream_go_sha", ""),
         "release_base": f"https://github.com/{DEFAULT_REPO}/releases/download/{tag}",
     }
+    for platform, asset in sel["assets"].items():
+        sel[f"asset_{platform.replace('-', '_')}"] = asset
+    return sel
 
 
 def check_release(sel: dict) -> None:
-    for key in ("asset_linux", "asset_windows"):
-        url = f"{sel['release_base']}/{sel[key]}"
+    for key in sel["assets"].values():
+        url = f"{sel['release_base']}/{key}"
         req = urllib.request.Request(url, method="HEAD",
                                      headers={"User-Agent": "x-lang-toolchain-select"})
         try:
@@ -117,6 +134,8 @@ def main() -> int:
             raise SystemExit("--github-output requires GITHUB_OUTPUT")
         with open(out, "a", encoding="utf-8", newline="\n") as f:
             for key, value in sel.items():
+                if isinstance(value, dict):
+                    continue
                 f.write(f"{key}={value}\n")
         return 0
     for key, value in sel.items():

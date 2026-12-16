@@ -22,8 +22,11 @@ import tarfile
 import zipfile
 from pathlib import Path
 
+import select_toolchain
+
 ROOT = Path(__file__).resolve().parents[3]
 TOOLS = ("compile", "link", "asm", "cover", "vet", "preprofile", "fix")
+PLATFORMS = select_toolchain.PLATFORMS
 
 
 def version_number(version: str) -> str:
@@ -50,30 +53,21 @@ def collect_files(root: Path, platform: str) -> list[tuple[Path, str]]:
     return files
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--version", required=True, help="X version, e.g. x0.0.4")
-    ap.add_argument("--platform", required=True,
-                    choices=["linux-amd64", "windows-amd64"])
-    ap.add_argument("--repo-root", type=Path, default=ROOT)
-    ap.add_argument("--out-dir", type=Path, required=True)
-    args = ap.parse_args()
-    if not version_number(args.version):
-        raise SystemExit("--version must not be empty")
-
-    root = args.repo_root.resolve()
-    out_dir = args.out_dir.resolve()
+def package_asset(root: Path, platform: str, version: str, out_dir: Path) -> Path:
+    """Package the toolchain under root for platform and write its checksum."""
+    root = root.resolve()
+    out_dir = out_dir.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-    tag = "x-toolchain-v" + version_number(args.version)
-    files = collect_files(root, args.platform)
+    tag = "x-toolchain-v" + version_number(version)
+    files = collect_files(root, platform)
 
-    if args.platform.startswith("windows-"):
-        asset = out_dir / f"{tag}-{args.platform}.zip"
+    if platform.startswith("windows-"):
+        asset = out_dir / f"{tag}-{platform}.zip"
         with zipfile.ZipFile(asset, "w", zipfile.ZIP_DEFLATED) as z:
             for path, rel in files:
                 z.write(path, rel)
     else:
-        asset = out_dir / f"{tag}-{args.platform}.tar.gz"
+        asset = out_dir / f"{tag}-{platform}.tar.gz"
         with tarfile.open(asset, "w:gz") as tf:
             for path, rel in files:
                 info = tf.gettarinfo(str(path), arcname=rel)
@@ -85,6 +79,20 @@ def main() -> int:
     sha_path = out_dir / (asset.name + ".sha256")
     sha_path.write_text(f"{digest}  {asset.name}\n", encoding="utf-8", newline="\n")
     print(f"{asset.name} {asset.stat().st_size} {digest}")
+    return asset
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--version", required=True, help="X version, e.g. x0.0.4")
+    ap.add_argument("--platform", required=True, choices=PLATFORMS)
+    ap.add_argument("--repo-root", type=Path, default=ROOT)
+    ap.add_argument("--out-dir", type=Path, required=True)
+    args = ap.parse_args()
+    if not version_number(args.version):
+        raise SystemExit("--version must not be empty")
+
+    package_asset(args.repo_root, args.platform, args.version, args.out_dir)
     return 0
 
 
