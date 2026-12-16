@@ -1,0 +1,152 @@
+name: X Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release tag matching VERSION, e.g. v0.0.4'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    name: validate VERSION and toolchain mapping
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      version: ${{ steps.v.outputs.version }}
+      xversion: ${{ steps.v.outputs.xversion }}
+      bootstrap_tag: ${{ steps.tc.outputs.toolchain_tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Validate tag against VERSION
+        id: v
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${INPUT_VERSION}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          if [[ ! "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "release tag must look like v0.0.4, got '${TAG}'" >&2
+            exit 1
+          fi
+          VER="${TAG#v}"
+          VFILE="$(head -n 1 VERSION | tr -d '[:space:]')"
+          if [ "${VFILE}" != "x${VER}" ]; then
+            echo "VERSION is '${VFILE}' but tag expects 'x${VER}'" >&2
+            exit 1
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "xversion=x${VER}" >> "$GITHUB_OUTPUT"
+      - name: Select previous toolchain
+        id: tc
+        env:
+          XVER: ${{ steps.v.outputs.xversion }}
+        run: python .github/scripts/ci/select_toolchain.py --version "${XVER}" --github-output
+
+  build:
+    name: build/test ${{ matrix.name }}
+    needs: validate
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-amd64
+            os: windows-latest
+            platform: windows-amd64
+            xbin: x.exe
+            timeout_scale: "2"
+          - name: linux-amd64
+            os: ubuntu-latest
+            platform: linux-amd64
+            xbin: x
+            timeout_scale: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Fetch previous bootstrap toolchain
+        env:
+          XVER: ${{ needs.validate.outputs.xversion }}
+        run: python .github/scripts/ci/fetch_toolchain.py --version "${XVER}" --platform ${{ matrix.platform }} --dest .bootstrap-download/stage0
+      - name: Prepare generated X sources
+        run: python .github/scripts/ci/prepare_x_source.py
+      - name: Bootstrap stage1 with previous toolchain
+        run: python .github/scripts/ci/bootstrap_toolchain.py --bootstrap .bootstrap-download/stage0
+      - name: Run short tests
+        shell: bash
+        env:
+          XROOT: ${{ github.workspace }}
+          XTOOLCHAIN: local
+          CGO_ENABLED: "0"
+          XCACHE: ${{ github.workspace }}/.xcache
+          XMODCACHE: ${{ github.workspace }}/.xmodcache
+          GO_TEST_TIMEOUT_SCALE: ${{ matrix.timeout_scale }}
+          X_TEST_TIMEOUT_SCALE: ${{ matrix.timeout_scale }}
+        run: |
+          set -euo pipefail
+          mkdir -p .xcache .xmodcache
+          cd src
+          ../bin/${{ matrix.xbin }} test -short -count=1 all
+      - name: Package stage1 asset
+        env:
+          XVER: ${{ needs.validate.outputs.xversion }}
+        run: python .github/scripts/ci/package_toolchain.py --version "${XVER}" --platform ${{ matrix.platform }} --out-dir dist
+      - name: Upload packaged toolchain
+        uses: actions/upload-artifact@v4
+        with:
+          name: toolchain-${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: publish x-toolchain release
+    needs: [validate, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: toolchain-*
+          path: dist
+          merge-multiple: true
+      - name: Publish release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REL_TAG: x-toolchain-v${{ needs.validate.outputs.version }}
+          XVER: ${{ needs.validate.outputs.xversion }}
+          BOOTSTRAP_TAG: ${{ needs.validate.outputs.bootstrap_tag }}
+        run: |
+          set -euo pipefail
+          ls -l dist
+          if gh release view "${REL_TAG}" >/dev/null 2>&1; then
+            gh release upload "${REL_TAG}" dist/* --clobber
+          else
+            gh release create "${REL_TAG}" dist/* \
+              --target "${GITHUB_SHA}" \
+              --title "X ${XVER#x} toolchain" \
+              --notes "Public stage1 toolchain for X ${XVER}, built from ${GITHUB_SHA} using ${BOOTSTRAP_TAG}."
+          fi

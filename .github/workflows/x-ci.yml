@@ -1,0 +1,132 @@
+name: X CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: x-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  layout:
+    name: layout vs upstream go1.27.5
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Check formal 1:1 layout
+        run: python .github/scripts/ci/check_layout.py
+
+  bootstrap:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-amd64
+            os: windows-latest
+            platform: windows-amd64
+            xbin: x.exe
+            timeout_scale: "2"
+          - name: linux-amd64
+            os: ubuntu-latest
+            platform: linux-amd64
+            xbin: x
+            timeout_scale: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Select bootstrap toolchain
+        id: toolchain
+        run: python .github/scripts/ci/select_toolchain.py --github-output
+      - name: Fetch public bootstrap toolchain
+        run: python .github/scripts/ci/fetch_toolchain.py --platform ${{ matrix.platform }} --dest .bootstrap-download/stage0
+      - name: Prepare generated X sources
+        run: python .github/scripts/ci/prepare_x_source.py
+      - name: Bootstrap stage1
+        run: python .github/scripts/ci/bootstrap_toolchain.py --bootstrap .bootstrap-download/stage0
+      - name: Restore X caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            .xcache
+            .xmodcache
+          key: xcache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            xcache-${{ runner.os }}-
+      - name: Run short tests
+        shell: bash
+        env:
+          XROOT: ${{ github.workspace }}
+          XTOOLCHAIN: local
+          CGO_ENABLED: "0"
+          XCACHE: ${{ github.workspace }}/.xcache
+          XMODCACHE: ${{ github.workspace }}/.xmodcache
+          GO_TEST_TIMEOUT_SCALE: ${{ matrix.timeout_scale }}
+          X_TEST_TIMEOUT_SCALE: ${{ matrix.timeout_scale }}
+        run: |
+          set -euo pipefail
+          mkdir -p .xcache .xmodcache
+          cd src
+          ../bin/${{ matrix.xbin }} test -short all
+      - name: Upload stage1 toolchain
+        uses: actions/upload-artifact@v4
+        with:
+          name: x-stage1-${{ matrix.name }}
+          path: |
+            bin/
+            pkg/tool/
+          if-no-files-found: error
+
+  go2x:
+    name: go2x (Go 1.27.5)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout public go2x
+        uses: actions/checkout@v4
+        with:
+          repository: xiongdi/go2x
+          ref: master
+          path: go2x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Install published bootstrap toolchain
+        run: python .github/scripts/ci/fetch_toolchain.py --platform linux-amd64 --dest . --chmod-x
+      - name: Prepare generated X sources
+        run: python .github/scripts/ci/prepare_x_source.py
+      - name: go2x unit tests
+        working-directory: go2x
+        env:
+          GOTOOLCHAIN: local
+        run: go test ./...
+      - name: go2x vet
+        working-directory: go2x
+        env:
+          GOTOOLCHAIN: local
+        run: go vet ./...
+      - name: go2x fixtures
+        working-directory: go2x
+        env:
+          GOTOOLCHAIN: local
+        run: go run ./tools/verify --xroot "$GITHUB_WORKSPACE"

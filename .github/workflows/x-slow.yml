@@ -1,0 +1,75 @@
+name: X Slow
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: x-slow-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  full:
+    name: full ${{ matrix.name }}
+    if: github.event_name != 'pull_request' || github.event.label.name == 'slow'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-amd64
+            os: windows-latest
+            platform: windows-amd64
+            xbin: x.exe
+            timeout_scale: "2"
+          - name: linux-amd64
+            os: ubuntu-latest
+            platform: linux-amd64
+            xbin: x
+            timeout_scale: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Select bootstrap toolchain
+        id: toolchain
+        run: python .github/scripts/ci/select_toolchain.py --github-output
+      - name: Fetch public bootstrap toolchain
+        run: python .github/scripts/ci/fetch_toolchain.py --platform ${{ matrix.platform }} --dest .bootstrap-download/stage0
+      - name: Prepare generated X sources
+        run: python .github/scripts/ci/prepare_x_source.py
+      - name: Bootstrap stage1
+        run: python .github/scripts/ci/bootstrap_toolchain.py --bootstrap .bootstrap-download/stage0
+      - name: Restore X caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            .xcache
+            .xmodcache
+          key: xcache-slow-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            xcache-slow-${{ runner.os }}-
+            xcache-${{ runner.os }}-
+      - name: Run full tests
+        shell: bash
+        env:
+          XROOT: ${{ github.workspace }}
+          XTOOLCHAIN: local
+          CGO_ENABLED: "0"
+          XCACHE: ${{ github.workspace }}/.xcache
+          XMODCACHE: ${{ github.workspace }}/.xmodcache
+          GO_TEST_TIMEOUT_SCALE: ${{ matrix.timeout_scale }}
+          X_TEST_TIMEOUT_SCALE: ${{ matrix.timeout_scale }}
+        run: |
+          set -euo pipefail
+          mkdir -p .xcache .xmodcache
+          cd src
+          ../bin/${{ matrix.xbin }} test -count=1 all
