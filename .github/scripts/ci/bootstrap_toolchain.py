@@ -39,6 +39,8 @@ TOOLS = {
     "cmd/asm": "asm",
     "cmd/cover": "cover",
     "cmd/vet": "vet",
+    "cmd/preprofile": "preprofile",
+    "cmd/fix": "fix",
 }
 
 

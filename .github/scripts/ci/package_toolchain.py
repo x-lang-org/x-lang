@@ -23,7 +23,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-TOOLS = ("compile", "link", "asm", "cover", "vet")
+TOOLS = ("compile", "link", "asm", "cover", "vet", "preprofile", "fix")
 
 
 def version_number(version: str) -> str:

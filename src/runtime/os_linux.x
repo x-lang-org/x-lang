@@ -69,7 +69,10 @@ function get_cpu_count() -> int32 {
     // buffers, but we don't have a dynamic memory allocator at the
     // moment, so that's a bit tricky and seems like overkill.
     const MAX_CP_US = 64 * 1024
-    let mutable buf: [byte; MAX_CP_US / 8] = ([byte; 8192])::zero()
+    // Keep a single 8 kB stack allocation: this runs on the system stack,
+    // and the ([byte; 8192])::zero() literal would add a second temporary
+    // buffer and overflow the 16 kB new-M g0 stack.
+    let mutable buf: [byte; MAX_CP_US / 8]
     let r = sched_getaffinity(0, unsafe::sizeof(buf), &buf[0])
     if r < 0 {
         return 1
