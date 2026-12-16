@@ -68,6 +68,12 @@ export function (c: &Context).pc() -> uintptr {
     return c.rip as uintptr
 }
 
+// pc_inner is the name used by shared Windows code; on arm64 the pc field
+// occupies the pc method name, so callers go through this method everywhere.
+export function (c: &Context).pc_inner() -> uintptr {
+    return c.pc()
+}
+
 export function (c: &Context).sp() -> uintptr {
     return c.rsp as uintptr
 }

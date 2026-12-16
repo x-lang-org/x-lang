@@ -55,7 +55,7 @@ function init_exception_handler() {
 // by calling runtime.abort function.
 //x:nosplit
 function is_abort(mutable r: &windows::Context) -> boolean {
-    let mutable pc = r.pc()
+    let mutable pc = r.pc_inner()
     if GOARCH == "386" or GOARCH == "amd64" {
         pc -= 1
     }
@@ -68,7 +68,7 @@ function is_abort(mutable r: &windows::Context) -> boolean {
 // because of a stack overflow.
 //x:nosplit
 function isgoexception(info: &windows::ExceptionRecord, mutable r: &windows::Context) -> boolean {
-    if r.pc() < firstmoduledata.text or firstmoduledata.etext < r.pc() {
+    if r.pc_inner() < firstmoduledata.text or firstmoduledata.etext < r.pc_inner() {
         return false
     }
     when info.exception_code is {
@@ -163,7 +163,7 @@ function sigtrampgo(mutable ep: &windows::ExceptionPointers, kind: integer) -> i
     if ret == windows::EXCEPTION_CONTINUE_SEARCH {
         return ret
     }
-    if ep.context.pc() == abi::func_pcabi0(sigresume) {
+    if ep.context.pc_inner() == abi::func_pcabi0(sigresume) {
         return ret
     }
     prepare_context_for_sig_resume(ep.context)
@@ -188,9 +188,9 @@ function exceptionhandler(info: &windows::ExceptionRecord, mutable r: &windows::
     gp.sig = info.exception_code
     gp.sigcode0 = info.exception_information[0]
     gp.sigcode1 = info.exception_information[1]
-    gp.sigpc = r.pc()
-    if r.pc() != 0 and r.pc() != abi::func_pcabi0(async_preempt) {
-        r.push_call(abi::func_pcabi0(sigpanic0), r.pc())
+    gp.sigpc = r.pc_inner()
+    if r.pc_inner() != 0 and r.pc_inner() != abi::func_pcabi0(async_preempt) {
+        r.push_call(abi::func_pcabi0(sigpanic0), r.pc_inner())
     } else {
         r.set_pc(abi::func_pcabi0(sigpanic0))
     }
@@ -210,11 +210,11 @@ function sehhandler(_: &windows::ExceptionRecord, _: uint64, _: &windows::Contex
     let mutable base: uintptr = 0
     let mutable sp: uintptr = 0
     loop {
-        let entry = stdcall(rtl_lookup_function_entry, ctxt.pc(), (&base) as unsafe::Pointer as uintptr, 0)
+        let entry = stdcall(rtl_lookup_function_entry, ctxt.pc_inner(), (&base) as unsafe::Pointer as uintptr, 0)
         if entry == 0 {
             break
         }
-        stdcall(rtl_virtual_unwind, 0, base, ctxt.pc(), entry, ctxt as unsafe::Pointer as uintptr, 0, (&sp) as unsafe::Pointer as uintptr, 0)
+        stdcall(rtl_virtual_unwind, 0, base, ctxt.pc_inner(), entry, ctxt as unsafe::Pointer as uintptr, 0, (&sp) as unsafe::Pointer as uintptr, 0)
         if sp < gp.stack.lo or gp.stack.hi <= sp {
             break
         }
@@ -243,7 +243,7 @@ function lastcontinuehandler(info: &windows::ExceptionRecord, mutable r: &window
     if islibrary or isarchive {
         return windows::EXCEPTION_CONTINUE_SEARCH
     }
-    if GOARCH == "arm64" and info.exception_code == windows::EXCEPTION_ILLEGAL_INSTRUCTION and (r.pc() < firstmoduledata.text or firstmoduledata.etext < r.pc()) {
+    if GOARCH == "arm64" and info.exception_code == windows::EXCEPTION_ILLEGAL_INSTRUCTION and (r.pc_inner() < firstmoduledata.text or firstmoduledata.etext < r.pc_inner()) {
         return windows::EXCEPTION_CONTINUE_SEARCH
     }
     winthrow(info, r, gp)
@@ -261,8 +261,8 @@ function winthrow(info: &windows::ExceptionRecord, mutable r: &windows::Context,
     g0.stack.lo = 0
     g0.stackguard0 = g0.stack.lo + STACK_GUARD
     g0.stackguard1 = g0.stackguard0
-    print("Exception ", info.exception_code as hex, " ", info.exception_information[0] as hex, " ", info.exception_information[1] as hex, " ", r.pc() as hex, "\n")
-    print("PC=", r.pc() as hex, "\n")
+    print("Exception ", info.exception_code as hex, " ", info.exception_information[0] as hex, " ", info.exception_information[1] as hex, " ", r.pc_inner() as hex, "\n")
+    print("PC=", r.pc_inner() as hex, "\n")
     if g0.m.incx and gp == g0.m.g0 and g0.m.curg != nil {
         if iscx {
             print("signal arrived during external code execution\n")
@@ -274,7 +274,7 @@ function winthrow(info: &windows::ExceptionRecord, mutable r: &windows::Context,
     g0.m.caughtsig.set(gp)
     let (level, _, docrash) = gotraceback()
     if level > 0 {
-        tracebacktrap(r.pc(), r.sp(), r.lr(), gp)
+        tracebacktrap(r.pc_inner(), r.sp(), r.lr(), gp)
         tracebackothers(gp)
         dumpregs(r)
     }

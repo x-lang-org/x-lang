@@ -139,6 +139,16 @@ export function (mutable m: &Mmapper).mmap(fd: integer, offset: int64, length: i
     return (b, nil)
 }
 
+// mmap_at and munmap_at forward to the field implementations so callers can
+// use the same method set on both Mmapper and MremapMmapper.
+export function (m: &Mmapper).mmap_at(addr: uintptr, length: uintptr, prot: integer, flags: integer, fd: integer, offset: int64) -> (uintptr, Error) {
+    return m.mmap_field(addr, length, prot, flags, fd, offset)
+}
+
+export function (m: &Mmapper).munmap_at(addr: uintptr, length: uintptr) -> Error {
+    return m.munmap_field(addr, length)
+}
+
 export function (mutable m: &Mmapper).munmap(mutable data: [byte]) -> Error {
     if data.length() == 0 or data.length() != data.capacity() {
         return EINVAL
@@ -162,25 +172,25 @@ export function (mutable m: &Mmapper).munmap(mutable data: [byte]) -> Error {
 
 //x:linkname mmap cmd/vendor/golang.org/x/sys/unix.Mmap
 export function mmap(fd: integer, offset: int64, length: integer, prot: integer, flags: integer) -> ([byte], Error) {
-    return mapper.mmapper.mmap(fd, offset, length, prot, flags)
+    return mapper.mmap(fd, offset, length, prot, flags)
 }
 
 //x:linkname munmap cmd/vendor/golang.org/x/sys/unix.Munmap
 export function munmap(b: [byte]) -> Error {
-    return mapper.mmapper.munmap(b)
+    return mapper.munmap(b)
 }
 
 //x:linkname mmap_ptr cmd/vendor/golang.org/x/sys/unix.MmapPtr
 export function mmap_ptr(fd: integer, offset: int64, addr: unsafe::Pointer, length: uintptr, prot: integer, flags: integer) -> (unsafe::Pointer, Error) {
     let mutable err: Error = nil
-    let (xaddr, _re_0_1) = mapper.mmapper.mmap_field(addr as uintptr, length, prot, flags, fd, offset)
+    let (xaddr, _re_0_1) = mapper.mmap_at(addr as uintptr, length, prot, flags, fd, offset)
     err = _re_0_1
     return (xaddr as unsafe::Pointer, err)
 }
 
 //x:linkname munmap_ptr cmd/vendor/golang.org/x/sys/unix.MunmapPtr
 export function munmap_ptr(addr: unsafe::Pointer, length: uintptr) -> Error {
-    return mapper.mmapper.munmap_field(addr as uintptr, length)
+    return mapper.munmap_at(addr as uintptr, length)
 }
 
 //x:linkname read cmd/vendor/golang.org/x/sys/unix.Read

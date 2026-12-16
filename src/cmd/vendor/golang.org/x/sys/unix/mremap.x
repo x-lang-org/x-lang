@@ -25,6 +25,14 @@ export function (self_recv: &MremapMmapper).munmap(data: [byte]) -> Error {
     return self_recv.mmapper.munmap(data)
 }
 
+export function (self_recv: &MremapMmapper).mmap_at(addr: uintptr, length: uintptr, prot: integer, flags: integer, fd: integer, offset: int64) -> (uintptr, Error) {
+    return self_recv.mmapper.mmap_at(addr, length, prot, flags, fd, offset)
+}
+
+export function (self_recv: &MremapMmapper).munmap_at(addr: uintptr, length: uintptr) -> Error {
+    return self_recv.mmapper.munmap_at(addr, length)
+}
+
 export function (self_recv: &MremapMmapper).try_lock() -> boolean {
     return self_recv.mmapper.mutex.try_lock()
 }

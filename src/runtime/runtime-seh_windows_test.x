@@ -73,13 +73,13 @@ function seh_callers() -> [uintptr] {
     {
         let mutable i = 0
         while i < pcs.length() {
-            let fn = windows::rtl_lookup_function_entry(ctx.pc(), &base, nil)
+            let fn = windows::rtl_lookup_function_entry(ctx.pc_inner(), &base, nil)
             if fn == nil {
                 break
             }
-            pcs[i] = ctx.pc()
+            pcs[i] = ctx.pc_inner()
             n += 1
-            windows::rtl_virtual_unwind(0, base, ctx.pc(), fn, ctx as unsafe::Pointer, nil, &frame, nil)
+            windows::rtl_virtual_unwind(0, base, ctx.pc_inner(), fn, ctx as unsafe::Pointer, nil, &frame, nil)
             i += 1
         }
     }
