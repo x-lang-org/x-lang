@@ -42,6 +42,11 @@ def collect_files(root: Path, platform: str) -> list[tuple[Path, str]]:
         if not path.is_file():
             raise SystemExit(f"missing stage1 binary: {path}")
         files.append((path, rel))
+    include_dir = root / "pkg" / "include"
+    if include_dir.is_dir():
+        for p in sorted(include_dir.rglob("*")):
+            if p.is_file():
+                files.append((p, p.relative_to(root).as_posix()))
     return files
 
 

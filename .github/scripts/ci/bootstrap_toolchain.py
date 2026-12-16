@@ -88,6 +88,13 @@ def install_stage0(bootstrap: Path, root: Path, host: str) -> None:
     for p in src_tools.iterdir():
         if p.is_file():
             shutil.copy2(p, dst_tools / p.name)
+    src_include = bootstrap / "pkg" / "include"
+    if src_include.is_dir():
+        dst_include = root / "pkg" / "include"
+        dst_include.mkdir(parents=True, exist_ok=True)
+        for p in src_include.iterdir():
+            if p.is_file():
+                shutil.copy2(p, dst_include / p.name)
     print(f"installed stage0 toolchain from {bootstrap} ({host})")
 
 
