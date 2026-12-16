@@ -140,7 +140,9 @@ export function new_cpu_set(max_cpu: integer) -> CPUSetDynamic {
 
 // CPUSetDynamic.zero clears the set s, so that it contains no CPUs.
 export function (s: CPUSetDynamic).zero() {
-    s.clear()
+    for i in 0..<s.length() {
+        s[i] = 0 as CpuMask
+    }
 }
 
 // CPUSetDynamic.fill adds all possible CPU bits to the set s. On Linux, `sched_setaffinity_dynamic`
