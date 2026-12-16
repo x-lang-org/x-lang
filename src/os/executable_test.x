@@ -88,7 +88,7 @@ export function test_executable_deleted(mutable t: &testing::T) {
     }
     t.parallel()
     let dir = t.temp_dir()
-    let src = filepath::join(dir, "testdel.go")
+    let src = filepath::join(dir, "testdel.x")
     let exe = filepath::join(dir, "testdel.exe")
     let mutable err = os::write_file(src, TEST_EXECUTABLE_DELETION as [byte], 0o666)
     if err != nil {
@@ -107,4 +107,4 @@ export function test_executable_deleted(mutable t: &testing::T) {
     }
 }
 
-const TEST_EXECUTABLE_DELETION = "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n)\n\nfunc main() {\n\tbefore, err := os.Executable()\n\tif err != nil {\n\t\tfmt.Fprintf(os.Stderr, \"failed to read executable name before deletion: %v\\n\", err)\n\t\tos.Exit(1)\n\t}\n\n\terr = os.Remove(before)\n\tif err != nil {\n\t\tfmt.Fprintf(os.Stderr, \"failed to remove executable: %v\\n\", err)\n\t\tos.Exit(1)\n\t}\n\n\tafter, err := os.Executable()\n\tif err != nil {\n\t\tfmt.Fprintf(os.Stderr, \"failed to read executable name after deletion: %v\\n\", err)\n\t\tos.Exit(1)\n\t}\n\n\tif before != after {\n\t\tfmt.Fprintf(os.Stderr, \"before and after do not match: %v != %v\\n\", before, after)\n\t\tos.Exit(1)\n\t}\n}\n"
+const TEST_EXECUTABLE_DELETION = "module main\n\nimport fmt\nimport os\n\nfunction main() {\n    let (before, mutable err) = os::executable()\n    if err != nil {\n        fmt::fprintf(os::stderr, \"failed to read executable name before deletion: %v\\n\", err)\n        os::exit(1)\n    }\n    err = os::remove(before)\n    if err != nil {\n        fmt::fprintf(os::stderr, \"failed to remove executable: %v\\n\", err)\n        os::exit(1)\n    }\n    let (after, _re_0_1) = os::executable()\n    err = _re_0_1\n    if err != nil {\n        fmt::fprintf(os::stderr, \"failed to read executable name after deletion: %v\\n\", err)\n        os::exit(1)\n    }\n    if before != after {\n        fmt::fprintf(os::stderr, \"before and after do not match: %v != %v\\n\", before, after)\n        os::exit(1)\n    }\n}\n"

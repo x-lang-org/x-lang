@@ -1678,10 +1678,17 @@ export function test_path_race(mutable t: &testing::T) {
     done.receive()
 }
 
+function x_binary_name(name: string) -> string {
+    if runtime::GOOS == "windows" {
+        return name + ".exe"
+    }
+    return name
+}
+
 export function test_abs_path_exec(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     testenv::must_have_go_build(t)
-    let exe = filepath::join(testenv::goroot(t), "bin/xfmt.exe")
+    let exe = filepath::join(testenv::goroot(t), "bin/" + x_binary_name("xfmt"))
     let mutable cmd = exec::command(exe)
     if cmd.path != exe {
         t.errorf("exec.Command(%#q) set Path=%#q", exe, cmd.path)
@@ -1701,11 +1708,11 @@ export function test_abs_path_exec(mutable t: &testing::T) {
         t.errorf("using exec.Cmd{Path: %#q}: unexpected success", cmd.path)
     }
     t.run("modified", function(mutable t: &testing::T) {
-        if exec::command(filepath::join(testenv::goroot(t), "bin/x.exe")).run() == nil {
+        if exec::command(filepath::join(testenv::goroot(t), "bin/" + x_binary_name("x"))).run() == nil {
             t.fatal("test case needs updating to verify fix for go.dev/issue/68314")
         }
-        let exe1 = filepath::join(testenv::goroot(t), "bin/x.exe")
-        let exe2 = filepath::join(testenv::goroot(t), "bin/xfmt.exe")
+        let exe1 = filepath::join(testenv::goroot(t), "bin/" + x_binary_name("x"))
+        let exe2 = filepath::join(testenv::goroot(t), "bin/" + x_binary_name("xfmt"))
         let mutable cmd = exec::command(exe1)
         cmd.path = exe2
         cmd.args = [cmd.path]

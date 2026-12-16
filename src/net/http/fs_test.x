@@ -1365,7 +1365,7 @@ export function test_linux_sendfile(mutable t: &testing::T) {
     }
     defer os::remove(filepath)
     let mutable buf = strings::Builder {}
-    let mutable child = testenv::command(t, "strace", "-f", "-q", os::args[0], "-test.run=^TestLinuxSendfileChild$")
+    let mutable child = testenv::command(t, "strace", "-f", "-q", os::args[0], "-test.run=^test_linux_sendfile_child$")
     child.extra_files = child.extra_files.appending(lnf)
     child.env = ([string]) { "GO_WANT_HELPER_PROCESS=1" }.extend(os::environ())
     child.stdout = &buf

@@ -113,7 +113,7 @@ export function test_std_pipe(mutable t: &testing::T) {
         {
             let mutable dest = 1
             while dest < 4 {
-                let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run", "TestStdPipe")
+                let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run", "test_std_pipe")
                 cmd.stdout = w
                 cmd.stderr = w
                 cmd.extra_files = ([&os::File]) { w }

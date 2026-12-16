@@ -243,7 +243,7 @@ export function test_detect_nohup(mutable t: &testing::T) {
         let c = Channel<os::Signal>::new(1)
         notify(c, syscall::SIGHUP)
         {
-            let (out, err) = testenv::command(t, testenv::executable(t), "-test.run=^TestDetectNohup$", "-check_sighup_ignored").combined_output()
+            let (out, err) = testenv::command(t, testenv::executable(t), "-test.run=^test_detect_nohup$", "-check_sighup_ignored").combined_output()
             if err == nil {
                 t.errorf("ran test with -check_sighup_ignored and it succeeded: expected failure.\nOutput:\n%s", out)
             }
@@ -255,7 +255,7 @@ export function test_detect_nohup(mutable t: &testing::T) {
         }
         ignore(syscall::SIGHUP)
         os::remove("nohup.out")
-        let (out, _re_0_1) = testenv::command(t, "/usr/bin/nohup", testenv::executable(t), "-test.run=^TestDetectNohup$", "-check_sighup_ignored").combined_output()
+        let (out, _re_0_1) = testenv::command(t, "/usr/bin/nohup", testenv::executable(t), "-test.run=^test_detect_nohup$", "-check_sighup_ignored").combined_output()
         err = _re_0_1
         let (data, _) = os::read_file("nohup.out")
         os::remove("nohup.out")
@@ -342,7 +342,7 @@ export function test_nohup(mutable t: &testing::T) {
                 let mutable i = i_iter_1
                 t.run(fmt::sprintf("%d", i), function(mutable t: &testing::T) {
                     t.parallel()
-                    let mutable args = ["-test.v", "-test.run=^TestStop$", "-send_uncaught_sighup=" + strconv::itoa(i), "-die_from_sighup"]
+                    let mutable args = ["-test.v", "-test.run=^test_stop$", "-send_uncaught_sighup=" + strconv::itoa(i), "-die_from_sighup"]
                     if sub_timeout != 0 {
                         args = args.appending(fmt::sprintf("-test.timeout=%v", sub_timeout))
                     }
@@ -379,7 +379,7 @@ export function test_nohup(mutable t: &testing::T) {
                 let mutable i = i_iter_2
                 t.run(fmt::sprintf("%d", i), function(mutable t: &testing::T) {
                     t.parallel()
-                    let mutable args = [os::args[0], "-test.v", "-test.run=^TestStop$", "-send_uncaught_sighup=" + strconv::itoa(i)]
+                    let mutable args = [os::args[0], "-test.v", "-test.run=^test_stop$", "-send_uncaught_sighup=" + strconv::itoa(i)]
                     if sub_timeout != 0 {
                         args = args.appending(fmt::sprintf("-test.timeout=%v", sub_timeout))
                     }
@@ -432,7 +432,7 @@ export function test_atomic_stop(mutable t: &testing::T) {
                     timeout = time::until(deadline).string()
                 }
             }
-            let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^TestAtomicStop$", "-test.timeout=" + timeout)
+            let mutable cmd = testenv::command(t, testenv::executable(t), "-test.run=^test_atomic_stop$", "-test.timeout=" + timeout)
             cmd.env = os::environ().appending("GO_TEST_ATOMIC_STOP=1")
             let (out, err) = cmd.combined_output()
             if err == nil {
@@ -619,7 +619,7 @@ export function test_notify_context_notifications(mutable t: &testing::T) {
                     sub_timeout = timeout - timeout / 10
                 }
             }
-            let mutable args = ["-test.v", "-test.run=^TestNotifyContextNotifications$", "-check_notify_ctx", fmt::sprintf("-ctx_notify_times=%d", tc.n)]
+            let mutable args = ["-test.v", "-test.run=^test_notify_context_notifications$", "-check_notify_ctx", fmt::sprintf("-ctx_notify_times=%d", tc.n)]
             if sub_timeout != 0 {
                 args = args.appending(fmt::sprintf("-test.timeout=%v", sub_timeout))
             }

@@ -5539,8 +5539,8 @@ export function test_transport_event_trace_real_dns(mutable t: &testing::T) {
             t.errorf("expected substring %q in output.", sub)
         }
     }
-    want_sub("DNSStart: {Host:dns-should-not-resolve.golang}")
-    want_sub("DNSDone: {Addrs:[] Err:")
+    want_sub("DNSStart: {host:dns-should-not-resolve.golang}")
+    want_sub("DNSDone: {addrs:[] err:")
     if strings::contains(got, "ConnectStart") or strings::contains(got, "ConnectDone") {
         t.errorf("should not see Connect events")
     }

@@ -17,7 +17,7 @@ import unsafe
 let faketime: int64 = 1257894000000000000
 
 //x:linkname faketime_state runtime.faketimeState
-let mutable faketime_state: struct { lock: Mutex, lastfaketime: int64, lastfd: uintptr }
+let mutable faketime_state: struct { lock: Mutex_inner, lastfaketime: int64, lastfd: uintptr }
 
 //x:linkname nanotime_inner runtime.nanotime
 //x:nosplit
@@ -39,7 +39,7 @@ function write_inner(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
     if not (fd == 1 or fd == 2) {
         return write1(fd, p, n)
     }
-    lock(&faketime_state.lock)
+    lock_inner(&faketime_state.lock)
     let mutable t = faketime_state.lastfaketime
     if fd != faketime_state.lastfd {
         t += 1
@@ -68,6 +68,6 @@ function write_inner(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
     buf[15] = (nu >> (0 * 8)) as byte
     write1(fd, (&buf[0]) as unsafe::Pointer, buf.length() as int32)
     let res = write1(fd, p, n)
-    unlock(&faketime_state.lock)
+    unlock_inner(&faketime_state.lock)
     return res
 }
