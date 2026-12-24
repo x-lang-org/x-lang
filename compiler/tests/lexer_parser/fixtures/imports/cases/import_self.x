@@ -1,0 +1,4 @@
+import selfcyc
+
+function main() {
+}

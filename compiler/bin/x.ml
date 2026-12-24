@@ -1,0 +1,1339 @@
+(* Command-line interface for the X compiler. *)
+
+let read_file path =
+  let ic = open_in_bin path in
+  Fun.protect
+    ~finally:(fun () -> close_in_noerr ic)
+    (fun () -> really_input_string ic (in_channel_length ic))
+
+let write_file path content =
+  let oc = open_out_bin path in
+  Fun.protect
+    ~finally:(fun () -> close_out_noerr oc)
+    (fun () -> output_string oc content)
+
+let report_error file src (pos : Ast.pos) msg =
+  Printf.eprintf "%s:%d:%d: error: %s\n" file pos.Ast.line pos.Ast.col msg;
+  let lines = String.split_on_char '\n' src in
+  if pos.line >= 1 && pos.line <= List.length lines then begin
+    let line = List.nth lines (pos.line - 1) in
+    Printf.eprintf "  %s\n" line;
+    let prefix_len = max 0 (pos.col - 1) in
+    let prefix = if prefix_len > String.length line then String.length line else prefix_len in
+    Printf.eprintf "  %s^\n" (String.make prefix ' ')
+  end
+
+let run_process prog args =
+  let argv = Array.of_list (prog :: args) in
+  let pid = Unix.create_process prog argv Unix.stdin Unix.stdout Unix.stderr in
+  let _, status = Unix.waitpid [] pid in
+  match status with
+  | Unix.WEXITED c -> c
+  | Unix.WSIGNALED s -> 128 + s
+  | Unix.WSTOPPED s -> 128 + s
+
+let compile_argv ~mode ~cc ~cflags ~opt ~debug ~target ~c_compile_args
+    ~c_link_args ~c_file ~out_file =
+  let prog, args =
+    Xcli_env.compile_argv ~mode ~cc ~cflags ~opt_level:opt ~debug ~target
+      ~c_compile_args ~c_link_args ~c_file ~out_file
+  in
+  (prog, args, Xcli_util.command_line prog args)
+
+let actual_executable out =
+  if Sys.win32 && not (Filename.check_suffix out ".exe") then out ^ ".exe" else out
+
+let has_prefix ~prefix s =
+  let n = String.length prefix in
+  String.length s >= n && String.sub s 0 n = prefix
+
+let strip_prefix ~prefix s =
+  let n = String.length prefix in
+  if String.length s >= n && String.sub s 0 n = prefix then
+    Some (String.sub s n (String.length s - n))
+  else None
+
+let is_option tok = String.length tok > 0 && tok.[0] = '-'
+
+(* ---- global options ---------------------------------------------------- *)
+
+type globals = { mutable verbose : bool; mutable quiet : bool; mutable color : string }
+
+let new_globals () = { verbose = false; quiet = false; color = "auto" }
+
+let cmd_prefix = function "" -> "x" | cmd -> "x " ^ cmd
+
+let fail_cmd cmd msg =
+  Printf.eprintf "%s: %s\n%s\n" (cmd_prefix cmd) msg (Xcli_help.for_command cmd);
+  exit 2
+
+let valid_color = function "auto" | "always" | "never" -> true | _ -> false
+
+let set_color g ~cmd v =
+  if not (valid_color v) then
+    fail_cmd cmd
+      (Printf.sprintf "invalid --color value `%s` (expected auto, always, or never)" v);
+  g.color <- v
+
+(* Try to consume one leading global option; returns the remaining args. *)
+let consume_global g ~cmd = function
+  | ("-v" | "--verbose") :: tl ->
+      g.verbose <- true;
+      Some tl
+  | ("-q" | "--quiet") :: tl ->
+      g.quiet <- true;
+      Some tl
+  | "--color" :: v :: tl ->
+      set_color g ~cmd v;
+      Some tl
+  | "--color" :: [] -> fail_cmd cmd "option `--color` requires a value"
+  | tok :: tl -> (
+      match strip_prefix ~prefix:"--color=" tok with
+      | Some v ->
+          set_color g ~cmd v;
+          Some tl
+      | None -> None)
+  | [] -> None
+
+(* Remove global options from anywhere in [args] (used by commands that take
+   no value-bearing options which could look like global flags).  Scanning
+   stops before [stop_tokens] so pass-through arguments (such as x test -args)
+   keep everything after the marker verbatim. *)
+let filter_globals ?(stop_tokens = []) g ~cmd args =
+  let rec loop acc = function
+    | [] -> List.rev acc
+    | (tok :: _) as rest when List.mem tok stop_tokens ->
+        List.rev_append acc rest
+    | rest -> (
+        match consume_global g ~cmd rest with
+        | Some rest' -> loop acc rest'
+        | None -> (
+            match rest with
+            | tok :: tl -> loop (tok :: acc) tl
+            | [] -> List.rev acc))
+  in
+  loop [] args
+
+(* ---- shared diagnostics / output path helpers -------------------------- *)
+
+let print_json_diagnostics ~ok diagnostics =
+  print_string (Xcli_json.render ~ok diagnostics);
+  flush stdout
+
+let ends_with_sep p =
+  let n = String.length p in
+  n > 0 && (p.[n - 1] = '/' || p.[n - 1] = '\\')
+
+let is_existing_dir p =
+  try Sys.file_exists p && Sys.is_directory p with Sys_error _ -> false
+
+let rec strip_trailing_seps p =
+  let n = String.length p in
+  if n > 1 && (p.[n - 1] = '/' || p.[n - 1] = '\\') then
+    let q = String.sub p 0 (n - 1) in
+    if q = "" || (String.length q = 2 && q.[1] = ':') then p
+    else strip_trailing_seps q
+  else String.sub p 0 n
+
+let join_dir dir name =
+  if dir = "" then name
+  else if ends_with_sep dir then dir ^ name
+  else Filename.concat dir name
+
+let rec ensure_dir cmd dir =
+  if dir = "" || dir = "." || is_existing_dir dir then ()
+  else if Sys.file_exists dir then
+    fail_cmd cmd (Printf.sprintf "output path `%s` is not a directory" dir)
+  else begin
+    let parent = Filename.dirname dir in
+    if parent <> dir then ensure_dir cmd parent;
+    try Unix.mkdir dir 0o755 with
+    | Unix.Unix_error (Unix.EEXIST, _, _) -> ()
+    | Unix.Unix_error (e, _, _) ->
+        fail_cmd cmd
+          (Printf.sprintf "cannot create output directory `%s`: %s" dir
+             (Unix.error_message e))
+  end
+
+let resolve_output ~create ~cmd ~out ~base ~ext =
+  match out with
+  | None -> base ^ ext
+  | Some raw ->
+      if raw = "" then fail_cmd cmd "empty output path";
+      if ends_with_sep raw || is_existing_dir raw then begin
+        let dir = strip_trailing_seps raw in
+        if create then ensure_dir cmd dir;
+        join_dir dir (base ^ ext)
+      end else raw
+
+let source_base file =
+  let b = Filename.basename file in
+  try Filename.chop_extension b with Invalid_argument _ -> b
+
+let validate_opt_level ~cmd v =
+  match v with
+  | "0" | "1" | "2" | "3" | "s" -> v
+  | _ ->
+      fail_cmd cmd
+        (Printf.sprintf "invalid optimization level `%s` (expected 0, 1, 2, 3, or s)" v)
+
+let validate_message_format ~cmd fmt =
+  if fmt = "json" then true
+  else fail_cmd cmd (Printf.sprintf "unsupported message format `%s` (expected json)" fmt)
+
+(* ---- C compiler pass-through options (x build / x run) ------------------ *)
+
+type c_pass_through = {
+  mutable c_compile_args : string list;
+  mutable c_link_args : string list;
+}
+
+let new_c_pass_through () = { c_compile_args = []; c_link_args = [] }
+
+let c_nonempty ~cmd ~opt ~what v =
+  if String.trim v = "" then
+    fail_cmd cmd
+      (Printf.sprintf "option `%s` requires a non-empty %s" opt what);
+  v
+
+let c_existing_dir ~cmd ~opt ~kind v =
+  if String.trim v = "" then
+    fail_cmd cmd
+      (Printf.sprintf "option `%s` requires a non-empty directory" opt);
+  if not (is_existing_dir v) then
+    fail_cmd cmd
+      (Printf.sprintf "%s directory `%s` does not exist or is not a directory"
+         kind v)
+
+let c_existing_file ~cmd ~opt ~kind v =
+  if String.trim v = "" then
+    fail_cmd cmd
+      (Printf.sprintf "option `%s` requires a non-empty file" opt);
+  let ok =
+    try Sys.file_exists v && not (Sys.is_directory v) with Sys_error _ -> false
+  in
+  if not ok then
+    fail_cmd cmd
+      (Printf.sprintf "%s file `%s` does not exist or is not a file" kind v)
+
+(* Boolean clang flags forwarded verbatim before the generated C input.
+   Each is present in the clang 22.1.8 (zig cc) help baseline. *)
+let c_bool_passthrough_flags =
+  [ "-ffreestanding"; "-fno-builtin"; "-fcommon"; "-fno-common";
+    "-fomit-frame-pointer"; "-fstack-protector"; "-fstack-protector-strong";
+    "-fstack-protector-all"; "-fno-stack-protector"; "-nostdlibinc";
+    "-nobuiltininc"; "-pedantic"; "-Qunused-arguments";
+    "-ffunction-sections"; "-fdata-sections"; "-fno-plt" ]
+
+let parse_c_passthrough ~cmd sink args =
+  let add_compile xs = sink.c_compile_args <- sink.c_compile_args @ xs in
+  let add_link xs = sink.c_link_args <- sink.c_link_args @ xs in
+  let check_payload ~opt prefix tok =
+    let n = String.length prefix in
+    let v = String.sub tok n (String.length tok - n) in
+    if String.trim v = "" then
+      fail_cmd cmd
+        (Printf.sprintf "option `%s` requires a non-empty argument" opt)
+  in
+  let forward_equals ~opt tok =
+    let prefix = opt ^ "=" in
+    let v =
+      String.sub tok (String.length prefix) (String.length tok - String.length prefix)
+    in
+    if String.trim v = "" then
+      fail_cmd cmd
+        (Printf.sprintf "option `%s=<value>` requires a non-empty value" opt);
+    add_compile [ tok ]
+  in
+  match args with
+  | "-nostdinc" :: tl ->
+      add_compile [ "-nostdinc" ];
+      Some tl
+  | "-pthread" :: tl ->
+      add_compile [ "-pthread" ];
+      Some tl
+  | "-pipe" :: tl ->
+      add_compile [ "-pipe" ];
+      Some tl
+  | "-w" :: tl ->
+      add_compile [ "-w" ];
+      Some tl
+  | "-D" :: [] -> fail_cmd cmd "option `-D` requires a value"
+  | "-D" :: v :: tl ->
+      add_compile [ "-D"; c_nonempty ~cmd ~opt:"-D" ~what:"macro" v ];
+      Some tl
+  | "-U" :: [] -> fail_cmd cmd "option `-U` requires a value"
+  | "-U" :: v :: tl ->
+      add_compile [ "-U"; c_nonempty ~cmd ~opt:"-U" ~what:"macro" v ];
+      Some tl
+  | "-isystem" :: [] -> fail_cmd cmd "option `-isystem` requires a value"
+  | "-isystem" :: v :: tl ->
+      c_existing_dir ~cmd ~opt:"-isystem" ~kind:"system include" v;
+      add_compile [ "-isystem"; v ];
+      Some tl
+  | "-include" :: [] -> fail_cmd cmd "option `-include` requires a value"
+  | "-include" :: v :: tl ->
+      c_existing_file ~cmd ~opt:"-include" ~kind:"include" v;
+      add_compile [ "-include"; v ];
+      Some tl
+  | "-imacros" :: [] -> fail_cmd cmd "option `-imacros` requires a value"
+  | "-imacros" :: v :: tl ->
+      c_existing_file ~cmd ~opt:"-imacros" ~kind:"macro include" v;
+      add_compile [ "-imacros"; v ];
+      Some tl
+  | "-iquote" :: [] -> fail_cmd cmd "option `-iquote` requires a value"
+  | "-iquote" :: v :: tl ->
+      c_existing_dir ~cmd ~opt:"-iquote" ~kind:"quote include" v;
+      add_compile [ "-iquote"; v ];
+      Some tl
+  | "-idirafter" :: [] -> fail_cmd cmd "option `-idirafter` requires a value"
+  | "-idirafter" :: v :: tl ->
+      c_existing_dir ~cmd ~opt:"-idirafter" ~kind:"after include" v;
+      add_compile [ "-idirafter"; v ];
+      Some tl
+  | "-isystem-after" :: [] ->
+      fail_cmd cmd "option `-isystem-after` requires a value"
+  | "-isystem-after" :: v :: tl ->
+      c_existing_dir ~cmd ~opt:"-isystem-after" ~kind:"system include after" v;
+      add_compile [ "-isystem-after"; v ];
+      Some tl
+  | "-isysroot" :: [] -> fail_cmd cmd "option `-isysroot` requires a value"
+  | "-isysroot" :: v :: tl ->
+      c_existing_dir ~cmd ~opt:"-isysroot" ~kind:"sysroot" v;
+      add_compile [ "-isysroot"; v ];
+      Some tl
+  | "-march" :: _ ->
+      fail_cmd cmd "option `-march` requires a value (use -march=<value>)"
+  | tok :: tl when has_prefix ~prefix:"-march=" tok ->
+      forward_equals ~opt:"-march" tok;
+      Some tl
+  | "-mtune" :: _ ->
+      fail_cmd cmd "option `-mtune` requires a value (use -mtune=<value>)"
+  | tok :: tl when has_prefix ~prefix:"-mtune=" tok ->
+      forward_equals ~opt:"-mtune" tok;
+      Some tl
+  | "-mcpu" :: _ ->
+      fail_cmd cmd "option `-mcpu` requires a value (use -mcpu=<value>)"
+  | tok :: tl when has_prefix ~prefix:"-mcpu=" tok ->
+      forward_equals ~opt:"-mcpu" tok;
+      Some tl
+  | "-fvisibility" :: _ ->
+      fail_cmd cmd
+        "option `-fvisibility` requires a value (use -fvisibility=<value>)"
+  | tok :: tl when has_prefix ~prefix:"-fvisibility=" tok ->
+      forward_equals ~opt:"-fvisibility" tok;
+      Some tl
+  | tok :: tl when List.mem tok c_bool_passthrough_flags ->
+      add_compile [ tok ];
+      Some tl
+  | "-L" :: [] -> fail_cmd cmd "option `-L` requires a value"
+  | "-L" :: v :: tl ->
+      c_existing_dir ~cmd ~opt:"-L" ~kind:"library" v;
+      add_link [ "-L"; v ];
+      Some tl
+  | "-Xlinker" :: [] -> fail_cmd cmd "option `-Xlinker` requires a value"
+  | "-Xlinker" :: v :: tl ->
+      add_link [ "-Xlinker"; c_nonempty ~cmd ~opt:"-Xlinker" ~what:"argument" v ];
+      Some tl
+  | tok :: tl when has_prefix ~prefix:"-D" tok && String.length tok > 2 ->
+      let v = String.sub tok 2 (String.length tok - 2) in
+      add_compile [ "-D"; c_nonempty ~cmd ~opt:"-D" ~what:"macro" v ];
+      Some tl
+  | tok :: tl when has_prefix ~prefix:"-U" tok && String.length tok > 2 ->
+      let v = String.sub tok 2 (String.length tok - 2) in
+      add_compile [ "-U"; c_nonempty ~cmd ~opt:"-U" ~what:"macro" v ];
+      Some tl
+  | tok :: tl when has_prefix ~prefix:"-L" tok && String.length tok > 2 ->
+      let v = String.sub tok 2 (String.length tok - 2) in
+      c_existing_dir ~cmd ~opt:"-L" ~kind:"library" v;
+      add_link [ "-L"; v ];
+      Some tl
+  | tok :: tl when has_prefix ~prefix:"-Wl," tok ->
+      check_payload ~opt:"-Wl,<arg>" "-Wl," tok;
+      add_link [ tok ];
+      Some tl
+  | tok :: tl when has_prefix ~prefix:"-Wa," tok ->
+      check_payload ~opt:"-Wa,<arg>" "-Wa," tok;
+      add_compile [ tok ];
+      Some tl
+  | tok :: tl when has_prefix ~prefix:"-Wp," tok ->
+      check_payload ~opt:"-Wp,<arg>" "-Wp," tok;
+      add_compile [ tok ];
+      Some tl
+  | _ -> None
+
+type chdir_state = { mutable chdir_used : bool; mutable seen_command_arg : bool }
+
+let new_chdir_state () = { chdir_used = false; seen_command_arg = false }
+
+(* Go-style `-C <dir>`: must be the first non-global option; changes the
+   working directory immediately so every later relative path (input file,
+   package pattern, -o, -I, -L, --cc) and the child compiler/program are
+   resolved in <dir>.  The CLI runs one command per process, so the process
+   exits from <dir>; there is no persistent state to restore. *)
+let parse_chdir ~cmd st args =
+  match args with
+  | "-C" :: [] -> fail_cmd cmd "option `-C` requires a value"
+  | "-C" :: v :: tl ->
+      if st.chdir_used then
+        fail_cmd cmd "option `-C` may only be specified once";
+      if st.seen_command_arg then
+        fail_cmd cmd "option `-C` must be the first option";
+      if String.trim v = "" then
+        fail_cmd cmd "option `-C` requires a non-empty directory";
+      if not (is_existing_dir v) then
+        fail_cmd cmd
+          (Printf.sprintf
+             "working directory `%s` does not exist or is not a directory" v);
+      (try Sys.chdir v
+       with Sys_error msg ->
+         fail_cmd cmd
+           (Printf.sprintf "cannot change directory to `%s`: %s" v msg));
+      st.chdir_used <- true;
+      st.seen_command_arg <- true;
+      Some tl
+  | _ -> None
+
+let help_for cmd = Xcli_help.for_command cmd
+
+(* ---- help / version / env ---------------------------------------------- *)
+
+let handle_help g rest =
+  let rest = filter_globals g ~cmd:"help" rest in
+  match rest with
+  | [] | "-h" :: _ | "--help" :: _ -> print_string Xcli_help.usage
+  | cmd :: [] -> (
+      match Xcli_help.command_help cmd with
+      | Some text -> print_string text
+      | None ->
+          Printf.eprintf "x help: unknown command `%s`\n%s\n" cmd Xcli_help.usage;
+          exit 2)
+  | _ :: extra :: _ ->
+      Printf.eprintf "x help: unexpected argument `%s`\n%s\n" extra Xcli_help.usage;
+      exit 2
+
+let handle_version g rest =
+  let rec parse short args =
+    match consume_global g ~cmd:"version" args with
+    | Some rest -> parse short rest
+    | None -> (
+        match args with
+        | [] -> short
+        | ("--help" | "-h") :: _ ->
+            print_string (help_for "version");
+            exit 0
+        | "--short" :: tl -> parse true tl
+        | tok :: _ when is_option tok ->
+            fail_cmd "version" (Printf.sprintf "unknown option `%s`" tok)
+        | tok :: _ -> fail_cmd "version" (Printf.sprintf "unexpected argument `%s`" tok))
+  in
+  let short = parse false rest in
+  if short then Printf.printf "%s\n%!" Xcli_env.version
+  else Printf.printf "x %s (frontend OCaml %s)\n%!" Xcli_env.version Sys.ocaml_version
+
+let handle_env g rest =
+  let json = ref false in
+  let rec parse acc args =
+    match consume_global g ~cmd:"env" args with
+    | Some rest -> parse acc rest
+    | None -> (
+        match args with
+        | [] -> List.rev acc
+        | ("--help" | "-h") :: _ ->
+            print_string (help_for "env");
+            exit 0
+        | ("--json" | "-json") :: tl ->
+            json := true;
+            parse acc tl
+        | tok :: _ when is_option tok ->
+            fail_cmd "env" (Printf.sprintf "unknown option `%s`" tok)
+        | tok :: tl -> parse (tok :: acc) tl)
+  in
+  let emit_json pairs =
+    let pairs =
+      List.sort (fun (a, _) (b, _) -> String.compare a b) pairs
+      |> List.sort_uniq (fun (a, _) (b, _) -> String.compare a b)
+    in
+    print_string
+      (Xcli_json.render_object
+         (List.map (fun (name, value) -> (name, Xcli_json.string_json value))
+            pairs));
+    flush stdout
+  in
+  match parse [] rest with
+  | [] ->
+      if !json then emit_json (Xcli_env.env_values ())
+      else
+        List.iter
+          (fun (name, value) -> Printf.printf "%s=%s\n" name value)
+          (Xcli_env.env_values ())
+  | names ->
+      let pairs =
+        List.map
+          (fun name ->
+             match Xcli_env.env_lookup name with
+             | Some value -> (name, value)
+             | None ->
+                 fail_cmd "env"
+                   (Printf.sprintf "unknown variable `%s`" name))
+          names
+      in
+      if !json then emit_json pairs
+      else List.iter (fun (_, value) -> Printf.printf "%s\n" value) pairs
+
+(* ---- check ------------------------------------------------------------- *)
+
+let handle_check g rest =
+  let files = ref [] in
+  let json = ref false in
+  let includes = ref [] in
+  let add_include v =
+    if v = "" then fail_cmd "check" "option `-I` requires a non-empty directory";
+    if not (is_existing_dir v) then
+      fail_cmd "check"
+        (Printf.sprintf "include directory `%s` does not exist or is not a directory"
+           v);
+    if not (List.mem v !includes) then includes := !includes @ [ v ]
+  in
+  let rec parse args =
+    match consume_global g ~cmd:"check" args with
+    | Some rest -> parse rest
+    | None -> (
+        match args with
+        | [] -> ()
+        | ("--help" | "-h") :: _ ->
+            print_string (help_for "check");
+            exit 0
+        | "--json" :: tl ->
+            json := true;
+            parse tl
+        | "--message-format" :: v :: tl ->
+            if validate_message_format ~cmd:"check" v then json := true;
+            parse tl
+        | "--message-format" :: [] ->
+            fail_cmd "check" "option `--message-format` requires a value"
+        | "--message-format=json" :: tl ->
+            json := true;
+            parse tl
+        | tok :: tl when has_prefix ~prefix:"--message-format=" tok -> (
+            match strip_prefix ~prefix:"--message-format=" tok with
+            | Some v ->
+                if validate_message_format ~cmd:"check" v then json := true;
+                parse tl
+            | None -> parse tl)
+        | "-I" :: v :: tl ->
+            add_include v;
+            parse tl
+        | "-I" :: [] -> fail_cmd "check" "option `-I` requires a value"
+        | tok :: tl when has_prefix ~prefix:"-I" tok && String.length tok > 2 -> (
+            match strip_prefix ~prefix:"-I" tok with
+            | Some v ->
+                add_include v;
+                parse tl
+            | None -> parse tl)
+        | tok :: _ when is_option tok ->
+            fail_cmd "check" (Printf.sprintf "unknown option `%s`" tok)
+        | tok :: tl ->
+            files := !files @ [ tok ];
+            parse tl)
+  in
+  parse rest;
+  List.iter Stdlib_loader.add_search_dir !includes;
+  let files = !files in
+  if files = [] then fail_cmd "check" "missing input file";
+  let fail_pattern ~arg msg =
+    if !json then begin
+      print_json_diagnostics ~ok:false
+        [ Xcli_json.error_diag ~file:arg ~line:0 ~column:0 ~message:msg ];
+      exit 2
+    end else begin
+      Printf.eprintf "x check: %s\n" msg;
+      exit 2
+    end
+  in
+  let files =
+    List.concat_map
+      (fun arg ->
+         if Xcli_pkg.is_pattern_arg arg then
+           match Xcli_pkg.expand_files ~pattern:arg ~cwd:(Sys.getcwd ()) with
+           | Error msg -> fail_pattern ~arg msg
+           | Ok [] ->
+               fail_pattern ~arg
+                 (Printf.sprintf "no X source files matched `%s`" arg)
+           | Ok fs -> fs
+         else [ arg ])
+      files
+  in
+  let diagnostics = ref [] in
+  let had_error = ref false in
+  let had_missing = ref false in
+  let rec loop = function
+    | [] -> ()
+    | file :: rest -> (
+        match (try Ok (read_file file) with Sys_error msg -> Error msg) with
+        | Error msg ->
+            if !json then
+              diagnostics :=
+                Xcli_json.error_diag ~file ~line:0 ~column:0 ~message:msg :: !diagnostics
+            else Printf.eprintf "x: %s\n" msg;
+            had_missing := true
+        | Ok src ->
+            (try ignore (Driver.lower_source src) with
+             | Ast.Error (pos, msg) ->
+                 if !json then
+                   diagnostics :=
+                     Xcli_json.error_diag ~file ~line:pos.Ast.line ~column:pos.Ast.col
+                       ~message:msg
+                     :: !diagnostics
+                 else report_error file src pos msg;
+                 had_error := true
+             | Failure msg ->
+                 if !json then
+                   diagnostics :=
+                     Xcli_json.error_diag ~file ~line:0 ~column:0 ~message:msg
+                     :: !diagnostics
+                 else Printf.eprintf "%s: error: %s\n" file msg;
+                 had_error := true);
+            loop rest)
+  in
+  loop files;
+  if !json then
+    print_json_diagnostics
+      ~ok:(not !had_error && not !had_missing)
+      (List.rev !diagnostics);
+  if !had_missing then exit 2 else if !had_error then exit 1 else exit 0
+
+(* ---- build ------------------------------------------------------------- *)
+
+type emit_kind = Emit_exe | Emit_c | Emit_xir
+
+let parse_emit_kind = function
+  | "exe" -> Emit_exe
+  | "c" -> Emit_c
+  | "xir" -> Emit_xir
+  | v ->
+      fail_cmd "build"
+        (Printf.sprintf "invalid --emit value `%s` (expected c, xir, or exe)" v)
+
+let handle_build g rest =
+  let out = ref None in
+  let emit_c = ref None in
+  let emit_xir = ref None in
+  let emit_kind = ref Emit_exe in
+  let cc = ref (Xcli_env.cc_command ()) in
+  let cflags = ref (Xcli_env.cflags ()) in
+  let opt = ref "3" in
+  let debug = ref false in
+  let target = ref None in
+  let json = ref false in
+  let file = ref None in
+  let mode = ref Xcli_env.Link in
+  let dry_run = ref false in
+  let xflag = ref false in
+  let includes = ref [] in
+  let commands = ref [] in
+  let add_include v =
+    if v = "" then fail_cmd "build" "option `-I` requires a non-empty directory";
+    if not (is_existing_dir v) then
+      fail_cmd "build"
+        (Printf.sprintf "include directory `%s` does not exist or is not a directory"
+           v);
+    if not (List.mem v !includes) then includes := !includes @ [ v ]
+  in
+  let set_mode m =
+    match (!mode, m) with
+    | Xcli_env.Link, m -> mode := m
+    | Xcli_env.Compile_only, Xcli_env.Compile_only -> ()
+    | Xcli_env.Asm, Xcli_env.Asm -> ()
+    | _ ->
+        fail_cmd "build"
+          "cannot combine -c/--compile-only with -S/--emit-asm"
+  in
+  let passthrough = new_c_pass_through () in
+  let chdir = new_chdir_state () in
+  let rec parse = function
+    | [] -> ()
+    | args -> (
+        match consume_global g ~cmd:"build" args with
+        | Some tl -> parse tl
+        | None -> (
+            match parse_chdir ~cmd:"build" chdir args with
+            | Some tl -> parse tl
+            | None -> (
+                chdir.seen_command_arg <- true;
+                match parse_c_passthrough ~cmd:"build" passthrough args with
+                | Some tl -> parse tl
+                | None -> (
+                    match args with
+                    | [] -> ()
+                    | ("--help" | "-h") :: _ ->
+                        print_string (help_for "build");
+                        exit 0
+                    | "-o" :: v :: tl ->
+                        out := Some v;
+                        parse tl
+                    | "-o" :: [] -> fail_cmd "build" "option `-o` requires a value"
+                    | ("-c" | "--compile-only") :: tl ->
+                        set_mode Xcli_env.Compile_only;
+                        parse tl
+                    | ("-S" | "--emit-asm") :: tl ->
+                        set_mode Xcli_env.Asm;
+                        parse tl
+                    | ("-n" | "--dry-run") :: tl ->
+                        dry_run := true;
+                        parse tl
+                    | "-x" :: tl ->
+                        xflag := true;
+                        parse tl
+                    | "-a" :: tl ->
+                        (* X has no build cache: every build is a full rebuild. *)
+                        parse tl
+                    | "-I" :: v :: tl ->
+                        add_include v;
+                        parse tl
+                    | "-I" :: [] -> fail_cmd "build" "option `-I` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"-I" tok && String.length tok > 2
+                      -> (
+                        match strip_prefix ~prefix:"-I" tok with
+                        | Some v ->
+                            add_include v;
+                            parse tl
+                        | None -> parse tl)
+                    | "--emit" :: v :: tl ->
+                        emit_kind := parse_emit_kind v;
+                        parse tl
+                    | "--emit" :: [] -> fail_cmd "build" "option `--emit` requires a value"
+                    | "--emit-c" :: v :: tl ->
+                        emit_c := Some v;
+                        parse tl
+                    | "--emit-c" :: [] -> fail_cmd "build" "option `--emit-c` requires a value"
+                    | "--emit-xir" :: v :: tl ->
+                        emit_xir := Some v;
+                        parse tl
+                    | "--emit-xir" :: [] -> fail_cmd "build" "option `--emit-xir` requires a value"
+                    | "--cc" :: v :: tl ->
+                        cc := v;
+                        parse tl
+                    | "--cc" :: [] -> fail_cmd "build" "option `--cc` requires a value"
+                    | "--cflags" :: v :: tl ->
+                        cflags := v;
+                        parse tl
+                    | "--cflags" :: [] -> fail_cmd "build" "option `--cflags` requires a value"
+                    | "-O" :: v :: tl ->
+                        opt := validate_opt_level ~cmd:"build" v;
+                        parse tl
+                    | "--opt" :: v :: tl ->
+                        opt := validate_opt_level ~cmd:"build" v;
+                        parse tl
+                    | ("-O" | "--opt") :: [] ->
+                        fail_cmd "build" "option `-O`/`--opt` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"-O" tok && String.length tok > 2 -> (
+                        match strip_prefix ~prefix:"-O" tok with
+                        | Some v ->
+                            opt := validate_opt_level ~cmd:"build" v;
+                            parse tl
+                        | None -> parse tl)
+                    | tok :: tl when has_prefix ~prefix:"--opt=" tok -> (
+                        match strip_prefix ~prefix:"--opt=" tok with
+                        | Some v ->
+                            opt := validate_opt_level ~cmd:"build" v;
+                            parse tl
+                        | None -> parse tl)
+                    | ("-g" | "--debug") :: tl ->
+                        debug := true;
+                        parse tl
+                    | "--release" :: tl ->
+                        opt := "3";
+                        parse tl
+                    | "--target" :: v :: tl -> (
+                        match Xcli_env.resolve_target v with
+                        | Ok resolved ->
+                            target := Some resolved;
+                            parse tl
+                        | Error bad -> fail_cmd "build" (Printf.sprintf "unsupported target `%s`" bad))
+                    | "--target" :: [] -> fail_cmd "build" "option `--target` requires a value"
+                    | "--json" :: tl ->
+                        json := true;
+                        parse tl
+                    | "--message-format" :: v :: tl ->
+                        if validate_message_format ~cmd:"build" v then json := true;
+                        parse tl
+                    | "--message-format" :: [] ->
+                        fail_cmd "build" "option `--message-format` requires a value"
+                    | "--message-format=json" :: tl ->
+                        json := true;
+                        parse tl
+                    | tok :: tl when has_prefix ~prefix:"--message-format=" tok -> (
+                        match strip_prefix ~prefix:"--message-format=" tok with
+                        | Some v ->
+                            if validate_message_format ~cmd:"build" v then json := true;
+                            parse tl
+                        | None -> parse tl)
+                    | tok :: _ when is_option tok ->
+                        fail_cmd "build" (Printf.sprintf "unknown option `%s`" tok)
+                    | tok :: tl -> (
+                        match !file with
+                        | None ->
+                            file := Some tok;
+                            parse tl
+                        | Some _ ->
+                            fail_cmd "build"
+                              (Printf.sprintf "unexpected argument `%s`" tok))))))
+  in
+  parse rest;
+  let file =
+    match !file with Some f -> f | None -> fail_cmd "build" "missing input file"
+  in
+  let fail_pattern msg =
+    if !json then begin
+      print_json_diagnostics ~ok:false
+        [ Xcli_json.error_diag ~file ~line:0 ~column:0 ~message:msg ];
+      exit 2
+    end else begin
+      Printf.eprintf "x build: %s\n" msg;
+      exit 2
+    end
+  in
+  let files =
+    if Xcli_pkg.is_pattern_arg file then
+      match Xcli_pkg.expand_files ~pattern:file ~cwd:(Sys.getcwd ()) with
+      | Error msg -> fail_pattern msg
+      | Ok all -> (
+          let non_test =
+            List.filter (fun p -> not (Xcli_pkg.is_test_file p)) all
+          in
+          match non_test with
+          | [] ->
+              fail_pattern
+                (Printf.sprintf "no X source files matched `%s`" file)
+          | _ -> non_test)
+    else [ file ]
+  in
+  if
+    List.length files > 1
+    && (match !out with
+        | Some raw -> (not (ends_with_sep raw)) && not (is_existing_dir raw)
+        | None -> false)
+  then fail_cmd "build" "-o must be a directory when building multiple files";
+  if List.length files > 1 && (!emit_c <> None || !emit_xir <> None) then
+    fail_cmd "build" "--emit-c and --emit-xir require a single input file";
+  let emit_only =
+    match !emit_kind with Emit_c | Emit_xir -> true | _ -> false
+  in
+  if !mode <> Xcli_env.Link && emit_only then
+    fail_cmd "build"
+      "cannot combine -c/--compile-only or -S/--emit-asm with --emit c|xir";
+  if !dry_run && emit_only then
+    fail_cmd "build"
+      "option `-n`/`--dry-run` requires building an executable, object, or assembly";
+  List.iter Stdlib_loader.add_search_dir !includes;
+  let output_ext =
+    match !mode with
+    | Xcli_env.Link -> ""
+    | Xcli_env.Compile_only -> ".o"
+    | Xcli_env.Asm -> ".s"
+  in
+  let compile_one file =
+    let src =
+      try read_file file
+      with Sys_error msg ->
+        if !json then begin
+          print_json_diagnostics ~ok:false
+            [ Xcli_json.error_diag ~file ~line:0 ~column:0 ~message:msg ];
+          exit 2
+        end else begin
+          Printf.eprintf "x: %s\n" msg;
+          exit 2
+        end
+    in
+    let base = source_base file in
+  let json_diag_dump line column message =
+    print_json_diagnostics ~ok:false
+      [ Xcli_json.error_diag ~file ~line ~column ~message ]
+  in
+  try
+    let xir = Driver.lower_source src in
+    let xir_text = lazy (Xir.dump_program xir) in
+    (match !emit_xir with
+     | Some p -> if not !dry_run then write_file p (Lazy.force xir_text)
+     | None -> ());
+    (match !emit_kind with
+     | Emit_xir ->
+         let p = resolve_output ~create:true ~cmd:"build" ~out:!out ~base ~ext:".xir" in
+         write_file p (Lazy.force xir_text)
+     | Emit_c ->
+         let c = Codegen.emit_program xir in
+         let p = resolve_output ~create:true ~cmd:"build" ~out:!out ~base ~ext:".c" in
+         write_file p c;
+         (match !emit_c with
+          | Some p2 when p2 <> p -> write_file p2 c
+          | _ -> ())
+     | Emit_exe ->
+         let c = Codegen.emit_program xir in
+         let c_file, temp_c =
+           match !emit_c with
+           | Some p ->
+               if not !dry_run then write_file p c;
+               (p, false)
+           | None ->
+               let p = Filename.temp_file "xcc" ".c" in
+               if not !dry_run then write_file p c;
+               (p, true)
+         in
+         let out_path =
+           resolve_output ~create:(not !dry_run) ~cmd:"build" ~out:!out
+             ~base ~ext:output_ext
+         in
+         let out_file =
+           match !mode with
+           | Xcli_env.Link -> actual_executable out_path
+           | _ -> out_path
+         in
+         let prog, args, cmdline =
+           compile_argv ~cc:!cc ~cflags:!cflags ~opt:!opt ~debug:!debug
+             ~target:!target ~mode:!mode
+             ~c_compile_args:passthrough.c_compile_args
+             ~c_link_args:passthrough.c_link_args ~c_file ~out_file
+         in
+         if !json then begin
+           if g.verbose || !xflag || !dry_run then
+             commands := cmdline :: !commands
+         end else if g.verbose then
+           Printf.printf "compile %s: %s\n%!" file cmdline
+         else if !xflag || !dry_run then Printf.printf "%s\n%!" cmdline;
+         let rc = if !dry_run then 0 else run_process prog args in
+         if temp_c then (try Sys.remove c_file with _ -> ());
+         if rc <> 0 then begin
+           if !json then begin
+             json_diag_dump 0 0 (Printf.sprintf "C compiler exited with status %d" rc);
+             exit rc
+           end else begin
+             Printf.eprintf "x: C compiler exited with status %d\n" rc;
+             exit rc
+           end
+         end)
+  with
+  | Ast.Error (pos, msg) ->
+      if !json then begin
+        json_diag_dump pos.Ast.line pos.Ast.col msg;
+        exit 1
+      end else begin
+        report_error file src pos msg;
+        exit 1
+      end
+  | Failure msg ->
+      if !json then begin
+        json_diag_dump 0 0 msg;
+        exit 1
+      end else begin
+        Printf.eprintf "%s: error: %s\n" file msg;
+        exit 1
+      end
+  | Sys_error msg ->
+      if !json then begin
+        json_diag_dump 0 0 msg;
+        exit 2
+      end else begin
+        Printf.eprintf "x: %s\n" msg;
+        exit 2
+      end
+  in
+  List.iter compile_one files;
+  if !json && (g.verbose || !xflag || !dry_run) then begin
+    let cmds = List.rev !commands in
+    print_string
+      (Xcli_json.render_object
+         [
+           ("ok", "true");
+           ( "commands",
+             Xcli_json.array_json (List.map Xcli_json.string_json cmds) );
+         ]);
+    flush stdout
+  end
+
+(* ---- run --------------------------------------------------------------- *)
+
+let handle_run g rest =
+  let file = ref None in
+  let extra = ref [] in
+  let cc = ref (Xcli_env.cc_command ()) in
+  let cflags = ref (Xcli_env.cflags ()) in
+  let opt = ref "3" in
+  let debug = ref false in
+  let xflag = ref false in
+  let includes = ref [] in
+  let add_include v =
+    if v = "" then fail_cmd "run" "option `-I` requires a non-empty directory";
+    if not (is_existing_dir v) then
+      fail_cmd "run"
+        (Printf.sprintf "include directory `%s` does not exist or is not a directory"
+           v);
+    if not (List.mem v !includes) then includes := !includes @ [ v ]
+  in
+  let passthrough = new_c_pass_through () in
+  let chdir = new_chdir_state () in
+  let rec parse = function
+    | [] -> ()
+    | args -> (
+        match consume_global g ~cmd:"run" args with
+        | Some tl -> parse tl
+        | None -> (
+            match parse_chdir ~cmd:"run" chdir args with
+            | Some tl -> parse tl
+            | None -> (
+                chdir.seen_command_arg <- true;
+                match parse_c_passthrough ~cmd:"run" passthrough args with
+                | Some tl -> parse tl
+                | None -> (
+                    match args with
+                    | [] -> ()
+                    | "--" :: tl -> extra := !extra @ tl
+                    | ("--help" | "-h") :: _ ->
+                        print_string (help_for "run");
+                        exit 0
+                    | "-x" :: tl ->
+                        xflag := true;
+                        parse tl
+                    | "-I" :: v :: tl ->
+                        add_include v;
+                        parse tl
+                    | "-I" :: [] -> fail_cmd "run" "option `-I` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"-I" tok && String.length tok > 2
+                      -> (
+                        match strip_prefix ~prefix:"-I" tok with
+                        | Some v ->
+                            add_include v;
+                            parse tl
+                        | None -> parse tl)
+                    | "--cc" :: v :: tl ->
+                        cc := v;
+                        parse tl
+                    | "--cc" :: [] -> fail_cmd "run" "option `--cc` requires a value"
+                    | "--cflags" :: v :: tl ->
+                        cflags := v;
+                        parse tl
+                    | "--cflags" :: [] -> fail_cmd "run" "option `--cflags` requires a value"
+                    | "-O" :: v :: tl ->
+                        opt := validate_opt_level ~cmd:"run" v;
+                        parse tl
+                    | "--opt" :: v :: tl ->
+                        opt := validate_opt_level ~cmd:"run" v;
+                        parse tl
+                    | ("-O" | "--opt") :: [] ->
+                        fail_cmd "run" "option `-O`/`--opt` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"-O" tok && String.length tok > 2 -> (
+                        match strip_prefix ~prefix:"-O" tok with
+                        | Some v ->
+                            opt := validate_opt_level ~cmd:"run" v;
+                            parse tl
+                        | None -> parse tl)
+                    | tok :: tl when has_prefix ~prefix:"--opt=" tok -> (
+                        match strip_prefix ~prefix:"--opt=" tok with
+                        | Some v ->
+                            opt := validate_opt_level ~cmd:"run" v;
+                            parse tl
+                        | None -> parse tl)
+                    | ("-g" | "--debug") :: tl ->
+                        debug := true;
+                        parse tl
+                    | "--release" :: tl ->
+                        opt := "3";
+                        parse tl
+                    | tok :: _ when is_option tok ->
+                        fail_cmd "run" (Printf.sprintf "unknown option `%s`" tok)
+                    | tok :: tl -> (
+                        match !file with
+                        | None ->
+                            file := Some tok;
+                            parse tl
+                        | Some _ ->
+                            (* Legacy form: bare arguments after the source file are
+                               passed to the program. *)
+                            extra := !extra @ (tok :: tl))))))
+  in
+  parse rest;
+  List.iter Stdlib_loader.add_search_dir !includes;
+  let file =
+    match !file with Some f -> f | None -> fail_cmd "run" "missing input file"
+  in
+  let extra_args = !extra in
+  let src =
+    try read_file file
+    with Sys_error msg ->
+      Printf.eprintf "x: %s\n" msg;
+      exit 2
+  in
+  try
+    let c = Driver.compile_to_c src in
+    let c_file = Filename.temp_file "xrun" ".c" in
+    write_file c_file c;
+    let exe = Filename.temp_file "xrun" (if Sys.win32 then ".exe" else "") in
+    let prog, args, cmdline =
+      compile_argv ~mode:Xcli_env.Link ~cc:!cc ~cflags:!cflags ~opt:!opt
+        ~debug:!debug ~target:None
+        ~c_compile_args:passthrough.c_compile_args
+        ~c_link_args:passthrough.c_link_args ~c_file ~out_file:exe
+    in
+    if g.verbose then Printf.printf "compile %s: %s\n%!" file cmdline
+    else if !xflag then Printf.printf "%s\n%!" cmdline;
+    let rc = run_process prog args in
+    (try Sys.remove c_file with _ -> ());
+    if rc <> 0 then begin
+      (try Sys.remove exe with _ -> ());
+      exit rc
+    end;
+    let prog_args = exe :: extra_args in
+    let argv = Array.of_list prog_args in
+    let pid = Unix.create_process exe argv Unix.stdin Unix.stdout Unix.stderr in
+    let _, status = Unix.waitpid [] pid in
+    (try Sys.remove exe with _ -> ());
+    match status with
+    | Unix.WEXITED c -> exit c
+    | Unix.WSIGNALED s -> exit (128 + s)
+    | Unix.WSTOPPED s -> exit (128 + s)
+  with
+  | Ast.Error (pos, msg) ->
+      report_error file src pos msg;
+      exit 1
+  | Failure msg ->
+      Printf.eprintf "%s: error: %s\n" file msg;
+      exit 1
+
+(* ---- xir --------------------------------------------------------------- *)
+
+let handle_xir g rest =
+  let file = ref None in
+  let rec parse args =
+    match consume_global g ~cmd:"xir" args with
+    | Some rest -> parse rest
+    | None -> (
+        match args with
+        | [] -> ()
+        | ("--help" | "-h") :: _ ->
+            print_string (help_for "xir");
+            exit 0
+        | tok :: _ when is_option tok ->
+            fail_cmd "xir" (Printf.sprintf "unknown option `%s`" tok)
+        | tok :: tl -> (
+            match !file with
+            | None ->
+                file := Some tok;
+                parse tl
+            | Some _ -> fail_cmd "xir" (Printf.sprintf "unexpected argument `%s`" tok)))
+  in
+  parse rest;
+  let file =
+    match !file with Some f -> f | None -> fail_cmd "xir" "missing input file"
+  in
+  let src =
+    try read_file file
+    with Sys_error msg ->
+      Printf.eprintf "x: %s\n" msg;
+      exit 2
+  in
+  try
+    let xir = Driver.lower_source src in
+    (match Sys.os_type with "Win32" -> set_binary_mode_out stdout true | _ -> ());
+    print_string (Xir.dump_program xir)
+  with
+  | Ast.Error (pos, msg) ->
+      report_error file src pos msg;
+      exit 1
+  | Failure msg ->
+      Printf.eprintf "%s: error: %s\n" file msg;
+      exit 1
+
+(* ---- fmt --------------------------------------------------------------- *)
+
+let split_lines_for_diff s =
+  let s =
+    if String.length s > 0 && s.[String.length s - 1] = '\n' then
+      String.sub s 0 (String.length s - 1)
+    else s
+  in
+  if s = "" then [] else String.split_on_char '\n' s
+
+let print_fmt_diff path old_src new_src =
+  if old_src <> new_src then begin
+    let old = Array.of_list (split_lines_for_diff old_src) in
+    let neu = Array.of_list (split_lines_for_diff new_src) in
+    let ol = Array.length old and nl = Array.length neu in
+    let pref = ref 0 in
+    while !pref < ol && !pref < nl && old.(!pref) = neu.(!pref) do incr pref done;
+    let suf = ref 0 in
+    while
+      !suf < ol - !pref && !suf < nl - !pref
+      && old.(ol - 1 - !suf) = neu.(nl - 1 - !suf)
+    do
+      incr suf
+    done;
+    Printf.printf "--- %s\n" path;
+    Printf.printf "+++ %s\n" path;
+    let old_start = !pref + 1 and old_count = ol - !pref - !suf in
+    let new_start = !pref + 1 and new_count = nl - !pref - !suf in
+    Printf.printf "@@ -%d,%d +%d,%d @@\n" old_start old_count new_start new_count;
+    for i = !pref to ol - !suf - 1 do
+      Printf.printf "-%s\n" old.(i)
+    done;
+    for i = !pref to nl - !suf - 1 do
+      Printf.printf "+%s\n" neu.(i)
+    done
+  end
+
+let read_stdin_all () =
+  let b = Buffer.create 4096 in
+  let chunk = Bytes.create 4096 in
+  let rec loop () =
+    let n = input stdin chunk 0 4096 in
+    if n > 0 then begin
+      Buffer.add_subbytes b chunk 0 n;
+      loop ()
+    end
+  in
+  (try loop () with End_of_file -> ());
+  Buffer.contents b
+
+let handle_fmt g rest =
+  let rest = filter_globals g ~cmd:"fmt" rest in
+  let write = ref false in
+  let list_changed = ref false in
+  let diff = ref false in
+  let ast_check = ref false in
+  let files = ref [] in
+  let rec parse = function
+    | [] -> ()
+    | a :: tl ->
+        if a = "--" then files := List.rev_append tl (List.rev !files)
+        else if a = "-" then begin
+          files := a :: !files;
+          parse tl
+        end else if is_option a then begin
+          (match a with
+          | "-h" | "--help" ->
+              print_string (help_for "fmt");
+              exit 0
+          | "-w" | "--write" -> write := true
+          | "-l" | "--list" -> list_changed := true
+          | "--check" -> list_changed := true
+          | "-d" | "--diff" -> diff := true
+          | "--ast-check" -> ast_check := true
+          | _ -> fail_cmd "fmt" (Printf.sprintf "unknown option `%s`" a));
+          parse tl
+        end else begin
+          files := a :: !files;
+          parse tl
+        end
+  in
+  parse rest;
+  let files = List.rev !files in
+  if !write && files = [] then
+    fail_cmd "fmt" "option `-w`/`--write` requires at least one file argument";
+  (match Sys.os_type with
+  | "Win32" ->
+      set_binary_mode_in stdin true;
+      set_binary_mode_out stdout true
+  | _ -> ());
+  let had_syntax_error = ref false in
+  let had_changed = ref false in
+  let process_one path src =
+    try
+      let formatted = Xfmt.format_source src in
+      let changed = formatted <> src in
+      if changed then had_changed := true;
+      if !ast_check then ()
+      else if !list_changed then begin
+        if changed then Printf.printf "%s\n" path
+      end else if !diff then begin
+        if changed then print_fmt_diff path src formatted
+      end;
+      if !write && changed then write_file path formatted;
+      if not !ast_check && not !list_changed && not !diff && not !write then
+        output_string stdout formatted
+    with
+    | Ast.Error (pos, msg) ->
+        report_error path src pos msg;
+        had_syntax_error := true
+    | Failure msg ->
+        report_error path src { Ast.line = 1; col = 1 } msg;
+        had_syntax_error := true
+  in
+  if files = [] then process_one "<stdin>" (read_stdin_all ())
+  else
+    List.iter
+      (fun path ->
+        let src =
+          try read_file path
+          with Sys_error msg ->
+            Printf.eprintf "x fmt: %s\n" msg;
+            exit 2
+        in
+        process_one path src)
+      files;
+  if !had_syntax_error then exit 1
+  else if !list_changed && !had_changed then exit 1
+  else exit 0
+
+(* ---- top-level dispatch ------------------------------------------------ *)
+
+let () =
+  let g = new_globals () in
+  let raw_args = Array.to_list Sys.argv |> List.tl in
+  let rec strip_leading args =
+    match consume_global g ~cmd:"" args with
+    | Some tl -> strip_leading tl
+    | None -> args
+  in
+  let args = strip_leading raw_args in
+  match args with
+  | [] ->
+      print_string Xcli_help.usage;
+      exit 0
+  | "help" :: rest | "--help" :: rest | "-h" :: rest -> handle_help g rest
+  | "version" :: rest | "--version" :: rest | "-V" :: rest -> handle_version g rest
+  | "build" :: rest -> handle_build g rest
+  | "run" :: rest -> handle_run g rest
+  | "bench" :: rest ->
+      let rest = filter_globals g ~cmd:"bench" rest in
+      exit (Xcli_bench.main ~verbose:g.verbose rest)
+  | "profile" :: rest ->
+      let rest = filter_globals g ~cmd:"profile" rest in
+      exit (Xcli_profile.main ~verbose:g.verbose rest)
+  | "xir" :: rest -> handle_xir g rest
+  | "env" :: rest -> handle_env g rest
+  | "check" :: rest -> handle_check g rest
+  | "test" :: rest ->
+      let rest =
+        filter_globals ~stop_tokens:[ "-args" ] g ~cmd:"test" rest
+      in
+      exit (Xcli_test.main ~verbose:g.verbose rest)
+  | "list" :: rest ->
+      let rest = filter_globals g ~cmd:"list" rest in
+      exit (Xcli_list.main rest)
+  | "clean" :: rest ->
+      let rest = filter_globals g ~cmd:"clean" rest in
+      exit (Xcli_clean.main rest)
+  | "init" :: rest ->
+      let rest = filter_globals g ~cmd:"init" rest in
+      exit (Xcli_init.main ~kind:Xcli_init.Init rest)
+  | "new" :: rest ->
+      let rest = filter_globals g ~cmd:"new" rest in
+      exit (Xcli_init.main ~kind:Xcli_init.New rest)
+  | "vet" :: rest ->
+      let rest = filter_globals g ~cmd:"vet" rest in
+      exit (Xcli_vet.main rest)
+  | "doc" :: rest ->
+      let rest = filter_globals g ~cmd:"doc" rest in
+      exit (Xcli_doc.main rest)
+  | "fmt" :: rest -> handle_fmt g rest
+  | "mod" :: rest ->
+      let rest = filter_globals g ~cmd:"mod" rest in
+      exit (Xcli_mod.main rest)
+  | "work" :: rest ->
+      let rest = filter_globals g ~cmd:"work" rest in
+      exit (Xcli_work.main rest)
+  | cmd :: _ when is_option cmd ->
+      Printf.eprintf "x: unknown option `%s`\n%s\n" cmd Xcli_help.usage;
+      exit 2
+  | cmd :: _ ->
+      Printf.eprintf "x: unknown command `%s`\n%s\n" cmd Xcli_help.usage;
+      exit 2

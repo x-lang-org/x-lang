@@ -1,0 +1,5 @@
+(library
+ (name xcompiler)
+ (wrapped false)
+ (libraries unix)
+ (flags (:standard -w -a)))

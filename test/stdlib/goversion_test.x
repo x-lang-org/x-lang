@@ -1,0 +1,28 @@
+import goversion
+import testing
+function main() {
+    testing.equal(goversion.lang("go1.21rc2"), "go1.21")
+    testing.equal(goversion.lang("go1.21.2"), "go1.21")
+    testing.equal(goversion.lang("go1.21"), "go1.21")
+    testing.equal(goversion.lang("go1"), "go1")
+    testing.equal(goversion.lang("go1.0"), "go1")
+    testing.equal(goversion.lang("bad"), "")
+    testing.equal(goversion.lang("1.21"), "")
+    testing.is_true(goversion.is_valid("go1.21"))
+    testing.is_true(goversion.is_valid("go1.22rc2"))
+    testing.is_true(goversion.is_valid("go1.23.4-custom"))
+    testing.is_false(goversion.is_valid("1.21"))
+    testing.is_false(goversion.is_valid("go1.21.3rc1"))
+    testing.is_false(goversion.is_valid(""))
+    testing.equal(goversion.compare("go1.21", "go1.21rc1"), 1)
+    testing.equal(goversion.compare("go1.21rc1", "go1.21.0"), -1)
+    testing.equal(goversion.compare("go1.21.0", "go1.21"), 1)
+    testing.equal(goversion.compare("go1.21", "go1.21"), 0)
+    testing.equal(goversion.compare("go1.21", "go1.22"), -1)
+    testing.equal(goversion.compare("go1.9", "go1.10"), -1)
+    testing.equal(goversion.compare("bad", "go1.21"), -1)
+    testing.equal(goversion.compare("bad", "worse"), 0)
+    testing.equal(goversion.compare("go1.21.0", "go1.21.1"), -1)
+    testing.equal(goversion.compare("go1.24.0", "go1.23.4"), 1)
+    print("goversion ok")
+}

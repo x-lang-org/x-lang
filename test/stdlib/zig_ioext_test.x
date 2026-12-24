@@ -1,0 +1,81 @@
+import ioext
+import bytes
+import testing
+import time
+
+function main() {
+    testing.equal(ioext.limit_limited(5), 5)
+    testing.equal(ioext.limit_limited(-3), 0)
+    testing.equal(ioext.limit_count_vec([bytes.from_string("ab"), bytes.from_string("cde")]), 5)
+    testing.equal(ioext.limit_min(3, 7), 3)
+    testing.equal(ioext.limit_min(-1, 7), 7)
+    testing.equal(ioext.limit_max(3, 7), 7)
+    testing.equal(ioext.limit_max(3, -1), -1)
+    testing.equal(ioext.limit_min_int(4, 10), 4)
+    testing.equal(ioext.limit_min_int(-1, 10), 10)
+    testing.equal(ioext.limit_min_int(40, 10), 10)
+    let sliced = ioext.limit_slice(2, [1, 2, 3, 4])
+    testing.equal(sliced.length(), 2)
+    testing.equal(sliced[0], 1)
+    testing.equal(sliced[1], 2)
+    testing.equal(ioext.limit_slice(-1, [1, 2, 3]).length(), 3)
+    let sliced1 = ioext.limit_slice1(2, [1, 2, 3, 4])
+    testing.equal(sliced1.length(), 3)
+    testing.equal(sliced1[2], 3)
+    testing.equal(ioext.limit_slice1(-1, [1, 2]).length(), 2)
+    testing.is_some(ioext.limit_to_int(9))
+    testing.is_none(ioext.limit_to_int(-1))
+    testing.is_true(ioext.limit_nonzero(-1))
+    testing.is_false(ioext.limit_nonzero(0))
+    testing.is_some(ioext.limit_subtract(10, 4))
+    testing.is_none(ioext.limit_subtract(10, 11))
+    testing.is_some(ioext.limit_subtract(-1, 11))
+
+    let event = ioext.event()
+    testing.is_false(ioext.event_is_set(event))
+    testing.is_false(ioext.event_wait_timeout(event, 2000000))
+    ioext.event_set(event)
+    testing.is_true(ioext.event_is_set(event))
+    testing.is_true(ioext.event_wait_timeout(event, 0))
+    ioext.event_wait(event)
+    ioext.event_reset(event)
+    testing.is_false(ioext.event_is_set(event))
+
+    let sem = ioext.semaphore(2)
+    testing.is_true(ioext.semaphore_try_wait(sem))
+    testing.is_true(ioext.semaphore_try_wait(sem))
+    testing.is_false(ioext.semaphore_try_wait(sem))
+    testing.is_false(ioext.semaphore_wait_timeout(sem, 2000000))
+    ioext.semaphore_post(sem)
+    ioext.semaphore_wait(sem)
+    testing.is_false(ioext.semaphore_try_wait(sem))
+    ioext.semaphore_post(sem)
+    testing.is_true(ioext.semaphore_wait_timeout(sem, 1000000))
+
+    let cond = ioext.condition()
+    let start_gen = ioext.condition_generation(cond)
+    testing.equal(ioext.condition_wait_timeout(cond, start_gen, 1000000), start_gen)
+    let next_gen = ioext.condition_broadcast(cond)
+    testing.equal(next_gen, start_gen + 1)
+    testing.equal(ioext.condition_wait(cond, start_gen), next_gen)
+    testing.equal(ioext.condition_signal(cond), next_gen + 1)
+    testing.equal(ioext.MAX_NAME_BYTES, 255)
+    testing.equal(ioext.MAX_PATH_BYTES, 4096)
+    testing.equal(ioext.HOST_NAME_MAX, 255)
+
+    let stamp = ioext.timestamp_from_nanoseconds(1500000000)
+    testing.equal(ioext.timestamp_to_nanoseconds(stamp), 1500000000)
+    testing.equal(ioext.timestamp_to_microseconds(stamp), 1500000)
+    testing.equal(ioext.timestamp_to_milliseconds(stamp), 1500)
+    testing.equal(ioext.timestamp_to_seconds(stamp), 1)
+    testing.equal(ioext.timestamp_zero().nanoseconds, 0)
+    testing.equal(ioext.duration_zero().nanoseconds, 0)
+    testing.equal(ioext.duration_from_microseconds(5).nanoseconds, 5000)
+    testing.is_true(ioext.duration_max().nanoseconds > 0)
+    testing.equal(ioext.cache_line_for_cpu(), 64)
+    when ioext.executable_dir_path() is {
+        Result.ok(value: directory) => { testing.is_true(directory.length() > 0) }
+        Result.error(problem: e) => { testing.fail("executable dir lookup failed: " + e.message) }
+    }
+    print("ioext ok")
+}

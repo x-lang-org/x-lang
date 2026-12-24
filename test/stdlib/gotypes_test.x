@@ -1,0 +1,28 @@
+import gotypes
+import testing
+function main() {
+    let int_t = gotypes.basic(GOTYPES_INT)
+    testing.equal(gotypes.type_string(int_t), "int")
+    let slice_t = gotypes.new_slice(int_t)
+    testing.equal(gotypes.type_string(slice_t), "[]int")
+    let ptr_t = gotypes.new_pointer(int_t)
+    testing.equal(gotypes.type_string(ptr_t), "*int")
+    let map_t = gotypes.new_map(gotypes.basic(GOTYPES_STRING), int_t)
+    testing.equal(gotypes.type_string(map_t), "map[string]int")
+    let ch_t = gotypes.new_chan(GOTYPES_SEND_ONLY, int_t)
+    testing.equal(gotypes.type_string(ch_t), "chan<- int")
+    testing.is_true(gotypes.identical(int_t, gotypes.basic(GOTYPES_INT)))
+    testing.is_false(gotypes.identical(int_t, gotypes.basic(GOTYPES_INT64)))
+    testing.is_true(gotypes.comparable(int_t))
+    testing.is_true(gotypes.comparable(slice_t) == false)
+    testing.is_true(gotypes.assignable_to(gotypes.basic(GOTYPES_UNTYPED_INT), int_t))
+    testing.is_true(gotypes.convertible_to(int_t, gotypes.basic(GOTYPES_STRING)))
+    let pkg = gotypes.new_package("example.com/p", "p")
+    testing.equal(pkg.path, "example.com/p")
+    let v = gotypes.new_var(GOTYPES_LOCAL_VAR, 1, Option.some(value: pkg), "x", int_t)
+    testing.equal(gotypes.object_string(v), "x")
+    let scope = gotypes.new_scope(Option.none, false)
+    testing.is_none(gotypes.scope_insert(scope, v))
+    testing.is_some(gotypes.scope_lookup(scope, "x"))
+    print("gotypes ok")
+}

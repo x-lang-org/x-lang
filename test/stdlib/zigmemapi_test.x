@@ -1,0 +1,36 @@
+import testing
+import zigmemapi
+import bytes
+function main() {
+    print("s1")
+    let mutable xs: [integer] = []
+    zigmemapi.list_append(xs, 1)
+    zigmemapi.list_append_slice(xs, [2, 3])
+    testing.equal(xs.length(), 3)
+    print("s2")
+    zigmemapi.list_insert(xs, 1, 9)
+    testing.equal(xs[1], 9)
+    zigmemapi.list_replace_range(xs, 1, 2, [4, 5])
+    testing.equal(xs[1], 4)
+    testing.equal(xs[2], 5)
+    let mutable ys = zigmemapi.list_clone(xs)
+    print("s3")
+    let popped = zigmemapi.list_pop(ys)
+    print("s4")
+    testing.is_some(popped)
+    print("s5")
+    print("s6")
+    let b = zigmemapi.alloc_zeroed(4)
+    print("s7")
+    testing.equal(bytes.length(b), 4)
+    zigmemapi.write_int(b, 0, 16909060, 4, false)
+    print("s8")
+    testing.equal(zigmemapi.read_int(b, 0, 4, false), 16909060)
+    print("s9")
+    testing.equal(zigmemapi.bswap32(16909060), 67305985)
+    testing.equal(zigmemapi.collapse_repeats_len("aaabbc"), 3)
+    testing.equal(zigmemapi.tokens("a,,b,c", ",").length(), 3)
+    testing.equal(zigmemapi.find_max([3, 9, 2]), 1)
+    testing.equal(zigmemapi.find_min([3, 9, 2]), 2)
+    print("zigmemapi probe ok")
+}

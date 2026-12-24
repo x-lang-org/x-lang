@@ -1,0 +1,32 @@
+import testing
+import zigplan9
+
+function main() {
+    testing.equal(zigplan9.AT_FDCWD, -100)
+    testing.equal(zigplan9.ERRMAX, 128)
+    testing.equal(zigplan9.PATH_MAX, 1023)
+    testing.equal(zigplan9.SIG_ABRT, 5)
+    testing.equal(zigplan9.SIG_ALRM, 10)
+    testing.equal(zigplan9.SIG_BUS, 14)
+    testing.equal(zigplan9.SIG_CHLD, 15)
+    testing.equal(zigplan9.SIG_CONT, 16)
+    testing.equal(zigplan9.SIG_FPE, 6)
+    testing.equal(zigplan9.SIG_HUP, 1)
+    testing.equal(zigplan9.SIG_ILL, 4)
+    testing.equal(zigplan9.SIG_INT, 2)
+    testing.equal(zigplan9.SIG_KILL, 7)
+    testing.equal(zigplan9.SIG_PIPE, 9)
+    testing.equal(zigplan9.SIG_QUIT, 3)
+    testing.equal(zigplan9.SIG_SEGV, 8)
+    testing.equal(zigplan9.SIG_STOP, 17)
+    testing.equal(zigplan9.SIG_TERM, 11)
+    testing.equal(zigplan9.SIG_TSTP, 18)
+    testing.equal(zigplan9.SIG_TTIN, 19)
+    testing.equal(zigplan9.SIG_TTOU, 20)
+    testing.equal(zigplan9.SIG_USR1, 12)
+    testing.equal(zigplan9.SIG_USR2, 13)
+    testing.equal(zigplan9.STDERR_FILENO, 2)
+    testing.equal(zigplan9.STDIN_FILENO, 0)
+    testing.equal(zigplan9.STDOUT_FILENO, 1)
+    print("verify_zigplan9 ok")
+}

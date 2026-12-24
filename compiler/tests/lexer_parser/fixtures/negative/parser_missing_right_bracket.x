@@ -1,0 +1,3 @@
+function main() {
+    let xs = [1, 2
+}

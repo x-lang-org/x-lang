@@ -1,0 +1,36 @@
+import goregexp
+import rsub
+import testing
+
+function main() {
+    let r = goregexp.compile("([a-z]+)-([0-9]+)")
+    let idx = rsub.find_string_submatch_index(r, "xx abc-123 yy")
+    testing.equal(idx.length(), 6)
+    testing.equal(idx[0], 3)
+    testing.equal(idx[1], 10)
+    testing.equal(idx[2], 3)
+    testing.equal(idx[3], 6)
+    testing.equal(idx[4], 7)
+    testing.equal(idx[5], 10)
+    let parts = rsub.find_string_submatch(r, "xx abc-123 yy")
+    testing.equal(parts.length(), 3)
+    testing.equal(parts[0], "abc-123")
+    testing.equal(parts[1], "abc")
+    testing.equal(parts[2], "123")
+    let r2 = goregexp.compile("(a)?(b+)")
+    let parts2 = rsub.find_string_submatch(r2, "xxbbby")
+    testing.equal(parts2.length(), 3)
+    testing.equal(parts2[0], "bbb")
+    testing.equal(parts2[1], "")
+    testing.equal(parts2[2], "bbb")
+    let r3 = goregexp.compile("a.*?b")
+    let parts3 = rsub.find_string_submatch(r3, "za1b2b")
+    testing.equal(parts3[0], "a1b")
+    let r4 = goregexp.compile("(?:ab)+(c)")
+    let parts4 = rsub.find_string_submatch(r4, "ababc")
+    testing.equal(parts4.length(), 2)
+    testing.equal(parts4[0], "ababc")
+    testing.equal(parts4[1], "c")
+    testing.equal(rsub.find_string_submatch(r, "zzz").length(), 0)
+    print("regexsub ok")
+}

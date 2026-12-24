@@ -1,0 +1,367 @@
+(* ============================================================
+   X Language — Lexical and Syntactic Grammar (from-scratch draft 0.1)
+   Date: 2026-12-18
+   Companion document: x-language-from-scratch-design.md
+
+   Notation: ISO-style EBNF.
+     "text"  terminal
+     [ x ]   optional
+     { x }   zero or more
+     x | y   alternative
+     comments: text enclosed by open-paren-star and star-paren (not nested)
+
+   Layout conventions:
+     - Whitespace (space, tab, form feed) is insignificant except as a token separator.
+     - A line break is significant only at statement / declaration / arm / clause
+       boundaries. It produces NEWLINE when the previous token can end an item:
+       an identifier, a literal, 'self', 'true', 'false', 'none', ')', ']', '}',
+       'return', 'break', 'continue', or a keyword member name after '.'.
+       Otherwise the line break is whitespace. Inside '(' ')' and '[' ']' line breaks
+       are always whitespace. Inside '{' '}' block line breaks follow this same rule.
+     - Explicit lookahead exception: after '}', one or more line breaks (with
+       whitespace/comments) do NOT terminate the current construct when the next
+       token is 'else', 'catch', or 'finally'.
+     - Because 'return', 'break', and 'continue' can end a statement, an optional
+       return expression or loop label must be on the same line:
+       'return expr', 'break outer', 'continue outer'. A line break right after
+       'return' means a bare return; right after 'break'/'continue' means no label.
+     - ';' is always an explicit statement separator; EOF behaves as an implicit
+       trailing NEWLINE.
+     - Block opening '{' may start on the next line only after a header whose last
+       token cannot end a statement ('then', 'is', 'loop', 'try', 'else', 'finally',
+       'concurrently', or a bare 'catch'). If the header ends in a token that can end
+       a statement ('while cond', 'for ... in xs', 'catch e: T'), '{' must be on the
+       same line. The canonical formatter places '{' on the same line as every header.
+     - To break a long expression before a binary operator, enclose it in parentheses
+       or brackets, where line breaks are whitespace (e.g. `(a
+ + b)`). Trailing
+       operators outside parentheses are also allowed by the layout rule but are not
+       the canonical formatter style.
+     - Trailing commas are allowed in comma-separated lists unless a production says
+       otherwise.
+     - Keywords are reserved. MemberName allows keywords after '.' and as labels,
+       named-argument labels, and record/variant field names.
+     - Mathematical notation is strictly ASCII-only: no Unicode mathematical
+       symbols are recognized by the lexer.
+     - Double-quoted string literals support {expression} interpolation;
+       {{ and }} produce literal braces. Raw (backtick) strings do not
+       interpolate or process escapes.
+     - Layout pass: the lexer retains line-break tokens; a layout pass classifies
+       each line break as NEWLINE or whitespace using the rules above.
+   ============================================================ *)
+
+
+(* ------------------------------------------------------------
+   1. Source structure
+   ------------------------------------------------------------ *)
+
+SourceFile ::= { Separator } [ ModuleDecl Separators ]
+               { ImportDecl Separators }
+               { TopLevelDecl Separators } ;
+
+ModuleDecl ::= "module" Identifier ;
+
+ImportDecl ::= "import" ImportPath [ "as" MemberName ] ;
+ImportPath ::= Identifier | StringLiteral ;
+
+TopLevelDecl ::= [ "export" ] ( FunctionDecl | RecordDecl | ChoiceDecl
+                              | InterfaceDecl | NewtypeDecl | AliasDecl
+                              | ConstantDecl ) ;
+
+
+(* ------------------------------------------------------------
+   2. Declarations
+   ------------------------------------------------------------ *)
+
+FunctionDecl ::= "function" Identifier [ TypeParams ] "(" [ ParamList ] ")"
+                 [ "->" Type ] [ WhereClause ] Block ;
+
+ParamList ::= Param { "," Param } [ "," ] ;
+Param ::= [ "mutable" ] Identifier ":" Type [ "=" Expr ] ;
+
+TypeParams ::= "<" Identifier { "," Identifier } [ "," ] ">" ;
+WhereClause ::= "where" Constraint { "," Constraint } [ "," ] ;
+Constraint ::= Identifier ":" Type ;
+
+RecordDecl ::= "record" Identifier [ TypeParams ] [ WhereClause ]
+               "{" [ MemberList ] "}" ;
+MemberList ::= RecordMember { "," RecordMember } [ "," ] ;
+RecordMember ::= FieldDecl | MethodDecl ;
+FieldDecl ::= MemberName ":" Type ;
+
+MethodDecl ::= "function" MemberName "(" [ MethodParamList ] ")"
+               [ "->" Type ] Block ;
+MethodParamList ::= SelfParam { "," Param } [ "," ]
+                  | Param { "," Param } [ "," ] ;
+SelfParam ::= [ "mutable" ] "self" ;
+
+ChoiceDecl ::= "choice" Identifier [ TypeParams ] [ WhereClause ]
+               "{" [ VariantList ] "}" ;
+VariantList ::= Variant { "," Variant } [ "," ] ;
+Variant ::= MemberName [ "(" [ FieldList ] ")" ] ;
+FieldList ::= FieldDecl { "," FieldDecl } [ "," ] ;
+
+InterfaceDecl ::= "interface" Identifier [ TypeParams ] [ WhereClause ]
+                  "{" [ InterfaceMemberList ] "}" ;
+InterfaceMemberList ::= InterfaceMember { "," InterfaceMember } [ "," ] ;
+InterfaceMember ::= "function" MemberName "(" [ MethodParamList ] ")"
+                    [ "->" Type ] ;
+
+NewtypeDecl ::= "newtype" Identifier [ TypeParams ] "=" Type ;
+AliasDecl ::= "alias" Identifier [ TypeParams ] "=" Type ;
+ConstantDecl ::= "constant" Identifier [ ":" Type ] "=" Expr ;
+
+
+(* ------------------------------------------------------------
+   3. Types
+   ------------------------------------------------------------ *)
+
+Type ::= UnionType ;
+UnionType ::= PrimaryType { "|" PrimaryType } ;
+
+PrimaryType ::= FunctionType
+              | ChannelType
+              | TupleType
+              | ListType
+              | ArrayType
+              | MapType
+              | NamedType
+              | "(" Type ")" ;
+
+NamedType ::= Identifier [ TypeArgs ] ;
+TypeArgs ::= "<" Type { "," Type } [ "," ] ">" ;
+
+ChannelType ::= "Channel" "<" [ Direction ":" ] Type ">" ;
+Direction ::= "send" | "receive" ;  (* contextual words before ':', not global keywords *)
+
+FunctionType ::= "function" "(" [ TypeList ] ")" [ "->" Type ] ;
+TypeList ::= Type { "," Type } [ "," ] ;
+
+TupleType ::= "(" Type "," Type { "," Type } [ "," ] ")" ;
+ListType ::= "[" Type "]" ;
+ArrayType ::= "[" Type ";" IntegerLiteral "]" ;
+MapType ::= "{" Type ":" Type "}" ;
+
+
+(* ------------------------------------------------------------
+   4. Statements and blocks
+   ------------------------------------------------------------ *)
+
+Block ::= "{" { Separator } [ Statement { Separators Statement } ] [ Separators ] "}" ;
+
+Separator ::= ";" | NEWLINE ;
+Separators ::= Separator { Separator } ;
+
+Statement ::= LetStmt
+            | AssignmentStmt
+            | ExpressionStmt
+            | IfStmt
+            | WhenStmt
+            | WhileStmt
+            | LoopStmt
+            | ForStmt
+            | LabeledLoop
+            | BreakStmt
+            | ContinueStmt
+            | ReturnStmt
+            | TryStmt
+            | ThrowStmt
+            | ConcurrentlyStmt
+            | WaitStmt ;
+
+LetStmt ::= "let" [ "mutable" ] Binding "=" Expr ;
+Binding ::= Identifier
+          | "_"
+          | "(" Binding { "," Binding } [ "," ] ")" ;
+
+AssignmentStmt ::= PostfixExpr AssignOp Expr ;
+AssignOp ::= "=" | "+=" | "-=" | "*=" | "/=" | "%="
+           | "&=" | "|=" | "^=" | "<<=" | ">>=" ;
+
+ExpressionStmt ::= Expr ;
+
+IfStmt ::= "if" Expr "then" Block
+           { "else" "if" Expr "then" Block }
+           [ "else" Block ] ;
+
+WhenStmt ::= "when" Expr "is" WhenBody ;
+WhenBody ::= "{" { Separator } [ WhenArm { Separators WhenArm } ] [ Separators ] "}" ;
+WhenArm ::= PatternList [ "if" Expr ] "=>" Block ;
+PatternList ::= Pattern { "," Pattern } [ "," ] ;
+
+WhileStmt ::= "while" Expr Block ;
+LoopStmt ::= "loop" Block ;
+ForStmt ::= "for" ForBinding "in" Expr Block ;
+ForBinding ::= ForName [ "," ForName ] ;  (* one or two bindings *)
+ForName ::= Identifier | "_" ;
+
+LabeledLoop ::= Identifier ":" ( WhileStmt | LoopStmt | ForStmt ) ;
+
+BreakStmt ::= "break" [ Identifier ] ;
+ContinueStmt ::= "continue" [ Identifier ] ;
+ReturnStmt ::= "return" [ Expr ] ;
+
+ThrowStmt ::= "throw" Expr ;
+TryStmt ::= "try" Block { CatchClause } [ "finally" Block ] ;
+CatchClause ::= "catch" [ Identifier [ ":" Type ] ] Block ;
+
+ConcurrentlyStmt ::= "concurrently" Block ;
+
+WaitStmt ::= "wait" "for" "any" WaitBody ;
+WaitBody ::= "{" { Separator } [ WaitClause { Separators WaitClause } ] [ Separators ] "}" ;
+WaitClause ::= WaitOperation "=>" Block ;
+WaitOperation ::= "let" Pattern "=" Expr | Expr ;
+
+
+(* ------------------------------------------------------------
+   5. Expressions
+   Precedence (lowest to highest):
+     or, and, not, comparison/is/in, range, |, ^, &, shifts,
+     + -, * / %, unary - + ~, as, postfix ./()/[]
+   ------------------------------------------------------------ *)
+
+Expr ::= OrExpr ;
+
+OrExpr ::= AndExpr { "or" AndExpr } ;
+AndExpr ::= NotExpr { "and" NotExpr } ;
+NotExpr ::= "not" NotExpr | ComparisonExpr ;
+
+ComparisonExpr ::= RangeExpr [ CompareTail ] ;
+CompareTail ::= CompareOp RangeExpr | "is" Type ;
+CompareOp ::= "==" | "!=" | "<" | "<=" | ">" | ">=" | "in" ;
+
+RangeExpr ::= BitOrExpr [ ( "until" | "through" ) BitOrExpr ] ;
+
+BitOrExpr ::= BitXorExpr { "|" BitXorExpr } ;
+BitXorExpr ::= BitAndExpr { "^" BitAndExpr } ;
+BitAndExpr ::= ShiftExpr { "&" ShiftExpr } ;
+ShiftExpr ::= AddExpr { ( "<<" | ">>" ) AddExpr } ;
+AddExpr ::= MulExpr { ( "+" | "-" ) MulExpr } ;
+MulExpr ::= UnaryExpr { ( "*" | "/" | "%" ) UnaryExpr } ;
+UnaryExpr ::= ( "-" | "+" | "~" ) UnaryExpr | AsExpr ;
+AsExpr ::= PostfixExpr [ "as" Type ] ;
+
+PostfixExpr ::= PrimaryExpr { "." MemberName
+                            | "(" [ ArgList ] ")"
+                            | "[" IndexOrSlice "]" } ;
+
+PrimaryExpr ::= Literal
+              | Identifier
+              | "(" Expr ")"
+              | UnitLiteral
+              | TupleLiteral
+              | ListLiteral
+              | MapLiteral
+              | FunctionExpr ;
+
+UnitLiteral ::= "(" ")" ;  (* the unique unit value *)
+
+ArgList ::= Arg { "," Arg } [ "," ] ;
+Arg ::= [ MemberName ":" ] Expr ;
+
+TupleLiteral ::= "(" Expr "," Expr { "," Expr } [ "," ] ")" ;
+
+ExprList ::= Expr { "," Expr } [ "," ] ;
+ListLiteral ::= "[" [ ExprList ] "]" ;
+
+MapLiteral ::= "{" [ MapEntry { "," MapEntry } [ "," ] ] "}" ;
+MapEntry ::= Expr ":" Expr ;
+
+FunctionExpr ::= "function" [ TypeParams ] "(" [ ParamList ] ")"
+                 [ "->" Type ] [ WhereClause ] Block ;
+
+IndexOrSlice ::= ":"
+               | "from" SliceBound [ ( "until" | "through" ) SliceBound ]
+               | ( "until" | "through" ) SliceBound
+               | SliceBound ;
+
+SliceBound ::= BitOrExpr ;
+
+
+(* ------------------------------------------------------------
+   6. Patterns
+   ------------------------------------------------------------ *)
+
+Pattern ::= "_"
+          | Literal
+          | Identifier
+          | QualifiedName [ "(" [ PatternArgList ] ")" ]
+          | TypePattern
+          | TuplePattern ;
+
+TypePattern ::= "type" Type [ "named" Identifier ] ;
+TuplePattern ::= "(" Pattern { "," Pattern } [ "," ] ")" ;
+PatternArgList ::= PatternArg { "," PatternArg } [ "," ] ;
+PatternArg ::= [ MemberName ":" ] Pattern ;
+QualifiedName ::= Identifier "." MemberName { "." MemberName } ;
+
+Literal ::= IntegerLiteral
+          | FloatLiteral
+          | StringLiteral
+          | RawStringLiteral
+          | RuneLiteral
+          | "true"
+          | "false"
+          | "none" ;
+
+
+(* ------------------------------------------------------------
+   7. Lexical grammar
+   ------------------------------------------------------------ *)
+
+NEWLINE ::= "\r\n" | "\n" | "\r" ;  (* retained by lexer; layout pass yields grammar-level NEWLINE per header rules *)
+Whitespace ::= " " | "\t" | "\f" | NEWLINE ;
+
+LineComment ::= "//" { ? any Unicode scalar except CR and LF ? } ;
+BlockComment ::= "/*" { ? any character except "*/" ? } "*/" ;
+
+Identifier ::= IdentifierStart { IdentifierContinue }
+             | "_" IdentifierContinue { IdentifierContinue } ;
+IdentifierStart ::= "A".."Z" | "a".."z" | UNICODE_XID_START ;
+IdentifierContinue ::= "A".."Z" | "a".."z" | "0".."9" | "_" | UNICODE_XID_CONTINUE ;
+(* A lone "_" is the wildcard token, not an Identifier; "_a" and "__" are Identifiers. *)
+
+Keyword ::= "module" | "import" | "as" | "export" | "function" | "record"
+          | "choice" | "interface" | "newtype" | "alias" | "constant"
+          | "mutable" | "self" | "where" | "let" | "if" | "then" | "else"
+          | "when" | "is" | "while" | "loop" | "for" | "in" | "break"
+          | "continue" | "return" | "type" | "named" | "try" | "catch"
+          | "finally" | "throw" | "concurrently" | "wait" | "any"
+          | "or" | "and" | "not" | "until" | "through" | "from"
+          | "true" | "false" | "none" ;
+
+MemberName ::= Identifier | Keyword ;
+
+IntegerLiteral ::= "0"
+                 | NonZeroDigit { [ "_" ] Digit }
+                 | "0" ( "x" | "X" ) HexDigit { [ "_" ] HexDigit }
+                 | "0" ( "b" | "B" ) BinaryDigit { [ "_" ] BinaryDigit }
+                 | "0" ( "o" | "O" ) OctalDigit { [ "_" ] OctalDigit } ;
+
+NonZeroDigit ::= "1".."9" ;
+Digit ::= "0".."9" ;
+HexDigit ::= Digit | "a".."f" | "A".."F" ;
+BinaryDigit ::= "0" | "1" ;
+OctalDigit ::= "0".."7" ;
+
+DigitSeq ::= Digit { [ "_" ] Digit } ;
+FloatLiteral ::= DigitSeq "." DigitSeq [ Exponent ]
+               | DigitSeq Exponent ;
+Exponent ::= ( "e" | "E" ) [ "+" | "-" ] DigitSeq ;
+
+StringLiteral ::= "\"" { StringPart } "\"" ;
+StringPart ::= StringChar | Escape | "{{" | "}}" | Interpolation ;
+Interpolation ::= "{" Expr "}" ;  (* scan nested braces/strings; {{ and }} escape literal braces *)
+StringChar ::= ? any Unicode scalar except U+0022, U+005C, U+007B, U+007D, CR, LF ? ;
+Escape ::= "\\" ( "n" | "r" | "t" | "\\" | "\"" | "'" | "0"
+                 | "a" | "b" | "f" | "v"
+                 | "x" HexDigit HexDigit
+                 | "u" HexDigit HexDigit HexDigit HexDigit
+                 | "U" HexDigit HexDigit HexDigit HexDigit
+                       HexDigit HexDigit HexDigit HexDigit ) ;
+
+RawStringLiteral ::= "`" { RawChar } "`" ;
+RawChar ::= ? any Unicode scalar except U+0060 ? ;
+
+RuneLiteral ::= "'" ( RuneChar | Escape ) "'" ;
+RuneChar ::= ? any Unicode scalar except U+0027, U+005C, CR, LF ? ;

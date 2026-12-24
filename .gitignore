@@ -1,0 +1,20 @@
+# Compiler build outputs
+compiler/_build/
+compiler/_build_agent/
+
+# Lean / Lake build outputs
+formal/.lake/
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Local binary/build artifacts
+*.exe
+*.pdb
+*.obj
+*.o
+*.a
+*.dll
+*.so
+build/

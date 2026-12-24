@@ -1,0 +1,55 @@
+import errors
+import simd
+import testing
+
+function main() {
+    let a = simd.splat_float(2.0, 3)
+    testing.equal(simd.length(a), 3)
+    let b = simd.splat_float(3.0, 3)
+    let c = simd.add_float(a, b)
+    testing.equal(c[0], 5.0)
+    testing.equal(c[2], 5.0)
+    let d = simd.mul_float(a, b)
+    testing.equal(d[1], 6.0)
+    testing.equal(simd.reduce_add_float(a), 6.0)
+    testing.equal(simd.reduce_sum_integer([1, 2, 3, 4]), 10)
+    let mask = simd.gt_float(b, a)
+    testing.is_true(mask[0])
+    testing.is_true(simd.mask_all(mask))
+    testing.equal(simd.mask_to_bitmask(mask), 7)
+    let selected = simd.select(mask, a, b)
+    testing.equal(selected[0], 2.0)
+    let ints = simd.splat_integer(5, 2)
+    let shifted = simd.shl_integer(ints, simd.splat_integer(1, 2))
+    testing.equal(shifted[0], 10)
+    testing.equal(simd.extract_integer(shifted, 1), 10)
+    let inserted = simd.insert_integer(shifted, 0, 7)
+    testing.equal(inserted[0], 7)
+    let rotated = simd.rotate_elements_left([1, 2, 3, 4], 1)
+    testing.equal(rotated[0], 2)
+    testing.equal(rotated[3], 1)
+    let swizzled = simd.swizzle([10, 20, 30], [2, 0, 1])
+    testing.equal(swizzled[0], 30)
+    let (even, odd) = simd.deinterleave([1, 2, 3, 4])
+    testing.equal(even[0], 1)
+    testing.equal(odd[1], 4)
+    let interleaved = simd.interleave([1, 3], [2, 4])
+    testing.equal(interleaved[2], 3)
+    let chunks = simd.mask_from_bitmask(5, 3)
+    testing.is_true(chunks[0])
+    testing.is_false(chunks[1])
+    testing.is_true(chunks[2])
+    let first = simd.mask_first_set(chunks)
+    when first is {
+        Option.some(value: value) => { testing.equal(value, 0) }
+        Option.none => { testing.fail("first set expected") }
+    }
+    testing.equal(simd.reduce_and_integer([7, 3]), 3)
+    testing.equal(simd.cast_integer_to_float([2, 3])[1], 3.0)
+    testing.equal(simd.cast_float_to_integer([2.9, -1.9])[0], 2)
+    let gathered = simd.gather_or_integer([10, 20, 30], [2, 5], -1)
+    testing.equal(gathered[1], -1)
+    testing.equal(simd.reverse([1, 2, 3])[0], 3)
+    testing.equal(simd.reduce_max_float([1.0, 5.0, 3.0]), 5.0)
+    testing.equal(simd.count_ones_integer([7])[0], 3)
+}

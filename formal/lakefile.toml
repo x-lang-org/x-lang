@@ -1,0 +1,6 @@
+name = "xdesign"
+version = "0.1.0"
+defaultTargets = ["XDesign"]
+
+[[lean_lib]]
+name = "XDesign"

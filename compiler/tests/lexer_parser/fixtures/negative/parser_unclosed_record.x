@@ -1,0 +1,2 @@
+record Point {
+    x: integer,

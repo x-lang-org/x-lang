@@ -1,0 +1,22 @@
+7
+string:text
+int:123
+any:plain
+finally 12
+12
+caught bad
+finally 13
+13
+return finally 99
+2
+loop finally 1
+body 2
+loop finally 2
+loop finally 3
+inner finally
+outer finally
+outer wrapped inner
+inner finally
+outer finally
+outer int 42
+caught from closure

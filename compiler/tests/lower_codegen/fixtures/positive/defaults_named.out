@@ -1,0 +1,13 @@
+d-a=10
+d-b=11
+d-c=12
+call1: 1122
+d-b=3
+d-c=4
+call2: 234
+d-a=10
+d-b=11
+call3: 1119
+combine: 153
+combine2: 427
+combine3: 123

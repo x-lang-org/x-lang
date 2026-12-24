@@ -1,0 +1,62 @@
+import goast
+import godoc
+import gotoken
+import testing
+function main() {
+    let id_t = GoIdent(NamePos: 0, Name: "T", Obj: Option.none)
+    let id_int = GoIdent(NamePos: 0, Name: "int", Obj: Option.none)
+    let empty_fields = GoFieldList(Opening: 0, List: [], Closing: 0)
+    let empty_ft = GoFuncType(Func: 0, TypeParams: Option.none, Params: empty_fields, Results: Option.none)
+    let empty_body = GoBlockStmt(Lbrace: 0, List: [], Rbrace: 0)
+    let ts = GoTypeSpec(Doc: Option.none, Name: id_t, TypeParams: Option.none, Assign: 0, Type: GoAstNode.node_ident(value: id_int), Comment: Option.none)
+    let type_decl = GoGenDecl(Doc: Option.none, TokPos: 0, Tok: gotoken.TYPE, Lparen: 0, Specs: [GoAstNode.node_typeSpec(value: ts)], Rparen: 0)
+    let recv_field = GoField(Doc: Option.none, Names: [], Type: Option.some(value: GoAstNode.node_starExpr(value: GoStarExpr(Star: 0, X: GoAstNode.node_ident(value: id_t)))), Tag: Option.none, Comment: Option.none)
+    let recv = GoFieldList(Opening: 0, List: [recv_field], Closing: 0)
+    let id_m = GoIdent(NamePos: 0, Name: "M", Obj: Option.none)
+    let method_decl = GoFuncDecl(Doc: Option.none, Recv: Option.some(value: recv), Name: id_m, Type: empty_ft, Body: Option.some(value: empty_body))
+    let fdoc = GoCommentGroup(List: [GoComment(Slash: 0, Text: "// F does things. It is fine.")])
+    let id_f = GoIdent(NamePos: 0, Name: "F", Obj: Option.none)
+    let func_decl = GoFuncDecl(Doc: Option.some(value: fdoc), Recv: Option.none, Name: id_f, Type: empty_ft, Body: Option.some(value: empty_body))
+    let id_max = GoIdent(NamePos: 0, Name: "Max", Obj: Option.none)
+    let vs = GoValueSpec(Doc: Option.none, Names: [id_max], Type: Option.none, Values: [], Comment: Option.none)
+    let const_decl = GoGenDecl(Doc: Option.none, TokPos: 0, Tok: gotoken.CONST, Lparen: 0, Specs: [GoAstNode.node_valueSpec(value: vs)], Rparen: 0)
+    let imp = GoImportSpec(Doc: Option.none, Name: Option.none, Path: GoBasicLit(ValuePos: 0, Kind: 0, Value: "\"fmt\"", ValueEnd: 0), Comment: Option.none, EndPos: 0)
+    let pdoc = GoCommentGroup(List: [GoComment(Slash: 0, Text: "// Package sample does things.")])
+    let bug = GoCommentGroup(List: [GoComment(Slash: 10, Text: "// BUG(uid): something is broken")])
+    let id_sample = GoIdent(NamePos: 0, Name: "sample", Obj: Option.none)
+    let file = GoAstFile(Doc: Option.some(value: pdoc), Package: 0, Name: id_sample, Decls: [GoAstNode.node_genDecl(value: type_decl), GoAstNode.node_funcDecl(value: method_decl), GoAstNode.node_funcDecl(value: func_decl), GoAstNode.node_genDecl(value: const_decl)], FileStart: 0, FileEnd: 0, Scope: Option.none, Imports: [GoAstNode.node_importSpec(value: imp)], Unresolved: [], Comments: [bug], GoVersion: "")
+    let res = godoc.new_from_files(0, [file], "example.com/sample", 0)
+    when res is {
+        Result.ok(value: pkg) => {
+            testing.equal(pkg.name, "sample")
+            testing.equal(pkg.doc, "Package sample does things.")
+            testing.equal(pkg.imports.length(), 1)
+            testing.equal(pkg.imports[0], "fmt")
+            testing.equal(pkg.types.length(), 1)
+            testing.equal(pkg.types[0].name, "T")
+            testing.equal(pkg.types[0].methods.length(), 1)
+            testing.equal(pkg.types[0].methods[0].name, "M")
+            testing.equal(pkg.funcs.length(), 1)
+            testing.equal(pkg.funcs[0].name, "F")
+            testing.equal(pkg.consts.length(), 1)
+            testing.equal(pkg.consts[0].names[0], "Max")
+            testing.equal(pkg.notes.length(), 1)
+            testing.equal(pkg.notes[0].marker, "BUG")
+            testing.equal(pkg.bugs.length(), 1)
+            testing.equal(godoc.synopsis("F does things. It is fine."), "F does things.")
+            testing.is_true(godoc.is_predeclared("append"))
+            testing.is_false(godoc.is_predeclared("nope"))
+            testing.is_true(godoc.to_html("<b>", []).length() > 0)
+            testing.is_true(godoc.to_text("Hello world", "", "", 80).length() > 0)
+            testing.is_true(godoc.package_text(pkg, "Hello world").length() > 0)
+            testing.is_true(godoc.package_html(pkg, "Hello world").length() > 0)
+            testing.is_true(godoc.package_markdown(pkg, "Hello world").length() > 0)
+            testing.is_true(godoc.package_synopsis(pkg, "Hello world. Two.") == "Hello world.")
+            let p2 = godoc.package_filter(pkg, function(name: string) -> boolean { return name == "F" })
+            testing.equal(p2.funcs.length(), 1)
+            testing.is_true(godoc.package_printer(pkg).text_width == 0)
+            print("godoc ok")
+        }
+        Result.error(problem: e) => { testing.fail(e.message) }
+    }
+}

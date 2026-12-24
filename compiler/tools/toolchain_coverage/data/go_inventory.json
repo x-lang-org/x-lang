@@ -1,0 +1,1907 @@
+{
+  "language": "go",
+  "baseline": {
+    "display": "go1.27.5 windows/amd64",
+    "tool_versions": [
+      "go version go1.27.5 windows/amd64"
+    ],
+    "sources": [
+      "go version",
+      "go help",
+      "go help <cmd>",
+      "go help testflag",
+      "go help environment",
+      "go help go.mod",
+      "go help mod edit",
+      "go help work",
+      "go help work edit",
+      "go env"
+    ],
+    "notes": "Extracted from the local Go 1.27.5 (windows/amd64) toolchain. Commands and help topics come from `go help`; per-command options combine structured flag lists, usage-line brackets and prose flag definitions from `go help <command>`, with `go help testflag` merged into `go test` (duplicate names keep the richer description). Shared build flags referenced only as \"[build flags]\" are listed once under `go build`; commands whose own help explicitly names build flags (fix, vet, tool) keep those mentioned flags. `go help go.mod` is prose-only in Go 1.27.5 and does not enumerate directives, so go.mod directive names and descriptions come from the GoMod struct and editing-flag prose in `go help mod edit`; go.work directives come from `go help work` prose plus the GoWork struct and editing flags in `go help work edit` (Go 1.27.5 has no go.work `ignore` directive). Environment variables are the headings of `go help environment` (combined headings such as GOPRIVATE/GONOPROXY/GONOSUMDB are split), cross-checked against `go env`: `go env` reports 1 extra undocumented name(s) (GOPACKAGESDRIVER) and omits 23 documented name(s) that are unset or platform-specific. Details are whitespace-collapsed local help text; no online docs were fetched."
+  },
+  "items": [
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "bug",
+      "syntax": "go bug",
+      "detail": "start a bug report"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "build",
+      "syntax": "go build",
+      "detail": "compile packages and dependencies"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "clean",
+      "syntax": "go clean",
+      "detail": "remove object files and cached files"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "doc",
+      "syntax": "go doc",
+      "detail": "show documentation for package or symbol"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "env",
+      "syntax": "go env",
+      "detail": "print Go environment information"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "fix",
+      "syntax": "go fix",
+      "detail": "apply fixes suggested by static checkers"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "fmt",
+      "syntax": "go fmt",
+      "detail": "gofmt (reformat) package sources"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "generate",
+      "syntax": "go generate",
+      "detail": "generate Go files by processing source"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "get",
+      "syntax": "go get",
+      "detail": "add dependencies to current module and install them"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "install",
+      "syntax": "go install",
+      "detail": "compile and install packages and dependencies"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "list",
+      "syntax": "go list",
+      "detail": "list packages or modules"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "mod",
+      "syntax": "go mod",
+      "detail": "module maintenance"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "run",
+      "syntax": "go run",
+      "detail": "compile and run Go program"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "telemetry",
+      "syntax": "go telemetry",
+      "detail": "manage telemetry data and settings"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "test",
+      "syntax": "go test",
+      "detail": "test packages"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "tool",
+      "syntax": "go tool",
+      "detail": "run specified go tool"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "version",
+      "syntax": "go version",
+      "detail": "print Go version"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "vet",
+      "syntax": "go vet",
+      "detail": "report likely mistakes in packages"
+    },
+    {
+      "group": "go",
+      "kind": "command",
+      "name": "work",
+      "syntax": "go work",
+      "detail": "workspace maintenance"
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-C",
+      "syntax": "-C dir",
+      "detail": "Change to dir before running the command. Any files named on the command line are interpreted after changing directories. If used, this flag must be the first one in the command line."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-a",
+      "syntax": "-a",
+      "detail": "force rebuilding of packages that are already up-to-date."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-asan",
+      "syntax": "-asan",
+      "detail": "enable interoperation with address sanitizer. Supported only on linux/arm64, linux/amd64, linux/loong64. Supported on linux/amd64 or linux/arm64 and only with GCC 7 and higher or Clang/LLVM 9 and higher. And supported on linux/loong64 only with Clang/LLVM 16 and higher."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-asmflags",
+      "syntax": "-asmflags '[pattern=]arg list'",
+      "detail": "arguments to pass on each go tool asm invocation."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-buildmode",
+      "syntax": "-buildmode mode",
+      "detail": "build mode to use. See 'go help buildmode' for more."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-buildvcs",
+      "syntax": "-buildvcs",
+      "detail": "Whether to stamp binaries with version control information (\"true\", \"false\", or \"auto\"). By default (\"auto\"), version control information is stamped into a binary if the main package, the main module containing it, and the current directory are all in the same repository. Use -buildvcs=false to always omit version control information, or -buildvcs=true to error out if version control information is available but cannot be included due to a missing tool or ambiguous directory structure."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-compiler",
+      "syntax": "-compiler name",
+      "detail": "name of compiler to use, as in runtime.Compiler (gccgo or gc)."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-cover",
+      "syntax": "-cover",
+      "detail": "enable code coverage instrumentation."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-covermode",
+      "syntax": "-covermode set,count,atomic",
+      "detail": "set the mode for coverage analysis. The default is \"set\" unless -race is enabled, in which case it is \"atomic\". The values: set: bool: does this statement run? count: int: how many times does this statement run? atomic: int: count, but correct in multithreaded tests; significantly more expensive. Sets -cover."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-coverpkg",
+      "syntax": "-coverpkg pattern1,pattern2,pattern3",
+      "detail": "For a build that targets package 'main' (e.g. building a Go executable), apply coverage analysis to each package whose import path matches the patterns. The default is to apply coverage analysis to packages in the main Go module. See 'go help packages' for a description of package patterns. Sets -cover."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-gccgoflags",
+      "syntax": "-gccgoflags '[pattern=]arg list'",
+      "detail": "arguments to pass on each gccgo compiler/linker invocation."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-gcflags",
+      "syntax": "-gcflags '[pattern=]arg list'",
+      "detail": "arguments to pass on each go tool compile invocation."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-installsuffix",
+      "syntax": "-installsuffix suffix",
+      "detail": "a suffix to use in the name of the package installation directory, in order to keep output separate from default builds. If using the -race flag, the install suffix is automatically set to race or, if set explicitly, has _race appended to it. Likewise for the -msan and -asan flags. Using a -buildmode option that requires non-default compile flags has a similar effect."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-json",
+      "syntax": "-json",
+      "detail": "Emit build output in JSON suitable for automated processing. See 'go help buildjson' for the encoding details."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-ldflags",
+      "syntax": "-ldflags '[pattern=]arg list'",
+      "detail": "arguments to pass on each go tool link invocation."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-linkshared",
+      "syntax": "-linkshared",
+      "detail": "build code that will be linked against shared libraries previously created with -buildmode=shared."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-mod",
+      "syntax": "-mod mode",
+      "detail": "module download mode to use: readonly, vendor, or mod. By default, if a vendor directory is present and the go version in go.mod is 1.14 or higher, the go command acts as if -mod=vendor were set. Otherwise, the go command acts as if -mod=readonly were set. See https://go.dev/ref/mod#build-commands for details."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-modcacherw",
+      "syntax": "-modcacherw",
+      "detail": "leave newly-created directories in the module cache read-write instead of making them read-only."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-modfile",
+      "syntax": "-modfile file",
+      "detail": "in module aware mode, read (and possibly write) an alternate go.mod file instead of the one in the module root directory. A file named \"go.mod\" must still be present in order to determine the module root directory, but it is not accessed. When -modfile is specified, an alternate go.sum file is also used: its path is derived from the -modfile flag by trimming the \".mod\" extension and appending \".sum\"."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-msan",
+      "syntax": "-msan",
+      "detail": "enable interoperation with memory sanitizer. Supported only on linux/amd64, linux/arm64, linux/loong64, freebsd/amd64 and only with Clang/LLVM as the host C compiler. PIE build mode will be used on all platforms except linux/amd64."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-n",
+      "syntax": "-n",
+      "detail": "print the commands but do not run them."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-o",
+      "syntax": "-o output",
+      "detail": "The -o flag forces build to write the resulting executable or object to the named output file or directory, instead of the default behavior described in the last two paragraphs. If the named output is an existing directory or ends with a slash or backslash, then any resulting executables will be written to that directory."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-overlay",
+      "syntax": "-overlay file",
+      "detail": "read a JSON config file that provides an overlay for build operations. The file is a JSON object with a single field, named 'Replace', that maps each disk file path (a string) to its backing file path, so that a build will run as if the disk file path exists with the contents given by the backing file paths, or as if the disk file path does not exist if its backing file path is empty. Support for the -overlay flag has some limitations: importantly, cgo files included from outside the include path must be in the same directory as the Go package they are included from, overlays will not appear when binaries and tests are run through go run and go test respectively, and files beneath GOMODCACHE may not be replaced."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-p",
+      "syntax": "-p n",
+      "detail": "the number of programs, such as build commands or test binaries, that can be run in parallel. The default is GOMAXPROCS, normally the number of CPUs available."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-pgo",
+      "syntax": "-pgo file",
+      "detail": "specify the file path of a profile for profile-guided optimization (PGO). When the special name \"auto\" is specified, for each main package in the build, the go command selects a file named \"default.pgo\" in the package's directory if that file exists, and applies it to the (transitive) dependencies of the main package (other packages are not affected). Special name \"off\" turns off PGO. The default is \"auto\"."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-pkgdir",
+      "syntax": "-pkgdir dir",
+      "detail": "install and load all packages from dir instead of the usual locations. For example, when building with a non-standard configuration, use -pkgdir to keep generated packages in a separate location."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-race",
+      "syntax": "-race",
+      "detail": "enable data race detection. Supported only on darwin/amd64, darwin/arm64, freebsd/amd64, linux/amd64, linux/arm64 (only for 48-bit VMA), linux/ppc64le, linux/riscv64 and windows/amd64."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-tags",
+      "syntax": "-tags tag,list",
+      "detail": "a comma-separated list of additional build tags to consider satisfied during the build. For more information about build tags, see 'go help buildconstraint'. (Earlier versions of Go used a space-separated list, and that form is deprecated but still recognized.)"
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-toolexec",
+      "syntax": "-toolexec 'cmd args'",
+      "detail": "a program to use to invoke toolchain programs like vet and asm. For example, instead of running asm, the go command will run 'cmd args /path/to/asm <arguments for asm>'. The TOOLEXEC_IMPORTPATH environment variable will be set, matching 'go list -f {{.ImportPath}}' for the package being built."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-trimpath",
+      "syntax": "-trimpath",
+      "detail": "remove all file system paths from the resulting executable. Instead of absolute file system paths, the recorded file names will begin either a module path@version (when using modules), or a plain import path (when using the standard library, or GOPATH)."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-v",
+      "syntax": "-v",
+      "detail": "print the names of packages as they are compiled."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-work",
+      "syntax": "-work",
+      "detail": "print the name of the temporary work directory and do not delete it when exiting."
+    },
+    {
+      "group": "go build",
+      "kind": "option",
+      "name": "-x",
+      "syntax": "-x",
+      "detail": "print the commands."
+    },
+    {
+      "group": "go clean",
+      "kind": "option",
+      "name": "-cache",
+      "syntax": "-cache",
+      "detail": "The -cache flag causes clean to remove the entire go build cache."
+    },
+    {
+      "group": "go clean",
+      "kind": "option",
+      "name": "-fuzzcache",
+      "syntax": "-fuzzcache",
+      "detail": "The -fuzzcache flag causes clean to remove files stored in the Go build cache for fuzz testing. The fuzzing engine caches files that expand code coverage, so removing them may make fuzzing less effective until new inputs are found that provide the same coverage. These files are distinct from those stored in testdata directory; clean does not remove those files."
+    },
+    {
+      "group": "go clean",
+      "kind": "option",
+      "name": "-i",
+      "syntax": "-i",
+      "detail": "The -i flag causes clean to remove the corresponding installed archive or binary (what 'go install' would create)."
+    },
+    {
+      "group": "go clean",
+      "kind": "option",
+      "name": "-modcache",
+      "syntax": "-modcache",
+      "detail": "The -modcache flag causes clean to remove the entire module download cache, including unpacked source code of versioned dependencies."
+    },
+    {
+      "group": "go clean",
+      "kind": "option",
+      "name": "-n",
+      "syntax": "-n",
+      "detail": "The -n flag causes clean to print the remove commands it would execute, but not run them."
+    },
+    {
+      "group": "go clean",
+      "kind": "option",
+      "name": "-r",
+      "syntax": "-r",
+      "detail": "The -r flag causes clean to be applied recursively to all the dependencies of the packages named by the import paths."
+    },
+    {
+      "group": "go clean",
+      "kind": "option",
+      "name": "-testcache",
+      "syntax": "-testcache",
+      "detail": "The -testcache flag causes clean to expire all test results in the go build cache."
+    },
+    {
+      "group": "go clean",
+      "kind": "option",
+      "name": "-x",
+      "syntax": "-x",
+      "detail": "The -x flag causes clean to print remove commands as it executes them."
+    },
+    {
+      "group": "go doc",
+      "kind": "option",
+      "name": "-all",
+      "syntax": "-all",
+      "detail": "Show all the documentation for the package."
+    },
+    {
+      "group": "go doc",
+      "kind": "option",
+      "name": "-c",
+      "syntax": "-c",
+      "detail": "Respect case when matching symbols."
+    },
+    {
+      "group": "go doc",
+      "kind": "option",
+      "name": "-cmd",
+      "syntax": "-cmd",
+      "detail": "Treat a command (package main) like a regular package. Otherwise package main's exported symbols are hidden when showing the package's top-level documentation."
+    },
+    {
+      "group": "go doc",
+      "kind": "option",
+      "name": "-ex",
+      "syntax": "-ex",
+      "detail": "Include executable examples."
+    },
+    {
+      "group": "go doc",
+      "kind": "option",
+      "name": "-http",
+      "syntax": "-http",
+      "detail": "Serve HTML docs over HTTP."
+    },
+    {
+      "group": "go doc",
+      "kind": "option",
+      "name": "-short",
+      "syntax": "-short",
+      "detail": "One-line representation for each symbol. Cannot be combined with -all."
+    },
+    {
+      "group": "go doc",
+      "kind": "option",
+      "name": "-src",
+      "syntax": "-src",
+      "detail": "Show the full source code for the symbol. This will display the full Go source of its declaration and definition, such as a function definition (including the body), type declaration or enclosing const block. The output may therefore include unexported details."
+    },
+    {
+      "group": "go doc",
+      "kind": "option",
+      "name": "-u",
+      "syntax": "-u",
+      "detail": "Show documentation for unexported as well as exported symbols, methods, and fields."
+    },
+    {
+      "group": "go env",
+      "kind": "option",
+      "name": "-changed",
+      "syntax": "-changed",
+      "detail": "The -changed flag prints only those settings whose effective value differs from the default value that would be obtained in an empty environment with no prior uses of the -w flag."
+    },
+    {
+      "group": "go env",
+      "kind": "option",
+      "name": "-json",
+      "syntax": "-json",
+      "detail": "The -json flag prints the environment in JSON format instead of as a shell script."
+    },
+    {
+      "group": "go env",
+      "kind": "option",
+      "name": "-u",
+      "syntax": "-u",
+      "detail": "The -u flag requires one or more arguments and unsets the default setting for the named environment variables, if one has been set with 'go env -w'."
+    },
+    {
+      "group": "go env",
+      "kind": "option",
+      "name": "-w",
+      "syntax": "-w",
+      "detail": "The -w flag requires one or more arguments of the form NAME=VALUE and changes the default settings of the named environment variables to the given values."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "AR",
+      "syntax": "AR",
+      "detail": "The command to use to manipulate library archives when building with the gccgo compiler. The default is 'ar'."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CC",
+      "syntax": "CC",
+      "detail": "The command to use to compile C code."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_CFLAGS",
+      "syntax": "CGO_CFLAGS",
+      "detail": "Flags that cgo will pass to the compiler when compiling C code."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_CFLAGS_ALLOW",
+      "syntax": "CGO_CFLAGS_ALLOW",
+      "detail": "A regular expression specifying additional flags to allow to appear in #cgo CFLAGS source code directives. Does not apply to the CGO_CFLAGS environment variable."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_CFLAGS_DISALLOW",
+      "syntax": "CGO_CFLAGS_DISALLOW",
+      "detail": "A regular expression specifying flags that must be disallowed from appearing in #cgo CFLAGS source code directives. Does not apply to the CGO_CFLAGS environment variable."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_CPPFLAGS",
+      "syntax": "CGO_CPPFLAGS",
+      "detail": "Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW, but for the C preprocessor."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_CPPFLAGS_ALLOW",
+      "syntax": "CGO_CPPFLAGS_ALLOW",
+      "detail": "Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW, but for the C preprocessor."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_CPPFLAGS_DISALLOW",
+      "syntax": "CGO_CPPFLAGS_DISALLOW",
+      "detail": "Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW, but for the C preprocessor."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_CXXFLAGS",
+      "syntax": "CGO_CXXFLAGS",
+      "detail": "Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW, but for the C++ compiler."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_CXXFLAGS_ALLOW",
+      "syntax": "CGO_CXXFLAGS_ALLOW",
+      "detail": "Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW, but for the C++ compiler."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_CXXFLAGS_DISALLOW",
+      "syntax": "CGO_CXXFLAGS_DISALLOW",
+      "detail": "Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW, but for the C++ compiler."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_ENABLED",
+      "syntax": "CGO_ENABLED",
+      "detail": "Whether the cgo command is supported. Either 0 or 1."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_FFLAGS",
+      "syntax": "CGO_FFLAGS",
+      "detail": "Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW, but for the Fortran compiler."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_FFLAGS_ALLOW",
+      "syntax": "CGO_FFLAGS_ALLOW",
+      "detail": "Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW, but for the Fortran compiler."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_FFLAGS_DISALLOW",
+      "syntax": "CGO_FFLAGS_DISALLOW",
+      "detail": "Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW, but for the Fortran compiler."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_LDFLAGS",
+      "syntax": "CGO_LDFLAGS",
+      "detail": "Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW, but for the linker."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_LDFLAGS_ALLOW",
+      "syntax": "CGO_LDFLAGS_ALLOW",
+      "detail": "Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW, but for the linker."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CGO_LDFLAGS_DISALLOW",
+      "syntax": "CGO_LDFLAGS_DISALLOW",
+      "detail": "Like CGO_CFLAGS, CGO_CFLAGS_ALLOW, and CGO_CFLAGS_DISALLOW, but for the linker."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "CXX",
+      "syntax": "CXX",
+      "detail": "The command to use to compile C++ code."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "FC",
+      "syntax": "FC",
+      "detail": "The command to use to compile Fortran code."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GCCGO",
+      "syntax": "GCCGO",
+      "detail": "The gccgo command to run for 'go build -compiler=gccgo'."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GCCGOTOOLDIR",
+      "syntax": "GCCGOTOOLDIR",
+      "detail": "If set, where to find gccgo tools, such as cgo. The default is based on how gccgo was configured."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GIT_ALLOW_PROTOCOL",
+      "syntax": "GIT_ALLOW_PROTOCOL",
+      "detail": "Defined by Git. A colon-separated list of schemes that are allowed to be used with git fetch/clone. If set, any scheme not explicitly mentioned will be considered insecure by 'go get'. Because the variable is defined by Git, the default value cannot be set using 'go env -w'."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GO111MODULE",
+      "syntax": "GO111MODULE",
+      "detail": "Controls whether the go command runs in module-aware mode or GOPATH mode. May be \"off\", \"on\", or \"auto\". See https://go.dev/ref/mod#mod-commands."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GO386",
+      "syntax": "GO386",
+      "detail": "For GOARCH=386, how to implement floating point instructions. Valid values are sse2 (default), softfloat."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOAMD64",
+      "syntax": "GOAMD64",
+      "detail": "For GOARCH=amd64, the microarchitecture level for which to compile. Valid values are v1 (default), v2, v3, v4. See https://go.dev/wiki/MinimumRequirements#amd64"
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOARCH",
+      "syntax": "GOARCH",
+      "detail": "The architecture, or processor, for which to compile code. Examples are amd64, 386, arm, ppc64."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOARM",
+      "syntax": "GOARM",
+      "detail": "For GOARCH=arm, the ARM architecture for which to compile. Valid values are 5, 6, 7. When the Go tools are built on an arm system, the default value is set based on what the build system supports. When the Go tools are not built on an arm system (that is, when building a cross-compiler), the default value is 7. The value can be followed by an option specifying how to implement floating point instructions. Valid options are ,softfloat (default for 5) and ,hardfloat (default for 6 and 7)."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOARM64",
+      "syntax": "GOARM64",
+      "detail": "For GOARCH=arm64, the ARM64 architecture for which to compile. Valid values are v8.0 (default), v8.{1-9}, v9.{0-5}. The value can be followed by an option specifying extensions implemented by target hardware. Valid options are ,lse and ,crypto. Note that some extensions are enabled by default starting from a certain GOARM64 version; for example, lse is enabled by default starting from v8.1."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOAUTH",
+      "syntax": "GOAUTH",
+      "detail": "Controls authentication for go-import and HTTPS module mirror interactions. See 'go help goauth'."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOBIN",
+      "syntax": "GOBIN",
+      "detail": "The directory where 'go install' will install a command."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOCACHE",
+      "syntax": "GOCACHE",
+      "detail": "The directory where the go command will store cached information for reuse in future builds. Must be an absolute path."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOCACHEPROG",
+      "syntax": "GOCACHEPROG",
+      "detail": "A command (with optional space-separated flags) that implements an external go command build cache. See 'go doc cmd/go/internal/cacheprog'."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOCOVERDIR",
+      "syntax": "GOCOVERDIR",
+      "detail": "Directory into which to write code coverage data files generated by running a \"go build -cover\" binary."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GODEBUG",
+      "syntax": "GODEBUG",
+      "detail": "Enable various debugging facilities for programs built with Go, including the go command. Cannot be set using 'go env -w'. See https://go.dev/doc/godebug for details."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOENV",
+      "syntax": "GOENV",
+      "detail": "The location of the Go environment configuration file. Cannot be set using 'go env -w'. Setting GOENV=off in the environment disables the use of the default configuration file."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOEXE",
+      "syntax": "GOEXE",
+      "detail": "The executable file name suffix (\".exe\" on Windows, \"\" on other systems)."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOEXPERIMENT",
+      "syntax": "GOEXPERIMENT",
+      "detail": "Comma-separated list of toolchain experiments to enable or disable. The list of available experiments may change arbitrarily over time. See GOROOT/src/internal/goexperiment/flags.go for currently valid values. Warning: This variable is provided for the development and testing of the Go toolchain itself. Use beyond that purpose is unsupported."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOFIPS140",
+      "syntax": "GOFIPS140",
+      "detail": "The FIPS-140 cryptography mode to use when building binaries. The default is GOFIPS140=off, which makes no FIPS-140 changes at all. Other values enable FIPS-140 compliance measures and select alternate versions of the cryptography source code. See https://go.dev/doc/security/fips140 for details."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOFLAGS",
+      "syntax": "GOFLAGS",
+      "detail": "A space-separated list of -flag=value settings to apply to go commands by default, when the given flag is known by the current command. Each entry must be a standalone flag. Because the entries are space-separated, flag values must not contain spaces. Flags listed on the command line are applied after this list and therefore override it."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOGCCFLAGS",
+      "syntax": "GOGCCFLAGS",
+      "detail": "A space-separated list of arguments supplied to the CC command."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOHOSTARCH",
+      "syntax": "GOHOSTARCH",
+      "detail": "The architecture (GOARCH) of the Go toolchain binaries."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOHOSTOS",
+      "syntax": "GOHOSTOS",
+      "detail": "The operating system (GOOS) of the Go toolchain binaries."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOINSECURE",
+      "syntax": "GOINSECURE",
+      "detail": "Comma-separated list of glob patterns (in the syntax of Go's path.Match) of module path prefixes that should always be fetched in an insecure manner. Only applies to dependencies that are being fetched directly. GOINSECURE does not disable checksum database validation. GOPRIVATE or GONOSUMDB may be used to achieve that."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOMIPS",
+      "syntax": "GOMIPS",
+      "detail": "For GOARCH=mips{,le}, whether to use floating point instructions. Valid values are hardfloat (default), softfloat."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOMIPS64",
+      "syntax": "GOMIPS64",
+      "detail": "For GOARCH=mips64{,le}, whether to use floating point instructions. Valid values are hardfloat (default), softfloat."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOMOD",
+      "syntax": "GOMOD",
+      "detail": "The absolute path to the go.mod of the main module. If module-aware mode is enabled, but there is no go.mod, GOMOD will be os.DevNull (\"/dev/null\" on Unix-like systems, \"NUL\" on Windows). If module-aware mode is disabled, GOMOD will be the empty string."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOMODCACHE",
+      "syntax": "GOMODCACHE",
+      "detail": "The directory where the go command will store downloaded modules."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GONOPROXY",
+      "syntax": "GONOPROXY",
+      "detail": "Comma-separated list of glob patterns (in the syntax of Go's path.Match) of module path prefixes that should always be fetched directly or that should not be compared against the checksum database. See https://go.dev/ref/mod#private-modules."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GONOSUMDB",
+      "syntax": "GONOSUMDB",
+      "detail": "Comma-separated list of glob patterns (in the syntax of Go's path.Match) of module path prefixes that should always be fetched directly or that should not be compared against the checksum database. See https://go.dev/ref/mod#private-modules."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOOS",
+      "syntax": "GOOS",
+      "detail": "The operating system for which to compile code. Examples are linux, darwin, windows, netbsd."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOPATH",
+      "syntax": "GOPATH",
+      "detail": "Controls where various files are stored. See: 'go help gopath'."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOPPC64",
+      "syntax": "GOPPC64",
+      "detail": "For GOARCH=ppc64{,le}, the target ISA (Instruction Set Architecture). Valid values are power8 (default), power9, power10."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOPRIVATE",
+      "syntax": "GOPRIVATE",
+      "detail": "Comma-separated list of glob patterns (in the syntax of Go's path.Match) of module path prefixes that should always be fetched directly or that should not be compared against the checksum database. See https://go.dev/ref/mod#private-modules."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOPROXY",
+      "syntax": "GOPROXY",
+      "detail": "URL of Go module proxy. See https://go.dev/ref/mod#environment-variables and https://go.dev/ref/mod#module-proxy for details."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GORISCV64",
+      "syntax": "GORISCV64",
+      "detail": "For GOARCH=riscv64, the RISC-V user-mode application profile for which to compile. Valid values are rva20u64 (default), rva22u64, rva23u64. See https://github.com/riscv/riscv-profiles/blob/main/src/profiles.adoc and https://github.com/riscv/riscv-profiles/blob/main/src/rva23-profile.adoc"
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOROOT",
+      "syntax": "GOROOT",
+      "detail": "The root of the go tree."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOSUMDB",
+      "syntax": "GOSUMDB",
+      "detail": "The name of checksum database to use and optionally its public key and URL. See https://go.dev/ref/mod#authenticating."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOTELEMETRY",
+      "syntax": "GOTELEMETRY",
+      "detail": "The current Go telemetry mode (\"off\", \"local\", or \"on\"). See \"go help telemetry\" for more information."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOTELEMETRYDIR",
+      "syntax": "GOTELEMETRYDIR",
+      "detail": "The directory Go telemetry data is written is written to."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOTMPDIR",
+      "syntax": "GOTMPDIR",
+      "detail": "Temporary directory used by the go command and testing package. Overrides the platform-specific temporary directory such as \"/tmp\". The go command and testing package will write temporary source files, packages, and binaries here."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOTOOLCHAIN",
+      "syntax": "GOTOOLCHAIN",
+      "detail": "Controls which Go toolchain is used. See https://go.dev/doc/toolchain."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOTOOLDIR",
+      "syntax": "GOTOOLDIR",
+      "detail": "The directory where the go tools (compile, cover, doc, etc...) are installed."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOVCS",
+      "syntax": "GOVCS",
+      "detail": "Lists version control commands that may be used with matching servers. See 'go help vcs'."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOVERSION",
+      "syntax": "GOVERSION",
+      "detail": "The version of the installed Go tree, as reported by runtime.Version."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOWASM",
+      "syntax": "GOWASM",
+      "detail": "For GOARCH=wasm, comma-separated list of experimental WebAssembly features to use. Valid values are satconv, signext."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GOWORK",
+      "syntax": "GOWORK",
+      "detail": "In module aware mode, use the given go.work file as a workspace file. By default or when GOWORK is \"auto\", the go command searches for a file named go.work in the current directory and then containing directories until one is found. If a valid go.work file is found, the modules specified will collectively be used as the main modules. If GOWORK is \"off\", or a go.work file is not found in \"auto\" mode, workspace mode is disabled."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "GO_EXTLINK_ENABLED",
+      "syntax": "GO_EXTLINK_ENABLED",
+      "detail": "Whether the linker should use external linking mode when using -linkmode=auto with code that uses cgo. Set to 0 to disable external linking mode, 1 to enable it."
+    },
+    {
+      "group": "go env",
+      "kind": "env",
+      "name": "PKG_CONFIG",
+      "syntax": "PKG_CONFIG",
+      "detail": "Path to pkg-config tool."
+    },
+    {
+      "group": "go fix",
+      "kind": "option",
+      "name": "-C",
+      "syntax": "-C",
+      "detail": "The build flags supported by go fix are those that control package resolution and execution, such as -C, -n, -x, -v, -tags, and -toolexec."
+    },
+    {
+      "group": "go fix",
+      "kind": "option",
+      "name": "-diff",
+      "syntax": "-diff",
+      "detail": "instead of applying each fix, print the patch as a unified diff; exit with a non-zero status if the diff is not empty"
+    },
+    {
+      "group": "go fix",
+      "kind": "option",
+      "name": "-fixtool",
+      "syntax": "-fixtool prog",
+      "detail": "The -fixtool=prog flag selects a different analysis tool with alternative or additional fixers; see the documentation for go vet's -vettool flag for details."
+    },
+    {
+      "group": "go fix",
+      "kind": "option",
+      "name": "-n",
+      "syntax": "-n",
+      "detail": "The build flags supported by go fix are those that control package resolution and execution, such as -C, -n, -x, -v, -tags, and -toolexec."
+    },
+    {
+      "group": "go fix",
+      "kind": "option",
+      "name": "-tags",
+      "syntax": "-tags",
+      "detail": "The build flags supported by go fix are those that control package resolution and execution, such as -C, -n, -x, -v, -tags, and -toolexec."
+    },
+    {
+      "group": "go fix",
+      "kind": "option",
+      "name": "-toolexec",
+      "syntax": "-toolexec",
+      "detail": "The build flags supported by go fix are those that control package resolution and execution, such as -C, -n, -x, -v, -tags, and -toolexec."
+    },
+    {
+      "group": "go fix",
+      "kind": "option",
+      "name": "-v",
+      "syntax": "-v",
+      "detail": "The build flags supported by go fix are those that control package resolution and execution, such as -C, -n, -x, -v, -tags, and -toolexec."
+    },
+    {
+      "group": "go fix",
+      "kind": "option",
+      "name": "-x",
+      "syntax": "-x",
+      "detail": "The build flags supported by go fix are those that control package resolution and execution, such as -C, -n, -x, -v, -tags, and -toolexec."
+    },
+    {
+      "group": "go fmt",
+      "kind": "option",
+      "name": "-mod",
+      "syntax": "-mod",
+      "detail": "The -mod flag's value sets which module download mode to use: readonly or vendor. See 'go help modules' for more."
+    },
+    {
+      "group": "go fmt",
+      "kind": "option",
+      "name": "-n",
+      "syntax": "-n",
+      "detail": "The -n flag prints commands that would be executed."
+    },
+    {
+      "group": "go fmt",
+      "kind": "option",
+      "name": "-x",
+      "syntax": "-x",
+      "detail": "The -x flag prints commands as they are executed."
+    },
+    {
+      "group": "go generate",
+      "kind": "option",
+      "name": "-n",
+      "syntax": "-n",
+      "detail": "The -n flag prints commands that would be executed."
+    },
+    {
+      "group": "go generate",
+      "kind": "option",
+      "name": "-run",
+      "syntax": "-run=\"\"",
+      "detail": "if non-empty, specifies a regular expression to select directives whose full original source text (excluding any trailing spaces and final newline) matches the expression."
+    },
+    {
+      "group": "go generate",
+      "kind": "option",
+      "name": "-skip",
+      "syntax": "-skip=\"\"",
+      "detail": "if non-empty, specifies a regular expression to suppress directives whose full original source text (excluding any trailing spaces and final newline) matches the expression. If a directive matches both the -run and the -skip arguments, it is skipped."
+    },
+    {
+      "group": "go generate",
+      "kind": "option",
+      "name": "-v",
+      "syntax": "-v",
+      "detail": "The -v flag prints the names of packages and files as they are processed."
+    },
+    {
+      "group": "go generate",
+      "kind": "option",
+      "name": "-x",
+      "syntax": "-x",
+      "detail": "The -x flag prints commands as they are executed."
+    },
+    {
+      "group": "go get",
+      "kind": "option",
+      "name": "-t",
+      "syntax": "-t",
+      "detail": "The -t flag instructs get to consider modules needed to build tests of packages specified on the command line."
+    },
+    {
+      "group": "go get",
+      "kind": "option",
+      "name": "-tool",
+      "syntax": "-tool",
+      "detail": "The -tool flag instructs go to add a matching tool line to go.mod for each listed package. If -tool is used with @none, the line will be removed. See 'go help tool' for more information."
+    },
+    {
+      "group": "go get",
+      "kind": "option",
+      "name": "-u",
+      "syntax": "-u",
+      "detail": "The -u flag instructs get to update modules providing dependencies of packages named on the command line to use newer minor or patch releases when available."
+    },
+    {
+      "group": "go get",
+      "kind": "option",
+      "name": "-x",
+      "syntax": "-x",
+      "detail": "The -x flag prints commands as they are executed. This is useful for debugging version control commands when a module is downloaded directly from a repository."
+    },
+    {
+      "group": "go list",
+      "kind": "option",
+      "name": "-compiled",
+      "syntax": "-compiled",
+      "detail": "The -compiled flag causes list to set CompiledGoFiles to the Go source files presented to the compiler. Typically this means that it repeats the files listed in GoFiles and then also adds the Go code generated by processing CgoFiles and SwigFiles. The Imports list contains the union of all imports from both GoFiles and CompiledGoFiles."
+    },
+    {
+      "group": "go list",
+      "kind": "option",
+      "name": "-deps",
+      "syntax": "-deps",
+      "detail": "The -deps flag causes list to iterate over not just the named packages but also all their dependencies. It visits them in a depth-first post-order traversal, so that a package is listed only after all its dependencies. Packages not explicitly listed on the command line will have the DepOnly field set to true."
+    },
+    {
+      "group": "go list",
+      "kind": "option",
+      "name": "-e",
+      "syntax": "-e",
+      "detail": "The -e flag changes the handling of erroneous packages, those that cannot be found or are malformed. By default, the list command prints an error to standard error for each erroneous package and omits the packages from consideration during the usual printing. With the -e flag, the list command never prints errors to standard error and instead processes the erroneous packages with the usual printing. Erroneous packages will have a non-empty ImportPath and a non-nil Error field; other information may or may not be missing (zeroed)."
+    },
+    {
+      "group": "go list",
+      "kind": "option",
+      "name": "-export",
+      "syntax": "-export",
+      "detail": "The -export flag causes list to set the Export field to the name of a file containing up-to-date export information for the given package, and the BuildID field to the build ID of the compiled package."
+    },
+    {
+      "group": "go list",
+      "kind": "option",
+      "name": "-f",
+      "syntax": "-f format",
+      "detail": "The -f flag specifies an alternate format for the list, using the syntax of package template. The default output is equivalent to -f '{{.ImportPath}}'. The struct being passed to the template is:"
+    },
+    {
+      "group": "go list",
+      "kind": "option",
+      "name": "-find",
+      "syntax": "-find",
+      "detail": "The -find flag causes list to identify the named packages but not resolve their dependencies: the Imports and Deps lists will be empty. With the -find flag, the -deps, -test and -export commands cannot be used."
+    },
+    {
+      "group": "go list",
+      "kind": "option",
+      "name": "-json",
+      "syntax": "-json",
+      "detail": "The -json flag causes the package data to be printed in JSON format instead of using the template format. The JSON flag can optionally be provided with a set of comma-separated required field names to be output. If so, those required fields will always appear in JSON output, but others may be omitted to save work in computing the JSON struct."
+    },
+    {
+      "group": "go list",
+      "kind": "option",
+      "name": "-m",
+      "syntax": "-m",
+      "detail": "The -m flag causes list to list modules instead of packages."
+    },
+    {
+      "group": "go list",
+      "kind": "option",
+      "name": "-modfile",
+      "syntax": "-modfile",
+      "detail": "The file GoMod refers to may be outside the module directory if the module is in the module cache or if the -modfile flag is used."
+    },
+    {
+      "group": "go list",
+      "kind": "option",
+      "name": "-retracted",
+      "syntax": "-retracted",
+      "detail": "The -retracted flag causes list to report information about retracted module versions. When -retracted is used with -f or -json, the Retracted field explains why the version was retracted. The strings are taken from comments on the retract directive in the module's go.mod file. When -retracted is used with -versions, retracted versions are listed together with unretracted versions. The -retracted flag may be used with or without -m."
+    },
+    {
+      "group": "go list",
+      "kind": "option",
+      "name": "-reuse",
+      "syntax": "-reuse=old.json",
+      "detail": "When using -m, the -reuse=old.json flag accepts the name of file containing the JSON output of a previous 'go list -m -json' invocation with the same set of modifier flags (such as -u, -retracted, and -versions). The go command may use this file to determine that a module is unchanged since the previous invocation and avoid redownloading information about it. Modules that are not redownloaded will be marked in the new output by setting the Reuse field to true. Normally the module cache provides this kind of reuse automatically; the -reuse flag can be useful on systems that do not preserve the module cache."
+    },
+    {
+      "group": "go list",
+      "kind": "option",
+      "name": "-test",
+      "syntax": "-test",
+      "detail": "The -test flag causes list to report not only the named packages but also their test binaries (for packages with tests), to convey to source code analysis tools exactly how test binaries are constructed. The reported import path for a test binary is the import path of the package followed by a \".test\" suffix, as in \"math/rand.test\". When building a test, it is sometimes necessary to rebuild certain dependencies specially for that test (most commonly the tested package itself). The reported import path of a package recompiled for a particular test binary is followed by a space and the name of the test binary in brackets, as in \"math/rand [math/rand.test]\" or \"regexp [sort.test]\". The ForTest field is also set to the name of the package being tested (\"math/rand\" or \"sort\" in the previous examples)."
+    },
+    {
+      "group": "go list",
+      "kind": "option",
+      "name": "-u",
+      "syntax": "-u",
+      "detail": "The -u flag adds information about available upgrades. When the latest version of a given module is newer than the current one, list -u sets the Module's Update field to information about the newer module. list -u will also set the module's Retracted field if the current version is retracted. The Module's String method indicates an available upgrade by formatting the newer version in brackets after the current version. If a version is retracted, the string \"(retracted)\" will follow it. For example, 'go list -m -u all' might print:"
+    },
+    {
+      "group": "go list",
+      "kind": "option",
+      "name": "-versions",
+      "syntax": "-versions",
+      "detail": "The -versions flag causes list to set the Module's Versions field to a list of all known versions of that module, ordered according to semantic versioning, earliest to latest. The flag also changes the default output format to display the module path followed by the space-separated version list."
+    },
+    {
+      "group": "go run",
+      "kind": "option",
+      "name": "-exec",
+      "syntax": "-exec xprog",
+      "detail": "If the -exec flag is given, 'go run' invokes the binary using xprog: 'xprog a.out arguments...'. If the -exec flag is not given, GOOS or GOARCH is different from the system default, and a program named go_$GOOS_$GOARCH_exec can be found on the current search path, 'go run' invokes the binary using that program, for example 'go_js_wasm_exec a.out arguments...'. This allows execution of cross-compiled programs when a simulator or other execution method is available."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-args",
+      "syntax": "-args",
+      "detail": "Pass the remainder of the command line (everything after -args) to the test binary, uninterpreted and unchanged. Because this flag consumes the remainder of the command line, the package list (if present) must appear before this flag."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-artifacts",
+      "syntax": "-artifacts",
+      "detail": "Save test artifacts in the directory specified by -outputdir. See 'go doc testing.T.ArtifactDir'."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-bench",
+      "syntax": "-bench regexp",
+      "detail": "Run only those benchmarks matching a regular expression. By default, no benchmarks are run. To run all benchmarks, use '-bench .' or '-bench=.'. The regular expression is split by unbracketed slash (/) characters into a sequence of regular expressions, and each part of a benchmark's identifier must match the corresponding element in the sequence, if any. Possible parents of matches are run with b.N=1 to identify sub-benchmarks. For example, given -bench=X/Y, top-level benchmarks matching X are run with b.N=1 to find any sub-benchmarks matching Y, which are then run in full."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-benchmem",
+      "syntax": "-benchmem",
+      "detail": "Print memory allocation statistics for benchmarks. Allocations made in C or using C.malloc are not counted."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-benchtime",
+      "syntax": "-benchtime t",
+      "detail": "Run enough iterations of each benchmark to take t, specified as a time.Duration (for example, -benchtime 1h30s). The default is 1 second (1s). The special syntax Nx means to run the benchmark N times (for example, -benchtime 100x)."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-blockprofile",
+      "syntax": "-blockprofile block.out",
+      "detail": "Write a goroutine blocking profile to the specified file when all tests are complete. Writes test binary as -c would."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-blockprofilerate",
+      "syntax": "-blockprofilerate n",
+      "detail": "Control the detail provided in goroutine blocking profiles by calling runtime.SetBlockProfileRate with n. See 'go doc runtime.SetBlockProfileRate'. The profiler aims to sample, on average, one blocking event every n nanoseconds the program spends blocked. By default, if -test.blockprofile is set without this flag, all blocking events are recorded, equivalent to -test.blockprofilerate=1."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-c",
+      "syntax": "-c",
+      "detail": "Compile the test binary to pkg.test in the current directory but do not run it (where pkg is the last element of the package's import path). The file name or target directory can be changed with the -o flag."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-count",
+      "syntax": "-count n",
+      "detail": "Run each test, benchmark, and fuzz seed n times (default 1). If -cpu is set, run n times for each GOMAXPROCS value. Examples are always run once. -count does not apply to fuzz tests matched by -fuzz."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-cover",
+      "syntax": "-cover",
+      "detail": "Enable coverage analysis. Note that because coverage works by annotating the source code before compilation, compilation and test failures with coverage enabled may report line numbers that don't correspond to the original sources."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-covermode",
+      "syntax": "-covermode set,count,atomic",
+      "detail": "Set the mode for coverage analysis for the package[s] being tested. The default is \"set\" unless -race is enabled, in which case it is \"atomic\". The values: set: bool: does this statement run? count: int: how many times does this statement run? atomic: int: count, but correct in multithreaded tests; significantly more expensive. Sets -cover."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-coverpkg",
+      "syntax": "-coverpkg pattern1,pattern2,pattern3",
+      "detail": "Apply coverage analysis in each test to packages whose import paths match the patterns. The default is for each test to analyze only the package being tested. See 'go help packages' for a description of package patterns. Sets -cover."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-coverprofile",
+      "syntax": "-coverprofile cover.out",
+      "detail": "Write a coverage profile to the file after all tests have passed. Sets -cover."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-cpu",
+      "syntax": "-cpu 1,2,4",
+      "detail": "Specify a list of GOMAXPROCS values for which the tests, benchmarks or fuzz tests should be executed. The default is the current value of GOMAXPROCS. -cpu does not apply to fuzz tests matched by -fuzz."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-cpuprofile",
+      "syntax": "-cpuprofile cpu.out",
+      "detail": "Write a CPU profile to the specified file before exiting. Writes test binary as -c would."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-exec",
+      "syntax": "-exec xprog",
+      "detail": "Run the test binary using xprog. The behavior is the same as in 'go run'. See 'go help run' for details."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-failfast",
+      "syntax": "-failfast",
+      "detail": "Do not start new tests after the first test failure."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-fullpath",
+      "syntax": "-fullpath",
+      "detail": "Show full file names in the error messages."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-fuzz",
+      "syntax": "-fuzz regexp",
+      "detail": "Run the fuzz test matching the regular expression. When specified, the command line argument must match exactly one package within the main module, and regexp must match exactly one fuzz test within that package. Fuzzing will occur after tests, benchmarks, seed corpora of other fuzz tests, and examples have completed. See the Fuzzing section of the testing package documentation for details."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-fuzzminimizetime",
+      "syntax": "-fuzzminimizetime t",
+      "detail": "Run enough iterations of the fuzz target during each minimization attempt to take t, as specified as a time.Duration (for example,"
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-fuzztime",
+      "syntax": "-fuzztime t",
+      "detail": "Run enough iterations of the fuzz target during fuzzing to take t, specified as a time.Duration (for example, -fuzztime 1h30s). The default is to run forever. The special syntax Nx means to run the fuzz target N times (for example, -fuzztime 1000x)."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-json",
+      "syntax": "-json",
+      "detail": "Convert test output to JSON suitable for automated processing. See 'go doc test2json' for the encoding details. Also emits build output in JSON. See 'go help buildjson'."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-list",
+      "syntax": "-list regexp",
+      "detail": "List tests, benchmarks, fuzz tests, or examples matching the regular expression. No tests, benchmarks, fuzz tests, or examples will be run. This will only list top-level tests. No subtest or subbenchmarks will be shown."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-memprofile",
+      "syntax": "-memprofile mem.out",
+      "detail": "Write an allocation profile to the file after all tests have passed. Writes test binary as -c would."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-memprofilerate",
+      "syntax": "-memprofilerate n",
+      "detail": "Enable more precise (and expensive) memory allocation profiles by setting runtime.MemProfileRate. See 'go doc runtime.MemProfileRate'. To profile all memory allocations, use -test.memprofilerate=1."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-mutexprofile",
+      "syntax": "-mutexprofile mutex.out",
+      "detail": "Write a mutex contention profile to the specified file when all tests are complete. Writes test binary as -c would."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-mutexprofilefraction",
+      "syntax": "-mutexprofilefraction n",
+      "detail": "Sample 1 in n stack traces of goroutines holding a contended mutex."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-o",
+      "syntax": "-o file",
+      "detail": "Save a copy of the test binary to the named file. The test still runs (unless -c is specified). If file ends in a slash or names an existing directory, the test is written to pkg.test in that directory."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-outputdir",
+      "syntax": "-outputdir directory",
+      "detail": "Place output files from profiling and test artifacts in the specified directory, by default the directory in which \"go test\" is running."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-p",
+      "syntax": "-p",
+      "detail": "The 'go test' command may run tests for different packages in parallel as well, according to the setting of the -p flag (see 'go help build')."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-parallel",
+      "syntax": "-parallel n",
+      "detail": "Allow parallel execution of test functions that call t.Parallel, and fuzz targets that call t.Parallel when running the seed corpus. The value of this flag is the maximum number of tests to run simultaneously. While fuzzing, the value of this flag is the maximum number of subprocesses that may call the fuzz function simultaneously, regardless of whether T.Parallel is called. By default, -parallel is set to the value of GOMAXPROCS. Setting -parallel to values higher than GOMAXPROCS may cause degraded performance due to CPU contention, especially when fuzzing. Note that -parallel only applies within a single test binary. The 'go test' command may run tests for different packages in parallel as well, according to the setting of the -p flag (see 'go help build')."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-run",
+      "syntax": "-run regexp",
+      "detail": "Run only those tests, examples, and fuzz tests matching the regular expression. For tests, the regular expression is split by unbracketed slash (/) characters into a sequence of regular expressions, and each part of a test's identifier must match the corresponding element in the sequence, if any. Note that possible parents of matches are run too, so that -run=X/Y matches and runs and reports the result of all tests matching X, even those without sub-tests matching Y, because it must run them to look for those sub-tests. See also -skip."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-short",
+      "syntax": "-short",
+      "detail": "Tell long-running tests to shorten their run time. It is off by default but set during all.bash so that installing the Go tree can run a sanity check but not spend time running exhaustive tests."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-shuffle",
+      "syntax": "-shuffle off,on,N",
+      "detail": "Randomize the execution order of tests and benchmarks. It is off by default. If -shuffle is set to on, then it will seed the randomizer using the system clock. If -shuffle is set to an integer N, then N will be used as the seed value. In both cases, the seed will be reported for reproducibility."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-skip",
+      "syntax": "-skip regexp",
+      "detail": "Run only those tests, examples, fuzz tests, and benchmarks that do not match the regular expression. Like for -run and -bench, for tests and benchmarks, the regular expression is split by unbracketed slash (/) characters into a sequence of regular expressions, and each part of a test's identifier must match the corresponding element in the sequence, if any."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-timeout",
+      "syntax": "-timeout d",
+      "detail": "If a test binary runs longer than duration d, panic. If d is 0, the timeout is disabled. The default is 10 minutes (10m)."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-trace",
+      "syntax": "-trace trace.out",
+      "detail": "Write an execution trace to the specified file before exiting."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-v",
+      "syntax": "-v",
+      "detail": "Verbose output: log all tests as they are run. Also print all text from Log and Logf calls even if the test succeeds."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-vet",
+      "syntax": "-vet list",
+      "detail": "Configure the invocation of \"go vet\" during \"go test\" to use the comma-separated list of vet checks. If list is empty, \"go test\" runs \"go vet\" with a curated list of checks believed to be always worth addressing. If list is \"off\", \"go test\" does not run \"go vet\" at all."
+    },
+    {
+      "group": "go test",
+      "kind": "option",
+      "name": "-x",
+      "syntax": "-x",
+      "detail": "(The -x flag is removed because it applies only to the go command's execution, not to the test itself.)"
+    },
+    {
+      "group": "go tool",
+      "kind": "option",
+      "name": "-C",
+      "syntax": "-C",
+      "detail": "Tool also provides the -C, -overlay, and -modcacherw build flags."
+    },
+    {
+      "group": "go tool",
+      "kind": "option",
+      "name": "-modcacherw",
+      "syntax": "-modcacherw",
+      "detail": "Tool also provides the -C, -overlay, and -modcacherw build flags."
+    },
+    {
+      "group": "go tool",
+      "kind": "option",
+      "name": "-modfile",
+      "syntax": "-modfile=file.mod",
+      "detail": "The -modfile=file.mod build flag causes tool to use an alternate file instead of the go.mod in the module root directory."
+    },
+    {
+      "group": "go tool",
+      "kind": "option",
+      "name": "-n",
+      "syntax": "-n",
+      "detail": "The -n flag causes tool to print the command that would be executed but not execute it."
+    },
+    {
+      "group": "go tool",
+      "kind": "option",
+      "name": "-overlay",
+      "syntax": "-overlay",
+      "detail": "Tool also provides the -C, -overlay, and -modcacherw build flags."
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "buildconstraint",
+      "syntax": "go help buildconstraint",
+      "detail": "build constraints"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "buildjson",
+      "syntax": "go help buildjson",
+      "detail": "build -json encoding"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "buildmode",
+      "syntax": "go help buildmode",
+      "detail": "build modes"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "c",
+      "syntax": "go help c",
+      "detail": "calling between Go and C"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "cache",
+      "syntax": "go help cache",
+      "detail": "build and test caching"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "environment",
+      "syntax": "go help environment",
+      "detail": "environment variables"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "filetype",
+      "syntax": "go help filetype",
+      "detail": "file types"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "go.mod",
+      "syntax": "go help go.mod",
+      "detail": "the go.mod file"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "goauth",
+      "syntax": "go help goauth",
+      "detail": "GOAUTH environment variable"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "gopath",
+      "syntax": "go help gopath",
+      "detail": "GOPATH environment variable"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "goproxy",
+      "syntax": "go help goproxy",
+      "detail": "module proxy protocol"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "importpath",
+      "syntax": "go help importpath",
+      "detail": "import path syntax"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "module-auth",
+      "syntax": "go help module-auth",
+      "detail": "module authentication using go.sum"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "modules",
+      "syntax": "go help modules",
+      "detail": "modules, module versions, and more"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "packages",
+      "syntax": "go help packages",
+      "detail": "package lists and patterns"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "private",
+      "syntax": "go help private",
+      "detail": "configuration for downloading non-public code"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "testflag",
+      "syntax": "go help testflag",
+      "detail": "testing flags"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "testfunc",
+      "syntax": "go help testfunc",
+      "detail": "testing functions"
+    },
+    {
+      "group": "go topics",
+      "kind": "topic",
+      "name": "vcs",
+      "syntax": "go help vcs",
+      "detail": "controlling version control with GOVCS"
+    },
+    {
+      "group": "go version",
+      "kind": "option",
+      "name": "-json",
+      "syntax": "-json",
+      "detail": "The -json flag is similar to -m but outputs the runtime/debug.BuildInfo in JSON format. If flag -json is specified without -m, go version reports an error."
+    },
+    {
+      "group": "go version",
+      "kind": "option",
+      "name": "-m",
+      "syntax": "-m",
+      "detail": "The -m flag causes go version to print each file's embedded module version information, when available. In the output, the module information consists of multiple lines following the version line, each indented by a leading tab character."
+    },
+    {
+      "group": "go version",
+      "kind": "option",
+      "name": "-v",
+      "syntax": "-v",
+      "detail": "The -v flag causes it to report unrecognized files."
+    },
+    {
+      "group": "go vet",
+      "kind": "option",
+      "name": "-C",
+      "syntax": "-C",
+      "detail": "The build flags supported by go vet are those that control package resolution and execution, such as -C, -n, -x, -v, -tags, and -toolexec."
+    },
+    {
+      "group": "go vet",
+      "kind": "option",
+      "name": "-c",
+      "syntax": "-c int",
+      "detail": "display offending line with this many lines of context (default -1)"
+    },
+    {
+      "group": "go vet",
+      "kind": "option",
+      "name": "-diff",
+      "syntax": "-diff",
+      "detail": "instead of applying each fix, print the patch as a unified diff; exit with a non-zero status if the diff is not empty"
+    },
+    {
+      "group": "go vet",
+      "kind": "option",
+      "name": "-fix",
+      "syntax": "-fix",
+      "detail": "instead of printing each diagnostic, apply its first fix (if any)"
+    },
+    {
+      "group": "go vet",
+      "kind": "option",
+      "name": "-json",
+      "syntax": "-json",
+      "detail": "emit JSON output"
+    },
+    {
+      "group": "go vet",
+      "kind": "option",
+      "name": "-n",
+      "syntax": "-n",
+      "detail": "The build flags supported by go vet are those that control package resolution and execution, such as -C, -n, -x, -v, -tags, and -toolexec."
+    },
+    {
+      "group": "go vet",
+      "kind": "option",
+      "name": "-tags",
+      "syntax": "-tags",
+      "detail": "The build flags supported by go vet are those that control package resolution and execution, such as -C, -n, -x, -v, -tags, and -toolexec."
+    },
+    {
+      "group": "go vet",
+      "kind": "option",
+      "name": "-toolexec",
+      "syntax": "-toolexec",
+      "detail": "The build flags supported by go vet are those that control package resolution and execution, such as -C, -n, -x, -v, -tags, and -toolexec."
+    },
+    {
+      "group": "go vet",
+      "kind": "option",
+      "name": "-v",
+      "syntax": "-v",
+      "detail": "The build flags supported by go vet are those that control package resolution and execution, such as -C, -n, -x, -v, -tags, and -toolexec."
+    },
+    {
+      "group": "go vet",
+      "kind": "option",
+      "name": "-vettool",
+      "syntax": "-vettool prog",
+      "detail": "The -vettool=prog flag selects a different analysis tool with alternative or additional checks. For example, the 'shadow' analyzer can be built and run using these commands:"
+    },
+    {
+      "group": "go vet",
+      "kind": "option",
+      "name": "-x",
+      "syntax": "-x",
+      "detail": "The build flags supported by go vet are those that control package resolution and execution, such as -C, -n, -x, -v, -tags, and -toolexec."
+    },
+    {
+      "group": "go.mod",
+      "kind": "manifest",
+      "name": "exclude",
+      "syntax": "exclude",
+      "detail": "add and drop an exclusion for the given module path and version"
+    },
+    {
+      "group": "go.mod",
+      "kind": "manifest",
+      "name": "go",
+      "syntax": "go",
+      "detail": "sets the expected Go language version"
+    },
+    {
+      "group": "go.mod",
+      "kind": "manifest",
+      "name": "godebug",
+      "syntax": "godebug",
+      "detail": "adds a godebug key=value line, replacing any existing godebug lines with the given key"
+    },
+    {
+      "group": "go.mod",
+      "kind": "manifest",
+      "name": "ignore",
+      "syntax": "ignore",
+      "detail": "add and drop a ignore declaration for the given path"
+    },
+    {
+      "group": "go.mod",
+      "kind": "manifest",
+      "name": "module",
+      "syntax": "module",
+      "detail": "changes the module's path (the go.mod file's module line)"
+    },
+    {
+      "group": "go.mod",
+      "kind": "manifest",
+      "name": "replace",
+      "syntax": "replace",
+      "detail": "adds a replacement of the given module path and version pair"
+    },
+    {
+      "group": "go.mod",
+      "kind": "manifest",
+      "name": "require",
+      "syntax": "require",
+      "detail": "add and drop a requirement on the given module path and version"
+    },
+    {
+      "group": "go.mod",
+      "kind": "manifest",
+      "name": "retract",
+      "syntax": "retract",
+      "detail": "add and drop a retraction on the given version"
+    },
+    {
+      "group": "go.mod",
+      "kind": "manifest",
+      "name": "tool",
+      "syntax": "tool",
+      "detail": "add and drop a tool declaration for the given path"
+    },
+    {
+      "group": "go.mod",
+      "kind": "manifest",
+      "name": "toolchain",
+      "syntax": "toolchain",
+      "detail": "sets the Go toolchain to use"
+    },
+    {
+      "group": "go.work",
+      "kind": "manifest",
+      "name": "go",
+      "syntax": "go",
+      "detail": "specifies the version of Go the file was written at"
+    },
+    {
+      "group": "go.work",
+      "kind": "manifest",
+      "name": "godebug",
+      "syntax": "godebug",
+      "detail": "adds a godebug key=value line, replacing any existing godebug lines with the given key"
+    },
+    {
+      "group": "go.work",
+      "kind": "manifest",
+      "name": "replace",
+      "syntax": "replace",
+      "detail": "has the same syntax as the replace directive in a go.mod file and takes precedence over replaces in go.mod files"
+    },
+    {
+      "group": "go.work",
+      "kind": "manifest",
+      "name": "toolchain",
+      "syntax": "toolchain",
+      "detail": "sets the Go toolchain to use"
+    },
+    {
+      "group": "go.work",
+      "kind": "manifest",
+      "name": "use",
+      "syntax": "use",
+      "detail": "specifies a module to be included in the workspace's set of main modules"
+    }
+  ]
+}

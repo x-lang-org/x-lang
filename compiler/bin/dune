@@ -1,0 +1,11 @@
+(executable
+ (name x)
+ (modules x)
+ (libraries xcompiler unix)
+ (flags (:standard -w -a)))
+
+(executable
+ (name xfmt)
+ (modules xfmt)
+ (libraries xcompiler unix)
+ (flags (:standard -w -a)))

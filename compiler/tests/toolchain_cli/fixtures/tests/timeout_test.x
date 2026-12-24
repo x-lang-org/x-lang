@@ -1,0 +1,4 @@
+function main() {
+    loop {
+    }
+}

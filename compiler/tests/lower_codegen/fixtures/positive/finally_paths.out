@@ -1,0 +1,12 @@
+fin-return=99
+ret=1
+fin-loop-1
+break-path
+fin-loop-2
+brk=2
+inner-finally
+caught:boom
+outer-finally
+thr=handled:boom
+string:text
+int:123
