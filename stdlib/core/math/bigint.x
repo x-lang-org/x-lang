@@ -439,6 +439,9 @@ function bigint_mag_add_into(mutable dst: [integer], a: [integer], b: [integer])
     let b_length = b.length()
     let mutable limit = a_length
     if b_length > limit then { limit = b_length }
+    while dst.length() < limit {
+        dst.push(0)
+    }
     let mutable carry_value = 0
     let mutable i = 0
     while i < limit {
@@ -455,11 +458,7 @@ function bigint_mag_add_into(mutable dst: [integer], a: [integer], b: [integer])
         } else {
             carry_value = 0
         }
-        if i < dst.length() then {
-            dst[i] = sum
-        } else {
-            dst.push(sum)
-        }
+        dst[i] = sum
         i += 1
     }
     if carry_value != 0 then {
@@ -480,6 +479,9 @@ function bigint_mag_add_into(mutable dst: [integer], a: [integer], b: [integer])
 function bigint_mag_sub_into(mutable dst: [integer], a: [integer], b: [integer]) {
     let a_length = a.length()
     let b_length = b.length()
+    while dst.length() < a_length {
+        dst.push(0)
+    }
     let mutable borrow = 0
     let mutable i = 0
     while i < a_length {
@@ -493,11 +495,7 @@ function bigint_mag_sub_into(mutable dst: [integer], a: [integer], b: [integer])
         } else {
             borrow = 0
         }
-        if i < dst.length() then {
-            dst[i] = diff
-        } else {
-            dst.push(diff)
-        }
+        dst[i] = diff
         i += 1
     }
     while dst.length() > a_length {
@@ -607,13 +605,13 @@ function bigint_mag_mul(a: [integer], b: [integer]) -> [integer] {
     if b_length == 1 then {
         return bigint_mag_mul_limb(a, b[0])
     }
-    // Schoolbook multiplication.  The result list starts with b_length zero
-    // limbs and grows by one pushed limb per outer step (instead of
-    // pre-filling a_length + b_length zeros and overwriting them): after
-    // iteration i the list holds at least i + 1 + b_length limbs.
+    // Schoolbook multiplication.  The result list is grown once up front to
+    // a_length + b_length limbs, so the inner loop only uses indexed loads
+    // and stores (inline typed-list accesses) with no bounds-check branch or
+    // push call per limb.
     let mutable result: [integer] = []
     let mutable z = 0
-    while z < b_length {
+    while z < a_length + b_length {
         result.push(0)
         z += 1
     }
@@ -633,38 +631,10 @@ function bigint_mag_mul(a: [integer], b: [integer]) -> [integer] {
             result[idx] = product - q * base_value
             j += 1
         }
-        let mutable top = i + b_length
-        if top < result.length() then {
-            let sum = result[top] + carry
-            let tq = sum / base_value
-            result[top] = sum - tq * base_value
-            carry = tq
-            top += 1
-            while carry > 0 {
-                if top < result.length() then {
-                    let s2 = result[top] + carry
-                    let tq2 = s2 / base_value
-                    result[top] = s2 - tq2 * base_value
-                    carry = tq2
-                } else {
-                    let tq2 = carry / base_value
-                    result.push(carry - tq2 * base_value)
-                    carry = tq2
-                }
-                top += 1
-            }
-        } else {
-            let tq = carry / base_value
-            result.push(carry - tq * base_value)
-            carry = tq
-            top += 1
-            while carry > 0 {
-                let tq2 = carry / base_value
-                result.push(carry - tq2 * base_value)
-                carry = tq2
-                top += 1
-            }
-        }
+        // result[i + b_length] is still zero here (rows below i only wrote
+        // up to index i - 1 + b_length), and carry < base, so the carry fits
+        // in that limb without further propagation.
+        result[i + b_length] = carry
         i += 1
     }
     bigint_trim_limbs(result)
@@ -686,18 +656,16 @@ function bigint_mul(a: BigInt, b: BigInt) -> BigInt {
 function bigint_mag_mul_limb_into(mutable dst: [integer], a: [integer], factor: integer) {
     let base_value = 1000000000
     let count = a.length()
+    while dst.length() < count {
+        dst.push(0)
+    }
     let mutable carry = 0
     let mutable i = 0
     while i < count {
         let product = a[i] * factor + carry
         let q = product / base_value
         carry = q
-        let limb = product - q * base_value
-        if i < dst.length() then {
-            dst[i] = limb
-        } else {
-            dst.push(limb)
-        }
+        dst[i] = product - q * base_value
         i += 1
     }
     while carry > 0 {
@@ -990,12 +958,12 @@ function bigint_mag_divmod_into(mutable q_out: [integer], mutable r_out: [intege
                 let idx = j + i
                 let mutable sum = un[idx] + vn[i] + carry
                 if sum >= base_value then {
-                    un[idx] = sum - base_value
+                    sum -= base_value
                     carry = 1
                 } else {
-                    un[idx] = sum
                     carry = 0
                 }
+                un[idx] = sum
                 i += 1
             }
             un[jn] = top + carry
