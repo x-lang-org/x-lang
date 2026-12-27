@@ -46,9 +46,46 @@ function bigint_trim_limbs(mutable limbs: [integer]) {
     }
 }
 
-function bigint_from_limbs(negative: boolean, source: [integer]) -> BigInt {
+// Copies a limb list element by element.  Slicing (`xs[from 0 until n]`)
+// genericizes the source list (boxing every limb), so copies are built with
+// push instead, keeping both lists in the unboxed integer-list form.
+function bigint_copy_limbs(source: [integer]) -> [integer] {
     let count = source.length()
-    let mut_limbs: [integer] = source[from 0 until count]
+    let mutable out: [integer] = []
+    let mutable i = 0
+    while i < count {
+        out.push(source[i])
+        i += 1
+    }
+    return out
+}
+
+// Copies source scaled by factor (0 < factor < base) in a single pass.
+function bigint_copy_scaled(source: [integer], factor: integer) -> [integer] {
+    let count = source.length()
+    let mutable out: [integer] = []
+    let mutable carry = 0
+    let mutable i = 0
+    while i < count {
+        let product = source[i] * factor + carry
+        let q = product / BIGINT_BASE
+        carry = q
+        out.push(product - q * BIGINT_BASE)
+        i += 1
+    }
+    while carry > 0 {
+        let q = carry / BIGINT_BASE
+        out.push(carry - q * BIGINT_BASE)
+        carry = q
+    }
+    if out.length() == 0 then {
+        out.push(0)
+    }
+    return out
+}
+
+function bigint_from_limbs(negative: boolean, source: [integer]) -> BigInt {
+    let mut_limbs: [integer] = bigint_copy_limbs(source)
     bigint_trim_limbs(mut_limbs)
     let mutable mut_negative = negative
     if mut_limbs.length() == 1 and mut_limbs[0] == 0 then {
@@ -104,19 +141,31 @@ function bigint_sign(value: BigInt) -> integer {
     return 1
 }
 
+// Replaces dst's contents with src's limbs without allocating a new list
+// (clear keeps the backing capacity).  A no-op when both name the same list.
+function bigint_copy_limbs_into(mutable dst: [integer], src: [integer]) {
+    if dst == src then { return }
+    let count = src.length()
+    dst.clear()
+    let mutable i = 0
+    while i < count {
+        dst.push(src[i])
+        i += 1
+    }
+}
+
 function bigint_set_zero(mutable value: BigInt) {
-    let mutable limbs: [integer] = []
-    limbs.push(0)
     value.negative = false
-    value.limbs = limbs
+    value.limbs.clear()
+    value.limbs.push(0)
 }
 
 function bigint_set_integer(mutable value: BigInt, integer_value: integer) {
-    let mutable limbs: [integer] = []
+    let mutable limbs = value.limbs
+    limbs.clear()
     if integer_value == 0 then {
-        limbs.push(0)
         value.negative = false
-        value.limbs = limbs
+        limbs.push(0)
         return
     }
     let negative = integer_value < 0
@@ -131,13 +180,11 @@ function bigint_set_integer(mutable value: BigInt, integer_value: integer) {
         v = v / 1000000000
     }
     value.negative = negative
-    value.limbs = limbs
 }
 
 function bigint_copy_into(mutable out: BigInt, value: BigInt) {
-    let copied = bigint_from_limbs(value.negative, value.limbs)
-    out.negative = copied.negative
-    out.limbs = copied.limbs
+    out.negative = value.negative
+    bigint_copy_limbs_into(out.limbs, value.limbs)
 }
 
 function bigint_parse(text: string) -> BigInt {
@@ -282,11 +329,6 @@ function bigint_mag_add(a: [integer], b: [integer]) -> [integer] {
     let mutable limit = a_length
     if b_length > limit then { limit = b_length }
     let mutable mut_result: [integer] = []
-    let mutable z = 0
-    while z < limit {
-        mut_result.push(0)
-        z += 1
-    }
     let mutable carry_value = 0
     let mutable i = 0
     while i < limit {
@@ -298,10 +340,10 @@ function bigint_mag_add(a: [integer], b: [integer]) -> [integer] {
             sum += b[i]
         }
         if sum >= BIGINT_BASE then {
-            mut_result[i] = sum - BIGINT_BASE
+            mut_result.push(sum - BIGINT_BASE)
             carry_value = 1
         } else {
-            mut_result[i] = sum
+            mut_result.push(sum)
             carry_value = 0
         }
         i += 1
@@ -316,11 +358,6 @@ function bigint_mag_sub(a: [integer], b: [integer]) -> [integer] {
     let a_length = a.length()
     let b_length = b.length()
     let mutable mut_result: [integer] = []
-    let mutable z = 0
-    while z < a_length {
-        mut_result.push(0)
-        z += 1
-    }
     let mutable borrow = 0
     let mutable i = 0
     while i < a_length {
@@ -334,7 +371,7 @@ function bigint_mag_sub(a: [integer], b: [integer]) -> [integer] {
         } else {
             borrow = 0
         }
-        mut_result[i] = diff
+        mut_result.push(diff)
         i += 1
     }
     bigint_trim_limbs(mut_result)
@@ -386,11 +423,87 @@ function bigint_abs(a: BigInt) -> BigInt {
 
 function bigint_assign_into(mutable out: BigInt, value: BigInt) {
     out.negative = value.negative
-    out.limbs = value.limbs
+    bigint_copy_limbs_into(out.limbs, value.limbs)
 }
 
 function bigint_negate_in_place(mutable a: BigInt) {
-    bigint_assign_into(a, bigint_negate(a))
+    if not bigint_is_zero(a) then {
+        a.negative = not a.negative
+    }
+}
+
+// dst = |a| + |b|, written into dst's existing list.  dst may alias a or b:
+// limb i is read before it is overwritten, so in-place accumulation is safe.
+function bigint_mag_add_into(mutable dst: [integer], a: [integer], b: [integer]) {
+    let a_length = a.length()
+    let b_length = b.length()
+    let mutable limit = a_length
+    if b_length > limit then { limit = b_length }
+    let mutable carry_value = 0
+    let mutable i = 0
+    while i < limit {
+        let mutable sum = carry_value
+        if i < a_length then {
+            sum += a[i]
+        }
+        if i < b_length then {
+            sum += b[i]
+        }
+        if sum >= BIGINT_BASE then {
+            sum -= BIGINT_BASE
+            carry_value = 1
+        } else {
+            carry_value = 0
+        }
+        if i < dst.length() then {
+            dst[i] = sum
+        } else {
+            dst.push(sum)
+        }
+        i += 1
+    }
+    if carry_value != 0 then {
+        if limit < dst.length() then {
+            dst[limit] = 1
+        } else {
+            dst.push(1)
+        }
+        limit += 1
+    }
+    while dst.length() > limit {
+        dst.pop()
+    }
+}
+
+// dst = |a| - |b| with |a| >= |b|, written into dst's existing list.  dst may
+// alias a or b (limb i is read before it is overwritten).
+function bigint_mag_sub_into(mutable dst: [integer], a: [integer], b: [integer]) {
+    let a_length = a.length()
+    let b_length = b.length()
+    let mutable borrow = 0
+    let mutable i = 0
+    while i < a_length {
+        let mutable diff = a[i] - borrow
+        if i < b_length then {
+            diff -= b[i]
+        }
+        if diff < 0 then {
+            diff += BIGINT_BASE
+            borrow = 1
+        } else {
+            borrow = 0
+        }
+        if i < dst.length() then {
+            dst[i] = diff
+        } else {
+            dst.push(diff)
+        }
+        i += 1
+    }
+    while dst.length() > a_length {
+        dst.pop()
+    }
+    bigint_trim_limbs(dst)
 }
 
 function bigint_add_into(mutable out: BigInt, a: BigInt, b: BigInt) {
@@ -401,19 +514,18 @@ function bigint_add_into(mutable out: BigInt, a: BigInt, b: BigInt) {
             bigint_set_zero(out)
         } else {
             out.negative = a.negative
-            out.limbs = a.limbs[from 0 until a.limbs.length()]
+            bigint_copy_limbs_into(out.limbs, a.limbs)
         }
         return
     }
     if a_zero then {
         out.negative = b.negative
-        out.limbs = b.limbs[from 0 until b.limbs.length()]
+        bigint_copy_limbs_into(out.limbs, b.limbs)
         return
     }
     if a.negative == b.negative then {
-        let sum = bigint_mag_add(a.limbs, b.limbs)
         out.negative = a.negative
-        out.limbs = sum
+        bigint_mag_add_into(out.limbs, a.limbs, b.limbs)
         return
     }
     let order = bigint_mag_compare(a.limbs, b.limbs)
@@ -423,10 +535,10 @@ function bigint_add_into(mutable out: BigInt, a: BigInt, b: BigInt) {
     }
     if order > 0 then {
         out.negative = a.negative
-        out.limbs = bigint_mag_sub(a.limbs, b.limbs)
+        bigint_mag_sub_into(out.limbs, a.limbs, b.limbs)
     } else {
         out.negative = b.negative
-        out.limbs = bigint_mag_sub(b.limbs, a.limbs)
+        bigint_mag_sub_into(out.limbs, b.limbs, a.limbs)
     }
 }
 
@@ -442,20 +554,19 @@ function bigint_sub_into(mutable out: BigInt, a: BigInt, b: BigInt) {
             bigint_set_zero(out)
         } else {
             out.negative = a.negative
-            out.limbs = a.limbs[from 0 until a.limbs.length()]
+            bigint_copy_limbs_into(out.limbs, a.limbs)
         }
         return
     }
     if a_zero then {
         out.negative = not b.negative
-        out.limbs = b.limbs[from 0 until b.limbs.length()]
+        bigint_copy_limbs_into(out.limbs, b.limbs)
         return
     }
     let b_negative = not b.negative
     if a.negative == b_negative then {
-        let sum = bigint_mag_add(a.limbs, b.limbs)
         out.negative = a.negative
-        out.limbs = sum
+        bigint_mag_add_into(out.limbs, a.limbs, b.limbs)
         return
     }
     let order = bigint_mag_compare(a.limbs, b.limbs)
@@ -465,10 +576,10 @@ function bigint_sub_into(mutable out: BigInt, a: BigInt, b: BigInt) {
     }
     if order > 0 then {
         out.negative = a.negative
-        out.limbs = bigint_mag_sub(a.limbs, b.limbs)
+        bigint_mag_sub_into(out.limbs, a.limbs, b.limbs)
     } else {
         out.negative = b_negative
-        out.limbs = bigint_mag_sub(b.limbs, a.limbs)
+        bigint_mag_sub_into(out.limbs, b.limbs, a.limbs)
     }
 }
 
@@ -496,10 +607,13 @@ function bigint_mag_mul(a: [integer], b: [integer]) -> [integer] {
     if b_length == 1 then {
         return bigint_mag_mul_limb(a, b[0])
     }
-    let total_length = a_length + b_length
+    // Schoolbook multiplication.  The result list starts with b_length zero
+    // limbs and grows by one pushed limb per outer step (instead of
+    // pre-filling a_length + b_length zeros and overwriting them): after
+    // iteration i the list holds at least i + 1 + b_length limbs.
     let mutable result: [integer] = []
     let mutable z = 0
-    while z < total_length {
+    while z < b_length {
         result.push(0)
         z += 1
     }
@@ -510,28 +624,46 @@ function bigint_mag_mul(a: [integer], b: [integer]) -> [integer] {
     while i < a_length {
         ai = a[i]
         carry = 0
-        let mutable base = i
         j = 0
         while j < b_length {
-            let idx = base + j
+            let idx = i + j
             let product = result[idx] + ai * b[j] + carry
             let q = product / base_value
             carry = q
             result[idx] = product - q * base_value
             j += 1
         }
-        let mutable top = base + b_length
-        let sum = result[top] + carry
-        let tq = sum / base_value
-        result[top] = sum - tq * base_value
-        carry = tq
-        top += 1
-        while carry > 0 {
-            let s2 = result[top] + carry
-            let tq2 = s2 / base_value
-            result[top] = s2 - tq2 * base_value
-            carry = tq2
+        let mutable top = i + b_length
+        if top < result.length() then {
+            let sum = result[top] + carry
+            let tq = sum / base_value
+            result[top] = sum - tq * base_value
+            carry = tq
             top += 1
+            while carry > 0 {
+                if top < result.length() then {
+                    let s2 = result[top] + carry
+                    let tq2 = s2 / base_value
+                    result[top] = s2 - tq2 * base_value
+                    carry = tq2
+                } else {
+                    let tq2 = carry / base_value
+                    result.push(carry - tq2 * base_value)
+                    carry = tq2
+                }
+                top += 1
+            }
+        } else {
+            let tq = carry / base_value
+            result.push(carry - tq * base_value)
+            carry = tq
+            top += 1
+            while carry > 0 {
+                let tq2 = carry / base_value
+                result.push(carry - tq2 * base_value)
+                carry = tq2
+                top += 1
+            }
         }
         i += 1
     }
@@ -548,12 +680,64 @@ function bigint_mul(a: BigInt, b: BigInt) -> BigInt {
     return bigint_from_owned_limbs(negative, magnitudes)
 }
 
+// dst = |a| * factor for a single-limb factor (0 < factor < base), written
+// into dst's existing list.  dst may alias a: limb i is read before it is
+// overwritten, so in-place scaling is safe.
+function bigint_mag_mul_limb_into(mutable dst: [integer], a: [integer], factor: integer) {
+    let base_value = 1000000000
+    let count = a.length()
+    let mutable carry = 0
+    let mutable i = 0
+    while i < count {
+        let product = a[i] * factor + carry
+        let q = product / base_value
+        carry = q
+        let limb = product - q * base_value
+        if i < dst.length() then {
+            dst[i] = limb
+        } else {
+            dst.push(limb)
+        }
+        i += 1
+    }
+    while carry > 0 {
+        let q = carry / base_value
+        let limb = carry - q * base_value
+        if i < dst.length() then {
+            dst[i] = limb
+        } else {
+            dst.push(limb)
+        }
+        carry = q
+        i += 1
+    }
+    while dst.length() > i {
+        dst.pop()
+    }
+    if dst.length() == 0 then {
+        dst.push(0)
+    }
+    bigint_trim_limbs(dst)
+}
+
 function bigint_mul_into(mutable out: BigInt, a: BigInt, b: BigInt) {
     if bigint_is_zero(a) or bigint_is_zero(b) then {
         bigint_set_zero(out)
         return
     }
     let negative = a.negative != b.negative
+    let a_length = a.limbs.length()
+    let b_length = b.limbs.length()
+    if b_length == 1 then {
+        out.negative = negative
+        bigint_mag_mul_limb_into(out.limbs, a.limbs, b.limbs[0])
+        return
+    }
+    if a_length == 1 then {
+        out.negative = negative
+        bigint_mag_mul_limb_into(out.limbs, b.limbs, a.limbs[0])
+        return
+    }
     let magnitudes = bigint_mag_mul(a.limbs, b.limbs)
     out.negative = negative
     out.limbs = magnitudes
@@ -571,18 +755,13 @@ function bigint_mag_mul_limb(a: [integer], factor: integer) -> [integer] {
         mut_result.push(0)
         return mut_result
     }
-    let mutable i = 0
-    while i < count {
-        mut_result.push(0)
-        i += 1
-    }
     let mutable carry = 0
-    i = 0
+    let mutable i = 0
     while i < count {
         let product = a[i] * factor + carry
         let q = product / base_value
         carry = q
-        mut_result[i] = product - q * base_value
+        mut_result.push(product - q * base_value)
         i += 1
     }
     while carry > 0 {
@@ -600,19 +779,27 @@ function bigint_mag_mul_limb(a: [integer], factor: integer) -> [integer] {
 function bigint_mag_div_limb(a: [integer], divisor: integer) -> BigIntLimbDivision {
     let base_value = 1000000000
     let count = a.length()
+    // Long division produces quotient limbs from the most significant down;
+    // push them in that order and reverse in place (no zero-fill loop).
     let mutable quotient: [integer] = []
-    let mutable z = 0
-    while z < count {
-        quotient.push(0)
-        z += 1
-    }
     let mutable remainder = 0
     let mutable i = count - 1
     while i >= 0 {
         let current = remainder * base_value + a[i]
-        quotient[i] = current / divisor
-        remainder = current % divisor
+        let q = current / divisor
+        quotient.push(q)
+        remainder = current - q * divisor
         i -= 1
+    }
+    let qn = quotient.length()
+    let mutable lo = 0
+    let mutable hi = qn - 1
+    while lo < hi {
+        let tmp = quotient[lo]
+        quotient[lo] = quotient[hi]
+        quotient[hi] = tmp
+        lo += 1
+        hi -= 1
     }
     bigint_trim_limbs(quotient)
     let mutable remainder_limbs: [integer] = []
@@ -620,59 +807,138 @@ function bigint_mag_div_limb(a: [integer], divisor: integer) -> BigIntLimbDivisi
     return BigIntLimbDivision(quotient: quotient, remainder: remainder)
 }
 
-function bigint_mag_divmod(u: [integer], v: [integer]) -> BigIntDivMod {
+// Reusable scratch limb lists for Knuth algorithm D.  The runtime serializes
+// X code under its global lock and divmod never blocks or calls back into X,
+// so a single pair of scratch lists is safe to share across calls; clear()
+// keeps the backing capacity, so steady-state division allocates nothing for
+// its working buffers.
+record BigIntScratch {
+    un: [integer],
+    vn: [integer],
+}
+
+constant BIGINT_SCRATCH = BigIntScratch(un: [], vn: [])
+
+function bigint_scratch_un() -> [integer] {
+    return BIGINT_SCRATCH.un
+}
+
+function bigint_scratch_vn() -> [integer] {
+    return BIGINT_SCRATCH.vn
+}
+
+// Writes |u| / |v| into q_out and |u| % |v| into r_out (both magnitudes,
+// trimmed, non-negative).  q_out and r_out may alias u or v: the working
+// copies live in the scratch buffers, so the inputs are fully consumed before
+// the outputs are written.  q_out and r_out must be distinct lists.
+function bigint_mag_divmod_into(mutable q_out: [integer], mutable r_out: [integer], u: [integer], v: [integer]) {
     let base_value = 1000000000
     let u_length = u.length()
     let v_length = v.length()
     if v_length == 1 and v[0] == 0 then {
-        return BigIntDivMod(quotient: bigint_from_integer(0), remainder: bigint_from_integer(0))
+        q_out.clear()
+        q_out.push(0)
+        r_out.clear()
+        r_out.push(0)
+        return
     }
     if v_length == 1 then {
-        let division = bigint_mag_div_limb(u, v[0])
-        let mutable remainder_limbs: [integer] = []
-        remainder_limbs.push(division.remainder)
-        return BigIntDivMod(
-            quotient: bigint_from_owned_limbs(false, division.quotient),
-            remainder: bigint_from_owned_limbs(false, remainder_limbs),
-        )
+        let divisor = v[0]
+        // Long division produces quotient limbs from the most significant
+        // down; push them in that order and reverse in place.
+        q_out.clear()
+        let mutable remainder = 0
+        let mutable i = u_length - 1
+        while i >= 0 {
+            let current = remainder * base_value + u[i]
+            let q = current / divisor
+            q_out.push(q)
+            remainder = current - q * divisor
+            i -= 1
+        }
+        let qn = q_out.length()
+        let mutable lo = 0
+        let mutable hi = qn - 1
+        while lo < hi {
+            let tmp = q_out[lo]
+            q_out[lo] = q_out[hi]
+            q_out[hi] = tmp
+            lo += 1
+            hi -= 1
+        }
+        bigint_trim_limbs(q_out)
+        r_out.clear()
+        r_out.push(remainder)
+        return
     }
     if bigint_mag_compare(u, v) < 0 then {
-        let remainder_copy = u[from 0 until u_length]
-        return BigIntDivMod(
-            quotient: bigint_from_integer(0),
-            remainder: bigint_from_owned_limbs(false, remainder_copy),
-        )
+        q_out.clear()
+        q_out.push(0)
+        bigint_copy_limbs_into(r_out, u)
+        return
     }
     let n = v_length
     let m = u_length - n
     let vn_top = v[n - 1]
     let scale = base_value / (vn_top + 1)
-    let mutable un: [integer] = []
-    let mutable vn: [integer] = []
+    let mutable un = bigint_scratch_un()
+    let mutable vn = bigint_scratch_vn()
+    un.clear()
+    vn.clear()
     if scale == 1 then {
-        un = u[from 0 until u_length]
+        let mutable i = 0
+        while i < u_length {
+            un.push(u[i])
+            i += 1
+        }
         un.push(0)
-        vn = v[from 0 until n]
+        i = 0
+        while i < n {
+            vn.push(v[i])
+            i += 1
+        }
     } else {
-        un = bigint_mag_mul_limb(u, scale)
-        vn = bigint_mag_mul_limb(v, scale)
+        let mutable carry = 0
+        let mutable i = 0
+        while i < u_length {
+            let product = u[i] * scale + carry
+            let q = product / base_value
+            carry = q
+            un.push(product - q * base_value)
+            i += 1
+        }
+        while carry > 0 {
+            let q = carry / base_value
+            un.push(carry - q * base_value)
+            carry = q
+        }
+        carry = 0
+        i = 0
+        while i < n {
+            let product = v[i] * scale + carry
+            let q = product / base_value
+            carry = q
+            vn.push(product - q * base_value)
+            i += 1
+        }
+        while carry > 0 {
+            let q = carry / base_value
+            vn.push(carry - q * base_value)
+            carry = q
+        }
     }
     while un.length() < n + m + 1 {
         un.push(0)
     }
-    let mutable q: [integer] = []
-    let mutable qi = 0
-    while qi <= m {
-        q.push(0)
-        qi += 1
-    }
     let vn_last = vn[n - 1]
     let vn_prev = vn[n - 2]
     let len_v = n
-    let len_u = un.length()
     let mutable j = m
     let mutable qhat = 0
     let mutable rhat = 0
+    // Quotient limbs are produced from the most significant down; push them
+    // and reverse at the end (no zero-fill pass).
+    q_out.clear()
     while j >= 0 {
         let jn = j + n
         let numerator = un[jn] * base_value + un[jn - 1]
@@ -736,18 +1002,48 @@ function bigint_mag_divmod(u: [integer], v: [integer]) -> BigIntDivMod {
         } else {
             un[jn] = top
         }
-        q[j] = qhat
+        q_out.push(qhat)
         j -= 1
     }
-    let mutable mut_remainder_limbs: [integer] = un[from 0 until n]
-    if scale != 1 then {
-        let reduced = bigint_mag_div_limb(mut_remainder_limbs, scale)
-        mut_remainder_limbs = reduced.quotient
+    let qn = q_out.length()
+    let mutable lo = 0
+    let mutable hi = qn - 1
+    while lo < hi {
+        let tmp = q_out[lo]
+        q_out[lo] = q_out[hi]
+        q_out[hi] = tmp
+        lo += 1
+        hi -= 1
     }
-    let remainder_limbs = mut_remainder_limbs
+    bigint_trim_limbs(q_out)
+    // Remainder: the low n limbs of un, divided by scale when scaled.
+    r_out.clear()
+    let mutable ri = 0
+    while ri < n {
+        r_out.push(un[ri])
+        ri += 1
+    }
+    if scale != 1 then {
+        let mutable rem = 0
+        let mutable i = n - 1
+        while i >= 0 {
+            let current = rem * base_value + r_out[i]
+            let q = current / scale
+            r_out[i] = q
+            rem = current - q * scale
+            i -= 1
+        }
+    }
+    bigint_trim_limbs(r_out)
+}
+
+function bigint_mag_divmod(u: [integer], v: [integer]) -> BigIntDivMod {
+    let mutable q: [integer] = []
+    let mutable r: [integer] = []
+    bigint_mag_divmod_into(q, r, u, v)
     return BigIntDivMod(
         quotient: bigint_from_owned_limbs(false, q),
-        remainder: bigint_from_owned_limbs(false, remainder_limbs),
+        remainder: bigint_from_owned_limbs(false, r),
     )
 }
 
@@ -774,14 +1070,10 @@ function bigint_mod(a: BigInt, b: BigInt) -> BigInt {
 }
 
 function bigint_divmod_into(mutable quotient_out: BigInt, mutable remainder_out: BigInt, a: BigInt, b: BigInt) {
-    let division = bigint_mag_divmod(a.limbs, b.limbs)
-    let q_limbs = division.quotient.limbs
-    let r_limbs = division.remainder.limbs
-    let q_zero = q_limbs.length() == 1 and q_limbs[0] == 0
-    let r_zero = r_limbs.length() == 1 and r_limbs[0] == 0
-    quotient_out.limbs = q_limbs
+    bigint_mag_divmod_into(quotient_out.limbs, remainder_out.limbs, a.limbs, b.limbs)
+    let q_zero = quotient_out.limbs.length() == 1 and quotient_out.limbs[0] == 0
+    let r_zero = remainder_out.limbs.length() == 1 and remainder_out.limbs[0] == 0
     quotient_out.negative = (a.negative != b.negative) and not q_zero
-    remainder_out.limbs = r_limbs
     remainder_out.negative = a.negative and not r_zero
 }
 
@@ -919,11 +1211,6 @@ function bigint_sqrt(value: BigInt) -> BigInt {
         guess = next_guess
     }
     return one
-}
-
-function bigint_copy_limbs(source: [integer]) -> [integer] {
-    let count = source.length()
-    return source[from 0 until count]
 }
 
 function bigint_mag_is_zero(limbs: [integer]) -> boolean {
