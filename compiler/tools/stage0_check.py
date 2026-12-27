@@ -15,8 +15,10 @@ What it checks (all numbers are recomputed from the working tree):
 * compiler source line counts (compiler/lib and compiler/bin OCaml files)
   and test line counts;
 * the transitive import closure of the 16 compiler seed modules, its
-  `_runtime_*` primitive kinds/call sites against the frozen budget
-  (kinds <= 59, calls <= 176) and the per-category split;
+  `_runtime_*` primitive kinds/call sites against the frozen, measured
+  minimal-set budget (kinds <= 76, calls <= 82; see
+  doc/x-bootstrap-plan.md section 3.3 and doc/x-stage0-runtime-core.md
+  section 1.1) and the per-category split;
 * whole-stdlib `_runtime_*` primitive totals (raw regex scan and code-only
   scan that ignores comments/string literals);
 * forbidden high-level primitive families must be zero;
@@ -71,8 +73,12 @@ SEED_MODULES = [
     "unicode",
 ]
 
-BUDGET_KINDS = 59
-BUDGET_CALLS = 176
+# Measured minimal set of the bootstrap closure after the pure-X errors.panic
+# sink and the raw process/io handle boundaries landed (2026-12-27):
+#   platform ABI (fs/io/os/process/time) 63 kinds / 68 calls
+#   bytes_* 12 kinds / 13 calls, thread helper 1 kind / 1 call, _runtime_fail 0.
+BUDGET_KINDS = 76
+BUDGET_CALLS = 82
 
 FORBIDDEN_PREFIXES = [
     "_runtime_math_",
@@ -361,8 +367,10 @@ def collect_tests(root: pathlib.Path, stdlib_files: list[pathlib.Path]) -> dict[
 
 
 def collect_compiler_source(root: pathlib.Path) -> dict[str, Any]:
-    lib_files = sorted((root / "compiler" / "lib").glob("*.ml"))
-    bin_files = sorted((root / "compiler" / "bin").glob("*.ml"))
+    # Recursive so nested dune modules (lib/driver, lib/ir, lib/support) are
+    # counted alongside the top-level compiler/lib and compiler/bin files.
+    lib_files = sorted((root / "compiler" / "lib").rglob("*.ml"))
+    bin_files = sorted((root / "compiler" / "bin").rglob("*.ml"))
     files: list[dict[str, Any]] = []
     for path in lib_files + bin_files:
         files.append(
