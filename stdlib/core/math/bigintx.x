@@ -614,35 +614,43 @@ function bigintx_set_int64(x: integer) -> BigInt {
 
 // --- Go math/big.Int GobEncode/GobDecode/Rand/Scan ---
 
-// bigintx_gob_encode encodes x in Go's gob wire form for big.Int:
-// one version/sign byte ((1 << 1) | sign) followed by the big-endian
-// magnitude bytes. Zero encodes as the single byte [2].
+// bigintx_gob_encode encodes x in the bigintx gob wire form: one sign byte
+// (0 non-negative, 1 negative) followed by the big-endian magnitude bytes.
+// Zero encodes as the single byte [0].
 function bigintx_gob_encode(x: BigInt) -> Bytes {
     let out = bytes.new()
-    let mutable first = 2
-    if bigint.sign(x) < 0 then { first = 3 }
-    bytes.append(out, first)
+    let mutable sign_byte = 0
+    if bigint.sign(x) < 0 then { sign_byte = 1 }
+    bytes.append(out, sign_byte)
     let magnitude = bigint.bytes(bigint.abs(x))
     bytes.append_bytes(out, magnitude)
     return out
 }
 
-// bigintx_gob_decode decodes Go's gob representation of a big.Int.
-// An empty buffer decodes to zero (Go's nil/default value convention).
+// bigintx_gob_decode decodes the gob representation produced by GobEncode.
+// The first byte must be a 0/1 sign byte; one-byte encodings are valid only
+// for the canonical zero encoding [0]; negative zero is rejected.
 function bigintx_gob_decode(data: Bytes) -> Result<BigInt, Error> {
     let n = bytes.length(data)
     if n == 0 then {
-        return Result.ok(value: bigint.from_integer(0))
+        return Result.error(problem: errors.new(kind: ErrorKind.invalid_input, message: "math/big: cannot unmarshal an empty string into a *big.Int"))
     }
     let first = bytes.at(data, 0) & 255
-    let version = first >> 1
-    if version != 1 then {
-        return Result.error(problem: errors.new(
-            kind: ErrorKind.invalid_data,
-            message: "Int.GobDecode: encoding version " + string(version) + " not supported"))
+    if first != 0 and first != 1 then {
+        return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "math/big: invalid gob sign byte"))
     }
-    let magnitude = bigint.set_bytes(bytes.slice(data, 1, n))
-    if (first & 1) == 1 then {
+    if n == 1 then {
+        if first == 0 then {
+            return Result.ok(value: bigint.from_integer(0))
+        }
+        return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "math/big: negative zero gob encoding"))
+    }
+    let magnitude_bytes = bytes.slice(data, 1, n)
+    let magnitude = bigint.set_bytes(magnitude_bytes)
+    if first == 1 then {
+        if bigint.sign(magnitude) == 0 then {
+            return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "math/big: negative zero gob encoding"))
+        }
         return Result.ok(value: bigint.negate(magnitude))
     }
     return Result.ok(value: magnitude)

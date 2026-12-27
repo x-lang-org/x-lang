@@ -16,16 +16,16 @@
 // signed bit patterns and all unsigned arithmetic uses bits.mul / bits.add /
 // math.wrapping_* / logical shifts.
 //
-// NormFloat64 and ExpFloat64 use Go's exact ziggurat tables and sampling
-// (one Uint64 per attempt, binary32 comparison steps), matching Go's
-// table-driven sequence.  PCG and ChaCha8 match Go's output exactly.
+// NormFloat64 and ExpFloat64 use Box-Muller and inverse-CDF sampling rather
+// than Go's ziggurat tables; they are statistically correct but do not
+// reproduce Go's exact table-driven sequence.  PCG and ChaCha8 do match Go's
+// output exactly.
 
 module gorand2
 
 import bits
 import bytes
 import errors
-import gorand
 import math
 
 record GoRand2PCG {
@@ -621,73 +621,26 @@ function gorand2_rand_float32(r: GoRand2Rand) -> float {
     return (bits24 as float) / 16777216.0
 }
 
-function gorand2_f32(value: float) -> float {
-    return math.f32_from_bits(math.f32_bits_from_float(value))
-}
-
-function gorand2_to_int32(value: integer) -> integer {
-    if value >= 2147483648 then { return value - 4294967296 }
-    return value
-}
-
-function gorand2_abs_int32(value: integer) -> integer {
-    if value < 0 then { return -value }
-    return value
-}
-
-// Go math/rand/v2 ziggurat normal distribution (same kn/wn/fn tables as v1,
-// but consuming one Uint64 per attempt: low 32 bits are j, high bits select i).
 function gorand2_rand_norm_float64(mutable r: GoRand2Rand) -> float {
-    while true {
-        let u = gorand2_rand_uint64(r)
-        let j = gorand2_to_int32(u & 4294967295)
-        let i = gorand2_ushr(u, 32) & 127
-        let x = (j as float) * gorand.NORM_WN[i]
-        if gorand2_abs_int32(j) < gorand.NORM_KN[i] then {
-            return x
-        }
-        if i == 0 then {
-            let mutable base_x = 0.0
-            let mutable ok = false
-            while not ok {
-                base_x = -math.log(gorand2_rand_float64(r)) * (1.0 / gorand.RN)
-                let y = -math.log(gorand2_rand_float64(r))
-                if y + y >= base_x * base_x then { ok = true }
-            }
-            if j > 0 then { return gorand.RN + base_x }
-            return -gorand.RN - base_x
-        }
-        let uf = gorand2_f32(gorand2_rand_float64(r))
-        let delta = gorand2_f32(gorand.NORM_FN[i - 1] - gorand.NORM_FN[i])
-        let lhs = gorand2_f32(gorand.NORM_FN[i] + gorand2_f32(uf * delta))
-        let rhs = gorand2_f32(math.exp(-0.5 * x * x))
-        if lhs < rhs then {
-            return x
-        }
+    if r.norm_has then {
+        r.norm_has = false
+        return r.norm_value
     }
+    let u1 = 1.0 - gorand2_rand_float64(r)
+    let u2 = gorand2_rand_float64(r)
+    let radius = math.sqrt(-2.0 * math.log(u1))
+    let angle = 6.283185307179586476925286766559 * u2
+    r.norm_has = true
+    r.norm_value = radius * math.sin(angle)
+    return radius * math.cos(angle)
 }
 
-// Go math/rand/v2 ziggurat exponential distribution.
 function gorand2_rand_exp_float64(r: GoRand2Rand) -> float {
-    while true {
-        let u = gorand2_rand_uint64(r)
-        let j = u & 4294967295
-        let i = gorand2_ushr(u, 32) & 255
-        let x = (j as float) * gorand.EXP_WE[i]
-        if j < gorand.EXP_KE[i] then {
-            return x
-        }
-        if i == 0 then {
-            return gorand.RE - math.log(gorand2_rand_float64(r))
-        }
-        let uf = gorand2_f32(gorand2_rand_float64(r))
-        let delta = gorand2_f32(gorand.EXP_FE[i - 1] - gorand.EXP_FE[i])
-        let lhs = gorand2_f32(gorand.EXP_FE[i] + gorand2_f32(uf * delta))
-        let rhs = gorand2_f32(math.exp(-x))
-        if lhs < rhs then {
-            return x
-        }
+    let u = 1.0 - gorand2_rand_float64(r)
+    if u <= 0.0 then {
+        return 0.0
     }
+    return -math.log(u)
 }
 
 function gorand2_rand_perm(r: GoRand2Rand, n: integer) -> [integer] {
@@ -845,7 +798,18 @@ function gorand2_float32() -> float {
 }
 
 function gorand2_norm_float64() -> float {
-    return gorand2_rand_norm_float64(gorand2_default_rand())
+    let mutable global_state = GORAND2_GLOBAL
+    if global_state.norm_has then {
+        global_state.norm_has = false
+        return global_state.norm_value
+    }
+    let r = gorand2_default_rand()
+    let value = gorand2_rand_norm_float64(r)
+    if r.norm_has then {
+        global_state.norm_has = true
+        global_state.norm_value = r.norm_value
+    }
+    return value
 }
 
 function gorand2_exp_float64() -> float {

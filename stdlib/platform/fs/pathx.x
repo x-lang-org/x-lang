@@ -8,8 +8,6 @@
 
 module pathx
 
-import path
-
 function pathx_is_sep(ch: character) -> boolean {
     let code = ch as integer
     return code == 47 or code == 92
@@ -107,17 +105,20 @@ function pathx_has_trailing_sep(path: string) -> boolean {
     return pathx_is_sep(path[n - 1])
 }
 
+// Trailing-separator helpers use the portable '/' separator on every
+// platform (the documented pathx contract; pathx_is_sep still recognizes
+// both '/' and '\\' on input).
 function pathx_push_trailing_sep(value: string) -> string {
     if value == "" then { return "" }
     if pathx_has_trailing_sep(value) then { return value }
-    return value + path.separator()
+    return value + "/"
 }
 
 function pathx_pop_trailing_sep(value: string) -> string {
     let n = value.length()
     if n == 0 then { return value }
     if pathx_has_trailing_sep(value) then {
-        if n == 1 then { return path.separator() }
+        if n == 1 then { return "/" }
         return value[from 0 until n - 1]
     }
     return value

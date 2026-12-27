@@ -24,7 +24,9 @@ function bigx_gob_encode(x: BigInt) -> Bytes {
 function bigx_gob_decode(data: Bytes) -> Result<BigInt, Error> {
     let total = bytes.length(data)
     if total == 0 then {
-        return Result.ok(value: bigint.from_integer(0))
+        return Result.error(problem: errors.new(
+            kind: ErrorKind.invalid_input,
+            message: "bigx.gob_decode: empty input"))
     }
     let header = bytes.at(data, 0) & 255
     if (header >> 1) != 1 then {

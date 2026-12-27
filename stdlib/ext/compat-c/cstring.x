@@ -172,21 +172,28 @@ function cstring_strnlen_s(text: string, maxsize: integer) -> integer {
 // ErrorKind code.  Common C errno values use the portable POSIX numbering
 // exported by cerrno; other small values fall back to the X ErrorKind table.
 function cstring_strerror(code: integer) -> string {
-    // C <string.h> strerror messages for the portable POSIX/Linux numbering
-    // exported by cerrno (messages are implementation-defined in ISO C; the
-    // English POSIX table is used consistently across platforms).
-    if code == 0 then { return "Success" }
-    if code == 1 then { return "Operation not permitted" }
-    if code == 2 then { return "No such file or directory" }
-    if code == 3 then { return "No such process" }
-    if code == 4 then { return "Interrupted system call" }
-    if code == 5 then { return "Input/output error" }
-    if code == 6 then { return "No such device or address" }
-    if code == 7 then { return "Argument list too long" }
-    if code == 8 then { return "Exec format error" }
-    if code == 9 then { return "Bad file descriptor" }
-    if code == 10 then { return "No child processes" }
-    if code == 11 then { return "Resource temporarily unavailable" }
+    // Codes 0..11 are the X ErrorKind codes returned by errors.kind_code and
+    // keep their X ErrorKind descriptions (the historical contract).  Codes
+    // above 11 use the portable POSIX/Linux errno numbering exported by
+    // cerrno (messages are implementation-defined in ISO C; the English POSIX
+    // table is used consistently across platforms).
+    if code <= 11 then {
+        let kind = errors.kind_from_code(code)
+        when kind is {
+            ErrorKind.not_found => { return "not found" }
+            ErrorKind.permission_denied => { return "permission denied" }
+            ErrorKind.already_exists => { return "already exists" }
+            ErrorKind.invalid_input => { return "invalid input" }
+            ErrorKind.invalid_data => { return "invalid data" }
+            ErrorKind.out_of_range => { return "out of range" }
+            ErrorKind.unsupported => { return "unsupported operation" }
+            ErrorKind.interrupted => { return "interrupted" }
+            ErrorKind.would_block => { return "operation would block" }
+            ErrorKind.io_failure => { return "I/O failure" }
+            ErrorKind.invalid_state => { return "invalid state" }
+            ErrorKind.other => { return "error" }
+        }
+    }
     if code == 12 then { return "Cannot allocate memory" }
     if code == 13 then { return "Permission denied" }
     if code == 14 then { return "Bad address" }
