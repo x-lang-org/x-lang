@@ -162,7 +162,7 @@ function zigio3_batch_init(capacity: integer) -> ZigIoBatch {
 
 function zigio3_batch_add(mutable batch: ZigIoBatch, kind: string, arg: integer) -> integer {
     if batch.items.length() >= batch.capacity then {
-        _runtime_fail("zigio3.batch_add: batch storage exhausted")
+        errors.panic("zigio3.batch_add: batch storage exhausted")
     }
     let index = batch.next_index
     batch.items.push(ZigIoOperationItem(kind: kind, arg: arg, done: false))
@@ -172,7 +172,7 @@ function zigio3_batch_add(mutable batch: ZigIoBatch, kind: string, arg: integer)
 
 function zigio3_batch_add_at(mutable batch: ZigIoBatch, index: integer, kind: string, arg: integer) {
     if index < 0 or index >= batch.capacity then {
-        _runtime_fail("zigio3.batch_add_at: index out of range")
+        errors.panic("zigio3.batch_add_at: index out of range")
     }
     while batch.items.length() <= index {
         batch.items.push(ZigIoOperationItem(kind: "empty", arg: 0, done: true))
@@ -229,7 +229,7 @@ function zigio3_select_init(capacity: integer) -> ZigIoSelect {
 
 function zigio3_select_async(mutable sel: ZigIoSelect, kind: string, arg: integer) -> integer {
     if sel.items.length() >= sel.capacity then {
-        _runtime_fail("zigio3.select_async: select storage exhausted")
+        errors.panic("zigio3.select_async: select storage exhausted")
     }
     let index = sel.items.length()
     sel.items.push(ZigIoOperationItem(kind: kind, arg: arg, done: false))

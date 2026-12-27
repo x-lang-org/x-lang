@@ -9,6 +9,7 @@ Usage:
   x run <file.x> [options] [-- args...]
   x bench <file.x> [options]
   x profile <file.x> [options]
+  x diff-opt <file.x> [options] [-- args...]
   x xir <file.x>
   x check <file.x>... [options]
   x env [NAME...] [--json]
@@ -31,6 +32,7 @@ Commands:
   run       Compile and run an X source file
   bench     Time repeated runs of a compiled X program (whole-program timing)
   profile   Report compile/run phase timing breakdown for an X program
+  diff-opt  Compare -O0 and -O3 execution results for an X program
   xir       Print the XIR for an X source file
   check     Run the frontend only (parse, imports, interfaces, lower)
   env       Print resolved toolchain environment values
@@ -97,8 +99,21 @@ Options:
   -n, --dry-run           Run frontend and codegen, print the C compiler
                           command(s), and do not execute them or write outputs
   -x                      Print each C compiler command as it is executed
-  -a                      Force rebuild (X has no build cache: every build
-                          already recompiles; accepted for compatibility)
+  -a                      Force rebuild (bypass cache lookup, recompile and
+                          refresh the cached artifact)
+  --cache                 Enable the content-addressed build cache under
+                          <X_CACHE>/stage0 (also X_BUILD_CACHE=1)
+  --no-cache              Disable build cache lookup/store (overrides env)
+  --pipeline <spec>       XIR pass pipeline: legacy/none (default),
+                          xir-opt/default/gated/release/all, or a comma-separated
+                          pass list (nop_elim,unreachable_elim,fallthrough_jump,
+                          local_const_fold,simplify_branches,dead_pure)
+  --facts <file.json>     Write per-function pipeline facts JSON (single input;
+                          also --facts=<file.json>)
+  -j, --jobs <n>          Pipeline worker limit (positive integer; overrides
+                          X_JOBS; also --jobs=<n>)
+  --native                Select the in-process x86_64 native backend
+  --legacy-c              Select the C23 backend (legacy oracle)
   -I <dir>                Add <dir> to the X module import search path
                           (searched before the standard library roots;
                           repeatable)
@@ -174,11 +189,21 @@ inserted into the external C compiler argv: -D/-U/-isystem/-include/-imacros/
 (forwarded in all modes; the C compiler receives link flags as given with
 -c/-S too).
 
+XIR pipeline passes are feature-gated per function.  A skipped pass is
+checked to leave the function unchanged and a pass that declares a required
+change must actually change it; a self-check failure exits 4.  The default
+legacy pipeline applies no passes and preserves byte-for-byte legacy output.
+The cache stores artifacts under <X_CACHE>/stage0 with multi-candidate
+manifests, dependency-recomputed result keys, SHA-256 artifact seals,
+CACHEDIR.TAG and LRU eviction (2 GiB default, X_CACHE_MAX_BYTES override).
+
 Environment:
   X_CC      C compiler command
   X_CFLAGS  extra C compiler flags
   X_STDLIB  standard library root
   X_CACHE   cache directory
+  X_BUILD_CACHE  set to 1/on/true to enable --cache by default
+  X_CACHE_MAX_BYTES  cache byte budget (default 2147483648)
 |}
 
 let run_help = {|
@@ -194,6 +219,13 @@ Options (accepted before --):
                           Optimization level: 0, 1, 2, 3, or s (default: 3)
   -g, --debug             Add -g to the C compiler command
   --release               Use the default release optimization level (3)
+  -a                      Force rebuild (bypass cache lookup)
+  --cache                 Reuse cached compiled artifacts under <X_CACHE>/stage0
+  --no-cache              Disable cache lookup/store
+  --pipeline <spec>       XIR pass pipeline (legacy default or xir-opt; also
+                          comma-separated pass names)
+  --facts <file.json>     Write per-function pipeline facts JSON
+  -j, --jobs <n>          Pipeline worker limit (overrides X_JOBS)
   -I <dir>                Add <dir> to the X module import search path
                           (searched before the standard library roots)
   -C <dir>                Change to <dir> before resolving the input file and
@@ -373,11 +405,19 @@ timeout or compile errors; 2 for usage errors or missing input files.
 
 let xir_help = {|
 Usage:
-  x xir <file.x>
+  x xir <file.x> [options]
 
-Print the XIR text for an X source file to stdout.
+Print the XIR text for an X source file to stdout.  With no pipeline option
+this prints the legacy lowering output byte-for-byte.
 
 Options:
+  --pipeline <spec>       XIR pass pipeline: legacy/none (default), xir-opt/
+                          default/gated/release/all, or a comma-separated list
+                          of pass names (also --pipeline=<spec>)
+  --facts <file.json>     Write per-function pipeline facts JSON (also
+                          --facts=<file.json>)
+  -j, --jobs <n>          Pipeline worker limit (overrides X_JOBS; also
+                          --jobs=<n>)
   -h, --help              Show this help
 |}
 
@@ -442,7 +482,8 @@ An argument containing `...` is a package pattern (`./...`, `...`,
 skipping directories starting with `.` or `_`.
 
 Each test is compiled with the same pipeline and C compiler settings as
-`x run`, run with the current working directory, and its stdout is compared
+`x run` (overridable with -O, -g, --target, --cc, --cflags, -D, -U, and
+-isystem), run with the current working directory, and its stdout is compared
 with the sibling <name>.out file when present (as in test/language); without
 an .out file the test must exit with status 0.
 
@@ -477,6 +518,23 @@ Options:
                           run <file>: ... lines as -v, without captured
                           output blocks); with --json each test entry gains a
                           "commands" string array after "output"
+  -O <level>, --opt <level>
+                          Optimization level for the C compiler: 0, 1, 2, 3,
+                          or s (default: 3; also -O<level> and --opt=<level>)
+  -g, --debug             Add -g to the C compiler command
+  --release               Use the default release optimization level (3)
+  --target <triple>       Target triple: host, x86_64-windows-gnu,
+                          x86_64-linux-gnu, aarch64-linux-gnu, aarch64-macos,
+                          x86_64-macos
+  --cc <command>          C compiler command (default: X_CC, else "zig cc"/cc)
+  --cflags <flags>        Extra C compiler flags (default: X_CFLAGS)
+  -D <macro>              Forward -D <macro> to the C compiler (non-empty
+                          macro; also -D<macro>)
+  -U <macro>              Forward -U <macro> to the C compiler (non-empty
+                          macro; also -U<macro>)
+  -isystem <dir>          Forward -isystem <dir> to the C compiler (existing
+                          system include directory; -I stays the X module
+                          search path)
   -vet <off|list|all>     Run x vet's parse-only rules on each selected test
                           before compiling (also -vet=value; default: off).
                           In X, list and all are synonyms and run the full
@@ -837,6 +895,26 @@ Options:
 Exit status: 0 on success, 2 on errors.
 |}
 
+let diffopt_help = {|
+Usage:
+  x diff-opt <file.x> [options] [-- args...]
+
+Compile the program twice through the C23 backend, once with -O0 and once
+with -O3, then run both executables with the same arguments in isolated
+directories.  Exit code, raw stdout bytes and raw stderr bytes must match;
+otherwise the differences are reported and the command exits 1
+
+Options:
+  --cc <command>          C compiler command (default: X_CC, else "zig cc"/cc)
+  --cflags <flags>        Extra C compiler flags (default: X_CFLAGS)
+  -I <dir>                Add <dir> to the X module import search path
+  --json                  Print a machine-readable comparison object
+  -h, --help              Show this help
+
+Everything after `--` is passed to both compiled programs.  A frontend or
+build failure exits 1 (usage errors exit 2).
+|}
+
 let version_help = {|
 Usage:
   x version [--short]
@@ -855,8 +933,8 @@ Usage:
 Show general help, or help for one command.
 
 Commands:
-  build, run, bench, profile, xir, check, env, test, list, clean, init, new,
-  vet, doc, fmt, mod, work, version, help
+  build, run, bench, profile, diff-opt, xir, check, env, test, list, clean,
+  init, new, vet, doc, fmt, mod, work, version, help
 |}
 
 let command_help = function
@@ -864,6 +942,7 @@ let command_help = function
   | "run" -> Some run_help
   | "bench" -> Some bench_help
   | "profile" -> Some profile_help
+  | "diff-opt" -> Some diffopt_help
   | "xir" -> Some xir_help
   | "check" -> Some check_help
   | "env" -> Some env_help

@@ -262,7 +262,7 @@ function multipart_find_boundary(data: Bytes, start: integer, needle: Bytes) -> 
         let mutable match = true
         let mutable k = 0
         while k < nlen and match {
-            if (_runtime_bytes_get(data, i + k) & 255) != (_runtime_bytes_get(needle, k) & 255) then { match = false }
+            if (bytes.at(data, i + k) & 255) != (bytes.at(needle, k) & 255) then { match = false }
             k += 1
         }
         if match then { return i }
@@ -283,7 +283,7 @@ function multipart_parse_headers_and_body(
         let mutable lf = -1
         let mutable j = line_pos
         while j < body_end and lf < 0 {
-            if (_runtime_bytes_get(data, j) & 255) == 10 then { lf = j }
+            if (bytes.at(data, j) & 255) == 10 then { lf = j }
             j += 1
         }
         if lf < 0 then {
@@ -291,7 +291,7 @@ function multipart_parse_headers_and_body(
             line_pos = body_end
         } else {
             let mutable content_end = lf
-            if content_end > line_pos and (_runtime_bytes_get(data, content_end - 1) & 255) == 13 then {
+            if content_end > line_pos and (bytes.at(data, content_end - 1) & 255) == 13 then {
                 content_end -= 1
             }
             if content_end == line_pos then {
@@ -311,9 +311,9 @@ function multipart_parse_headers_and_body(
     let mutable line_start = body_start
     let mutable j = body_start
     while j < header_end {
-        if (_runtime_bytes_get(data, j) & 255) == 10 then {
+        if (bytes.at(data, j) & 255) == 10 then {
             let mutable line_end = j
-            if line_end > line_start and (_runtime_bytes_get(data, line_end - 1) & 255) == 13 then {
+            if line_end > line_start and (bytes.at(data, line_end - 1) & 255) == 13 then {
                 line_end -= 1
             }
             let part = bytes.slice(data, line_start, line_end)
@@ -356,29 +356,29 @@ function multipart_find_delimiter(data: Bytes, start: integer, boundary: string)
         let mutable match = true
         let mutable k = 0
         while k < mlen and match {
-            if (_runtime_bytes_get(data, i + k) & 255) != (_runtime_bytes_get(marker, k) & 255) then {
+            if (bytes.at(data, i + k) & 255) != (bytes.at(marker, k) & 255) then {
                 match = false
             }
             k += 1
         }
         if match then {
-            let at_line_start = i == 0 or (_runtime_bytes_get(data, i - 1) & 255) == 10 or (_runtime_bytes_get(data, i - 1) & 255) == 13
+            let at_line_start = i == 0 or (bytes.at(data, i - 1) & 255) == 10 or (bytes.at(data, i - 1) & 255) == 13
             if at_line_start then {
                 let mutable j = i + mlen
-                let mut_close = j + 1 < total and (_runtime_bytes_get(data, j) & 255) == 45 and (_runtime_bytes_get(data, j + 1) & 255) == 45
+                let mut_close = j + 1 < total and (bytes.at(data, j) & 255) == 45 and (bytes.at(data, j + 1) & 255) == 45
                 if mut_close then {
                     j += 2
                 }
                 // Skip optional transport padding (SP/HTAB).
-                while j < total and ((_runtime_bytes_get(data, j) & 255) == 32 or (_runtime_bytes_get(data, j) & 255) == 9) {
+                while j < total and ((bytes.at(data, j) & 255) == 32 or (bytes.at(data, j) & 255) == 9) {
                     j += 1
                 }
-                let valid_end = j >= total or (_runtime_bytes_get(data, j) & 255) == 10 or (_runtime_bytes_get(data, j) & 255) == 13
+                let valid_end = j >= total or (bytes.at(data, j) & 255) == 10 or (bytes.at(data, j) & 255) == 13
                 if valid_end then {
-                    if j < total and (_runtime_bytes_get(data, j) & 255) == 13 then {
-                        if j + 1 < total and (_runtime_bytes_get(data, j + 1) & 255) == 10 then { j += 2 }
+                    if j < total and (bytes.at(data, j) & 255) == 13 then {
+                        if j + 1 < total and (bytes.at(data, j + 1) & 255) == 10 then { j += 2 }
                         else { j += 1 }
-                    } else if j < total and (_runtime_bytes_get(data, j) & 255) == 10 then {
+                    } else if j < total and (bytes.at(data, j) & 255) == 10 then {
                         j += 1
                     }
                     return (i, j, mut_close)
@@ -411,12 +411,12 @@ function multipart_reader_next_part(mutable reader: MultipartReader) -> Result<O
     if next_marker >= 0 then {
         body_end = next_marker
         // Remove the line break immediately preceding the delimiter line.
-        if body_end > body_start and (_runtime_bytes_get(reader.data, body_end - 1) & 255) == 10 then {
+        if body_end > body_start and (bytes.at(reader.data, body_end - 1) & 255) == 10 then {
             body_end -= 1
-            if body_end > body_start and (_runtime_bytes_get(reader.data, body_end - 1) & 255) == 13 then {
+            if body_end > body_start and (bytes.at(reader.data, body_end - 1) & 255) == 13 then {
                 body_end -= 1
             }
-        } else if body_end > body_start and (_runtime_bytes_get(reader.data, body_end - 1) & 255) == 13 then {
+        } else if body_end > body_start and (bytes.at(reader.data, body_end - 1) & 255) == 13 then {
             body_end -= 1
         }
         reader.pos = next_marker

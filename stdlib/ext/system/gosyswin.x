@@ -17,6 +17,7 @@ import os
 import strings
 import syscall
 import utf8
+import winffi
 
 record GowinEnvironmentBlock {
     handle: integer,
@@ -89,14 +90,14 @@ function gosyswin_command_line_to_argv(cmd: string) -> Result<[string], Error> {
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
     let cmd_ptr = gowinffi.alloc_wstr(cmd)
-    let argc_ptr = _runtime_mem_alloc(4)
+    let argc_ptr = winffi.mem_alloc(4)
     gowinffi.write_u32(argc_ptr, 0, 0)
     let result = gowinffi.call_raw(address, [cmd_ptr, argc_ptr])
     let argv_ptr = result.r1
     if argv_ptr == 0 then {
         let mutable code = result.errno
-        _runtime_mem_free(cmd_ptr)
-        _runtime_mem_free(argc_ptr)
+        winffi.mem_free(cmd_ptr)
+        winffi.mem_free(argc_ptr)
         if code == 0 then { code = 87 }
         return Result.error(problem: gowinffi.win_error_code(code))
     }
@@ -109,8 +110,8 @@ function gosyswin_command_line_to_argv(cmd: string) -> Result<[string], Error> {
         i += 1
     }
     let freed = gowinffi.local_free(argv_ptr)
-    _runtime_mem_free(cmd_ptr)
-    _runtime_mem_free(argc_ptr)
+    winffi.mem_free(cmd_ptr)
+    winffi.mem_free(argc_ptr)
     when freed is {
         Result.ok(value: _) => { }
         Result.error(problem: _) => { }
@@ -188,12 +189,12 @@ function gosyswin_get_startup_info() -> Result<StartupInfo, Error> {
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(104)
+    let buffer = winffi.mem_alloc(104)
     gowinffi.write_u32(buffer, 0, 104)
     let result = gowinffi.call_raw(address, [buffer])
     if result.r1 == 0 and result.errno != 0 then {
         let mutable code = result.errno
-        _runtime_mem_free(buffer)
+        winffi.mem_free(buffer)
         return Result.error(problem: gowinffi.win_error_code(code))
     }
     let info = StartupInfo(
@@ -212,7 +213,7 @@ function gosyswin_get_startup_info() -> Result<StartupInfo, Error> {
         stdinput: gowinffi.read_pointer(buffer, 80),
         stdoutput: gowinffi.read_pointer(buffer, 88),
         stderr: gowinffi.read_pointer(buffer, 96))
-    _runtime_mem_free(buffer)
+    winffi.mem_free(buffer)
     return Result.ok(value: info)
 }
 
@@ -225,10 +226,10 @@ function gosyswin_get_console_mode(console: integer) -> Result<integer, Error> {
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let out = _runtime_mem_alloc(4)
+    let out = winffi.mem_alloc(4)
     let result = gowinffi.call_raw(address, [console, out])
     let mode = gowinffi.read_u32(out, 0)
-    _runtime_mem_free(out)
+    winffi.mem_free(out)
     if result.r1 == 0 then {
         let mutable code = result.errno
         if code == 0 then { code = 6 }
@@ -246,11 +247,11 @@ function gosyswin_write_console(console: integer, text: string) -> Result<intege
     }
     let units = gowinffi.utf16_units(text)
     let buffer = gowinffi.alloc_wstr(text)
-    let written_ptr = _runtime_mem_alloc(4)
+    let written_ptr = winffi.mem_alloc(4)
     let result = gowinffi.call_raw(address, [console, buffer, units, written_ptr, 0])
     let written = gowinffi.read_u32(written_ptr, 0)
-    _runtime_mem_free(buffer)
-    _runtime_mem_free(written_ptr)
+    winffi.mem_free(buffer)
+    winffi.mem_free(written_ptr)
     if result.r1 == 0 then {
         let mutable code = result.errno
         if code == 0 then { code = 6 }
@@ -269,8 +270,8 @@ function gosyswin_read_console(console: integer, max_chars: integer) -> Result<s
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(max_chars * 2 + 2)
-    let read_ptr = _runtime_mem_alloc(4)
+    let buffer = winffi.mem_alloc(max_chars * 2 + 2)
+    let read_ptr = winffi.mem_alloc(4)
     gowinffi.write_u32(read_ptr, 0, 0)
     let result = gowinffi.call_raw(address, [console, buffer, max_chars, read_ptr, 0])
     let units = gowinffi.read_u32(read_ptr, 0)
@@ -278,8 +279,8 @@ function gosyswin_read_console(console: integer, max_chars: integer) -> Result<s
     if result.r1 != 0 then {
         text = gowinffi.read_utf16(buffer, units)
     }
-    _runtime_mem_free(buffer)
-    _runtime_mem_free(read_ptr)
+    winffi.mem_free(buffer)
+    winffi.mem_free(read_ptr)
     if result.r1 == 0 then {
         let mutable code = result.errno
         if code == 0 then { code = 6 }
@@ -326,11 +327,11 @@ function gosyswin_get_file_information_by_handle(handle: integer) -> Result<ByHa
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(52)
+    let buffer = winffi.mem_alloc(52)
     let result = gowinffi.call_raw(address, [handle, buffer])
     if result.r1 == 0 then {
         let mutable code = result.errno
-        _runtime_mem_free(buffer)
+        winffi.mem_free(buffer)
         if code == 0 then { code = 6 }
         return Result.error(problem: gowinffi.win_error_code(code))
     }
@@ -345,7 +346,7 @@ function gosyswin_get_file_information_by_handle(handle: integer) -> Result<ByHa
         numberoflinks: gowinffi.read_u32(buffer, 40),
         fileindexhigh: gowinffi.read_u32(buffer, 44),
         fileindexlow: gowinffi.read_u32(buffer, 48))
-    _runtime_mem_free(buffer)
+    winffi.mem_free(buffer)
     return Result.ok(value: info)
 }
 
@@ -361,29 +362,29 @@ function gosyswin_set_file_time(handle: integer, creation_time: Option<Filetime>
     let mutable wptr = 0
     when creation_time is {
         Option.some(value: ft) => {
-            cptr = _runtime_mem_alloc(8)
+            cptr = winffi.mem_alloc(8)
             gowinffi.write_filetime(cptr, 0, ft)
         }
         Option.none => { }
     }
     when access_time is {
         Option.some(value: ft) => {
-            aptr = _runtime_mem_alloc(8)
+            aptr = winffi.mem_alloc(8)
             gowinffi.write_filetime(aptr, 0, ft)
         }
         Option.none => { }
     }
     when write_time is {
         Option.some(value: ft) => {
-            wptr = _runtime_mem_alloc(8)
+            wptr = winffi.mem_alloc(8)
             gowinffi.write_filetime(wptr, 0, ft)
         }
         Option.none => { }
     }
     let result = gowinffi.call_raw(address, [handle, cptr, aptr, wptr])
-    if cptr != 0 then { _runtime_mem_free(cptr) }
-    if aptr != 0 then { _runtime_mem_free(aptr) }
-    if wptr != 0 then { _runtime_mem_free(wptr) }
+    if cptr != 0 then { winffi.mem_free(cptr) }
+    if aptr != 0 then { winffi.mem_free(aptr) }
+    if wptr != 0 then { winffi.mem_free(wptr) }
     if result.r1 != 0 then { return Result.ok(value: ()) }
     let mutable code = result.errno
     if code == 0 then { code = 6 }
@@ -399,7 +400,7 @@ function gosyswin_set_file_attributes(name: string, attrs: integer) -> Result<un
     }
     let name_ptr = gowinffi.alloc_wstr(name)
     let result = gowinffi.call_raw(address, [name_ptr, attrs])
-    _runtime_mem_free(name_ptr)
+    winffi.mem_free(name_ptr)
     if result.r1 == 0 then {
         let mutable code = result.errno
         if code == 0 then { code = 1 }
@@ -437,12 +438,12 @@ function gosyswin_duplicate_handle(source_process: integer, source_handle: integ
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let out = _runtime_mem_alloc(8)
+    let out = winffi.mem_alloc(8)
     let mutable inherit = 0
     if inherit_handle then { inherit = 1 }
     let result = gowinffi.call_raw(address, [source_process, source_handle, target_process, out, desired_access, inherit, options])
     let duplicated = gowinffi.read_pointer(out, 0)
-    _runtime_mem_free(out)
+    winffi.mem_free(out)
     if result.r1 == 0 then {
         let mutable code = result.errno
         if code == 0 then { code = 6 }
@@ -460,15 +461,15 @@ function gosyswin_get_long_path_name(path: string) -> Result<string, Error> {
     }
     let path_ptr = gowinffi.alloc_wstr(path)
     let capacity = 32768
-    let buffer = _runtime_mem_alloc(capacity * 2 + 2)
+    let buffer = winffi.mem_alloc(capacity * 2 + 2)
     let result = gowinffi.call_raw(address, [path_ptr, buffer, capacity])
     let count = result.r1 & 4294967295
     let mutable text = ""
     if result.r1 != 0 then {
         text = gowinffi.read_utf16(buffer, count)
     }
-    _runtime_mem_free(path_ptr)
-    _runtime_mem_free(buffer)
+    winffi.mem_free(path_ptr)
+    winffi.mem_free(buffer)
     if result.r1 == 0 then {
         let mutable code = result.errno
         if code == 0 then { code = 1 }
@@ -486,15 +487,15 @@ function gosyswin_get_short_path_name(long_path: string) -> Result<string, Error
     }
     let path_ptr = gowinffi.alloc_wstr(long_path)
     let capacity = 32768
-    let buffer = _runtime_mem_alloc(capacity * 2 + 2)
+    let buffer = winffi.mem_alloc(capacity * 2 + 2)
     let result = gowinffi.call_raw(address, [path_ptr, buffer, capacity])
     let count = result.r1 & 4294967295
     let mutable text = ""
     if result.r1 != 0 then {
         text = gowinffi.read_utf16(buffer, count)
     }
-    _runtime_mem_free(path_ptr)
-    _runtime_mem_free(buffer)
+    winffi.mem_free(path_ptr)
+    winffi.mem_free(buffer)
     if result.r1 == 0 then {
         let mutable code = result.errno
         if code == 0 then { code = 1 }
@@ -525,18 +526,18 @@ function gosyswin_find_first_file(name: string) -> Result<GowinFindFirstResult, 
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
     let pattern_ptr = gowinffi.alloc_wstr(name)
-    let buffer = _runtime_mem_alloc(592)
+    let buffer = winffi.mem_alloc(592)
     let result = gowinffi.call_raw(address, [pattern_ptr, buffer])
-    _runtime_mem_free(pattern_ptr)
+    winffi.mem_free(pattern_ptr)
     let handle = result.r1
     if handle == -1 or handle == 0 then {
         let mutable code = result.errno
-        _runtime_mem_free(buffer)
+        winffi.mem_free(buffer)
         if code == 0 then { code = 2 }
         return Result.error(problem: gowinffi.win_error_code(code))
     }
     let data = gosyswin_parse_find_data(buffer)
-    _runtime_mem_free(buffer)
+    winffi.mem_free(buffer)
     return Result.ok(value: GowinFindFirstResult(handle: handle, data: data))
 }
 
@@ -547,16 +548,16 @@ function gosyswin_find_next_file(handle: integer) -> Result<GowinFindData, Error
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(592)
+    let buffer = winffi.mem_alloc(592)
     let result = gowinffi.call_raw(address, [handle, buffer])
     if result.r1 == 0 then {
         let mutable code = result.errno
-        _runtime_mem_free(buffer)
+        winffi.mem_free(buffer)
         if code == 0 then { code = 18 }
         return Result.error(problem: gowinffi.win_error_code(code))
     }
     let data = gosyswin_parse_find_data(buffer)
-    _runtime_mem_free(buffer)
+    winffi.mem_free(buffer)
     return Result.ok(value: data)
 }
 
@@ -584,24 +585,24 @@ function gosyswin_read_directory_changes(handle: integer, buf: Bytes, watch_subt
     let length = bytes.length(buf)
     let mutable buffer_size = 1
     if length > 0 then { buffer_size = length }
-    let buffer = _runtime_mem_alloc(buffer_size)
-    let returned_ptr = _runtime_mem_alloc(4)
+    let buffer = winffi.mem_alloc(buffer_size)
+    let returned_ptr = winffi.mem_alloc(4)
     gowinffi.write_u32(returned_ptr, 0, 0)
     let mutable subtree = 0
     if watch_subtree then { subtree = 1 }
     let result = gowinffi.call_raw(address, [handle, buffer, length, subtree, mask, returned_ptr, overlapped, completion_routine])
     let returned = gowinffi.read_u32(returned_ptr, 0)
-    _runtime_mem_free(returned_ptr)
+    winffi.mem_free(returned_ptr)
     if result.r1 == 0 then {
         let mutable code = result.errno
-        _runtime_mem_free(buffer)
+        winffi.mem_free(buffer)
         if code == 0 then { code = 1 }
         return Result.error(problem: gowinffi.win_error_code(code))
     }
     let data = gowinffi.read_bytes(buffer, returned)
     bytes.clear(buf)
     bytes.append_bytes(buf, data)
-    _runtime_mem_free(buffer)
+    winffi.mem_free(buffer)
     return Result.ok(value: returned)
 }
 
@@ -617,7 +618,7 @@ function gosyswin_create_file_mapping(fhandle: integer, protection: integer, max
     let mutable name_ptr = 0
     if name.length() > 0 then { name_ptr = gowinffi.alloc_wstr(name) }
     let result = gowinffi.call_raw(address, [fhandle, 0, protection, max_size_high, max_size_low, name_ptr])
-    if name_ptr != 0 then { _runtime_mem_free(name_ptr) }
+    if name_ptr != 0 then { winffi.mem_free(name_ptr) }
     if result.r1 == 0 then {
         let mutable code = result.errno
         if code == 0 then { code = 6 }
@@ -725,10 +726,10 @@ function gosyswin_get_exit_code_process(handle: integer) -> Result<integer, Erro
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let out = _runtime_mem_alloc(4)
+    let out = winffi.mem_alloc(4)
     let result = gowinffi.call_raw(address, [handle, out])
     let mutable code = gowinffi.read_u32(out, 0)
-    _runtime_mem_free(out)
+    winffi.mem_free(out)
     if result.r1 == 0 then {
         let mutable err = result.errno
         if err == 0 then { err = 6 }
@@ -744,11 +745,11 @@ function gosyswin_get_process_times(handle: integer) -> Result<GowinProcessTimes
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(32)
+    let buffer = winffi.mem_alloc(32)
     let result = gowinffi.call_raw(address, [handle, buffer, buffer + 8, buffer + 16, buffer + 24])
     if result.r1 == 0 then {
         let mutable code = result.errno
-        _runtime_mem_free(buffer)
+        winffi.mem_free(buffer)
         if code == 0 then { code = 6 }
         return Result.error(problem: gowinffi.win_error_code(code))
     }
@@ -757,7 +758,7 @@ function gosyswin_get_process_times(handle: integer) -> Result<GowinProcessTimes
         exittime: gowinffi.read_filetime(buffer, 8),
         kerneltime: gowinffi.read_filetime(buffer, 16),
         usertime: gowinffi.read_filetime(buffer, 24))
-    _runtime_mem_free(buffer)
+    winffi.mem_free(buffer)
     return Result.ok(value: times)
 }
 
@@ -779,7 +780,7 @@ function gosyswin_wait_for_single_object(handle: integer, wait_milliseconds: int
 }
 
 function gosyswin_startup_info_buffer(info: StartupInfo) -> integer {
-    let buffer = _runtime_mem_alloc(104)
+    let buffer = winffi.mem_alloc(104)
     let mutable cb = info.cb
     if cb == 0 then { cb = 104 }
     gowinffi.write_u32(buffer, 0, cb)
@@ -811,12 +812,12 @@ function gosyswin_env_block_buffer(env: [string]) -> Result<(integer, integer), 
         i += 1
     }
     let total = units * 2
-    let buffer = _runtime_mem_alloc(total)
+    let buffer = winffi.mem_alloc(total)
     let mutable offset = 0
     i = 0
     while i < env.length() {
         let encoded = utf8.utf16_le_encode(env[i])
-        _runtime_mem_write(buffer + offset, encoded)
+        winffi.mem_write(buffer + offset, encoded)
         offset += bytes.length(encoded)
         gowinffi.write_u16(buffer, offset, 0)
         offset += 2
@@ -848,18 +849,18 @@ function gosyswin_create_process_as_user(token: integer, app_name: string, comma
             env_size = size
         }
         Result.error(problem: e) => {
-            if app_ptr != 0 then { _runtime_mem_free(app_ptr) }
-            if cmd_ptr != 0 then { _runtime_mem_free(cmd_ptr) }
-            if dir_ptr != 0 then { _runtime_mem_free(dir_ptr) }
+            if app_ptr != 0 then { winffi.mem_free(app_ptr) }
+            if cmd_ptr != 0 then { winffi.mem_free(cmd_ptr) }
+            if dir_ptr != 0 then { winffi.mem_free(dir_ptr) }
             return Result.error(problem: e)
         }
     }
     let mutable startup_ptr = 0
     when startup_info is {
         Option.some(value: info) => { startup_ptr = gosyswin_startup_info_buffer(info) }
-        Option.none => { startup_ptr = _runtime_mem_alloc(104); gowinffi.write_u32(startup_ptr, 0, 104) }
+        Option.none => { startup_ptr = winffi.mem_alloc(104); gowinffi.write_u32(startup_ptr, 0, 104) }
     }
-    let out = _runtime_mem_alloc(24)
+    let out = winffi.mem_alloc(24)
     let mutable inherit = 0
     if inherit_handles then { inherit = 1 }
     let result = gowinffi.call_raw(address, [token, app_ptr, cmd_ptr, 0, 0, inherit, creation_flags, env_ptr, dir_ptr, startup_ptr, out])
@@ -868,12 +869,12 @@ function gosyswin_create_process_as_user(token: integer, app_name: string, comma
         thread: gowinffi.read_pointer(out, 8),
         processid: gowinffi.read_u32(out, 16),
         threadid: gowinffi.read_u32(out, 20))
-    _runtime_mem_free(out)
-    _runtime_mem_free(startup_ptr)
-    if env_ptr != 0 then { _runtime_mem_free(env_ptr) }
-    if app_ptr != 0 then { _runtime_mem_free(app_ptr) }
-    if cmd_ptr != 0 then { _runtime_mem_free(cmd_ptr) }
-    if dir_ptr != 0 then { _runtime_mem_free(dir_ptr) }
+    winffi.mem_free(out)
+    winffi.mem_free(startup_ptr)
+    if env_ptr != 0 then { winffi.mem_free(env_ptr) }
+    if app_ptr != 0 then { winffi.mem_free(app_ptr) }
+    if cmd_ptr != 0 then { winffi.mem_free(cmd_ptr) }
+    if dir_ptr != 0 then { winffi.mem_free(dir_ptr) }
     if result.r1 == 0 then {
         let mutable code = result.errno
         if code == 0 then { code = 1 }
@@ -919,17 +920,17 @@ function gosyswin_process32_first(snapshot: integer) -> Result<GowinProcessEntry
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(568)
+    let buffer = winffi.mem_alloc(568)
     gowinffi.write_u32(buffer, 0, 568)
     let result = gowinffi.call_raw(address, [snapshot, buffer])
     if result.r1 == 0 then {
         let mutable code = result.errno
-        _runtime_mem_free(buffer)
+        winffi.mem_free(buffer)
         if code == 0 then { code = 6 }
         return Result.error(problem: gowinffi.win_error_code(code))
     }
     let entry = gosyswin_parse_process_entry(buffer)
-    _runtime_mem_free(buffer)
+    winffi.mem_free(buffer)
     return Result.ok(value: entry)
 }
 
@@ -940,17 +941,17 @@ function gosyswin_process32_next(snapshot: integer) -> Result<GowinProcessEntry3
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(568)
+    let buffer = winffi.mem_alloc(568)
     gowinffi.write_u32(buffer, 0, 568)
     let result = gowinffi.call_raw(address, [snapshot, buffer])
     if result.r1 == 0 then {
         let mutable code = result.errno
-        _runtime_mem_free(buffer)
+        winffi.mem_free(buffer)
         if code == 0 then { code = 18 }
         return Result.error(problem: gowinffi.win_error_code(code))
     }
     let entry = gosyswin_parse_process_entry(buffer)
-    _runtime_mem_free(buffer)
+    winffi.mem_free(buffer)
     return Result.ok(value: entry)
 }
 
@@ -990,9 +991,9 @@ function gosyswin_get_queued_completion_status(cphandle: integer, timeout_ms: in
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let qty_ptr = _runtime_mem_alloc(4)
-    let key_ptr = _runtime_mem_alloc(8)
-    let ov_ptr = _runtime_mem_alloc(8)
+    let qty_ptr = winffi.mem_alloc(4)
+    let key_ptr = winffi.mem_alloc(8)
+    let ov_ptr = winffi.mem_alloc(8)
     gowinffi.write_u32(qty_ptr, 0, 0)
     gowinffi.write_u64(key_ptr, 0, 0)
     gowinffi.write_u64(ov_ptr, 0, 0)
@@ -1000,9 +1001,9 @@ function gosyswin_get_queued_completion_status(cphandle: integer, timeout_ms: in
     let qty = gowinffi.read_u32(qty_ptr, 0)
     let key = gowinffi.read_pointer(key_ptr, 0)
     let overlapped = gowinffi.read_pointer(ov_ptr, 0)
-    _runtime_mem_free(qty_ptr)
-    _runtime_mem_free(key_ptr)
-    _runtime_mem_free(ov_ptr)
+    winffi.mem_free(qty_ptr)
+    winffi.mem_free(key_ptr)
+    winffi.mem_free(ov_ptr)
     if result.r1 == 0 then {
         let mutable code = result.errno
         if code == 0 then { code = 6 }
@@ -1064,11 +1065,11 @@ function gosyswin_device_io_control(handle: integer, io_control_code: integer, i
     }
     let input_size = bytes.length(input)
     let mutable input_ptr = 0
-    if input_size > 0 then { input_ptr = _runtime_mem_alloc(input_size) }
-    if input_ptr != 0 then { _runtime_mem_write(input_ptr, input) }
+    if input_size > 0 then { input_ptr = winffi.mem_alloc(input_size) }
+    if input_ptr != 0 then { winffi.mem_write(input_ptr, input) }
     let mutable output_ptr = 0
-    if output_size > 0 then { output_ptr = _runtime_mem_alloc(output_size) }
-    let returned_ptr = _runtime_mem_alloc(4)
+    if output_size > 0 then { output_ptr = winffi.mem_alloc(output_size) }
+    let returned_ptr = winffi.mem_alloc(4)
     gowinffi.write_u32(returned_ptr, 0, 0)
     let result = gowinffi.call_raw(address, [handle, io_control_code, input_ptr, input_size, output_ptr, output_size, returned_ptr, overlapped])
     let returned = gowinffi.read_u32(returned_ptr, 0)
@@ -1076,9 +1077,9 @@ function gosyswin_device_io_control(handle: integer, io_control_code: integer, i
     if result.r1 != 0 and returned > 0 then {
         data = gowinffi.read_bytes(output_ptr, returned)
     }
-    _runtime_mem_free(returned_ptr)
-    if input_ptr != 0 then { _runtime_mem_free(input_ptr) }
-    if output_ptr != 0 then { _runtime_mem_free(output_ptr) }
+    winffi.mem_free(returned_ptr)
+    if input_ptr != 0 then { winffi.mem_free(input_ptr) }
+    if output_ptr != 0 then { winffi.mem_free(output_ptr) }
     if result.r1 == 0 then {
         let mutable code = result.errno
         if code == 0 then { code = 6 }

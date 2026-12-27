@@ -35,12 +35,12 @@ function qprint_is_discard_ws(b: integer) -> boolean {
 function qprint_decode_span(mutable out: Bytes, data: Bytes, start: integer, end: integer) -> Result<unit, Error> {
     let mutable i = start
     while i < end {
-        let b = _runtime_bytes_get(data, i) & 255
+        let b = bytes.at(data, i) & 255
         if b == 61 then {
             if i + 1 >= end then {
                 return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "qprint: truncated escape"))
             }
-            let next_b = _runtime_bytes_get(data, i + 1) & 255
+            let next_b = bytes.at(data, i + 1) & 255
             if next_b == 13 or next_b == 10 then {
                 return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "qprint: invalid hex escape"))
             }
@@ -51,7 +51,7 @@ function qprint_decode_span(mutable out: Bytes, data: Bytes, start: integer, end
                 continue
             }
             let hi = qprint_hex_value((next_b as character))
-            let lo = qprint_hex_value(((_runtime_bytes_get(data, i + 2) & 255) as character))
+            let lo = qprint_hex_value(((bytes.at(data, i + 2) & 255) as character))
             if hi < 0 or lo < 0 then {
                 // Deviation from strict RFC 2045: take '=' as a literal if it is
                 // not followed by a line break.
@@ -85,7 +85,7 @@ function qprint_decode(data: Bytes) -> Result<Bytes, Error> {
         let mutable lf = -1
         let mutable j = pos
         while j < total and lf < 0 {
-            if (_runtime_bytes_get(data, j) & 255) == 10 then { lf = j }
+            if (bytes.at(data, j) & 255) == 10 then { lf = j }
             j += 1
         }
         let mutable line_end = total
@@ -93,22 +93,22 @@ function qprint_decode(data: Bytes) -> Result<Bytes, Error> {
         if has_lf then { line_end = lf + 1 }
         let whole_len = line_end - pos
         let mutable trimmed_len = whole_len
-        while trimmed_len > 0 and qprint_is_discard_ws(_runtime_bytes_get(data, pos + trimmed_len - 1) & 255) {
+        while trimmed_len > 0 and qprint_is_discard_ws(bytes.at(data, pos + trimmed_len - 1) & 255) {
             trimmed_len -= 1
         }
-        let has_cr = has_lf and whole_len >= 2 and (_runtime_bytes_get(data, pos + whole_len - 2) & 255) == 13
+        let has_cr = has_lf and whole_len >= 2 and (bytes.at(data, pos + whole_len - 2) & 255) == 13
         let line_trimmed_end = pos + trimmed_len
         let mutable is_soft = false
-        if trimmed_len > 0 and (_runtime_bytes_get(data, line_trimmed_end - 1) & 255) == 61 then {
+        if trimmed_len > 0 and (bytes.at(data, line_trimmed_end - 1) & 255) == 61 then {
             // Determine whether the bytes after the trimmed line are acceptable:
             // a line break (soft break), or EOF with nonempty content before '='.
             let mutable rs = line_trimmed_end
-            while rs < line_end and ((_runtime_bytes_get(data, rs) & 255) == 32 or (_runtime_bytes_get(data, rs) & 255) == 9) {
+            while rs < line_end and ((bytes.at(data, rs) & 255) == 32 or (bytes.at(data, rs) & 255) == 9) {
                 rs += 1
             }
             let rs_len = line_end - rs
-            let starts_lf = rs_len >= 1 and (_runtime_bytes_get(data, rs) & 255) == 10
-            let starts_crlf = rs_len >= 2 and (_runtime_bytes_get(data, rs) & 255) == 13 and (_runtime_bytes_get(data, rs + 1) & 255) == 10
+            let starts_lf = rs_len >= 1 and (bytes.at(data, rs) & 255) == 10
+            let starts_crlf = rs_len >= 2 and (bytes.at(data, rs) & 255) == 13 and (bytes.at(data, rs + 1) & 255) == 10
             let eof_ok = rs_len == 0 and not has_lf and trimmed_len > 1
             if starts_lf or starts_crlf or eof_ok then {
                 is_soft = true
@@ -158,8 +158,8 @@ function qprint_encode(data: Bytes, binary: boolean = false) -> Bytes {
     let mutable i = 0
     let total = bytes.length(data)
     while i < total {
-        let b = _runtime_bytes_get(data, i) & 255
-        let at_line_end = i + 1 == total or (_runtime_bytes_get(data, i + 1) & 255) == 10
+        let b = bytes.at(data, i) & 255
+        let at_line_end = i + 1 == total or (bytes.at(data, i + 1) & 255) == 10
         if b == 10 then {
             bytes.append(out, 10)
             line_len = 0

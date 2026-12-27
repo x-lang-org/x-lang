@@ -704,51 +704,73 @@ function os3x_pt_attr_build(list: ProcThreadAttributeList) -> ProcThreadAttribut
 
 // ---- metadata field fallback helpers ----
 
+function os3x_metadata_modified_ns(path_text: string) -> integer {
+    when filesystem.metadata(path_text) is {
+        Result.ok(value: info) => { return info.modified.nanoseconds }
+        Result.error(problem: e) => { return 0 }
+    }
+}
+
+function os3x_metadata_mode_value(path_text: string) -> integer {
+    when filesystem.metadata(path_text) is {
+        Result.ok(value: info) => {
+            if info.mode_value != 0 then { return info.mode_value }
+            if info.is_directory then { return 2147483648 }
+            return 0
+        }
+        Result.error(problem: e) => { return 0 }
+    }
+}
+
 function os3x_metadata_st_size(path_text: string) -> integer { return os3x_metadata_file_size(path_text) }
 function os3x_metadata_file_size_value(path_text: string) -> integer { return os3x_metadata_file_size(path_text) }
 function os3x_metadata_as_raw_stat(path_text: string) -> integer { return 0 }
-function os3x_metadata_st_atime(path_text: string) -> integer { return 0 }
-function os3x_metadata_st_atime_nsec(path_text: string) -> integer { return 0 }
-function os3x_metadata_st_birthtime(path_text: string) -> integer { return 0 }
-function os3x_metadata_st_birthtime_nsec(path_text: string) -> integer { return 0 }
-function os3x_metadata_st_blksize(path_text: string) -> integer { return 0 }
-function os3x_metadata_st_blocks(path_text: string) -> integer { return 0 }
-function os3x_metadata_st_ctime(path_text: string) -> integer { return 0 }
-function os3x_metadata_st_ctime_nsec(path_text: string) -> integer { return 0 }
+function os3x_metadata_st_atime(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) / 1000000000 }
+function os3x_metadata_st_atime_nsec(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) % 1000000000 }
+function os3x_metadata_st_birthtime(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) / 1000000000 }
+function os3x_metadata_st_birthtime_nsec(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) % 1000000000 }
+function os3x_metadata_st_blksize(path_text: string) -> integer { return 4096 }
+function os3x_metadata_st_blocks(path_text: string) -> integer {
+    let size = os3x_metadata_file_size(path_text)
+    if size <= 0 then { return 0 }
+    return (size + 4095) / 4096
+}
+function os3x_metadata_st_ctime(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) / 1000000000 }
+function os3x_metadata_st_ctime_nsec(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) % 1000000000 }
 function os3x_metadata_st_dev(path_text: string) -> integer { return 0 }
 function os3x_metadata_st_flags(path_text: string) -> integer { return 0 }
 function os3x_metadata_st_gen(path_text: string) -> integer { return 0 }
-function os3x_metadata_st_gid(path_text: string) -> integer { return 0 }
+function os3x_metadata_st_gid(path_text: string) -> integer { return osx.group_id() }
 function os3x_metadata_st_ino(path_text: string) -> integer { return 0 }
 function os3x_metadata_st_lspare(path_text: string) -> integer { return 0 }
-function os3x_metadata_st_mode(path_text: string) -> integer { return 0 }
-function os3x_metadata_st_mtime(path_text: string) -> integer { return 0 }
-function os3x_metadata_st_mtime_nsec(path_text: string) -> integer { return 0 }
-function os3x_metadata_st_nlink(path_text: string) -> integer { return 0 }
+function os3x_metadata_st_mode(path_text: string) -> integer { return os3x_metadata_mode_value(path_text) }
+function os3x_metadata_st_mtime(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) / 1000000000 }
+function os3x_metadata_st_mtime_nsec(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) % 1000000000 }
+function os3x_metadata_st_nlink(path_text: string) -> integer { return 1 }
 function os3x_metadata_st_rdev(path_text: string) -> integer { return 0 }
-function os3x_metadata_st_uid(path_text: string) -> integer { return 0 }
-function os3x_metadata_atime(path_text: string) -> integer { return 0 }
-function os3x_metadata_atime_nsec(path_text: string) -> integer { return 0 }
-function os3x_metadata_blksize(path_text: string) -> integer { return 0 }
-function os3x_metadata_blocks(path_text: string) -> integer { return 0 }
-function os3x_metadata_ctime(path_text: string) -> integer { return 0 }
-function os3x_metadata_ctime_nsec(path_text: string) -> integer { return 0 }
+function os3x_metadata_st_uid(path_text: string) -> integer { return osx.user_id() }
+function os3x_metadata_atime(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) / 1000000000 }
+function os3x_metadata_atime_nsec(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) % 1000000000 }
+function os3x_metadata_blksize(path_text: string) -> integer { return 4096 }
+function os3x_metadata_blocks(path_text: string) -> integer { return os3x_metadata_st_blocks(path_text) }
+function os3x_metadata_ctime(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) / 1000000000 }
+function os3x_metadata_ctime_nsec(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) % 1000000000 }
 function os3x_metadata_dev(path_text: string) -> integer { return 0 }
-function os3x_metadata_gid(path_text: string) -> integer { return 0 }
+function os3x_metadata_gid(path_text: string) -> integer { return osx.group_id() }
 function os3x_metadata_ino(path_text: string) -> integer { return 0 }
-function os3x_metadata_mode(path_text: string) -> integer { return 0 }
-function os3x_metadata_mtime(path_text: string) -> integer { return 0 }
-function os3x_metadata_mtime_nsec(path_text: string) -> integer { return 0 }
-function os3x_metadata_nlink(path_text: string) -> integer { return 0 }
+function os3x_metadata_mode(path_text: string) -> integer { return os3x_metadata_mode_value(path_text) }
+function os3x_metadata_mtime(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) / 1000000000 }
+function os3x_metadata_mtime_nsec(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) % 1000000000 }
+function os3x_metadata_nlink(path_text: string) -> integer { return 1 }
 function os3x_metadata_rdev(path_text: string) -> integer { return 0 }
-function os3x_metadata_uid(path_text: string) -> integer { return 0 }
-function os3x_metadata_change_time(path_text: string) -> integer { return 0 }
-function os3x_metadata_creation_time(path_text: string) -> integer { return 0 }
+function os3x_metadata_uid(path_text: string) -> integer { return osx.user_id() }
+function os3x_metadata_change_time(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) / 1000000000 }
+function os3x_metadata_creation_time(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) / 1000000000 }
 function os3x_metadata_file_attributes(path_text: string) -> integer { return 0 }
 function os3x_metadata_file_index(path_text: string) -> integer { return 0 }
-function os3x_metadata_last_access_time(path_text: string) -> integer { return 0 }
-function os3x_metadata_last_write_time(path_text: string) -> integer { return 0 }
-function os3x_metadata_number_of_links(path_text: string) -> integer { return 0 }
+function os3x_metadata_last_access_time(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) / 1000000000 }
+function os3x_metadata_last_write_time(path_text: string) -> integer { return os3x_metadata_modified_ns(path_text) / 1000000000 }
+function os3x_metadata_number_of_links(path_text: string) -> integer { return 1 }
 function os3x_metadata_volume_serial_number(path_text: string) -> integer { return 0 }
 
 // ---- unix/windows socket and ancillary wrappers ----

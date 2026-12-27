@@ -176,6 +176,10 @@ let builtin_expr ~name ~nargs ~arr ~arg =
   | "_runtime_bytes_append_bytes" -> Printf.sprintf "x_builtin_bytes_append_bytes(%s, %s)" (arg 0) (arg 1)
   | "_runtime_bytes_append_string" -> Printf.sprintf "x_builtin_bytes_append_string(%s, %s)" (arg 0) (arg 1)
   | "_runtime_bytes_slice" -> Printf.sprintf "x_builtin_bytes_slice(%s, %s, %s)" (arg 0) (arg 1) (arg 2)
+  | name when String.length name > 16 && String.sub name 0 16 = "_runtime_native_" ->
+      let cname = "x_builtin_" ^ String.sub name 16 (String.length name - 16) in
+      let args = List.init nargs (fun i -> arg i) in
+      Printf.sprintf "%s(%s)" cname (String.concat ", " args)
   | name when String.length name > 9 && String.sub name 0 9 = "_runtime_" ->
       let cname = "x_builtin_" ^ String.sub name 9 (String.length name - 9) in
       let args = List.init nargs (fun i -> arg i) in

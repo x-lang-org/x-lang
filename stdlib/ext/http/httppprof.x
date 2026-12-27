@@ -134,12 +134,12 @@ function httppprof_profile(writer: NethttpResponseWriter, req: NethttpRequest) {
     let seconds = httppprof_parse_seconds(httppprof_query_value(req.url.query, "seconds"), 30)
     let _ = nethttp.response_writer_set_header(writer, "Content-Type", "application/octet-stream")
     let _ = nethttp.response_writer_set_header(writer, "Content-Disposition", "attachment; filename=\"profile\"")
-    let start_wall = _runtime_time_wall_ns()
-    let start_mono = _runtime_time_monotonic_ns()
+    let start_wall = time.wall_ns()
+    let start_mono = time.monotonic_ns()
     let mutable sleep_ns = seconds * 1000000000
     if sleep_ns > 1000000000 then { sleep_ns = 1000000000 }
     time.sleep(Duration(nanoseconds: sleep_ns))
-    let end_mono = _runtime_time_monotonic_ns()
+    let end_mono = time.monotonic_ns()
     let mutable duration = end_mono - start_mono
     if duration < 0 then { duration = 0 }
     let types = [
@@ -174,13 +174,13 @@ function httppprof_trace(writer: NethttpResponseWriter, req: NethttpRequest) {
     }
     let _ = nethttp.response_writer_set_header(writer, "Content-Type", "application/octet-stream")
     let _ = nethttp.response_writer_set_header(writer, "Content-Disposition", "attachment; filename=\"trace\"")
-    let start_wall = _runtime_time_wall_ns()
-    let start_mono = _runtime_time_monotonic_ns()
+    let start_wall = time.wall_ns()
+    let start_mono = time.monotonic_ns()
     let mutable sleep_ns = (seconds * 1000000000.0) as integer
     if sleep_ns > 1000000000 then { sleep_ns = 1000000000 }
     if sleep_ns < 0 then { sleep_ns = 0 }
     time.sleep(Duration(nanoseconds: sleep_ns))
-    let end_mono = _runtime_time_monotonic_ns()
+    let end_mono = time.monotonic_ns()
     let mutable duration = end_mono - start_mono
     if duration < 0 then { duration = 0 }
     let events: [GoTraceEvent] = []

@@ -65,7 +65,7 @@ function crypto_read_u32_be(data: Bytes, offset: integer) -> integer {
     let mutable value = 0
     let mutable index = 0
     while index < 4 {
-        value = (value << 8) | ((_runtime_bytes_get(data, offset + index)) & 255)
+        value = (value << 8) | ((bytes.at(data, offset + index)) & 255)
         index += 1
     }
     return value & 4294967295
@@ -75,7 +75,7 @@ function crypto_read_u64_be(data: Bytes, offset: integer) -> integer {
     let mutable value = 0
     let mutable index = 0
     while index < 8 {
-        value = (value << 8) | ((_runtime_bytes_get(data, offset + index)) & 255)
+        value = (value << 8) | ((bytes.at(data, offset + index)) & 255)
         index += 1
     }
     return value
@@ -364,7 +364,7 @@ function crypto_hmac_sha256(key: Bytes, message: Bytes) -> Bytes {
     let outer_pad = bytes.new()
     let mutable index = 0
     while index < 64 {
-        let byte = _runtime_bytes_get(padded_key, index)
+        let byte = bytes.at(padded_key, index)
         bytes.append(inner_pad, byte ^ 54)
         bytes.append(outer_pad, byte ^ 92)
         index += 1
@@ -380,7 +380,7 @@ function crypto_constant_time_equal(a: Bytes, b: Bytes) -> boolean {
     let mutable difference = 0
     let mutable index = 0
     while index < bytes.length(a) {
-        difference = difference | ((_runtime_bytes_get(a, index) ^ _runtime_bytes_get(b, index)) & 255)
+        difference = difference | ((bytes.at(a, index) ^ bytes.at(b, index)) & 255)
         index += 1
     }
     return difference == 0
@@ -410,10 +410,10 @@ function crypto_rotl32(value: integer, count: integer) -> integer {
 }
 
 function crypto_read_u32_le(data: Bytes, offset: integer) -> integer {
-    let b0 = _runtime_bytes_get(data, offset) & 255
-    let b1 = _runtime_bytes_get(data, offset + 1) & 255
-    let b2 = _runtime_bytes_get(data, offset + 2) & 255
-    let b3 = _runtime_bytes_get(data, offset + 3) & 255
+    let b0 = bytes.at(data, offset) & 255
+    let b1 = bytes.at(data, offset + 1) & 255
+    let b2 = bytes.at(data, offset + 2) & 255
+    let b3 = bytes.at(data, offset + 3) & 255
     return b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)
 }
 
@@ -604,7 +604,7 @@ function crypto_sha224(data: Bytes) -> Bytes {
     let out = bytes.new(28)
     let mutable index = 0
     while index < 28 {
-        bytes.append(out, _runtime_bytes_get(full, index))
+        bytes.append(out, bytes.at(full, index))
         index += 1
     }
     return out
@@ -700,7 +700,7 @@ function crypto_truncate_bytes(data: Bytes, length: integer) -> Bytes {
     let out = bytes.new(length)
     let mutable index = 0
     while index < length {
-        bytes.append(out, _runtime_bytes_get(data, index))
+        bytes.append(out, bytes.at(data, index))
         index += 1
     }
     return out
@@ -739,7 +739,7 @@ function crypto_hmac_sha1(key: Bytes, message: Bytes) -> Bytes {
     let outer_pad = bytes.new()
     let mutable index = 0
     while index < 64 {
-        let byte = _runtime_bytes_get(padded_key, index)
+        let byte = bytes.at(padded_key, index)
         bytes.append(inner_pad, byte ^ 54)
         bytes.append(outer_pad, byte ^ 92)
         index += 1
@@ -762,7 +762,7 @@ function crypto_hmac_sha384(key: Bytes, message: Bytes) -> Bytes {
     let outer_pad = bytes.new()
     let mutable index = 0
     while index < 128 {
-        let byte = _runtime_bytes_get(padded_key, index)
+        let byte = bytes.at(padded_key, index)
         bytes.append(inner_pad, byte ^ 54)
         bytes.append(outer_pad, byte ^ 92)
         index += 1
@@ -785,7 +785,7 @@ function crypto_hmac_sha512(key: Bytes, message: Bytes) -> Bytes {
     let outer_pad = bytes.new()
     let mutable index = 0
     while index < 128 {
-        let byte = _runtime_bytes_get(padded_key, index)
+        let byte = bytes.at(padded_key, index)
         bytes.append(inner_pad, byte ^ 54)
         bytes.append(outer_pad, byte ^ 92)
         index += 1
@@ -811,7 +811,7 @@ function crypto_hmac_with(key: Bytes, message: Bytes, block_size: integer, hash_
     let outer_pad = bytes.new()
     let mutable index = 0
     while index < block_size {
-        let byte = _runtime_bytes_get(padded_key, index)
+        let byte = bytes.at(padded_key, index)
         bytes.append(inner_pad, byte ^ 54)
         bytes.append(outer_pad, byte ^ 92)
         index += 1
@@ -858,7 +858,7 @@ function crypto_hkdf_expand(prk: Bytes, info: Bytes, length: integer) -> Result<
         }
         let mutable index = 0
         while index < take {
-            bytes.append(out, _runtime_bytes_get(previous, index))
+            bytes.append(out, bytes.at(previous, index))
             index += 1
         }
         filled += take
@@ -896,7 +896,7 @@ function crypto_pbkdf2_hmac_sha256(password: Bytes, salt: Bytes, iterations: int
             u = crypto_hmac_sha256(password, u)
             let mutable index = 0
             while index < bytes.length(block_output) {
-                _runtime_bytes_set(block_output, index, (_runtime_bytes_get(block_output, index) ^ _runtime_bytes_get(u, index)) & 255)
+                bytes.set(block_output, index, (bytes.at(block_output, index) ^ bytes.at(u, index)) & 255)
                 index += 1
             }
             round += 1
@@ -906,7 +906,7 @@ function crypto_pbkdf2_hmac_sha256(password: Bytes, salt: Bytes, iterations: int
         while inner_index < bytes.length(block_output) {
             let position = (block - 1) * 32 + inner_index
             if position < length then {
-                _runtime_bytes_set(out, position, _runtime_bytes_get(block_output, inner_index) & 255)
+                bytes.set(out, position, bytes.at(block_output, inner_index) & 255)
             }
             inner_index += 1
         }
@@ -954,9 +954,9 @@ function crypto_constant_time_copy(selector: integer, destination: Bytes, source
     let mask = 0 - (selector & 1)
     let mutable index = 0
     while index < bytes.length(destination) {
-        let old_value = _runtime_bytes_get(destination, index)
-        let new_value = old_value ^ ((old_value ^ _runtime_bytes_get(source, index)) & mask)
-        _runtime_bytes_set(destination, index, new_value)
+        let old_value = bytes.at(destination, index)
+        let new_value = old_value ^ ((old_value ^ bytes.at(source, index)) & mask)
+        bytes.set(destination, index, new_value)
         index += 1
     }
     return Result.ok(value: destination)
@@ -969,7 +969,7 @@ function crypto_xor_bytes(first: Bytes, second: Bytes) -> Result<Bytes, Error> {
     let out = bytes.new(bytes.length(first))
     let mutable index = 0
     while index < bytes.length(first) {
-        bytes.append(out, _runtime_bytes_get(first, index) ^ _runtime_bytes_get(second, index))
+        bytes.append(out, bytes.at(first, index) ^ bytes.at(second, index))
         index += 1
     }
     return Result.ok(value: out)
@@ -979,7 +979,7 @@ function crypto_read_u64_le(data: Bytes, offset: integer) -> integer {
     let mutable value = 0
     let mutable index = 0
     while index < 8 {
-        let part = (_runtime_bytes_get(data, offset + index) & 255) << (index * 8)
+        let part = (bytes.at(data, offset + index) & 255) << (index * 8)
         value = value | part
         index += 1
     }
@@ -1097,16 +1097,16 @@ function crypto_sha3(data: Bytes, rate: integer, output_length: integer) -> Byte
     let remaining = count - offset
     let mutable position = 0
     while position < remaining {
-        bytes.append(block, _runtime_bytes_get(data, offset + position))
+        bytes.append(block, bytes.at(data, offset + position))
         position += 1
     }
     while position < rate {
         bytes.append(block, 0)
         position += 1
     }
-    _runtime_bytes_set(block, remaining, 6)
+    bytes.set(block, remaining, 6)
     let last_index = rate - 1
-    _runtime_bytes_set(block, last_index, _runtime_bytes_get(block, last_index) ^ 128)
+    bytes.set(block, last_index, bytes.at(block, last_index) ^ 128)
     let mutable lane = 0
     while lane < lanes {
         let word = crypto_read_u64_le(block, lane * 8)

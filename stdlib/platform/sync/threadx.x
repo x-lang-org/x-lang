@@ -11,6 +11,7 @@ module threadx
 import errors
 import sync
 import time
+import thread
 
 record ThreadHandle {
     handle: integer,
@@ -59,29 +60,29 @@ record OnceLock<T> {
 function threadx_lock(mutex: SyncMutex) {
     when sync.mutex_lock(mutex) is {
         Result.ok(value: _) => {}
-        Result.error(problem: e) => { _runtime_fail("threadx: lock failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("threadx: lock failed: " + e.message) }
     }
 }
 
 function threadx_unlock(mutex: SyncMutex) {
     when sync.mutex_unlock(mutex) is {
         Result.ok(value: _) => {}
-        Result.error(problem: e) => { _runtime_fail("threadx: unlock failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("threadx: unlock failed: " + e.message) }
     }
 }
 
 function threadx_spawn<T>(action: function() -> T) -> Result<ThreadHandle, Error> {
-    let handle = _runtime_thread_spawn(action)
+    let handle = thread.spawn(action)
     return Result.ok(value: ThreadHandle(handle: handle))
 }
 
 function threadx_spawn_with_stack<T>(action: function() -> T, stack_size: integer) -> Result<ThreadHandle, Error> {
-    let handle = _runtime_thread_spawn_with_stack(action, stack_size)
+    let handle = thread.spawn_with_stack(action, stack_size)
     return Result.ok(value: ThreadHandle(handle: handle))
 }
 
 function threadx_join<T>(handle: ThreadHandle) -> Result<T, Error> {
-    let (status, payload) = _runtime_thread_join(handle.handle)
+    let (status, payload) = thread.join(handle.handle)
     if status != 0 then {
         return Result.error(problem: errors.from_runtime(status, payload))
     }
@@ -89,7 +90,7 @@ function threadx_join<T>(handle: ThreadHandle) -> Result<T, Error> {
 }
 
 function threadx_join_unit(handle: ThreadHandle) -> Result<unit, Error> {
-    let (status, payload) = _runtime_thread_join(handle.handle)
+    let (status, payload) = thread.join(handle.handle)
     if status != 0 then {
         return Result.error(problem: errors.from_runtime(status, payload))
     }
@@ -97,11 +98,11 @@ function threadx_join_unit(handle: ThreadHandle) -> Result<unit, Error> {
 }
 
 function threadx_is_finished(handle: ThreadHandle) -> boolean {
-    return _runtime_thread_is_finished(handle.handle)
+    return thread.is_finished(handle.handle)
 }
 
 function threadx_detach(handle: ThreadHandle) -> Result<unit, Error> {
-    let (status, payload) = _runtime_thread_detach(handle.handle)
+    let (status, payload) = thread.detach(handle.handle)
     if status != 0 then {
         return Result.error(problem: errors.from_runtime(status, payload))
     }
@@ -109,15 +110,15 @@ function threadx_detach(handle: ThreadHandle) -> Result<unit, Error> {
 }
 
 function threadx_yield() {
-    _runtime_thread_yield()
+    thread.yield()
 }
 
 function threadx_current_id() -> integer {
-    return _runtime_thread_current_id()
+    return thread.current_id()
 }
 
 function threadx_available_parallelism() -> integer {
-    return _runtime_thread_available_parallelism()
+    return thread.available_parallelism()
 }
 
 function threadx_sleep(duration: Duration) {
@@ -125,7 +126,7 @@ function threadx_sleep(duration: Duration) {
 }
 
 function threadx_park() {
-    _runtime_thread_yield()
+    thread.yield()
 }
 
 function threadx_park_timeout(duration: Duration) {
@@ -133,7 +134,7 @@ function threadx_park_timeout(duration: Duration) {
 }
 
 function threadx_current() -> Thread {
-    return Thread(id: _runtime_thread_current_id(), name: "")
+    return Thread(id: thread.current_id(), name: "")
 }
 
 function threadx_thread_id(thread: Thread) -> integer {
@@ -231,12 +232,20 @@ function threadx_condvar_wait_timeout(cond: Condvar, mutex: SyncMutex, timeout: 
 
 function threadx_condvar_notify_one(cond: Condvar) {
     let (status, payload) = _runtime_sync_condvar_notify_one(cond.handle)
-    if status != 0 then { _runtime_fail("threadx: condvar notify_one failed") }
+    if status != 0 then { errors.panic("threadx: condvar notify_one failed") }
 }
 
 function threadx_condvar_notify_all(cond: Condvar) {
     let (status, payload) = _runtime_sync_condvar_notify_all(cond.handle)
-    if status != 0 then { _runtime_fail("threadx: condvar notify_all failed") }
+    if status != 0 then { errors.panic("threadx: condvar notify_all failed") }
+}
+
+function threadx_condvar_destroy(cond: Condvar) -> Result<unit, Error> {
+    let (status, payload) = _runtime_sync_destroy(cond.handle)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: ())
 }
 
 function threadx_fence(order: MemoryOrder = MemoryOrder.sequential) -> Result<unit, Error> {
@@ -274,7 +283,7 @@ function threadx_atomic_xor(atom: SyncAtomicInteger, mask: integer, order: Memor
 // ---- Barrier ----
 
 function threadx_barrier_new(threads: integer) -> Barrier {
-    if threads <= 0 then { _runtime_fail("threadx: barrier size must be positive") }
+    if threads <= 0 then { errors.panic("threadx: barrier size must be positive") }
     let mutable state: [integer] = [0, 0]
     return Barrier(mutex: sync.mutex(), cond: threadx_condvar_new(), threshold: threads, state: state)
 }
@@ -294,7 +303,7 @@ function threadx_barrier_wait(barrier: Barrier) -> BarrierWaitResult {
         while st[1] == generation {
             when threadx_condvar_wait(barrier.cond, barrier.mutex) is {
                 Result.ok(value: _) => {}
-                Result.error(problem: e) => { _runtime_fail("threadx: barrier wait failed: " + e.message) }
+                Result.error(problem: e) => { errors.panic("threadx: barrier wait failed: " + e.message) }
             }
         }
     }

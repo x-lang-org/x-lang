@@ -106,23 +106,23 @@ record TlsQUICConn {
 // ---------------------------------------------------------------- helpers
 
 function tls_quic_read_u16(data: Bytes, offset: integer) -> integer {
-    let hi = _runtime_bytes_get(data, offset) & 255
-    let lo = _runtime_bytes_get(data, offset + 1) & 255
+    let hi = bytes.at(data, offset) & 255
+    let lo = bytes.at(data, offset + 1) & 255
     return (hi << 8) | lo
 }
 
 function tls_quic_read_u24(data: Bytes, offset: integer) -> integer {
-    let a = _runtime_bytes_get(data, offset) & 255
-    let b = _runtime_bytes_get(data, offset + 1) & 255
-    let c = _runtime_bytes_get(data, offset + 2) & 255
+    let a = bytes.at(data, offset) & 255
+    let b = bytes.at(data, offset + 1) & 255
+    let c = bytes.at(data, offset + 2) & 255
     return (a << 16) | (b << 8) | c
 }
 
 function tls_quic_read_u32(data: Bytes, offset: integer) -> integer {
-    let a = _runtime_bytes_get(data, offset) & 255
-    let b = _runtime_bytes_get(data, offset + 1) & 255
-    let c = _runtime_bytes_get(data, offset + 2) & 255
-    let d = _runtime_bytes_get(data, offset + 3) & 255
+    let a = bytes.at(data, offset) & 255
+    let b = bytes.at(data, offset + 1) & 255
+    let c = bytes.at(data, offset + 2) & 255
+    let d = bytes.at(data, offset + 3) & 255
     return (a << 24) | (b << 16) | (c << 8) | d
 }
 
@@ -145,7 +145,7 @@ function tls_quic_append_u32(out: Bytes, value: integer) {
 }
 
 function tls_quic_message_type(message: Bytes) -> integer {
-    return _runtime_bytes_get(message, 0) & 255
+    return bytes.at(message, 0) & 255
 }
 
 function tls_quic_split_message(buffer: Bytes) -> Option<(Bytes, Bytes)> {
@@ -360,7 +360,7 @@ function tls_quic_parse_encrypted_extensions(body: Bytes) -> Result<TlsQUICEncry
             if list_len + 2 != ext_len then {
                 return Result.error(problem: tls.protocol_error("tls: malformed ALPN extension"))
             }
-            let name_len = _runtime_bytes_get(body, pos + 2) & 255
+            let name_len = bytes.at(body, pos + 2) & 255
             if name_len + 3 != ext_len then {
                 return Result.error(problem: tls.protocol_error("tls: malformed ALPN extension"))
             }
@@ -700,7 +700,7 @@ function tls_quic_client_process_new_session_ticket(mutable q: TlsQUICConn, mess
     let lifetime = tls_quic_read_u32(body, 0)
     let age_add = tls_quic_read_u32(body, 4)
     let mutable pos = 8
-    let nonce_len = _runtime_bytes_get(body, pos) & 255
+    let nonce_len = bytes.at(body, pos) & 255
     pos += 1
     if pos + nonce_len > bytes.length(body) then {
         return Result.error(problem: tls.protocol_error("tls: malformed NewSessionTicket"))
@@ -1429,10 +1429,10 @@ function tls_quic_quic_conn_send_session_ticket(mutable q: TlsQUICConn, opts: Tl
     when age_result is {
         Result.error(problem: e) => { return Result.error(problem: e) }
         Result.ok(value: value) => {
-            let a = _runtime_bytes_get(value, 0) & 255
-            let b = _runtime_bytes_get(value, 1) & 255
-            let c = _runtime_bytes_get(value, 2) & 255
-            let d = _runtime_bytes_get(value, 3) & 255
+            let a = bytes.at(value, 0) & 255
+            let b = bytes.at(value, 1) & 255
+            let c = bytes.at(value, 2) & 255
+            let d = bytes.at(value, 3) & 255
             age_add = a | (b << 8) | (c << 16) | (d << 24)
         }
     }
@@ -1607,7 +1607,7 @@ function tls_quic_varint_decode_at(data: Bytes, offset: integer) -> Result<TlsQU
     if offset < 0 or offset >= bytes.length(data) then {
         return Result.error(problem: tls_quic_wire_error("truncated varint"))
     }
-    let first = _runtime_bytes_get(data, offset) & 255
+    let first = bytes.at(data, offset) & 255
     let prefix = (first >> 6) & 3
     let mutable length = 1
     if prefix == 1 then {
@@ -1622,27 +1622,27 @@ function tls_quic_varint_decode_at(data: Bytes, offset: integer) -> Result<TlsQU
     }
     let mutable value = first & 0x3f
     if length == 2 then {
-        let b1 = _runtime_bytes_get(data, offset + 1) & 255
+        let b1 = bytes.at(data, offset + 1) & 255
         value = (value << 8) | b1
         if value < 64 then {
             return Result.error(problem: tls_quic_wire_error("non-minimal varint"))
         }
     } else if length == 4 then {
-        let b1 = _runtime_bytes_get(data, offset + 1) & 255
-        let b2 = _runtime_bytes_get(data, offset + 2) & 255
-        let b3 = _runtime_bytes_get(data, offset + 3) & 255
+        let b1 = bytes.at(data, offset + 1) & 255
+        let b2 = bytes.at(data, offset + 2) & 255
+        let b3 = bytes.at(data, offset + 3) & 255
         value = (value << 24) | (b1 << 16) | (b2 << 8) | b3
         if value < 16384 then {
             return Result.error(problem: tls_quic_wire_error("non-minimal varint"))
         }
     } else if length == 8 then {
-        let b1 = _runtime_bytes_get(data, offset + 1) & 255
-        let b2 = _runtime_bytes_get(data, offset + 2) & 255
-        let b3 = _runtime_bytes_get(data, offset + 3) & 255
-        let b4 = _runtime_bytes_get(data, offset + 4) & 255
-        let b5 = _runtime_bytes_get(data, offset + 5) & 255
-        let b6 = _runtime_bytes_get(data, offset + 6) & 255
-        let b7 = _runtime_bytes_get(data, offset + 7) & 255
+        let b1 = bytes.at(data, offset + 1) & 255
+        let b2 = bytes.at(data, offset + 2) & 255
+        let b3 = bytes.at(data, offset + 3) & 255
+        let b4 = bytes.at(data, offset + 4) & 255
+        let b5 = bytes.at(data, offset + 5) & 255
+        let b6 = bytes.at(data, offset + 6) & 255
+        let b7 = bytes.at(data, offset + 7) & 255
         value = (value << 56) | (b1 << 48) | (b2 << 40) | (b3 << 32) | (b4 << 24) | (b5 << 16) | (b6 << 8) | b7
         if value < 1073741824 then {
             return Result.error(problem: tls_quic_wire_error("non-minimal varint"))
@@ -1702,7 +1702,7 @@ function tls_quic_cursor_read_u8(mutable c: TlsQUICCursor) -> Result<integer, Er
     if c.pos < 0 or c.pos >= bytes.length(c.data) then {
         return Result.error(problem: tls_quic_wire_error("truncated frame"))
     }
-    let value = _runtime_bytes_get(c.data, c.pos) & 255
+    let value = bytes.at(c.data, c.pos) & 255
     c.pos += 1
     return Result.ok(value: value)
 }
@@ -2508,7 +2508,7 @@ function tls_quic_decode_preferred_address(data: Bytes) -> Result<TlsQUICPreferr
     let ipv4_port = tls_quic_read_u16(data, 4)
     let ipv6 = bytes.slice(data, 6, 22)
     let ipv6_port = tls_quic_read_u16(data, 22)
-    let cid_len = _runtime_bytes_get(data, 24) & 255
+    let cid_len = bytes.at(data, 24) & 255
     if cid_len > TLS_QUIC_MAX_CONNECTION_ID_LENGTH then {
         return Result.error(problem: tls_quic_wire_error("preferred_address connection ID too long"))
     }
@@ -3116,7 +3116,7 @@ function tls_quic_packet_number_decode(encoded: Bytes, largest_pn: integer) -> R
     let mutable truncated = 0
     let mutable i = 0
     while i < count {
-        truncated = (truncated << 8) | (_runtime_bytes_get(encoded, i) & 255)
+        truncated = (truncated << 8) | (bytes.at(encoded, i) & 255)
         i += 1
     }
     let expected = largest_pn + 1
@@ -3151,7 +3151,7 @@ function tls_quic_nonce(iv: Bytes, packet_number: integer) -> Result<Bytes, Erro
     while i < 8 {
         let shift = (7 - i) * 8
         let seq_byte = (packet_number >> shift) & 255
-        let current = _runtime_bytes_get(nonce, 4 + i) & 255
+        let current = bytes.at(nonce, 4 + i) & 255
         bytes.set(nonce, 4 + i, (current ^ seq_byte) & 255)
         i += 1
     }
@@ -3399,10 +3399,10 @@ function tls_quic_header_protection_mask(suite: integer, hp_key: Bytes, sample: 
         return Result.error(problem: tls_quic_protection_input_error("header protection sample must be 16 bytes"))
     }
     if suite == tls.CHACHA20_POLY1305_SHA256 then {
-        let mutable counter = _runtime_bytes_get(sample, 0) & 255
-        counter = counter | ((_runtime_bytes_get(sample, 1) & 255) << 8)
-        counter = counter | ((_runtime_bytes_get(sample, 2) & 255) << 16)
-        counter = counter | ((_runtime_bytes_get(sample, 3) & 255) << 24)
+        let mutable counter = bytes.at(sample, 0) & 255
+        counter = counter | ((bytes.at(sample, 1) & 255) << 8)
+        counter = counter | ((bytes.at(sample, 2) & 255) << 16)
+        counter = counter | ((bytes.at(sample, 3) & 255) << 24)
         let nonce = bytes.slice(sample, 4, 16)
         let block_res = chacha.block(hp_key, counter, nonce)
         when block_res is {
@@ -3446,7 +3446,7 @@ function tls_quic_header_protection_apply(suite: integer, hp_key: Bytes, packet:
     if pn_offset < 0 or pn_offset + pn_length > packet_len then {
         return Result.error(problem: tls_quic_protection_input_error("packet number field out of bounds"))
     }
-    let first = _runtime_bytes_get(packet, 0) & 255
+    let first = bytes.at(packet, 0) & 255
     let is_long = (first & 0x80) != 0
     if (first & 0x40) == 0 then {
         return Result.error(problem: tls_quic_protection_input_error("fixed bit is zero"))
@@ -3474,12 +3474,12 @@ function tls_quic_header_protection_apply(suite: integer, hp_key: Bytes, packet:
         mask_byte = 0x0f
     }
     let out = bytes.copy(packet)
-    let first_mask = (_runtime_bytes_get(mask, 0) & 255) & mask_byte
+    let first_mask = (bytes.at(mask, 0) & 255) & mask_byte
     bytes.set(out, 0, (first ^ first_mask) & 255)
     let mutable i = 0
     while i < pn_length {
-        let current = _runtime_bytes_get(out, pn_offset + i) & 255
-        let m = _runtime_bytes_get(mask, i + 1) & 255
+        let current = bytes.at(out, pn_offset + i) & 255
+        let m = bytes.at(mask, i + 1) & 255
         bytes.set(out, pn_offset + i, (current ^ m) & 255)
         i += 1
     }
@@ -3494,7 +3494,7 @@ function tls_quic_header_protection_remove(suite: integer, hp_key: Bytes, packet
     if pn_offset < 0 or pn_offset >= packet_len then {
         return Result.error(problem: tls_quic_protection_input_error("packet number offset out of bounds"))
     }
-    let first = _runtime_bytes_get(packet, 0) & 255
+    let first = bytes.at(packet, 0) & 255
     let is_long = (first & 0x80) != 0
     let sample_offset = pn_offset + 4
     if sample_offset + TLS_QUIC_HEADER_PROTECTION_SAMPLE_LENGTH > packet_len then {
@@ -3512,7 +3512,7 @@ function tls_quic_header_protection_remove(suite: integer, hp_key: Bytes, packet
         mask_byte = 0x0f
     }
     let out = bytes.copy(packet)
-    let first_mask = (_runtime_bytes_get(mask, 0) & 255) & mask_byte
+    let first_mask = (bytes.at(mask, 0) & 255) & mask_byte
     let first_unmasked = (first ^ first_mask) & 255
     bytes.set(out, 0, first_unmasked)
     let pn_length = (first_unmasked & 3) + 1
@@ -3531,8 +3531,8 @@ function tls_quic_header_protection_remove(suite: integer, hp_key: Bytes, packet
     }
     let mutable i = 0
     while i < pn_length {
-        let current = _runtime_bytes_get(out, pn_offset + i) & 255
-        let m = _runtime_bytes_get(mask, i + 1) & 255
+        let current = bytes.at(out, pn_offset + i) & 255
+        let m = bytes.at(mask, i + 1) & 255
         bytes.set(out, pn_offset + i, (current ^ m) & 255)
         i += 1
     }
@@ -3558,7 +3558,7 @@ function tls_quic_parse_packet_header(packet: Bytes, short_dcid_len: integer) ->
     if packet_len < 1 then {
         return Result.error(problem: tls_quic_protection_error("truncated packet header"))
     }
-    let first = _runtime_bytes_get(packet, 0) & 255
+    let first = bytes.at(packet, 0) & 255
     if (first & 0x40) == 0 then {
         return Result.error(problem: tls_quic_protection_error("fixed bit is zero"))
     }
@@ -3594,7 +3594,7 @@ function tls_quic_parse_packet_header(packet: Bytes, short_dcid_len: integer) ->
     }
     let packet_type = (first >> 4) & 3
     let mutable pos = 5
-    let dcid_len = _runtime_bytes_get(packet, pos) & 255
+    let dcid_len = bytes.at(packet, pos) & 255
     pos += 1
     if dcid_len > TLS_QUIC_MAX_CONNECTION_ID_LENGTH then {
         return Result.error(problem: tls_quic_protection_error("DCID length exceeds 20"))
@@ -3607,7 +3607,7 @@ function tls_quic_parse_packet_header(packet: Bytes, short_dcid_len: integer) ->
     if pos >= packet_len then {
         return Result.error(problem: tls_quic_protection_error("truncated long header SCID length"))
     }
-    let scid_len = _runtime_bytes_get(packet, pos) & 255
+    let scid_len = bytes.at(packet, pos) & 255
     pos += 1
     if scid_len > TLS_QUIC_MAX_CONNECTION_ID_LENGTH then {
         return Result.error(problem: tls_quic_protection_error("SCID length exceeds 20"))
@@ -3855,7 +3855,7 @@ function tls_quic_retry_pseudo_packet(odcid: Bytes, retry_without_tag: Bytes) ->
     if retry_len < 7 then {
         return Result.error(problem: tls_quic_protection_error("truncated Retry packet"))
     }
-    let first = _runtime_bytes_get(retry_without_tag, 0) & 255
+    let first = bytes.at(retry_without_tag, 0) & 255
     if (first & 0xf0) != 0xf0 then {
         return Result.error(problem: tls_quic_protection_error("packet is not a Retry packet"))
     }
@@ -3864,7 +3864,7 @@ function tls_quic_retry_pseudo_packet(odcid: Bytes, retry_without_tag: Bytes) ->
         return Result.error(problem: tls_quic_protection_error("unsupported QUIC version in Retry packet"))
     }
     let mutable pos = 5
-    let dcid_len = _runtime_bytes_get(retry_without_tag, pos) & 255
+    let dcid_len = bytes.at(retry_without_tag, pos) & 255
     pos += 1
     if dcid_len > TLS_QUIC_MAX_CONNECTION_ID_LENGTH or pos + dcid_len > retry_len then {
         return Result.error(problem: tls_quic_protection_error("invalid Retry DCID length"))
@@ -3873,7 +3873,7 @@ function tls_quic_retry_pseudo_packet(odcid: Bytes, retry_without_tag: Bytes) ->
     if pos >= retry_len then {
         return Result.error(problem: tls_quic_protection_error("truncated Retry SCID length"))
     }
-    let scid_len = _runtime_bytes_get(retry_without_tag, pos) & 255
+    let scid_len = bytes.at(retry_without_tag, pos) & 255
     pos += 1
     if scid_len > TLS_QUIC_MAX_CONNECTION_ID_LENGTH or pos + scid_len > retry_len then {
         return Result.error(problem: tls_quic_protection_error("invalid Retry SCID length"))

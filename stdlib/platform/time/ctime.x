@@ -13,6 +13,7 @@ import format
 import strings
 import time
 import time_ext
+import os
 
 // CLOCKS_PER_SEC: X defines clock() ticks in microseconds (1,000,000 ticks per
 // second), a portable fixed rate independent of the host C library's CLOCKS_PER_SEC.
@@ -44,7 +45,7 @@ function ctime_difftime(time1: integer, time0: integer) -> float {
 // localtime: breaks down seconds since the epoch into a local broken-down
 // time (with the OS local-time offset, including daylight saving).
 function ctime_localtime(seconds: integer) -> Result<DateTime, Error> {
-    let (year, month, day, hour, minute, second, offset) = _runtime_time_local_parts(seconds)
+    let (year, month, day, hour, minute, second, offset) = time.local_parts(seconds)
     let dt = DateTime(
         year: year,
         month: month,
@@ -90,7 +91,7 @@ function ctime_mktime_local(dt: DateTime) -> Result<integer, Error> {
             let mutable guess = base
             let mutable iteration = 0
             while iteration < 4 {
-                let (year, month, day, hour, minute, second, offset) = _runtime_time_local_parts(guess)
+                let (year, month, day, hour, minute, second, offset) = time.local_parts(guess)
                 let adjusted = base - offset
                 if adjusted == guess then {
                     break
@@ -109,9 +110,9 @@ function ctime_mktime_local(dt: DateTime) -> Result<integer, Error> {
 // clock.  CPU-time bases report the 100 ns platform tick when the runtime CPU
 // timer is available.
 function ctime_timespec_getres(base: integer) -> Result<(integer, integer), Error> {
-    let (name, arch, bits, endian, family) = _runtime_os_platform_info()
+    let platform = os.platform()
     let mutable tick = 1
-    if family == "windows" then {
+    if platform.family == "windows" then {
         tick = 100
     }
     if base == CTIME_TIME_MONOTONIC or base == CTIME_TIME_UTC then {
@@ -129,11 +130,11 @@ function ctime_timespec_getres(base: integer) -> Result<(integer, integer), Erro
 // calling thread's CPU clock.
 function ctime_timespec_get(base: integer) -> Result<(integer, integer), Error> {
     if base == CTIME_TIME_MONOTONIC then {
-        let ns = _runtime_time_monotonic_ns()
+        let ns = time.monotonic_ns()
         return Result.ok(value: (ns / 1000000000, ns % 1000000000))
     }
     if base == CTIME_TIME_UTC then {
-        let ns = _runtime_time_wall_ns()
+        let ns = time.wall_ns()
         return Result.ok(value: (ns / 1000000000, ns % 1000000000))
     }
     if base == CTIME_TIME_ACTIVE then {

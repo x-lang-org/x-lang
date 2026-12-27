@@ -21,6 +21,9 @@
 
 module regex
 
+import strings
+import unicode_tables
+
 record RegexSet {
     table: [boolean],
     specials: [integer],
@@ -33,8 +36,13 @@ choice RegexNode {
     regex_concat_node(parts: [RegexNode]),
     regex_alt_node(parts: [RegexNode]),
     regex_repeat_node(child: RegexNode, minimum: integer, maximum: integer),
+    regex_repeat_lazy_node(child: RegexNode, minimum: integer, maximum: integer),
     regex_bol_node,
     regex_eol_node,
+    regex_word_boundary_node,
+    regex_no_word_boundary_node,
+    regex_mbol_node,
+    regex_meol_node,
 }
 
 record RegexParsed {
@@ -123,6 +131,10 @@ constant REGEX_OP_BOL = 5
 constant REGEX_OP_EOL = 6
 constant REGEX_OP_MARK = 7
 constant REGEX_OP_CHECK = 8
+constant REGEX_OP_WORD_BOUNDARY = 9
+constant REGEX_OP_NO_WORD_BOUNDARY = 10
+constant REGEX_OP_MBOL = 11
+constant REGEX_OP_MEOL = 12
 
 function regex_blank_flags() -> [boolean] {
     let mutable flags: [boolean] = []
@@ -249,6 +261,170 @@ function regex_set_matches(set: RegexSet, code: integer) -> boolean {
     return listed
 }
 
+
+function regex_set_empty() -> RegexSet {
+    return regex_make_set(regex_blank_flags(), [], false)
+}
+
+function regex_set_all_scalars() -> RegexSet {
+    let mutable flags = regex_blank_flags()
+    let mutable i = 0
+    while i < 256 {
+        flags[i] = true
+        i += 1
+    }
+    let mutable specials: [integer] = []
+    specials.push(256)
+    specials.push(1114111)
+    return regex_make_set(flags, specials, false)
+}
+
+function regex_fold_ascii_set(set_in: RegexSet) -> RegexSet {
+    let mutable table = regex_blank_flags()
+    let mutable i = 0
+    while i < 256 {
+        table[i] = set_in.table[i]
+        i += 1
+    }
+    let mutable c = 0
+    while c < 26 {
+        let upper = 65 + c
+        let lower = 97 + c
+        if table[upper] or table[lower] then {
+            table[upper] = true
+            table[lower] = true
+        }
+        c += 1
+    }
+    let mutable specials: [integer] = []
+    let mutable j = 0
+    while j < set_in.specials.length() {
+        specials.push(set_in.specials[j])
+        j += 1
+    }
+    return RegexSet(table: table, specials: specials, negated: set_in.negated)
+}
+
+function regex_set_single_fold(code: integer) -> RegexSet {
+    let base = regex_set_single(code)
+    return regex_fold_ascii_set(base)
+}
+
+function regex_add_unicode_interval(mutable flags: [boolean], mutable specials: [integer], lo_in: integer, hi_in: integer) {
+    let mutable lo = lo_in
+    let mutable hi = hi_in
+    if lo < 0 then { lo = 0 }
+    if hi > 1114111 then { hi = 1114111 }
+    if lo > hi then { return }
+    let mutable c = lo
+    while c <= hi and c < 256 {
+        flags[c] = true
+        c += 1
+    }
+    if hi >= 256 then {
+        let mutable start = lo
+        if start < 256 then { start = 256 }
+        if start <= hi then {
+            specials.push(start)
+            specials.push(hi)
+        }
+    }
+}
+
+function regex_build_unicode_table_set(tables: [UnicodeRangeTable], negated: boolean) -> RegexSet {
+    let mutable flags = regex_blank_flags()
+    let mutable specials: [integer] = []
+    let mutable t = 0
+    while t < tables.length() {
+        let table = tables[t]
+        let mutable r = 0
+        while r < table.r16.length() {
+            let range = table.r16[r]
+            if range.stride <= 1 then {
+                regex_add_unicode_interval(flags, specials, range.lo, range.hi)
+            } else {
+                let mutable v = range.lo
+                while v <= range.hi {
+                    regex_add_unicode_interval(flags, specials, v, v)
+                    v += range.stride
+                }
+            }
+            r += 1
+        }
+        r = 0
+        while r < table.r32.length() {
+            let range = table.r32[r]
+            if range.stride <= 1 then {
+                regex_add_unicode_interval(flags, specials, range.lo, range.hi)
+            } else {
+                let mutable v = range.lo
+                while v <= range.hi {
+                    regex_add_unicode_interval(flags, specials, v, v)
+                    v += range.stride
+                }
+            }
+            r += 1
+        }
+        t += 1
+    }
+    return regex_make_set(flags, specials, negated)
+}
+
+// Resolves a Unicode property/script/category name (case-insensitive) to a
+// RegexSet built from unicode_tables.  Returns an empty (never-matching) set
+// for unknown names so unsupported \p escapes do not silently match literals.
+function regex_unicode_property_set(name: string, negated: boolean) -> RegexSet {
+    let lower = strings.to_lower(name)
+    when unicode_tables_find(name) is {
+        Option.some(value: table) => {
+            let mutable tables: [UnicodeRangeTable] = []
+            tables.push(table)
+            return regex_build_unicode_table_set(tables, negated)
+        }
+        Option.none => { }
+    }
+    let names = unicode_tables_names()
+    let mutable i = 0
+    while i < names.length() {
+        if strings.to_lower(names[i]) == lower then {
+            when unicode_tables_find(names[i]) is {
+                Option.some(value: table) => {
+                    let mutable tables: [UnicodeRangeTable] = []
+                    tables.push(table)
+                    return regex_build_unicode_table_set(tables, negated)
+                }
+                Option.none => { }
+            }
+        }
+        i += 1
+    }
+    return regex_set_empty()
+}
+
+function regex_parse_property_escape(pattern: string, start: integer, negated: boolean) -> RegexParsed {
+    let plen = pattern.length()
+    let mutable mut_pos = start
+    let mutable name = ""
+    if mut_pos < plen and pattern[mut_pos] == '{' then {
+        mut_pos += 1
+        let begin = mut_pos
+        while mut_pos < plen and pattern[mut_pos] != '}' {
+            mut_pos += 1
+        }
+        if mut_pos < plen then {
+            name = pattern[from begin until mut_pos]
+            mut_pos += 1
+        } else {
+            return RegexParsed(node: RegexNode.regex_set_node(set: regex_set_empty()), next_pos: plen)
+        }
+    } else if mut_pos < plen then {
+        name = pattern[from mut_pos until mut_pos + 1]
+        mut_pos += 1
+    }
+    let set = regex_unicode_property_set(name, negated)
+    return RegexParsed(node: RegexNode.regex_set_node(set: set), next_pos: mut_pos)
+}
+
 function regex_is_shorthand(ch: character) -> boolean {
     let code = ch as integer
     return code == 100 or code == 68 or code == 119 or code == 87 or code == 115 or code == 83
@@ -298,15 +474,45 @@ function regex_make_repeat(node: RegexNode, minimum: integer, maximum: integer) 
     return RegexNode.regex_repeat_node(child: node, minimum: minimum, maximum: maximum)
 }
 
-function regex_parse_escape_node(pattern: string, pos: integer) -> RegexParsed {
+function regex_make_repeat_lazy(node: RegexNode, minimum: integer, maximum: integer) -> RegexNode {
+    if maximum == 0 then {
+        return RegexNode.regex_empty_node
+    }
+    if minimum == 1 and maximum == 1 then {
+        return node
+    }
+    return RegexNode.regex_repeat_lazy_node(child: node, minimum: minimum, maximum: maximum)
+}
+
+function regex_parse_escape_node(pattern: string, pos: integer, case_insensitive: boolean = false) -> RegexParsed {
     let plen = pattern.length()
     if pos >= plen then {
         return RegexParsed(node: RegexNode.regex_set_node(set: regex_set_single(92)), next_pos: pos)
     }
     let ch = pattern[pos]
+    if ch == 'b' then {
+        return RegexParsed(node: RegexNode.regex_word_boundary_node, next_pos: pos + 1)
+    }
+    if ch == 'B' then {
+        return RegexParsed(node: RegexNode.regex_no_word_boundary_node, next_pos: pos + 1)
+    }
+    if ch == 'A' then {
+        return RegexParsed(node: RegexNode.regex_bol_node, next_pos: pos + 1)
+    }
+    if ch == 'z' then {
+        return RegexParsed(node: RegexNode.regex_eol_node, next_pos: pos + 1)
+    }
+    if ch == 'p' or ch == 'P' then {
+        return regex_parse_property_escape(pattern, pos + 1, ch == 'P')
+    }
+    if ch >= '1' and ch <= '9' then {
+        return RegexParsed(node: RegexNode.regex_set_node(set: regex_set_empty()), next_pos: pos + 1)
+    }
     if regex_is_shorthand(ch) then {
+        let mutable set = regex_set_shorthand(ch)
+        if case_insensitive then { set = regex_fold_ascii_set(set) }
         return RegexParsed(
-            node: RegexNode.regex_set_node(set: regex_set_shorthand(ch)),
+            node: RegexNode.regex_set_node(set: set),
             next_pos: pos + 1,
         )
     }
@@ -328,8 +534,10 @@ function regex_parse_escape_node(pattern: string, pos: integer) -> RegexParsed {
             )
         }
     }
+    let mutable final_set = regex_set_single(code)
+    if case_insensitive then { final_set = regex_fold_ascii_set(final_set) }
     return RegexParsed(
-        node: RegexNode.regex_set_node(set: regex_set_single(code)),
+        node: RegexNode.regex_set_node(set: final_set),
         next_pos: pos + 1,
     )
 }
@@ -545,11 +753,81 @@ function regex_parse_braces(pattern: string, start: integer) -> RegexBrace {
     return RegexBrace(valid: false, minimum: 0, maximum: 0, next_pos: start)
 }
 
-function regex_parse_atom(pattern: string, start: integer) -> RegexParsed {
+function regex_parse_atom(pattern: string, start: integer, case_insensitive: boolean = false, multiline: boolean = false, dotall: boolean = false) -> RegexParsed {
     let plen = pattern.length()
     let ch = pattern[start]
     if ch == '(' then {
-        let inner = regex_parse_alternation(pattern, start + 1)
+        let mutable inner_start = start + 1
+        let mutable local_ci = case_insensitive
+        let mutable local_ml = multiline
+        let mutable local_dot = dotall
+        if inner_start < plen and pattern[inner_start] == '?' then {
+            inner_start += 1
+            if inner_start >= plen then {
+                return RegexParsed(node: RegexNode.regex_set_node(set: regex_set_empty()), next_pos: plen)
+            }
+            let kind = pattern[inner_start]
+            if kind == ':' then {
+                inner_start += 1
+            } else if kind == 'P' and inner_start + 1 < plen and pattern[inner_start + 1] == '<' then {
+                inner_start += 2
+                while inner_start < plen and pattern[inner_start] != '>' {
+                    inner_start += 1
+                }
+                if inner_start < plen then { inner_start += 1 }
+            } else if kind == '=' or kind == '!' or kind == '>' or kind == '#' or (kind == '<' and inner_start + 1 < plen and (pattern[inner_start + 1] == '=' or pattern[inner_start + 1] == '!')) then {
+                let mutable depth = 1
+                let mutable pos = inner_start
+                while pos < plen and depth > 0 {
+                    if pattern[pos] == '\\' and pos + 1 < plen then {
+                        pos += 2
+                        continue
+                    }
+                    if pattern[pos] == '(' then { depth += 1 }
+                    else if pattern[pos] == ')' then {
+                        depth -= 1
+                        if depth == 0 then { pos += 1; break }
+                    }
+                    pos += 1
+                }
+                return RegexParsed(node: RegexNode.regex_set_node(set: regex_set_empty()), next_pos: pos)
+            } else {
+                let mutable negate = false
+                let mutable scanning = true
+                let mutable scoped = false
+                while inner_start < plen and scanning {
+                    let flag = pattern[inner_start]
+                    if flag == ':' then {
+                        inner_start += 1
+                        scoped = true
+                        scanning = false
+                    } else if flag == ')' then {
+                        inner_start += 1
+                        return RegexParsed(node: RegexNode.regex_empty_node, next_pos: inner_start)
+                    } else if flag == '-' then {
+                        negate = true
+                        inner_start += 1
+                    } else if flag == 'i' then {
+                        local_ci = not negate
+                        inner_start += 1
+                    } else if flag == 'm' then {
+                        local_ml = not negate
+                        inner_start += 1
+                    } else if flag == 's' then {
+                        local_dot = not negate
+                        inner_start += 1
+                    } else if flag == 'U' or flag == 'u' then {
+                        inner_start += 1
+                    } else {
+                        return RegexParsed(node: RegexNode.regex_set_node(set: regex_set_empty()), next_pos: plen)
+                    }
+                }
+                if not scoped then {
+                    return RegexParsed(node: RegexNode.regex_empty_node, next_pos: inner_start)
+                }
+            }
+        }
+        let inner = regex_parse_alternation(pattern, inner_start, local_ci, local_ml, local_dot)
         let mutable next_pos = inner.next_pos
         if next_pos < plen and pattern[next_pos] == ')' then {
             next_pos += 1
@@ -558,33 +836,41 @@ function regex_parse_atom(pattern: string, start: integer) -> RegexParsed {
     }
     if ch == '[' then {
         let parsed = regex_parse_class(pattern, start)
+        let mutable set = parsed.set
+        if case_insensitive then { set = regex_fold_ascii_set(set) }
         return RegexParsed(
-            node: RegexNode.regex_set_node(set: parsed.set),
+            node: RegexNode.regex_set_node(set: set),
             next_pos: parsed.next_pos,
         )
     }
     if ch == '.' then {
+        let mutable set = regex_set_dot()
+        if dotall then { set = regex_set_all_scalars() }
         return RegexParsed(
-            node: RegexNode.regex_set_node(set: regex_set_dot()),
+            node: RegexNode.regex_set_node(set: set),
             next_pos: start + 1,
         )
     }
     if ch == '^' then {
+        if multiline then { return RegexParsed(node: RegexNode.regex_mbol_node, next_pos: start + 1) }
         return RegexParsed(node: RegexNode.regex_bol_node, next_pos: start + 1)
     }
     if ch == '$' then {
+        if multiline then { return RegexParsed(node: RegexNode.regex_meol_node, next_pos: start + 1) }
         return RegexParsed(node: RegexNode.regex_eol_node, next_pos: start + 1)
     }
     if ch == '\\' then {
-        return regex_parse_escape_node(pattern, start + 1)
+        return regex_parse_escape_node(pattern, start + 1, case_insensitive)
     }
+    let mutable set = regex_set_single(ch as integer)
+    if case_insensitive then { set = regex_fold_ascii_set(set) }
     return RegexParsed(
-        node: RegexNode.regex_set_node(set: regex_set_single(ch as integer)),
+        node: RegexNode.regex_set_node(set: set),
         next_pos: start + 1,
     )
 }
 
-function regex_parse_sequence(pattern: string, start: integer) -> RegexParsed {
+function regex_parse_sequence(pattern: string, start: integer, case_insensitive: boolean = false, multiline: boolean = false, dotall: boolean = false) -> RegexParsed {
     let plen = pattern.length()
     let mutable pos = start
     let mutable parts: [RegexNode] = []
@@ -593,25 +879,43 @@ function regex_parse_sequence(pattern: string, start: integer) -> RegexParsed {
         if ch == '|' or ch == ')' then {
             break
         }
-        let atom = regex_parse_atom(pattern, pos)
+        let atom = regex_parse_atom(pattern, pos, case_insensitive, multiline, dotall)
         let mutable node = atom.node
         pos = atom.next_pos
         if pos < plen then {
             let quantifier = pattern[pos]
+            let mutable minimum = -1
+            let mutable maximum = -1
             if quantifier == '*' then {
-                node = regex_make_repeat(node, 0, -1)
+                minimum = 0
+                maximum = -1
                 pos += 1
             } else if quantifier == '+' then {
-                node = regex_make_repeat(node, 1, -1)
+                minimum = 1
+                maximum = -1
                 pos += 1
             } else if quantifier == '?' then {
-                node = regex_make_repeat(node, 0, 1)
+                minimum = 0
+                maximum = 1
                 pos += 1
             } else if quantifier == '{' then {
                 let braces = regex_parse_braces(pattern, pos)
                 if braces.valid then {
-                    node = regex_make_repeat(node, braces.minimum, braces.maximum)
+                    minimum = braces.minimum
+                    maximum = braces.maximum
                     pos = braces.next_pos
+                }
+            }
+            if minimum >= 0 then {
+                let mutable lazy = false
+                if pos < plen and pattern[pos] == '?' then {
+                    lazy = true
+                    pos += 1
+                }
+                if lazy then {
+                    node = regex_make_repeat_lazy(node, minimum, maximum)
+                } else {
+                    node = regex_make_repeat(node, minimum, maximum)
                 }
             }
         }
@@ -620,16 +924,16 @@ function regex_parse_sequence(pattern: string, start: integer) -> RegexParsed {
     return RegexParsed(node: regex_make_concat(parts), next_pos: pos)
 }
 
-function regex_parse_alternation(pattern: string, start: integer) -> RegexParsed {
+function regex_parse_alternation(pattern: string, start: integer, case_insensitive: boolean = false, multiline: boolean = false, dotall: boolean = false) -> RegexParsed {
     let plen = pattern.length()
     let mutable pos = start
     let mutable branches: [RegexNode] = []
-    let first = regex_parse_sequence(pattern, pos)
+    let first = regex_parse_sequence(pattern, pos, case_insensitive, multiline, dotall)
     branches.push(first.node)
     pos = first.next_pos
     while pos < plen and pattern[pos] == '|' {
         pos += 1
-        let branch = regex_parse_sequence(pattern, pos)
+        let branch = regex_parse_sequence(pattern, pos, case_insensitive, multiline, dotall)
         branches.push(branch.node)
         pos = branch.next_pos
     }
@@ -659,6 +963,18 @@ function regex_node_first(node: RegexNode) -> RegexFirst {
             return RegexFirst(table: regex_zero_flags(), high_code: false, nullable: true)
         }
         RegexNode.regex_eol_node => {
+            return RegexFirst(table: regex_zero_flags(), high_code: false, nullable: true)
+        }
+        RegexNode.regex_word_boundary_node => {
+            return RegexFirst(table: regex_zero_flags(), high_code: false, nullable: true)
+        }
+        RegexNode.regex_no_word_boundary_node => {
+            return RegexFirst(table: regex_zero_flags(), high_code: false, nullable: true)
+        }
+        RegexNode.regex_mbol_node => {
+            return RegexFirst(table: regex_zero_flags(), high_code: false, nullable: true)
+        }
+        RegexNode.regex_meol_node => {
             return RegexFirst(table: regex_zero_flags(), high_code: false, nullable: true)
         }
         RegexNode.regex_set_node(set) => {
@@ -702,6 +1018,14 @@ function regex_node_first(node: RegexNode) -> RegexFirst {
             return RegexFirst(table: table, high_code: high, nullable: nullable)
         }
         RegexNode.regex_repeat_node(child, minimum, maximum) => {
+            let inner = regex_node_first(child)
+            let mutable nullable = inner.nullable
+            if minimum == 0 or maximum == 0 then {
+                nullable = true
+            }
+            return RegexFirst(table: inner.table, high_code: inner.high_code, nullable: nullable)
+        }
+        RegexNode.regex_repeat_lazy_node(child, minimum, maximum) => {
             let inner = regex_node_first(child)
             let mutable nullable = inner.nullable
             if minimum == 0 or maximum == 0 then {
@@ -765,6 +1089,18 @@ function regex_compile_node(mutable comp: RegexCompiler, node: RegexNode, dummy:
         }
         RegexNode.regex_eol_node => {
             regex_emit(comp, REGEX_OP_EOL, dummy, 0, 0, 0)
+        }
+        RegexNode.regex_word_boundary_node => {
+            regex_emit(comp, REGEX_OP_WORD_BOUNDARY, dummy, 0, 0, 0)
+        }
+        RegexNode.regex_no_word_boundary_node => {
+            regex_emit(comp, REGEX_OP_NO_WORD_BOUNDARY, dummy, 0, 0, 0)
+        }
+        RegexNode.regex_mbol_node => {
+            regex_emit(comp, REGEX_OP_MBOL, dummy, 0, 0, 0)
+        }
+        RegexNode.regex_meol_node => {
+            regex_emit(comp, REGEX_OP_MEOL, dummy, 0, 0, 0)
         }
         RegexNode.regex_set_node(set) => {
             regex_emit(comp, REGEX_OP_CHAR, set, 0, 0, 0)
@@ -832,6 +1168,38 @@ function regex_compile_node(mutable comp: RegexCompiler, node: RegexNode, dummy:
                 }
             }
         }
+        RegexNode.regex_repeat_lazy_node(child, minimum, maximum) => {
+            let mutable copied = 0
+            while copied < minimum {
+                regex_compile_node(comp, child, dummy)
+                copied += 1
+            }
+            if maximum == -1 then {
+                let loop_id = comp.next_loop
+                comp.next_loop = loop_id + 1
+                let loop_start = comp.insts.length()
+                let split_pc = regex_emit(comp, REGEX_OP_SPLIT, dummy, 0, 0, 0)
+                let body_start = comp.insts.length()
+                regex_emit(comp, REGEX_OP_MARK, dummy, 0, 0, loop_id)
+                regex_compile_node(comp, child, dummy)
+                regex_emit(comp, REGEX_OP_CHECK, dummy, 0, 0, loop_id)
+                regex_emit(comp, REGEX_OP_JUMP, dummy, loop_start, 0, 0)
+                let after = comp.insts.length()
+                regex_patch_first(comp, split_pc, after)
+                regex_patch_second(comp, split_pc, body_start)
+            } else {
+                let mutable optionals = maximum - minimum
+                while optionals > 0 {
+                    let split_pc = regex_emit(comp, REGEX_OP_SPLIT, dummy, 0, 0, 0)
+                    let body_start = comp.insts.length()
+                    regex_compile_node(comp, child, dummy)
+                    let after = comp.insts.length()
+                    regex_patch_first(comp, split_pc, after)
+                    regex_patch_second(comp, split_pc, body_start)
+                    optionals -= 1
+                }
+            }
+        }
     }
 }
 
@@ -865,7 +1233,7 @@ function regex_prefix_scan_after(pc: integer, ops: [integer], firsts: [integer],
     if op == REGEX_OP_JUMP then {
         return regex_prefix_scan_after(firsts[pc], ops, firsts, seconds, tables, seen)
     }
-    if op == REGEX_OP_BOL or op == REGEX_OP_EOL or op == REGEX_OP_MARK or op == REGEX_OP_CHECK then {
+    if op == REGEX_OP_BOL or op == REGEX_OP_EOL or op == REGEX_OP_MARK or op == REGEX_OP_CHECK or op == REGEX_OP_WORD_BOUNDARY or op == REGEX_OP_NO_WORD_BOUNDARY or op == REGEX_OP_MBOL or op == REGEX_OP_MEOL then {
         return regex_prefix_scan_after(pc + 1, ops, firsts, seconds, tables, seen)
     }
     return RegexPrefixResult(complete: false, table: regex_zero_flags())
@@ -908,7 +1276,7 @@ function regex_prefix_scan_first(pc: integer, ops: [integer], firsts: [integer],
     if op == REGEX_OP_JUMP then {
         return regex_prefix_scan_first(firsts[pc], ops, firsts, seconds, tables, words, seen)
     }
-    if op == REGEX_OP_BOL or op == REGEX_OP_EOL or op == REGEX_OP_MARK or op == REGEX_OP_CHECK then {
+    if op == REGEX_OP_BOL or op == REGEX_OP_EOL or op == REGEX_OP_MARK or op == REGEX_OP_CHECK or op == REGEX_OP_WORD_BOUNDARY or op == REGEX_OP_NO_WORD_BOUNDARY or op == REGEX_OP_MBOL or op == REGEX_OP_MEOL then {
         return regex_prefix_scan_first(pc + 1, ops, firsts, seconds, tables, words, seen)
     }
     return false
@@ -932,9 +1300,19 @@ function regex_build_pair_table(ops: [integer], firsts: [integer], seconds: [int
 }
 
 function regex_compile(pattern: string) -> RegexProgram {
-    let parsed = regex_parse_alternation(pattern, 0)
+    let mutable ci = false
+    let mutable ml = false
+    let mutable dot = false
+    let mutable source = pattern
+    let mutable scanning = true
+    while scanning and source.length() >= 4 and source[0] == '(' and source[1] == '?' and source[3] == ')' {
+        let flag = source[2]
+        if flag == 'i' then { ci = true } else if flag == 'm' then { ml = true } else if flag == 's' then { dot = true } else { scanning = false }
+        if scanning then { source = source[from 4 until source.length()] }
+    }
+    let parsed = regex_parse_alternation(source, 0, ci, ml, dot)
     let mutable insts: [RegexInst] = []
-    let mut_comp = RegexCompiler(insts: insts, next_loop: 0)
+    let mutable mut_comp = RegexCompiler(insts: insts, next_loop: 0)
     let dummy = regex_dummy_set()
     regex_compile_node(mut_comp, parsed.node, dummy)
     regex_emit(mut_comp, REGEX_OP_MATCH, dummy, 0, 0, 0)
@@ -1101,6 +1479,27 @@ function regex_match_from(program: RegexProgram, start_pos: integer, text: strin
                 }
             } else if op == REGEX_OP_EOL then {
                 if pos == text_length then {
+                    pc += 1
+                } else {
+                    failed = true
+                }
+            } else if op == REGEX_OP_MBOL then {
+                if pos == 0 or text[pos - 1] == '\n' then { pc += 1 } else { failed = true }
+            } else if op == REGEX_OP_MEOL then {
+                if pos == text_length or text[pos] == '\n' then { pc += 1 } else { failed = true }
+            } else if op == REGEX_OP_WORD_BOUNDARY or op == REGEX_OP_NO_WORD_BOUNDARY then {
+                let mutable before = false
+                let mutable after = false
+                if pos > 0 then {
+                    let c = text[pos - 1] as integer
+                    before = (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95
+                }
+                if pos < text_length then {
+                    let c = text[pos] as integer
+                    after = (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95
+                }
+                let boundary = before != after
+                if (op == REGEX_OP_WORD_BOUNDARY and boundary) or (op == REGEX_OP_NO_WORD_BOUNDARY and not boundary) then {
                     pc += 1
                 } else {
                     failed = true

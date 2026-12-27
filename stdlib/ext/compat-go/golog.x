@@ -21,6 +21,9 @@ module golog
 import errors
 import format
 import io
+import bytes
+import time
+import os
 
 constant GOLOG_LDATE = 1
 constant GOLOG_LTIME = 2
@@ -179,7 +182,7 @@ function golog_header(logger: GoLogLogger) -> string {
     if not need_date and not need_time then {
         return ""
     }
-    let wall = _runtime_time_wall_ns()
+    let wall = time.wall_ns()
     let seconds = wall / 1000000000
     let nanos = wall % 1000000000
     let mutable year = 1970
@@ -189,7 +192,7 @@ function golog_header(logger: GoLogLogger) -> string {
     let mutable minute = 0
     let mutable second = 0
     if (flags & GOLOG_LUTC) != 0 then {
-        let (y, mo, d, h, mi, s, ignored) = _runtime_time_utc_parts(seconds)
+        let (y, mo, d, h, mi, s, ignored) = time.utc_parts(seconds)
         year = y
         month = mo
         day = d
@@ -197,7 +200,7 @@ function golog_header(logger: GoLogLogger) -> string {
         minute = mi
         second = s
     } else {
-        let (y, mo, d, h, mi, s, offset) = _runtime_time_local_parts(seconds)
+        let (y, mo, d, h, mi, s, offset) = time.local_parts(seconds)
         year = y
         month = mo
         day = d
@@ -254,7 +257,7 @@ function golog_logger_output(logger: GoLogLogger, calldepth: integer, message: s
 }
 
 function golog_bytes_from_text(text: string) -> Bytes {
-    return _runtime_bytes_from_string(text)
+    return bytes.from_string(text)
 }
 
 function golog_logger_print(logger: GoLogLogger, args: [any]) {
@@ -284,19 +287,19 @@ function golog_logger_println(logger: GoLogLogger, args: [any]) {
 function golog_logger_fatal(logger: GoLogLogger, args: [any]) {
     let message = golog_sprint(args)
     let result = golog_logger_output(logger, 2, message)
-    _runtime_os_exit(1)
+    os.exit(1)
 }
 
 function golog_logger_fatalf(logger: GoLogLogger, format_text: string, args: [any]) {
     let message = golog_format_message(format_text, args)
     let result = golog_logger_output(logger, 2, message)
-    _runtime_os_exit(1)
+    os.exit(1)
 }
 
 function golog_logger_fatalln(logger: GoLogLogger, args: [any]) {
     let message = golog_sprintln(args)
     let result = golog_logger_output(logger, 2, message)
-    _runtime_os_exit(1)
+    os.exit(1)
 }
 
 function golog_logger_panic(logger: GoLogLogger, args: [any]) {

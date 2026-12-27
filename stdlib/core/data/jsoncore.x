@@ -11,6 +11,7 @@ module jsoncore
 
 import bytes
 import errors
+import floattext
 import parse
 import strings
 
@@ -108,6 +109,10 @@ function jsoncore_escape_for_html(text: string) -> string {
             out.append("\\u003e")
         } else if ch == '&' then {
             out.append("\\u0026")
+        } else if (ch as integer) == 8232 then {
+            out.append("\\u2028")
+        } else if (ch as integer) == 8233 then {
+            out.append("\\u2029")
         } else {
             out.append_char(ch)
         }
@@ -142,6 +147,10 @@ function jsoncore_escape_for_js(text: string) -> string {
             let hex = "0123456789abcdef"
             out.append_char(hex[((ch as integer) >> 4) & 15])
             out.append_char(hex[(ch as integer) & 15])
+        } else if (ch as integer) == 8232 then {
+            out.append("\\u2028")
+        } else if (ch as integer) == 8233 then {
+            out.append("\\u2029")
         } else {
             out.append_char(ch)
         }
@@ -156,6 +165,7 @@ function jsoncore_quote(text: string) -> string {
     let mutable i = 0
     while i < text.length() {
         let ch = text[i]
+        let code = ch as integer
         if ch == '"' then {
             out.append("\\\"")
         } else if ch == '\\' then {
@@ -166,6 +176,19 @@ function jsoncore_quote(text: string) -> string {
             out.append("\\r")
         } else if ch == '\t' then {
             out.append("\\t")
+        } else if code == 8 then {
+            out.append("\\b")
+        } else if code == 12 then {
+            out.append("\\f")
+        } else if code < 32 then {
+            out.append("\\u00")
+            let hex = "0123456789abcdef"
+            out.append_char(hex[(code >> 4) & 15])
+            out.append_char(hex[code & 15])
+        } else if code == 8232 then {
+            out.append("\\u2028")
+        } else if code == 8233 then {
+            out.append("\\u2029")
         } else {
             out.append_char(ch)
         }
@@ -230,7 +253,7 @@ function jsoncore_unquote(text: string) -> Result<string, Error> {
                 out.append_char(code as character)
                 i += 4
             } else {
-                out.append_char(esc)
+                return Result.error(problem: errors.new(kind: ErrorKind.invalid_input, message: "json: invalid escape"))
             }
         } else {
             out.append_char(ch)
@@ -251,7 +274,13 @@ function jsoncore_append_quote(data: Bytes, text: string) -> Bytes {
 }
 
 function jsoncore_append_unquote(data: Bytes, text: string) -> Result<string, Error> {
-    return jsoncore_unquote(text)
+    when jsoncore_unquote(text) is {
+        Result.ok(value: decoded) => {
+            bytes.append_string(data, decoded)
+            return Result.ok(value: decoded)
+        }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
 }
 
 function jsoncore_append_format(data: Bytes, text: string) -> Bytes {
@@ -260,7 +289,7 @@ function jsoncore_append_format(data: Bytes, text: string) -> Bytes {
 }
 
 function jsoncore_append_float(data: Bytes, value: float) -> Bytes {
-    let text = strings.fixed(value, 17)
+    let text = jsoncore_marshal_float(value)
     return jsoncore_append_format(data, text)
 }
 
@@ -273,8 +302,94 @@ function jsoncore_marshal_int(value: integer) -> string {
     return string(value)
 }
 
+// Returns the shortest scientific form (d.dddde±XX) that parses back to the
+// same binary64 magnitude.  Uses exact floattext formatting/parsing so the
+// result matches Go's strconv shortest round-trip precision.
+function jsoncore_shortest_scientific(magnitude: float) -> string {
+    let mutable digits = 1
+    let mutable text = floattext.scientific(magnitude, digits - 1)
+    while digits < 17 {
+        let (status, parsed) = floattext.parse(text)
+        if status == 0 and parsed == magnitude then { break }
+        digits += 1
+        text = floattext.scientific(magnitude, digits - 1)
+    }
+    return text
+}
+
+// Builds the fixed-point decimal text for a shortest scientific mantissa
+// (d.dddde<exp>) by inserting the decimal point or padding with zeros.
+// Using the shortest digits instead of exact binary expansion matters for
+// integers at or above 2^53 (e.g. 2^63 formats as 9223372036854776000).
+function jsoncore_fixed_from_scientific(mantissa: string, exponent_value: integer, negative: boolean) -> string {
+    let mutable digits = new_string_builder()
+    let mutable index = 0
+    while index < mantissa.length() {
+        if mantissa[index] != '.' then { digits.append_char(mantissa[index]) }
+        index += 1
+    }
+    let digit_text = digits.to_string()
+    let point_position = exponent_value + 1
+    let mutable out = ""
+    if negative then { out = "-" }
+    if point_position <= 0 then {
+        out = out + "0."
+        let mutable zeros = 0
+        while zeros < -point_position {
+            out = out + "0"
+            zeros += 1
+        }
+        return out + digit_text
+    }
+    if point_position >= digit_text.length() then {
+        out = out + digit_text
+        let mutable zeros = digit_text.length()
+        while zeros < point_position {
+            out = out + "0"
+            zeros += 1
+        }
+        return out
+    }
+    return out + digit_text[from 0 until point_position] + "." + digit_text[from point_position until digit_text.length()]
+}
+
 function jsoncore_marshal_float(value: float) -> string {
-    return strings.fixed(value, 17)
+    let (kind, negative, mantissa_bits, exponent_bits) = floattext.decompose(value)
+    if kind == 3 then { return "nan" }
+    if kind == 2 then {
+        if negative then { return "-inf" }
+        return "inf"
+    }
+    if kind == 1 then {
+        return floattext.fixed(value, 0)
+    }
+    let magnitude = abs(value)
+    let scientific = jsoncore_shortest_scientific(magnitude)
+    when strings.cut_last(scientific, "e") is {
+        Option.some(value: parts) => {
+            let (mantissa, exponent_text) = parts
+            when parse.parse_integer(exponent_text, 10) is {
+                Result.ok(value: exponent_value) => {
+                    if magnitude < 1e-6 or magnitude >= 1e21 then {
+                        let mutable out = ""
+                        if negative then { out = "-" }
+                        out = out + mantissa + "e"
+                        if exponent_value < 0 then {
+                            out = out + "-" + string(-exponent_value)
+                        } else {
+                            out = out + "+" + string(exponent_value)
+                        }
+                        return out
+                    }
+                    return jsoncore_fixed_from_scientific(mantissa, exponent_value, negative)
+                }
+                Result.error(problem: e) => { return scientific }
+            }
+            return scientific
+        }
+        Option.none => { return scientific }
+    }
+    return scientific
 }
 
 function jsoncore_marshal_string(value: string) -> string {

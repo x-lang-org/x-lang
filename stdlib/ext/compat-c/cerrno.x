@@ -10,6 +10,7 @@
 module cerrno
 
 import errors
+import thread
 
 constant CERRNO_EOK = 0
 constant CERRNO_EPERM = 1
@@ -48,7 +49,7 @@ constant CERRNO_CELLS: [ErrnoEntry] = []
 // fabricated zero.  Explicit cerrono_set_errno/clear_errno values take
 // precedence for that thread.
 function cerrno_errno() -> integer {
-    let tid = _runtime_thread_current_id()
+    let tid = thread.current_id()
     let mutable i = 0
     while i < CERRNO_CELLS.length() {
         if CERRNO_CELLS[i].thread_id == tid then {
@@ -56,11 +57,11 @@ function cerrno_errno() -> integer {
         }
         i += 1
     }
-    return 0
+    return _runtime_posix_errno()
 }
 
 function cerrno_set_errno(value: integer) {
-    let tid = _runtime_thread_current_id()
+    let tid = thread.current_id()
     let mutable i = 0
     while i < CERRNO_CELLS.length() {
         if CERRNO_CELLS[i].thread_id == tid then {

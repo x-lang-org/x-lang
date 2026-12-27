@@ -12,6 +12,7 @@ import errors
 import hex
 import parse
 import strings
+import time
 
 record GuuidUuid {
     raw: Bytes,
@@ -79,7 +80,7 @@ function guuid_parse(text: string) -> Result<GuuidUuid, Error> {
 function guuid_must_parse(text: string) -> GuuidUuid {
     when guuid_parse(text) is {
         Result.ok(value: u) => { return u }
-        Result.error(problem: e) => { _runtime_fail("uuid.MustParse: " + e.message) }
+        Result.error(problem: e) => { errors.panic("uuid.MustParse: " + e.message) }
     }
     return GuuidUuid(raw: bytes.new(16))
 }
@@ -184,14 +185,14 @@ function guuid_new_v4() -> GuuidUuid {
             guuid_set_version_variant(raw, 4)
             return GuuidUuid(raw: raw)
         }
-        Result.error(problem: e) => { _runtime_fail("uuid.NewV4: " + e.message) }
+        Result.error(problem: e) => { errors.panic("uuid.NewV4: " + e.message) }
     }
     return guuid_nil()
 }
 
 function guuid_new_v7() -> GuuidUuid {
     let mutable raw = bytes.new(16)
-    let wall_ns = _runtime_time_wall_ns()
+    let wall_ns = time.wall_ns()
     let ms = wall_ns / 1000000
     let mutable i = 0
     while i < 16 {

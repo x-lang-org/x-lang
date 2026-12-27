@@ -13,6 +13,7 @@ module regexcap
 import bytes
 import goregexp
 import regex
+import strings
 
 constant REGEXCAP_EMPTY = 0
 constant REGEXCAP_SET = 1
@@ -24,6 +25,8 @@ constant REGEXCAP_BOL = 6
 constant REGEXCAP_EOL = 7
 constant REGEXCAP_WORD_BOUNDARY = 8
 constant REGEXCAP_NO_WORD_BOUNDARY = 9
+constant REGEXCAP_MBOL = 10
+constant REGEXCAP_MEOL = 11
 
 constant REGEXCAP_OP_CHAR = 0
 constant REGEXCAP_OP_SPLIT = 1
@@ -35,6 +38,8 @@ constant REGEXCAP_OP_EOL = 6
 constant REGEXCAP_OP_MATCH = 7
 constant REGEXCAP_OP_WORD_BOUNDARY = 8
 constant REGEXCAP_OP_NO_WORD_BOUNDARY = 9
+constant REGEXCAP_OP_MBOL = 10
+constant REGEXCAP_OP_MEOL = 11
 
 record CapNode {
     kind: integer,
@@ -50,6 +55,9 @@ record CapParser {
     pattern: string,
     pos: integer,
     next_cap: integer,
+    case_insensitive: boolean,
+    multiline: boolean,
+    dotall: boolean,
 }
 
 record CapInst {
@@ -99,6 +107,20 @@ function regexcap_word_char(code: integer) -> boolean {
     return code == 95
 }
 
+function regexcap_impossible_node() -> CapNode {
+    let mutable mut_node = regexcap_node(REGEXCAP_SET)
+    mut_node.set = regex.set_empty()
+    return mut_node
+}
+
+function regexcap_fold_node(node: CapNode, case_insensitive: boolean) -> CapNode {
+    if not case_insensitive then { return node }
+    if node.kind == REGEXCAP_SET then {
+        return CapNode(kind: REGEXCAP_SET, set: regex.fold_ascii_set(node.set), children: node.children, minimum: node.minimum, maximum: node.maximum, greedy: node.greedy, group: node.group)
+    }
+    return node
+}
+
 function regexcap_parse_atom(mutable p: CapParser) -> CapNode {
     let pattern = p.pattern
     let length = pattern.length()
@@ -107,32 +129,73 @@ function regexcap_parse_atom(mutable p: CapParser) -> CapNode {
         p.pos += 1
         let mutable capture = true
         let mutable empty_group = false
+        let mutable scoped = false
+        let saved_ci = p.case_insensitive
+        let saved_ml = p.multiline
+        let saved_dot = p.dotall
         if p.pos < length and pattern[p.pos] == '?' then {
             p.pos += 1
-            if p.pos < length and pattern[p.pos] == ':' then {
+            if p.pos >= length then { return regexcap_impossible_node() }
+            let kind = pattern[p.pos]
+            if kind == ':' then {
                 p.pos += 1
                 capture = false
-            } else if p.pos + 1 < length and pattern[p.pos] == 'P' and pattern[p.pos + 1] == '<' then {
+            } else if kind == 'P' and p.pos + 1 < length and pattern[p.pos + 1] == '<' then {
                 let mutable gt = p.pos + 2
                 while gt < length and pattern[gt] != '>' {
                     gt += 1
                 }
                 if gt < length then { p.pos = gt + 1 }
                 capture = true
+            } else if kind == '=' or kind == '!' or kind == '>' or kind == '#' or (kind == '<' and p.pos + 1 < length and (pattern[p.pos + 1] == '=' or pattern[p.pos + 1] == '!')) then {
+                // Look-around, atomic groups and comments are not part of
+                // RE2/Go regexp; consume the group and make it never match.
+                let mutable depth = 1
+                while p.pos < length and depth > 0 {
+                    if pattern[p.pos] == '\\' and p.pos + 1 < length then {
+                        p.pos += 2
+                        continue
+                    }
+                    if pattern[p.pos] == '(' then { depth += 1 }
+                    else if pattern[p.pos] == ')' then {
+                        depth -= 1
+                        if depth == 0 then { p.pos += 1; break }
+                    }
+                    p.pos += 1
+                }
+                return regexcap_impossible_node()
             } else {
-                // Inline flags such as (?i) or (?i:...): skip flag letters.
+                // Inline flags such as (?i), (?m), (?i:...) and (?-i).
+                let mutable negate = false
                 let mutable scanning = true
                 while p.pos < length and scanning {
-                    if pattern[p.pos] == ':' then {
+                    let flag = pattern[p.pos]
+                    if flag == ':' then {
                         p.pos += 1
                         capture = false
+                        scoped = true
                         scanning = false
-                    } else if pattern[p.pos] == ')' then {
+                    } else if flag == ')' then {
                         p.pos += 1
                         empty_group = true
                         scanning = false
-                    } else {
+                    } else if flag == '-' then {
+                        negate = true
                         p.pos += 1
+                    } else if flag == 'i' then {
+                        p.case_insensitive = not negate
+                        p.pos += 1
+                    } else if flag == 'm' then {
+                        p.multiline = not negate
+                        p.pos += 1
+                    } else if flag == 's' then {
+                        p.dotall = not negate
+                        p.pos += 1
+                    } else if flag == 'U' or flag == 'u' then {
+                        p.pos += 1
+                    } else {
+                        // Unknown flag/group form: make it never match.
+                        return regexcap_impossible_node()
                     }
                 }
             }
@@ -145,6 +208,11 @@ function regexcap_parse_atom(mutable p: CapParser) -> CapNode {
         }
         let child = regexcap_parse_alt(p)
         if p.pos < length and pattern[p.pos] == ')' then { p.pos += 1 }
+        if scoped then {
+            p.case_insensitive = saved_ci
+            p.multiline = saved_ml
+            p.dotall = saved_dot
+        }
         if capture then {
             let mutable parts: [CapNode] = []
             parts.push(child)
@@ -157,20 +225,23 @@ function regexcap_parse_atom(mutable p: CapParser) -> CapNode {
         p.pos = parsed.next_pos
         let mutable node = regexcap_node(REGEXCAP_SET)
         node.set = parsed.set
+        if p.case_insensitive then { node.set = regex.fold_ascii_set(node.set) }
         return node
     }
     if ch == '.' then {
         p.pos += 1
         let mutable node = regexcap_node(REGEXCAP_SET)
-        node.set = regex.set_dot()
+        if p.dotall then { node.set = regex.set_all_scalars() } else { node.set = regex.set_dot() }
         return node
     }
     if ch == '^' then {
         p.pos += 1
+        if p.multiline then { return regexcap_node(REGEXCAP_MBOL) }
         return regexcap_node(REGEXCAP_BOL)
     }
     if ch == '$' then {
         p.pos += 1
+        if p.multiline then { return regexcap_node(REGEXCAP_MEOL) }
         return regexcap_node(REGEXCAP_EOL)
     }
     if ch == '\\' then {
@@ -184,29 +255,53 @@ function regexcap_parse_atom(mutable p: CapParser) -> CapNode {
                 p.pos += 2
                 return regexcap_node(REGEXCAP_NO_WORD_BOUNDARY)
             }
+            if next == 'A' then {
+                p.pos += 2
+                return regexcap_node(REGEXCAP_BOL)
+            }
+            if next == 'z' then {
+                p.pos += 2
+                return regexcap_node(REGEXCAP_EOL)
+            }
+            if next == 'p' or next == 'P' then {
+                let parsed = regex.parse_property_escape(pattern, p.pos + 2, next == 'P')
+                p.pos = parsed.next_pos
+                when parsed.node is {
+                    RegexNode.regex_set_node(set) => {
+                        let mutable mut_node = regexcap_node(REGEXCAP_SET)
+                        mut_node.set = set
+                        return regexcap_fold_node(mut_node, p.case_insensitive)
+                    }
+                    _ => { return regexcap_impossible_node() }
+                }
+            }
+            if next >= '1' and next <= '9' then {
+                p.pos += 2
+                return regexcap_impossible_node()
+            }
         }
         let parsed = regex.parse_escape_node(pattern, p.pos + 1)
         p.pos = parsed.next_pos
         let node = parsed.node
         when node is {
             RegexNode.regex_set_node(set) => {
-                let mutable out = regexcap_node(REGEXCAP_SET)
-                out.set = set
-                return out
+                let mutable mut_out = regexcap_node(REGEXCAP_SET)
+                mut_out.set = set
+                return regexcap_fold_node(mut_out, p.case_insensitive)
             }
             RegexNode.regex_bol_node => { return regexcap_node(REGEXCAP_BOL) }
             RegexNode.regex_eol_node => { return regexcap_node(REGEXCAP_EOL) }
             _ => {
-                let mutable out = regexcap_node(REGEXCAP_SET)
-                out.set = regex.set_single(92)
-                return out
+                let mutable mut_out = regexcap_node(REGEXCAP_SET)
+                mut_out.set = regex.set_single(92)
+                return mut_out
             }
         }
     }
     p.pos += 1
-    let mutable node = regexcap_node(REGEXCAP_SET)
-    node.set = regex.set_single(ch as integer)
-    return node
+    let mutable mut_node = regexcap_node(REGEXCAP_SET)
+    mut_node.set = regex.set_single(ch as integer)
+    return regexcap_fold_node(mut_node, p.case_insensitive)
 }
 
 function regexcap_parse_quantified(mutable p: CapParser) -> CapNode {
@@ -281,7 +376,7 @@ function regexcap_parse_alt(mutable p: CapParser) -> CapNode {
 }
 
 function regexcap_parse(pattern: string) -> CapNode {
-    let mutable p = CapParser(pattern: pattern, pos: 0, next_cap: 1)
+    let mutable p = CapParser(pattern: pattern, pos: 0, next_cap: 1, case_insensitive: false, multiline: false, dotall: false)
     let node = regexcap_parse_alt(p)
     if p.pos < pattern.length() then {
         // Trailing unmatched ')' is ignored like an empty tail.
@@ -290,7 +385,7 @@ function regexcap_parse(pattern: string) -> CapNode {
 }
 
 function regexcap_parse_group_count(pattern: string) -> integer {
-    let mutable p = CapParser(pattern: pattern, pos: 0, next_cap: 1)
+    let mutable p = CapParser(pattern: pattern, pos: 0, next_cap: 1, case_insensitive: false, multiline: false, dotall: false)
     let node = regexcap_parse_alt(p)
     return p.next_cap
 }
@@ -322,6 +417,14 @@ function regexcap_compile_node(mutable c: CapCompiler, node: CapNode) {
     }
     if node.kind == REGEXCAP_EOL then {
         regexcap_emit(c, REGEXCAP_OP_EOL, dummy, 0, 0, 0)
+        return
+    }
+    if node.kind == REGEXCAP_MBOL then {
+        regexcap_emit(c, REGEXCAP_OP_MBOL, dummy, 0, 0, 0)
+        return
+    }
+    if node.kind == REGEXCAP_MEOL then {
+        regexcap_emit(c, REGEXCAP_OP_MEOL, dummy, 0, 0, 0)
         return
     }
     if node.kind == REGEXCAP_WORD_BOUNDARY then {
@@ -417,7 +520,7 @@ function regexcap_compile_node(mutable c: CapCompiler, node: CapNode) {
 }
 
 function regexcap_compile_prog(pattern: string) -> CapProg {
-    let mutable parser = CapParser(pattern: pattern, pos: 0, next_cap: 1)
+    let mutable parser = CapParser(pattern: pattern, pos: 0, next_cap: 1, case_insensitive: false, multiline: false, dotall: false)
     let root = regexcap_parse_alt(parser)
     let num_groups = parser.next_cap
     let dummy = regex.set_single(0)
@@ -484,6 +587,14 @@ function regexcap_exec_pc(mutable ex: CapExec, pc: integer, pos: integer, caps: 
     }
     if op == REGEXCAP_OP_EOL then {
         if pos == ex.text.length() then { return regexcap_exec_pc(ex, pc + 1, pos, caps) }
+        return Option.none
+    }
+    if op == REGEXCAP_OP_MBOL then {
+        if pos == 0 or ex.text[pos - 1] == '\n' then { return regexcap_exec_pc(ex, pc + 1, pos, caps) }
+        return Option.none
+    }
+    if op == REGEXCAP_OP_MEOL then {
+        if pos == ex.text.length() or ex.text[pos] == '\n' then { return regexcap_exec_pc(ex, pc + 1, pos, caps) }
         return Option.none
     }
     if op == REGEXCAP_OP_WORD_BOUNDARY or op == REGEXCAP_OP_NO_WORD_BOUNDARY then {

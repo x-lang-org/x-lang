@@ -525,6 +525,7 @@ function filesystem_file_info_name(info: FileInfo) -> string {
 }
 
 function filesystem_file_info_mode(info: FileInfo) -> integer {
+    if info.mode_value != 0 then { return info.mode_value }
     if info.is_directory then { return 2147483648 }
     return 0
 }
@@ -534,12 +535,14 @@ function filesystem_file_info_sys(info: FileInfo) -> integer {
 }
 
 function filesystem_dir_entry_info(entry: DirEntry) -> FileInfo {
+    let mutable mode = 0
+    if entry.is_directory then { mode = 2147483648 }
     return FileInfo(
         size: 0,
         is_file: entry.is_file,
         is_directory: entry.is_directory,
-        modified: time.now_utc(),
+        modified: time.instant_from_unix_nanoseconds(0),
         name_text: entry.name,
-        mode_value: 2147483648,
+        mode_value: mode,
         sys_value: 0)
 }

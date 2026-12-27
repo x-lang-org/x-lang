@@ -41,7 +41,7 @@ function random_next_integer(mutable state: Random) -> integer {
 
 function random_next_below(mutable state: Random, bound: integer) -> integer {
     if bound <= 0 or bound > 4294967296 then {
-        _runtime_fail("random.next_below: bound must be between 1 and 4294967296")
+        errors.panic("random.next_below: bound must be between 1 and 4294967296")
     }
     let limit = 4294967296 - (4294967296 % bound)
     let mutable x = random_next_u32(state)
@@ -61,18 +61,18 @@ function random_boolean(mutable state: Random) -> boolean {
 
 function random_range(mutable state: Random, low: integer, high: integer) -> integer {
     if low >= high then {
-        _runtime_fail("random.range: low must be less than high")
+        errors.panic("random.range: low must be less than high")
     }
     let span = math.checked_sub(high, low)
     when span is {
         Option.some(value: width) => {
             if width <= 0 or width > 4294967296 then {
-                _runtime_fail("random.range: range width must be between 1 and 4294967296")
+                errors.panic("random.range: range width must be between 1 and 4294967296")
             }
             return low + random_next_below(state, width)
         }
         Option.none => {
-            _runtime_fail("random.range: range is too wide")
+            errors.panic("random.range: range is too wide")
         }
     }
 }
@@ -131,7 +131,7 @@ function random_next_float32(mutable state: Random) -> float {
 // Rejection-sampled uniform integer in 0..bound-1 for any positive bound.
 function random_next_below_wide(mutable state: Random, bound: integer) -> integer {
     if bound <= 0 then {
-        _runtime_fail("random.next_below_wide: bound must be positive")
+        errors.panic("random.next_below_wide: bound must be positive")
     }
     let maximum = limits.INTEGER_MAX
     let remainder = ((maximum % bound) + 1) % bound
@@ -159,14 +159,14 @@ function random_next_gaussian(mutable state: Random) -> float {
 
 function random_next_normal(mutable state: Random, mean: float, standard_deviation: float) -> float {
     if standard_deviation < 0.0 or math.is_nan(standard_deviation) then {
-        _runtime_fail("random.next_normal: standard deviation must not be negative")
+        errors.panic("random.next_normal: standard deviation must not be negative")
     }
     return mean + standard_deviation * random_next_gaussian(state)
 }
 
 function random_next_exponential(mutable state: Random, rate: float) -> float {
     if not (rate > 0.0) then {
-        _runtime_fail("random.next_exponential: rate must be positive")
+        errors.panic("random.next_exponential: rate must be positive")
     }
     let u = random_next_float(state)
     if u == 0.0 then {
@@ -178,7 +178,7 @@ function random_next_exponential(mutable state: Random, rate: float) -> float {
 // Number of failures before the first success, with probability in (0, 1].
 function random_next_geometric(mutable state: Random, probability: float) -> integer {
     if probability <= 0.0 or probability > 1.0 or math.is_nan(probability) then {
-        _runtime_fail("random.next_geometric: probability must be in (0, 1]")
+        errors.panic("random.next_geometric: probability must be in (0, 1]")
     }
     if probability == 1.0 then {
         return 0
@@ -189,21 +189,21 @@ function random_next_geometric(mutable state: Random, probability: float) -> int
     }
     let ratio = math.log(1.0 - u) / math.log(1.0 - probability)
     if ratio >= 9223372036854775807.0 or math.is_nan(ratio) then {
-        _runtime_fail("random.next_geometric: sample exceeds integer range")
+        errors.panic("random.next_geometric: sample exceeds integer range")
     }
     return math.floor(ratio) as integer
 }
 
 function random_next_bernoulli(mutable state: Random, probability: float) -> boolean {
     if probability < 0.0 or probability > 1.0 or math.is_nan(probability) then {
-        _runtime_fail("random.next_bernoulli: probability must be in [0, 1]")
+        errors.panic("random.next_bernoulli: probability must be in [0, 1]")
     }
     return random_next_float(state) < probability
 }
 
 function random_perm(mutable state: Random, count: integer) -> [integer] {
     if count < 0 then {
-        _runtime_fail("random.perm: count must not be negative")
+        errors.panic("random.perm: count must not be negative")
     }
     let mutable items: [integer] = []
     let mutable i = 0
@@ -218,7 +218,7 @@ function random_perm(mutable state: Random, count: integer) -> [integer] {
 function random_sample<T>(mutable state: Random, items: [T], count: integer) -> [T] {
     let total = items.length()
     if count < 0 or count > total then {
-        _runtime_fail("random.sample: count must be between 0 and the number of items")
+        errors.panic("random.sample: count must be between 0 and the number of items")
     }
     let mutable pool: [T] = []
     let mutable i = 0
@@ -245,7 +245,7 @@ function random_sample<T>(mutable state: Random, items: [T], count: integer) -> 
 
 function random_weighted_choose<T>(mutable state: Random, items: [T], weights: [integer]) -> Option<T> {
     if items.length() != weights.length() then {
-        _runtime_fail("random.weighted_choose: items and weights must have the same length")
+        errors.panic("random.weighted_choose: items and weights must have the same length")
     }
     if items.length() == 0 then {
         return Option.none
@@ -255,13 +255,13 @@ function random_weighted_choose<T>(mutable state: Random, items: [T], weights: [
     while i < weights.length() {
         let weight = weights[i]
         if weight < 0 then {
-            _runtime_fail("random.weighted_choose: weights must not be negative")
+            errors.panic("random.weighted_choose: weights must not be negative")
         }
         let sum = math_checked_add(total, weight)
         when sum is {
             Option.some(value: value) => { total = value }
             Option.none => {
-                _runtime_fail("random.weighted_choose: total weight overflows integer")
+                errors.panic("random.weighted_choose: total weight overflows integer")
                 return Option.none
             }
         }

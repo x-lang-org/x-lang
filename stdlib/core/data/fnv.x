@@ -33,7 +33,7 @@ function fnv_write(mutable state: integer, data: Bytes, bits: integer, variant_a
     let count = bytes.length(data)
     let mutable i = 0
     while i < count {
-        let b = _runtime_bytes_get(data, i) & 255
+        let b = bytes.at(data, i) & 255
         if bits == 32 then {
             if variant_a then {
                 value = ((value ^ b) * prime) & 4294967295
@@ -128,7 +128,7 @@ function fnv_write_128(mutable state: Fnv128, data: Bytes, variant_a: boolean) -
     let count = bytes.length(data)
     let mutable i = 0
     while i < count {
-        let b = _runtime_bytes_get(data, i) & 255
+        let b = bytes.at(data, i) & 255
         if variant_a then {
             lo = lo ^ b
         }

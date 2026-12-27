@@ -60,7 +60,7 @@ function cellx_cell_new<T>(value: T) -> Cell<T> {
 function cellx_cell_get<T>(cell: Cell<T>) -> T {
     when cell.cell[0] is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("cellx: Cell is empty") }
+        Option.none => { errors.panic("cellx: Cell is empty") }
     }
 }
 
@@ -120,7 +120,7 @@ function cellx_refcell_new<T>(value: T) -> RefCell<T> {
 
 function cellx_refcell_borrow<T>(rc: RefCell<T>) -> Ref<T> {
     if rc.state[0] < 0 then {
-        _runtime_fail("cellx: RefCell already mutably borrowed")
+        errors.panic("cellx: RefCell already mutably borrowed")
     }
     cellx_number_bump(rc.state, 1)
     return Ref(cells: rc.cell, state: rc.state)
@@ -128,7 +128,7 @@ function cellx_refcell_borrow<T>(rc: RefCell<T>) -> Ref<T> {
 
 function cellx_refcell_borrow_mut<T>(rc: RefCell<T>) -> RefMut<T> {
     if rc.state[0] != 0 then {
-        _runtime_fail("cellx: RefCell already borrowed")
+        errors.panic("cellx: RefCell already borrowed")
     }
     cellx_number_bump(rc.state, 0 - 1)
     return RefMut(cells: rc.cell, state: rc.state)
@@ -152,27 +152,27 @@ function cellx_refcell_try_borrow_mut<T>(rc: RefCell<T>) -> Result<RefMut<T>, Er
 
 function cellx_refcell_get_mut<T>(rc: RefCell<T>) -> T {
     if rc.state[0] != 0 then {
-        _runtime_fail("cellx: RefCell is borrowed")
+        errors.panic("cellx: RefCell is borrowed")
     }
     when rc.cell[0] is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("cellx: RefCell is empty") }
+        Option.none => { errors.panic("cellx: RefCell is empty") }
     }
 }
 
 function cellx_refcell_into_inner<T>(rc: RefCell<T>) -> T {
     if rc.state[0] != 0 then {
-        _runtime_fail("cellx: RefCell is borrowed")
+        errors.panic("cellx: RefCell is borrowed")
     }
     when rc.cell[0] is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("cellx: RefCell is empty") }
+        Option.none => { errors.panic("cellx: RefCell is empty") }
     }
 }
 
 function cellx_refcell_replace<T>(rc: RefCell<T>, value: T) -> T {
     if rc.state[0] != 0 then {
-        _runtime_fail("cellx: RefCell is borrowed")
+        errors.panic("cellx: RefCell is borrowed")
     }
     let mutable c = rc.cell
     let old = c[0]
@@ -183,7 +183,7 @@ function cellx_refcell_replace<T>(rc: RefCell<T>, value: T) -> T {
 function cellx_option_unwrap<T>(value: Option<T>, message: string) -> T {
     when value is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail(message) }
+        Option.none => { errors.panic(message) }
     }
 }
 
@@ -197,7 +197,7 @@ function cellx_refcell_replace_with<T>(rc: RefCell<T>, update: function(T) -> T)
 
 function cellx_refcell_swap<T>(a: RefCell<T>, b: RefCell<T>) {
     if a.state[0] != 0 or b.state[0] != 0 then {
-        _runtime_fail("cellx: RefCell is borrowed")
+        errors.panic("cellx: RefCell is borrowed")
     }
     let mutable ca = a.cell
     let mutable cb = b.cell
@@ -208,7 +208,7 @@ function cellx_refcell_swap<T>(a: RefCell<T>, b: RefCell<T>) {
 
 function cellx_refcell_take<T>(rc: RefCell<T>) -> Option<T> {
     if rc.state[0] != 0 then {
-        _runtime_fail("cellx: RefCell is borrowed")
+        errors.panic("cellx: RefCell is borrowed")
     }
     let mutable c = rc.cell
     let old = c[0]
@@ -447,7 +447,7 @@ function cellx_pin_as_mut<T>(pin: Pin<T>) -> Option<T> {
 
 function cellx_pin_set<T>(pin: Pin<T>, value: T) {
     if pin.hooked then {
-        _runtime_fail("cellx: Pin is pinned")
+        errors.panic("cellx: Pin is pinned")
     }
     let mutable cells = pin.cells
     cells[0] = value

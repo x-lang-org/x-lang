@@ -14,6 +14,7 @@ import filesystem
 import os
 import strings
 import time
+import thread
 
 record TestState {
     name: string,
@@ -114,12 +115,12 @@ function testing_ext_failed(state: TestState) -> boolean {
 function testing_ext_fatal(mutable state: TestState, message: string) {
     state.logs.push(message)
     state.failed = true
-    _runtime_fail(message)
+    errors.panic(message)
 }
 
 function testing_ext_fail_now(mutable state: TestState) {
     state.failed = true
-    _runtime_fail("testing: FailNow called")
+    errors.panic("testing: FailNow called")
 }
 
 function testing_ext_skip(mutable state: TestState, message: string) {
@@ -478,7 +479,7 @@ function testing_ext_set_testing(value: boolean) {
 
 function testing_ext_set_parallelism(mutable state: TestState, count: integer) {
     if count < 1 then {
-        _runtime_fail("testing.B.SetParallelism: parallelism must be positive")
+        errors.panic("testing.B.SetParallelism: parallelism must be positive")
     }
     state.parallelism = count
 }
@@ -499,7 +500,7 @@ function testing_ext_run_parallel(mutable state: TestState, body: function(PB) -
     let mutable handles: [integer] = []
     let mutable worker = 0
     while worker < workers {
-        let handle = _runtime_thread_spawn(function () -> unit {
+        let handle = thread.spawn(function () -> unit {
             while testing_ext_pb_next(shared) {
                 body(shared)
             }
@@ -509,7 +510,7 @@ function testing_ext_run_parallel(mutable state: TestState, body: function(PB) -
     }
     let mutable index = 0
     while index < handles.length() {
-        let (status, payload) = _runtime_thread_join(handles[index])
+        let (status, payload) = thread.join(handles[index])
         index += 1
     }
     state.loop_count = shared.index
@@ -672,7 +673,7 @@ record TestingM {
 }
 
 function testing_ext_init() {
-    _runtime_thread_yield()
+    thread.yield()
 }
 
 function testing_ext_f_add(mutable f: TestingF, values: [integer]) {
@@ -706,11 +707,38 @@ function testing_ext_main_start(
 function testing_ext_run_benchmarks(benchmarks: [InternalBenchmark]) -> boolean {
     let mutable all_passed = true
     let mutable i = 0
+    let target_ns = 5000000
     while i < benchmarks.length() {
         let benchmark = benchmarks[i]
         let mutable state = testing_ext_new_benchmark(benchmark.name, 1)
         let body = benchmark.f
-        body(state)
+        let mutable n = 1
+        let mutable done = false
+        let mutable attempt = 0
+        while not done and attempt < 24 {
+            state.n = n
+            state.loop_count = 0
+            state.elapsed_ns = 0
+            state.timer_start = Option.none
+            testing_ext_reset_timer(state)
+            body(state)
+            testing_ext_stop_timer(state)
+            let elapsed = state.elapsed_ns
+            if elapsed >= target_ns or n >= 1000000000 or elapsed <= 0 then {
+                done = true
+            } else {
+                let mutable factor = target_ns / elapsed
+                if factor < 2 then { factor = 2 }
+                if factor > 1000000000 then { factor = 1000000000 }
+                let mutable next = n * factor
+                if next > 1000000000 then { next = 1000000000 }
+                if next <= n then { done = true } else { n = next }
+            }
+            attempt += 1
+        }
+        if state.loop_count == 0 then {
+            state.loop_count = state.n
+        }
         testing_ext_run_cleanups(state)
         if state.failed then {
             all_passed = false
@@ -806,7 +834,7 @@ function testing_ext_fuzz_run(mutable f: TestingF, values: [integer]) -> boolean
     when f.fuzz_func is {
         Option.some(value: target) => {
             target(f)
-            return true
+            return not f.state.failed
         }
         Option.none => { return false }
     }

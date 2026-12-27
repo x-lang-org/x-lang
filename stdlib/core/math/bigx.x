@@ -10,6 +10,7 @@ import bytes
 import errors
 import random
 import strings
+import crypto
 
 function bigx_gob_encode(x: BigInt) -> Bytes {
     let out = bytes.new()
@@ -23,11 +24,9 @@ function bigx_gob_encode(x: BigInt) -> Bytes {
 function bigx_gob_decode(data: Bytes) -> Result<BigInt, Error> {
     let total = bytes.length(data)
     if total == 0 then {
-        return Result.error(problem: errors.new(
-            kind: ErrorKind.invalid_input,
-            message: "bigx.gob_decode: empty input"))
+        return Result.ok(value: bigint.from_integer(0))
     }
-    let header = _runtime_bytes_get(data, 0) & 255
+    let header = bytes.at(data, 0) & 255
     if (header >> 1) != 1 then {
         return Result.error(problem: errors.new(
             kind: ErrorKind.invalid_data,
@@ -41,21 +40,45 @@ function bigx_gob_decode(data: Bytes) -> Result<BigInt, Error> {
     return Result.ok(value: value)
 }
 
-function bigx_rand(n: BigInt, seed: integer = 1) -> BigInt {
+function bigx_rand(n: BigInt, seed: integer = -1) -> BigInt {
     if bigint.sign(n) <= 0 then {
-        _runtime_fail("bigx.rand: bound must be positive")
+        errors.panic("bigx.rand: bound must be positive")
     }
-    let mutable state = random.from_seed(seed)
+    let mutable effective_seed = seed
+    if effective_seed < 0 then {
+        let mutable payload = bytes.new()
+        when crypto.random_bytes(8) is {
+            Result.ok(value: data) => { payload = data }
+            Result.error(problem: e) => { errors.panic("bigx.rand: operating system random source failed") }
+        }
+        effective_seed = 0
+        let mutable index = 0
+        while index < 8 {
+            effective_seed = (effective_seed << 8) | (bytes.at(payload, index) & 255)
+            index += 1
+        }
+    }
+    let mutable state = random.from_seed(effective_seed)
     let bit_count = bigint.bit_length(n)
     let byte_count = (bit_count + 7) / 8
-    let buf = bytes.new()
-    let mutable i = 0
-    while i < byte_count {
-        bytes.append(buf, random.next_below(state, 256))
-        i += 1
+    let top_bits = bit_count % 8
+    while true {
+        let buf = bytes.new()
+        let mutable index = 0
+        if top_bits != 0 then {
+            bytes.append(buf, random.next_below(state, 1 << top_bits))
+            index = 1
+        }
+        while index < byte_count {
+            bytes.append(buf, random.next_below(state, 256))
+            index += 1
+        }
+        let candidate = bigint.set_bytes(buf)
+        if bigint.compare(candidate, n) < 0 then {
+            return candidate
+        }
     }
-    let candidate = bigint.set_bytes(buf)
-    return bigint.mod(candidate, n)
+    return bigint.from_integer(0)
 }
 
 function bigx_scan(text: string, base: integer = 0) -> Result<BigInt, Error> {

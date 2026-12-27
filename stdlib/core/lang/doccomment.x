@@ -419,9 +419,23 @@ function doccomment_heading_id(text: string) -> string {
     return out.to_string()
 }
 
+constant DOCCOMMENT_STD_PACKAGES = [
+    "bufio", "bytes", "cmp", "context", "crypto", "embed", "encoding",
+    "errors", "expvar", "flag", "fmt", "hash", "html", "image", "io",
+    "iter", "log", "maps", "math", "mime", "net", "os", "path", "plugin",
+    "reflect", "regexp", "runtime", "slices", "sort", "strconv", "strings",
+    "structs", "sync", "syscall", "testing", "time", "unicode", "unique",
+    "unsafe", "uuid", "weak"]
+
 function doccomment_default_lookup_package(name: string) -> Option<string> {
-    // Standard library package names are their own import paths.
-    return Option.some(value: name)
+    let mutable i = 0
+    while i < DOCCOMMENT_STD_PACKAGES.length() {
+        if DOCCOMMENT_STD_PACKAGES[i] == name then {
+            return Option.some(value: name)
+        }
+        i += 1
+    }
+    return Option.none
 }
 
 
@@ -457,12 +471,139 @@ record DocParser {
 function doccomment_new_parser() -> DocParser {
     return DocParser(
         lookup_package: function(name: string) -> Option<string> { return doccomment_default_lookup_package(name) },
-        lookup_sym: function(name: string) -> Option<string> { return doccomment_default_lookup_package(name) },
+        lookup_sym: function(name: string) -> Option<string> { return Option.none },
         words: false)
 }
 
+function doccomment_dot_parts(text: string) -> [string] {
+    return strings.split(text, ".")
+}
+
+function doccomment_identifier_valid(text: string) -> boolean {
+    if text.length() == 0 then { return false }
+    let mutable i = 0
+    while i < text.length() {
+        let ch = text[i]
+        let code = ch as integer
+        let ok = (code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or ch == '_'
+        if not ok then { return false }
+        i += 1
+    }
+    return true
+}
+
+// Resolves a bracketed doc link target against the parser's LookupSym and
+// LookupPackage callbacks (package.Sym, package.Sym.Method, Recv.Method, or a
+// plain symbol). Returns the resolved URL, or an empty string when it is not
+// a documentation link.
+function doccomment_resolve_doc_link(parser: DocParser, target: string) -> string {
+    if target.length() == 0 then { return "" }
+    let parts = doccomment_dot_parts(target)
+    let mutable valid = true
+    let mutable i = 0
+    while i < parts.length() {
+        if not doccomment_identifier_valid(parts[i]) then { valid = false }
+        i += 1
+    }
+    if not valid then { return "" }
+    let lookup_sym = parser.lookup_sym
+    when lookup_sym(target) is {
+        Option.some(value: symbol) => {
+            if symbol.length() > 0 and symbol[0] == '#' then { return symbol }
+            if symbol.length() == 0 then { return "#" + target }
+            return "#" + symbol
+        }
+        Option.none => { }
+    }
+    if parts.length() >= 2 then {
+        let package_name = parts[0]
+        let lookup_package = parser.lookup_package
+        when lookup_package(package_name) is {
+            Option.some(value: import_path) => {
+                let link = DocLinkNode(
+                    text: target,
+                    import_path: import_path,
+                    name: parts[1],
+                    recv: "")
+                let mutable actual = link
+                if parts.length() >= 3 then {
+                    actual = DocLinkNode(text: target, import_path: import_path, recv: parts[1], name: parts[2])
+                }
+                return doccomment_doc_link_default_url(actual, "")
+            }
+            Option.none => { }
+        }
+    }
+    return ""
+}
+
+function doccomment_resolve_text_links(parser: DocParser, doc: Doc, text: string) -> [string] {
+    let mutable urls: [string] = []
+    let mutable links = doc.links
+    let mutable i = 0
+    while i < text.length() {
+        if text[i] != '[' then {
+            i += 1
+            continue
+        }
+        let mutable j = i + 1
+        while j < text.length() and text[j] != ']' { j += 1 }
+        if j >= text.length() then { break }
+        let target = text[from i + 1 until j]
+        // Skip markdown links [text](url) and link definitions [text]: url.
+        let mutable followed = ""
+        if j + 1 < text.length() then { followed = string(text[j + 1]) }
+        if followed == "(" or followed == ":" then {
+            i = j + 1
+            continue
+        }
+        let mutable explicit_url = ""
+        let mutable l = 0
+        while l < links.length() {
+            if links[l].text == target then {
+                explicit_url = links[l].url
+                links[l].used = true
+            }
+            l += 1
+        }
+        if explicit_url.length() > 0 then {
+            urls.push(explicit_url)
+        } else {
+            let resolved = doccomment_resolve_doc_link(parser, target)
+            if resolved.length() > 0 then {
+                urls.push(resolved)
+            }
+        }
+        i = j + 1
+    }
+    return urls
+}
+
 function doccomment_parser_parse(parser: DocParser, text: string) -> Doc {
-    return doccomment_parse(text)
+    let mutable doc = doccomment_parse(text)
+    let mutable p = 0
+    while p < doc.paragraph.length() {
+        let urls = doccomment_resolve_text_links(parser, doc, doc.paragraph[p].text)
+        doc.link_urls.push(urls)
+        p += 1
+    }
+    let mutable h = 0
+    while h < doc.headings.length() {
+        let urls = doccomment_resolve_text_links(parser, doc, doc.headings[h].text)
+        doc.link_urls.push(urls)
+        h += 1
+    }
+    let mutable l = 0
+    while l < doc.lists.length() {
+        let mutable i = 0
+        while i < doc.lists[l].items.length() {
+            let urls = doccomment_resolve_text_links(parser, doc, doc.lists[l].items[i].content)
+            doc.link_urls.push(urls)
+            i += 1
+        }
+        l += 1
+    }
+    return doc
 }
 
 record DocPrinter {

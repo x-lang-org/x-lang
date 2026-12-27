@@ -350,7 +350,7 @@ function int128_set_bit(a: Int128, index: integer) -> Int128 {
 
 function int128_divrem(a: Int128, b: Int128) -> (Int128, Int128) {
     if int128_is_zero(b) then {
-        _runtime_fail("int128: division by zero")
+        errors.panic("int128: division by zero")
     }
     let mutable q = int128_zero()
     let mutable r = int128_zero()
@@ -382,7 +382,7 @@ function int128_rem(a: Int128, b: Int128) -> Int128 {
 
 function int128_divrem_small(a: Int128, divisor: integer) -> (Int128, integer) {
     if divisor <= 0 then {
-        _runtime_fail("int128: small division by non-positive value")
+        errors.panic("int128: small division by non-positive value")
     }
     let limbs = [a.l3, a.l2, a.l1, a.l0]
     let mutable qlimbs = [0, 0, 0, 0]
@@ -413,7 +413,7 @@ function int128_digit_char(digit: integer) -> character {
 
 function int128_to_str_radix(value: Int128, radix: integer) -> string {
     if radix < 2 or radix > 36 then {
-        _runtime_fail("int128: radix must be between 2 and 36")
+        errors.panic("int128: radix must be between 2 and 36")
     }
     if int128_is_zero(value) then { return "0" }
     let mutable out = ""
@@ -479,7 +479,7 @@ function int128_from_ascii_bytes(data: Bytes, radix: integer = 10) -> Option<Int
 
 function int128_pow(base: Int128, exponent: integer) -> Int128 {
     if exponent < 0 then {
-        _runtime_fail("int128: negative exponent")
+        errors.panic("int128: negative exponent")
     }
     let mutable result = int128_one()
     let mutable b = base
@@ -544,12 +544,12 @@ function int128_next_power_of_two(value: Int128) -> Int128 {
 }
 
 function int128_ilog2(value: Int128) -> integer {
-    if int128_is_zero(value) then { _runtime_fail("int128: ilog2 of zero") }
+    if int128_is_zero(value) then { errors.panic("int128: ilog2 of zero") }
     return int128_bit_width(value) - 1
 }
 
 function int128_ilog10(value: Int128) -> integer {
-    if int128_is_zero(value) then { _runtime_fail("int128: ilog10 of zero") }
+    if int128_is_zero(value) then { errors.panic("int128: ilog10 of zero") }
     let mutable cur = value
     let mutable count = 0
     let ten = int128_from_u64(10)
@@ -631,12 +631,12 @@ function int128_to_le_bytes(value: Int128) -> Bytes {
 function int128_byte_at(data: Bytes, index: integer) -> integer {
     when bytes.get(data, index) is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("int128: byte index out of range") }
+        Option.none => { errors.panic("int128: byte index out of range") }
     }
 }
 
 function int128_from_le_bytes(data: Bytes) -> Int128 {
-    if data.length() < 16 then { _runtime_fail("int128: need 16 bytes") }
+    if data.length() < 16 then { errors.panic("int128: need 16 bytes") }
     let mutable limbs = [0, 0, 0, 0]
     let mutable i = 0
     while i < 4 {
@@ -663,7 +663,7 @@ function int128_to_be_bytes(value: Int128) -> Bytes {
 }
 
 function int128_from_be_bytes(data: Bytes) -> Int128 {
-    if data.length() < 16 then { _runtime_fail("int128: need 16 bytes") }
+    if data.length() < 16 then { errors.panic("int128: need 16 bytes") }
     let out = bytes.new(16)
     let mutable i = 15
     while i >= 0 {
@@ -993,7 +993,7 @@ function int128_wrapping_rem(a: Int128, b: Int128, signed: boolean) -> Int128 {
     return int128_rem_trunc_signed(a, b)
 }
 function int128_wrapping_pow(a: Int128, exponent: integer) -> Int128 {
-    if exponent < 0 then { _runtime_fail("int128: negative exponent") }
+    if exponent < 0 then { errors.panic("int128: negative exponent") }
     return int128_pow(a, exponent)
 }
 function int128_wrapping_abs(a: Int128) -> Int128 { return int128_abs(a) }
@@ -1134,57 +1134,57 @@ function int128_overflowing_shr(a: Int128, amount: integer) -> (Int128, boolean)
 function int128_strict_add(a: Int128, b: Int128, signed: boolean) -> Int128 {
     when int128_checked_add(a, b, signed) is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("int128: strict_add overflow") }
+        Option.none => { errors.panic("int128: strict_add overflow") }
     }
 }
 function int128_strict_sub(a: Int128, b: Int128, signed: boolean) -> Int128 {
     when int128_checked_sub(a, b, signed) is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("int128: strict_sub overflow") }
+        Option.none => { errors.panic("int128: strict_sub overflow") }
     }
 }
 function int128_strict_mul(a: Int128, b: Int128, signed: boolean) -> Int128 {
     when int128_checked_mul(a, b, signed) is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("int128: strict_mul overflow") }
+        Option.none => { errors.panic("int128: strict_mul overflow") }
     }
 }
 function int128_strict_neg(a: Int128) -> Int128 {
-    if int128_eq(a, int128_min()) then { _runtime_fail("int128: strict_neg overflow") }
+    if int128_eq(a, int128_min()) then { errors.panic("int128: strict_neg overflow") }
     return int128_neg(a)
 }
 function int128_strict_abs(a: Int128) -> Int128 {
-    if int128_eq(a, int128_min()) then { _runtime_fail("int128: strict_abs overflow") }
+    if int128_eq(a, int128_min()) then { errors.panic("int128: strict_abs overflow") }
     return int128_abs(a)
 }
 function int128_strict_div(a: Int128, b: Int128) -> Int128 {
     when int128_checked_div(a, b, true) is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("int128: strict_div overflow or zero") }
+        Option.none => { errors.panic("int128: strict_div overflow or zero") }
     }
 }
 function int128_strict_rem(a: Int128, b: Int128) -> Int128 {
     when int128_checked_rem(a, b, true) is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("int128: strict_rem overflow or zero") }
+        Option.none => { errors.panic("int128: strict_rem overflow or zero") }
     }
 }
 function int128_strict_pow(a: Int128, exponent: integer, signed: boolean) -> Int128 {
     when int128_checked_pow(a, exponent, signed) is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("int128: strict_pow overflow") }
+        Option.none => { errors.panic("int128: strict_pow overflow") }
     }
 }
 function int128_strict_shl(a: Int128, amount: integer) -> Int128 {
     when int128_checked_shl(a, amount) is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("int128: strict_shl overflow") }
+        Option.none => { errors.panic("int128: strict_shl overflow") }
     }
 }
 function int128_strict_shr(a: Int128, amount: integer) -> Int128 {
     when int128_checked_shr(a, amount) is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("int128: strict_shr overflow") }
+        Option.none => { errors.panic("int128: strict_shr overflow") }
     }
 }
 
@@ -1359,7 +1359,7 @@ function int128_is_multiple_of(a: Int128, b: Int128) -> boolean {
 }
 
 function int128_ilog(value: Int128, base: integer) -> integer {
-    if int128_is_zero(value) or base < 2 then { _runtime_fail("int128: ilog requires positive value and base >= 2") }
+    if int128_is_zero(value) or base < 2 then { errors.panic("int128: ilog requires positive value and base >= 2") }
     let b = int128_from_u64(base)
     let mutable cur = value
     let mutable n = 0
@@ -1448,7 +1448,7 @@ function int128_wrapping_cast_i64(value: Int128) -> integer {
 function int128_div_exact(a: Int128, b: Int128, signed: boolean) -> Int128 {
     let q = int128_wrapping_div(a, b, signed)
     if not int128_eq(int128_mul(q, b), a) then {
-        _runtime_fail("int128: division is not exact")
+        errors.panic("int128: division is not exact")
     }
     return q
 }

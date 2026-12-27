@@ -46,8 +46,8 @@ function layoutx_is_power_of_two(value: integer) -> boolean {
 }
 
 function layoutx_validate_layout(layout: Layout) -> boolean {
-    if not layoutx_is_power_of_two(layout.align) then { _runtime_fail("layoutx: invalid layout alignment") }
-    if layout.size < 0 or layout.size > 9223372036854775807 - (layout.align - 1) then { _runtime_fail("layoutx: invalid layout size") }
+    if not layoutx_is_power_of_two(layout.align) then { errors.panic("layoutx: invalid layout alignment") }
+    if layout.size < 0 or layout.size > 9223372036854775807 - (layout.align - 1) then { errors.panic("layoutx: invalid layout size") }
     return true
 }
 
@@ -219,11 +219,11 @@ function layoutx_realloc(layout: Layout, new_size: integer) -> Bytes {
 }
 
 function layoutx_handle_alloc_error(message: string) {
-    _runtime_fail(message)
+    errors.panic(message)
 }
 
 function layoutx_handle_alloc_error_default() {
-    _runtime_fail("memory allocation failed")
+    errors.panic("memory allocation failed")
 }
 
 function layoutx_allocator_allocate(layout: Layout) -> Result<Bytes, AllocError> {

@@ -10,6 +10,7 @@ import bytes
 import errors
 import parse
 import strings
+import io
 
 record NetExtMX {
     preference: integer,
@@ -319,13 +320,9 @@ function netext_socket_dup(fd: integer) -> Result<integer, Error> {
 }
 
 function netext_io_from_fd(fd: integer) -> Result<integer, Error> {
-    let (status, payload) = _runtime_io_from_fd(fd)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return io.from_fd(fd)
 }
 
 function netext_io_fd(handle: integer) -> Result<integer, Error> {
-    let (status, payload) = _runtime_io_fd(handle)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return io.fd(handle)
 }

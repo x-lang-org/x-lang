@@ -552,7 +552,7 @@ function mime_decode_charset(charset: string, raw: Bytes, charset_reader: boolea
         let mutable out = new_string_builder()
         let mutable i = 0
         while i < bytes.length(raw) {
-            out.append_char(((_runtime_bytes_get(raw, i) & 255) as character))
+            out.append_char(((bytes.at(raw, i) & 255) as character))
             i += 1
         }
         return Result.ok(value: out.to_string())
@@ -561,7 +561,7 @@ function mime_decode_charset(charset: string, raw: Bytes, charset_reader: boolea
         let mutable out = new_string_builder()
         let mutable i = 0
         while i < bytes.length(raw) {
-            let b = _runtime_bytes_get(raw, i) & 255
+            let b = bytes.at(raw, i) & 255
             if b >= 128 then { out.append_char('�') }
             else { out.append_char(b as character) }
             i += 1
@@ -700,7 +700,7 @@ function mime_word_encoder_encode(encoding: integer, text: string) -> string {
         out.append("=?utf-8?Q?")
         let mutable i = 0
         while i < bytes.length(raw) {
-            let b = _runtime_bytes_get(raw, i) & 255
+            let b = bytes.at(raw, i) & 255
             if b == 32 then {
                 out.append_char('_')
             } else if b >= 33 and b <= 126 and b != 61 and b != 63 and b != 95 then {

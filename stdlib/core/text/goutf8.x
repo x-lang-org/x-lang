@@ -64,7 +64,7 @@ function goutf8_append_rune(p: Bytes, r: integer) -> Bytes {
 }
 
 function goutf8_byte_at(p: Bytes, index: integer) -> integer {
-    return _runtime_bytes_get(p, index)
+    return bytes.at(p, index)
 }
 
 function goutf8_is_cont_byte(b: integer) -> boolean {

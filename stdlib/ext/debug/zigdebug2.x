@@ -834,15 +834,15 @@ function zigdebug2_pdb_module_deinit(state: DebugPdbState) -> DebugPdbState { re
 
 function zigdebug2_pdb_u16(data: Bytes, offset: integer) -> integer {
     if offset < 0 or offset + 2 > bytes.length(data) then { return 0 }
-    return (_runtime_bytes_get(data, offset) & 255) | ((_runtime_bytes_get(data, offset + 1) & 255) << 8)
+    return (bytes.at(data, offset) & 255) | ((bytes.at(data, offset + 1) & 255) << 8)
 }
 
 function zigdebug2_pdb_u32(data: Bytes, offset: integer) -> integer {
     if offset < 0 or offset + 4 > bytes.length(data) then { return 0 }
-    return (_runtime_bytes_get(data, offset) & 255) |
-        ((_runtime_bytes_get(data, offset + 1) & 255) << 8) |
-        ((_runtime_bytes_get(data, offset + 2) & 255) << 16) |
-        ((_runtime_bytes_get(data, offset + 3) & 255) << 24)
+    return (bytes.at(data, offset) & 255) |
+        ((bytes.at(data, offset + 1) & 255) << 8) |
+        ((bytes.at(data, offset + 2) & 255) << 16) |
+        ((bytes.at(data, offset + 3) & 255) << 24)
 }
 
 function zigdebug2_pdb_is_power_of_two(value: integer) -> boolean {
@@ -854,14 +854,14 @@ function zigdebug2_pdb_msf_signature_ok(data: Bytes) -> boolean {
     let sig = "Microsoft C/C++ MSF 7.00\r\n\u001aDS"
     let mutable i = 0
     while i < sig.length() {
-        if (_runtime_bytes_get(data, i) & 255) != (sig[i] as integer) then {
+        if (bytes.at(data, i) & 255) != (sig[i] as integer) then {
             return false
         }
         i += 1
     }
-    return (_runtime_bytes_get(data, 29) & 255) == 0 and
-        (_runtime_bytes_get(data, 30) & 255) == 0 and
-        (_runtime_bytes_get(data, 31) & 255) == 0
+    return (bytes.at(data, 29) & 255) == 0 and
+        (bytes.at(data, 30) & 255) == 0 and
+        (bytes.at(data, 31) & 255) == 0
 }
 
 function zigdebug2_pdb_parse_msf(data: Bytes) -> Result<DebugPdbMsf, Error> {

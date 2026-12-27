@@ -155,7 +155,7 @@ function transmutex_integer_to_bytes(value: integer) -> Bytes {
 
 function transmutex_bytes_to_integer(data: Bytes) -> integer {
     let length = bytes.length(data)
-    if length > 8 then { _runtime_fail("transmutex.bytes_to_integer: need at most 8 bytes") }
+    if length > 8 then { errors.panic("transmutex.bytes_to_integer: need at most 8 bytes") }
     let mutable value = 0
     let mutable index = length - 1
     while index >= 0 {
@@ -224,7 +224,7 @@ function transmutex_u32_to_f32(bits: integer) -> float {
     }
     when binary.decode_f32(data, 0) is {
         Result.ok(value: v) => { return v }
-        Result.error(problem: e) => { _runtime_fail("transmutex.u32_to_f32: decode failed") }
+        Result.error(problem: e) => { errors.panic("transmutex.u32_to_f32: decode failed") }
     }
     return 0.0
 }
@@ -357,7 +357,7 @@ function transmutex_autodiff_derivative(action: function(Dual) -> Dual, at: floa
 
 function transmutex_workgroup_size(workgroup_size: integer, workgroups: integer) -> WorkgroupConfig {
     if workgroup_size <= 0 or workgroups <= 0 then {
-        _runtime_fail("transmutex.workgroup_size: sizes must be positive")
+        errors.panic("transmutex.workgroup_size: sizes must be positive")
     }
     return WorkgroupConfig(
         workgroup_size: workgroup_size,

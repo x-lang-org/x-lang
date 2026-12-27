@@ -17,6 +17,7 @@ import netsock
 import network
 import os
 import strings
+import io
 
 record NetfinalUnixConn {
     fd: integer,
@@ -553,19 +554,19 @@ function netunix_unix_listener_syscall_conn(listener: NetfinalUnixListener) -> N
 function netunix_unix_conn_file(conn: NetfinalUnixConn) -> Result<File, Error> {
     let mutable closed = conn.closed
     if closed[0] then { return Result.error(problem: netunix_closed_error()) }
-    let (status, payload) = _runtime_io_from_fd(conn.fd)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    when io.from_fd(conn.fd) is {
+        Result.ok(value: handle) => { return Result.ok(value: File(handle: handle)) }
+        Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    return Result.ok(value: File(handle: payload))
+    return Result.ok(value: File(handle: 0))
 }
 
 function netunix_unix_listener_file(listener: NetfinalUnixListener) -> Result<File, Error> {
     let mutable closed = listener.closed
     if closed[0] then { return Result.error(problem: netunix_closed_error()) }
-    let (status, payload) = _runtime_io_from_fd(listener.fd)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    when io.from_fd(listener.fd) is {
+        Result.ok(value: handle) => { return Result.ok(value: File(handle: handle)) }
+        Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    return Result.ok(value: File(handle: payload))
+    return Result.ok(value: File(handle: 0))
 }

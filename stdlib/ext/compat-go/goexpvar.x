@@ -26,6 +26,7 @@ import http
 import lists
 import maps
 import sort
+import errors
 
 record GoExpvarInt {
     value: integer,
@@ -481,10 +482,10 @@ function goexpvar_valid_name(name: string) -> boolean {
 
 function goexpvar_publish(name: string, value: GoExpvarVar) {
     if not goexpvar_valid_name(name) then {
-        _runtime_fail("goexpvar: invalid variable name {name}")
+        errors.panic("goexpvar: invalid variable name {name}")
     }
     if maps.contains_key(GOEXPVAR_STORE.vars, name) then {
-        _runtime_fail("goexpvar: Reuse of exported var name: {name}")
+        errors.panic("goexpvar: Reuse of exported var name: {name}")
     }
     goexpvar_store_put(GOEXPVAR_STORE, name, value)
 }

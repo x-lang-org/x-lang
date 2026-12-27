@@ -20,6 +20,8 @@ import arch
 import bits
 import math
 import limits
+import errors
+import time
 
 // Vector type aliases (the Rust vector wrapper types are all bag-of-bits in
 // Rust; in X the lane list type just distinguishes integer vs float payloads).
@@ -7051,7 +7053,7 @@ function loongv_cpucfg(index: integer) -> integer {
     return 0
 }
 function loongv_brk(imm: integer = 0) -> unit {
-    _runtime_fail("loongv: brk")
+    errors.panic("loongv: brk")
 }
 function loongv_dbar(imm: integer = 0) -> unit {
     let (status, payload) = _runtime_sync_fence(4)
@@ -7072,11 +7074,11 @@ function loongv_syscall(imm: integer = 0) -> unit {
     return
 }
 function loongv_asrtle(a: integer, b: integer) -> unit {
-    if a > b then { _runtime_fail("loongv: asrtle assertion failed") }
+    if a > b then { errors.panic("loongv: asrtle assertion failed") }
     return
 }
 function loongv_asrtgt(a: integer, b: integer) -> unit {
-    if a <= b then { _runtime_fail("loongv: asrtgt assertion failed") }
+    if a <= b then { errors.panic("loongv: asrtgt assertion failed") }
     return
 }
 function loongv_cacop(addr: integer, imm5: integer = 0, imm12: integer = 0) -> unit {
@@ -7173,16 +7175,16 @@ function loongv_movgr2fcsr(value: integer, imm: integer = 0) -> unit {
     return
 }
 function loongv_rdtimel_w() -> (integer, integer) {
-    let t = _runtime_time_monotonic_ns() & 4294967295
+    let t = time.monotonic_ns() & 4294967295
     return (arch.sx(arch.ux(t, 32), 32), 0)
 }
 function loongv_rdtimeh_w() -> (integer, integer) {
-    let t = _runtime_time_monotonic_ns()
+    let t = time.monotonic_ns()
     let hi = arch.ushr(t, 32, 64) & 4294967295
     return (arch.sx(arch.ux(hi, 32), 32), 0)
 }
 function loongv_rdtime_d() -> (integer, integer) {
-    let t = _runtime_time_monotonic_ns()
+    let t = time.monotonic_ns()
     return (t, 0)
 }
 function loongv_syscall_count() -> integer {

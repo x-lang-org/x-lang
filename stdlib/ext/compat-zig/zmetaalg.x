@@ -4,6 +4,8 @@
 
 module zmetaalg
 
+import errors
+
 record ZigMetaFieldInfo {
     name: string,
     type_name: string,

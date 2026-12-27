@@ -23,7 +23,7 @@ record ImaxDivResult {
 // C's imaxdiv: signed integer quotient and remainder rounded toward zero.
 function cinttypes_imaxdiv(numer: integer, denom: integer) -> ImaxDivResult {
     if denom == 0 then {
-        _runtime_fail("cinttypes.imaxdiv: division by zero")
+        errors.panic("cinttypes.imaxdiv: division by zero")
     }
     if numer == limits.INTEGER_MIN and denom == -1 then {
         return ImaxDivResult(quot: limits.INTEGER_MIN, rem: 0)
@@ -50,7 +50,7 @@ function cinttypes_pri(conversion: string) -> string {
     if conversion == "X" then {
         return "X"
     }
-    _runtime_fail("cinttypes.pri: unknown conversion")
+    errors.panic("cinttypes.pri: unknown conversion")
     return ""
 }
 
@@ -71,7 +71,7 @@ function cinttypes_scn(conversion: string) -> string {
     if conversion == "X" then {
         return "X"
     }
-    _runtime_fail("cinttypes.scn: unknown conversion")
+    errors.panic("cinttypes.scn: unknown conversion")
     return ""
 }
 

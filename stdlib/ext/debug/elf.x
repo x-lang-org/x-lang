@@ -123,7 +123,7 @@ function elf_not_found(message: string) -> Error {
 
 function elf_u8(data: Bytes, offset: integer) -> integer {
     if offset < 0 or offset >= bytes.length(data) then { return 0 }
-    return _runtime_bytes_get(data, offset) & 255
+    return bytes.at(data, offset) & 255
 }
 
 function elf_u16(data: Bytes, offset: integer, little: boolean) -> integer {
@@ -2881,7 +2881,7 @@ function elf_file_dynamic_versions(file: ElfFile) -> Result<[string], Error> {
                                             let offset = elf_u32(raw, i + 4, file.little_endian)
                                             if offset < bytes.length(strings_data) then {
                                                 let mutable end = offset
-                                                while end < bytes.length(strings_data) and (_runtime_bytes_get(strings_data, end) & 255) != 0 {
+                                                while end < bytes.length(strings_data) and (bytes.at(strings_data, end) & 255) != 0 {
                                                     end += 1
                                                 }
                                                 when bytes.to_string(bytes.slice(strings_data, offset, end)) is {
@@ -2975,7 +2975,7 @@ function elf_file_dynamic_tags(file: ElfFile, tag: integer) -> Result<[string], 
                                 let (entry_tag, entry_value) = list[i]
                                 if entry_tag == tag and entry_value < bytes.length(strings_data) then {
                                     let mutable end = entry_value
-                                    while end < bytes.length(strings_data) and (_runtime_bytes_get(strings_data, end) & 255) != 0 {
+                                    while end < bytes.length(strings_data) and (bytes.at(strings_data, end) & 255) != 0 {
                                         end += 1
                                     }
                                     when bytes.to_string(bytes.slice(strings_data, entry_value, end)) is {

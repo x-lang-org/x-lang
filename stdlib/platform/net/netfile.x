@@ -15,6 +15,7 @@ import netunix
 import network
 import netsock
 import time
+import io
 
 choice NetfileConn {
     tcp(value: NetfinalTCPConn),
@@ -38,11 +39,7 @@ function netfile_invalid(message: string) -> Error {
 }
 
 function netfile_fd_from_file(file: File) -> Result<integer, Error> {
-    let (status, payload) = _runtime_io_fd(file.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: payload)
+    return io.fd(file.handle)
 }
 
 function netfile_duplicate_socket(fd: integer) -> Result<integer, Error> {

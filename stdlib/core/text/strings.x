@@ -20,7 +20,7 @@ function strings_is_empty(text: string) -> boolean {
 
 function strings_fixed<T>(value: T, digits: integer) -> string {
     if digits < 0 or digits > 1000 then {
-        _runtime_fail("strings.fixed: digit count must be between 0 and 1000")
+        errors.panic("strings.fixed: digit count must be between 0 and 1000")
     }
     return floattext.fixed(value, digits)
 }
@@ -60,7 +60,7 @@ function strings_find_from(text: string, needle: string, start_index: integer) -
     let text_length = text.length()
     let needle_length = needle.length()
     if start_index < 0 or start_index > text_length then {
-        _runtime_fail("strings.find_from: start index is out of range")
+        errors.panic("strings.find_from: start index is out of range")
     }
     if needle_length == 0 then {
         return Option.some(value: start_index)
@@ -106,7 +106,7 @@ function strings_ends_with(text: string, suffix: string) -> boolean {
 
 function strings_split(text: string, separator: string) -> [string] {
     if separator.length() == 0 then {
-        _runtime_fail("strings.split: separator must not be empty")
+        errors.panic("strings.split: separator must not be empty")
     }
     let text_length = text.length()
     let separator_length = separator.length()
@@ -168,11 +168,11 @@ function strings_join<T>(items: [T], separator: string) -> string {
 
 function strings_pad_left(text: string, width: integer, pad: string = " ") -> string {
     if width < 0 then {
-        _runtime_fail("strings.pad_left: width must not be negative")
+        errors.panic("strings.pad_left: width must not be negative")
     }
     let pad_length = pad.length()
     if pad_length == 0 then {
-        _runtime_fail("strings.pad_left: pad must not be empty")
+        errors.panic("strings.pad_left: pad must not be empty")
     }
     let text_length = text.length()
     if width <= text_length then {
@@ -196,11 +196,11 @@ function strings_pad_left(text: string, width: integer, pad: string = " ") -> st
 
 function strings_pad_right(text: string, width: integer, pad: string = " ") -> string {
     if width < 0 then {
-        _runtime_fail("strings.pad_right: width must not be negative")
+        errors.panic("strings.pad_right: width must not be negative")
     }
     let pad_length = pad.length()
     if pad_length == 0 then {
-        _runtime_fail("strings.pad_right: pad must not be empty")
+        errors.panic("strings.pad_right: pad must not be empty")
     }
     let text_length = text.length()
     if width <= text_length then {
@@ -224,10 +224,10 @@ function strings_pad_right(text: string, width: integer, pad: string = " ") -> s
 
 function strings_center(text: string, width: integer, pad: string = " ") -> string {
     if width < 0 then {
-        _runtime_fail("strings.center: width must not be negative")
+        errors.panic("strings.center: width must not be negative")
     }
     if pad.length() == 0 then {
-        _runtime_fail("strings.center: pad must not be empty")
+        errors.panic("strings.center: pad must not be empty")
     }
     let gap = width - text.length()
     if gap <= 0 then {
@@ -275,7 +275,7 @@ function strings_trim(text: string) -> string {
 
 function strings_replace(text: string, old: string, replacement: string) -> string {
     if old.length() == 0 then {
-        _runtime_fail("strings.replace: old text must not be empty")
+        errors.panic("strings.replace: old text must not be empty")
     }
     let text_length = text.length()
     let old_length = old.length()
@@ -306,7 +306,7 @@ function strings_replace(text: string, old: string, replacement: string) -> stri
 
 function strings_repeat(text: string, count: integer) -> string {
     if count < 0 then {
-        _runtime_fail("strings.repeat: count must not be negative")
+        errors.panic("strings.repeat: count must not be negative")
     }
     if count == 0 or text.length() == 0 then {
         return ""
@@ -588,7 +588,7 @@ function strings_trim_suffix(text: string, suffix: string) -> string {
 function strings_split_n(text: string, separator: string, count: integer) -> [string] {
     let separator_length = separator.length()
     if separator_length == 0 then {
-        _runtime_fail("strings.split_n: separator must not be empty")
+        errors.panic("strings.split_n: separator must not be empty")
     }
     if count == 0 then {
         return []
@@ -626,7 +626,7 @@ function strings_split_n(text: string, separator: string, count: integer) -> [st
 function strings_split_after_n(text: string, separator: string, count: integer) -> [string] {
     let separator_length = separator.length()
     if separator_length == 0 then {
-        _runtime_fail("strings.split_after_n: separator must not be empty")
+        errors.panic("strings.split_after_n: separator must not be empty")
     }
     if count == 0 then {
         return []
@@ -732,7 +732,7 @@ function strings_fields_n(text: string, count: integer) -> [string] {
 function strings_replace_n(text: string, old: string, replacement: string, count: integer) -> string {
     let old_length = old.length()
     if old_length == 0 then {
-        _runtime_fail("strings.replace_n: old text must not be empty")
+        errors.panic("strings.replace_n: old text must not be empty")
     }
     let text_length = text.length()
     let mutable out = new_string_builder()
@@ -771,7 +771,7 @@ function strings_replace_n(text: string, old: string, replacement: string, count
 // longer than length.  A negative length is a programming error.
 function strings_truncate(text: string, length: integer) -> string {
     if length < 0 then {
-        _runtime_fail("strings.truncate: length must not be negative")
+        errors.panic("strings.truncate: length must not be negative")
     }
     let text_length = text.length()
     if length >= text_length then {
@@ -791,9 +791,46 @@ function strings_equal_fold(a: string, b: string) -> boolean {
 }
 
 // Maps every Unicode scalar of text to its simple titlecase form via
-// unicode.to_title.  This is a per-scalar mapping without word segmentation.
+// unicode.to_title.  This is a per-scalar mapping without word segmentation
+// (Go strings.ToTitle semantics).
 function strings_to_title(text: string) -> string {
     return unicode.to_title_text(text)
+}
+
+// Reports whether ch separates words for strings.title, matching Go's
+// strings.Title isSeparator: ASCII alphanumerics and '_' are not separators;
+// for non-ASCII, letters and decimal digits are not separators and only
+// whitespace counts as a separator.
+function strings_title_is_separator(ch: character) -> boolean {
+    let code = ch as integer
+    if code <= 127 then {
+        if code >= 48 and code <= 57 then { return false }
+        if code >= 65 and code <= 90 then { return false }
+        if code >= 97 and code <= 122 then { return false }
+        if code == 95 then { return false }
+        return true
+    }
+    if unicode.is_letter(ch) or unicode.is_decimal_digit(ch) then { return false }
+    return unicode.is_whitespace(ch)
+}
+
+// Title returns a copy of text with all Unicode letters that begin words
+// mapped to their title case, matching Go's strings.Title.
+function strings_title(text: string) -> string {
+    let mutable out = new_string_builder()
+    let mutable previous = ' '
+    let mutable index = 0
+    while index < text.length() {
+        let ch = text[index]
+        if strings_title_is_separator(previous) then {
+            out.append_char(unicode.to_title(ch))
+        } else {
+            out.append_char(ch)
+        }
+        previous = ch
+        index += 1
+    }
+    return out.to_string()
 }
 
 // Returns the scalar index of the first scalar of text satisfying predicate,
@@ -1137,7 +1174,7 @@ function strings_rsplit(text: string, separator: string) -> [string] {
 // holds the unsplit remainder on the left, matching Rust's str::rsplitn.
 function strings_rsplit_n(text: string, separator: string, count: integer) -> [string] {
     if separator.length() == 0 then {
-        _runtime_fail("strings.rsplit_n: separator must not be empty")
+        errors.panic("strings.rsplit_n: separator must not be empty")
     }
     if count == 0 then {
         return []
@@ -1311,7 +1348,7 @@ function strings_replace_first(text: string, old: string, replacement: string) -
 
 function strings_replace_last(text: string, old: string, replacement: string) -> string {
     if old.length() == 0 then {
-        _runtime_fail("strings.replace_last: old text must not be empty")
+        errors.panic("strings.replace_last: old text must not be empty")
     }
     let found = strings_last_find_before(text, old, text.length())
     when found is {
@@ -1349,7 +1386,7 @@ function strings_split_ascii_whitespace(text: string) -> [string] {
 function strings_split_at(text: string, index: integer) -> (string, string) {
     let count = text.length()
     if index < 0 or index > count then {
-        _runtime_fail("strings.split_at: index out of range")
+        errors.panic("strings.split_at: index out of range")
     }
     return (text[from 0 until index], text[from index until count])
 }

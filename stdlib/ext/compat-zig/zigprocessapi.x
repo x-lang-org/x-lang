@@ -148,5 +148,5 @@ function zigprocessapi_process_run(program: string, arguments: [string]) -> Resu
 }
 
 function zigprocessapi_fatal(message: string) -> unit {
-    _runtime_fail(message)
+    errors.panic(message)
 }

@@ -122,7 +122,7 @@ function csv_parse(text: string, delimiter: character = ',') -> Result<[[string]
 
 function csv_format(rows: [[string]], delimiter: character = ',', line_ending: string = "\n") -> string {
     if not csv_validate_delimiter(delimiter) then {
-        _runtime_fail("csv.format: delimiter cannot be a quote or line-ending character")
+        errors.panic("csv.format: delimiter cannot be a quote or line-ending character")
     }
     let mutable out = new_string_builder()
     let mutable row_index = 0

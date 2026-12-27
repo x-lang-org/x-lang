@@ -27,7 +27,7 @@ function goextra_builder_cap(sb: StringBuilder) -> integer {
 
 function goextra_builder_grow(mutable sb: StringBuilder, n: integer) {
     if n < 0 then {
-        _runtime_fail("goextra: negative Builder.Grow count")
+        errors.panic("goextra: negative Builder.Grow count")
     }
     _runtime_builder_reserve(sb, n)
 }

@@ -104,12 +104,12 @@ function fcgi_decode_header(data: Bytes, offset: integer = 0) -> Result<FcgiHead
     if offset < 0 or offset + 8 > total then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "fcgi: short header"))
     }
-    let version = _runtime_bytes_get(data, offset)
-    let record_type = _runtime_bytes_get(data, offset + 1)
-    let request_id = (_runtime_bytes_get(data, offset + 2) << 8) | _runtime_bytes_get(data, offset + 3)
-    let content_length = (_runtime_bytes_get(data, offset + 4) << 8) | _runtime_bytes_get(data, offset + 5)
-    let padding_length = _runtime_bytes_get(data, offset + 6)
-    let reserved = _runtime_bytes_get(data, offset + 7)
+    let version = bytes.at(data, offset)
+    let record_type = bytes.at(data, offset + 1)
+    let request_id = (bytes.at(data, offset + 2) << 8) | bytes.at(data, offset + 3)
+    let content_length = (bytes.at(data, offset + 4) << 8) | bytes.at(data, offset + 5)
+    let padding_length = bytes.at(data, offset + 6)
+    let reserved = bytes.at(data, offset + 7)
     return Result.ok(value: FcgiHeader(
         version: version,
         record_type: record_type,
@@ -191,13 +191,13 @@ function fcgi_encode_size(value: integer) -> Bytes {
 function fcgi_decode_size(data: Bytes, offset: integer) -> (integer, integer) {
     let total = bytes.length(data)
     if offset >= total then { return (0, 0) }
-    let first = _runtime_bytes_get(data, offset)
+    let first = bytes.at(data, offset)
     if (first & 128) == 0 then {
         return (first, 1)
     }
     if offset + 4 > total then { return (0, 0) }
-    let mutable value = ((first & 127) << 24) | (_runtime_bytes_get(data, offset + 1) << 16)
-    value = value | (_runtime_bytes_get(data, offset + 2) << 8) | _runtime_bytes_get(data, offset + 3)
+    let mutable value = ((first & 127) << 24) | (bytes.at(data, offset + 1) << 16)
+    value = value | (bytes.at(data, offset + 2) << 8) | bytes.at(data, offset + 3)
     return (value, 4)
 }
 
@@ -533,8 +533,8 @@ function fcgi_serve_conn(stream: TcpStream, handler: Option<NethttpHandler>) -> 
             if bytes.length(rec.content) != 8 then {
                 return Result.error(problem: fcgi_error("fcgi: invalid begin request record"))
             }
-            let role = (_runtime_bytes_get(rec.content, 0) << 8) | _runtime_bytes_get(rec.content, 1)
-            let flags = _runtime_bytes_get(rec.content, 2)
+            let role = (bytes.at(rec.content, 0) << 8) | bytes.at(rec.content, 1)
+            let flags = bytes.at(rec.content, 2)
             if role != FCGI_ROLE_RESPONDER then {
                 let _ = fcgi_write_end_request(stream, request_id, 0, FCGI_STATUS_UNKNOWN_ROLE)
             } else {

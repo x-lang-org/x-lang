@@ -15,6 +15,8 @@ module arch
 import limits
 import bits
 import math
+import errors
+import thread
 
 alias ArchVecI = [integer]
 alias ArchVecF = [float]
@@ -14943,7 +14945,7 @@ function arch_wasm_u64x2_load_extend_u32x2(mem: [integer], offset: integer) -> [
     return arch_r2_mem_extend_lanes(mem, offset, 2, 32, 64, false)
 }
 function arch_wasm_unreachable() -> unit {
-        _runtime_fail("wasm unreachable")
+        errors.panic("wasm unreachable")
 }
 function arch_wasm_v128_load(mem: [integer], offset: integer) -> [integer] {
     return [arch_r2_mem_read(mem, offset, 8), arch_r2_mem_read(mem, offset + 8, 8)]
@@ -22462,7 +22464,7 @@ function arch_x86_mm_maskz_broadcast_i32x2(k: integer, a: [integer]) -> [integer
     return r
 }
 function arch_x86_mm_pause() -> unit {
-    _runtime_thread_yield()
+    thread.yield()
 }
 function arch_x86_mm_prefetch(mem: [integer], offset: integer, strategy: integer) -> unit {
     let hint = arch_r2_noop()

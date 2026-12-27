@@ -581,6 +581,92 @@ let runtime_builtin_arities =
     ("_runtime_builder_capacity", 1);
     ("_runtime_builder_reserve", 2) ]
 
+let runtime_builtin_arities =
+  runtime_builtin_arities
+  @ List.concat_map
+      (fun (n, a) ->
+         let alias prefix =
+           String.length n > String.length prefix
+           && String.sub n 0 (String.length prefix) = prefix
+         in
+         if alias "_runtime_ffi_" then
+           [ ("_runtime_native_ffi_" ^ String.sub n 13 (String.length n - 13), a) ]
+         else if alias "_runtime_mem_" then
+           [ ("_runtime_native_mem_" ^ String.sub n 13 (String.length n - 13), a) ]
+         else [])
+      runtime_builtin_arities
+  @ [
+      ("_runtime_native_bytes_get", 2);
+      ("_runtime_native_ffi_call9", 10);
+      ("_runtime_native_ffi_call10", 11);
+      ("_runtime_native_ffi_call12", 13);
+      ("_runtime_native_ffi_call15", 16);
+      ("_runtime_native_ffi_call18", 19);
+      ("_runtime_native_ffi_last_r2", 0);
+      ("_runtime_native_mem_write_u32", 2);
+    ]
+
+(* Native-backend intrinsics used by the pure-X native runtime the stage0
+   compiler links into programs (not part of the legacy C runtime surface). *)
+let native_intrinsics =
+  [ ("__x_addr_of", 1, "integer"); ("__x_ptr_of", 1, "any");
+    ("__x_tag", 1, "integer"); ("__x_payload", 1, "integer"); ("__x_unbox_int", 1, "integer");
+    ("__x_hi32", 1, "integer"); ("__x_lo32", 1, "integer");
+    ("__x_bits_to_float", 1, "float");
+    ("__x_sqrt_raw", 1, "float"); ("__x_float_abs", 1, "float");
+    ("__x_i64_to_float", 1, "float");
+    ("__x_i64_neg", 1, "integer"); ("__x_i64_not", 1, "integer");
+    ("__x_alloc", 1, "integer");
+    ("__x_load_s64", 2, "integer"); ("__x_store_s64", 3, "unit");
+    ("__x_load_u64v", 2, "any"); ("__x_store_u64v", 3, "unit");
+    ("__x_load_u8", 2, "integer"); ("__x_store_u8", 3, "unit");
+    ("__x_load_u32", 2, "integer"); ("__x_store_u32", 3, "unit");
+    ("__x_write_stdout", 2, "unit"); ("__x_write_stderr", 1, "unit");
+    ("__x_exit", 1, "unit");
+    ("__x_ctx_switch", 2, "unit");
+    ("__x_trampoline_addr", 0, "integer");
+    ("__x_invoke_closure_raw", 3, "any");
+    ("__x_state_addr", 1, "integer");
+    ("__x_bits_eq", 2, "boolean");
+    ("__x_char_of_int", 1, "any");
+    ("__x_i64_cmp", 2, "integer");
+    ("__x_ft_hi", 1, "integer"); ("__x_ft_lo", 1, "integer");
+    ("__x_rt_none", 0, "any"); ("__x_ft_to_ns", 1, "any");
+    ("__x_win_GetStdHandle", 1, "integer");
+    ("__x_win_WriteFile", 5, "integer");
+    ("__x_win_ReadFile", 5, "integer");
+    ("__x_win_CloseHandle", 1, "integer");
+    ("__x_win_SetHandleInformation", 3, "integer");
+    ("__x_win_GetLastError", 0, "integer");
+    ("__x_win_CreateFileA", 7, "integer");
+    ("__x_win_GetFileSize", 2, "integer");
+    ("__x_win_SetFilePointer", 4, "integer");
+    ("__x_win_SetEndOfFile", 1, "integer");
+    ("__x_win_DeleteFileA", 1, "integer");
+    ("__x_win_CreateDirectoryA", 2, "integer");
+    ("__x_win_RemoveDirectoryA", 1, "integer");
+    ("__x_win_GetFileAttributesA", 1, "integer");
+    ("__x_win_GetFileAttributesExA", 3, "integer");
+    ("__x_win_SetFileAttributesA", 2, "integer");
+    ("__x_win_SetFileTime", 4, "integer");
+    ("__x_win_GetFullPathNameA", 4, "integer");
+    ("__x_win_GetTempPathA", 2, "integer");
+    ("__x_win_CreateHardLinkA", 3, "integer");
+    ("__x_win_GetCurrentProcessId", 0, "integer");
+    ("__x_win_GetComputerNameA", 2, "integer");
+    ("__x_win_GetSystemInfo", 1, "integer");
+    ("__x_win_GetEnvironmentVariableA", 3, "integer");
+    ("__x_win_SetEnvironmentVariableA", 2, "integer");
+    ("__x_win_GetEnvironmentStringsA", 0, "integer");
+    ("__x_win_FreeEnvironmentStringsA", 1, "integer");
+    ("__x_win_CreateProcessA", 10, "integer");
+    ("__x_win_CreatePipe", 4, "integer");
+    ("__x_win_WaitForSingleObject", 2, "integer");
+    ("__x_win_GetExitCodeProcess", 2, "integer");
+    ("__x_win_TerminateProcess", 2, "integer") ]
+
+let native_intrinsic_lookup name = List.find_opt (fun (n, _, _) -> n = name) native_intrinsics
+
 let builtin_names =
   [ "print"; "write_string"; "clock_seconds"; "format_fixed"; "sqrt"; "string";
     "new_string_builder"; "StringBuilder"; "argument_integer"; "argument_string";
@@ -601,6 +687,7 @@ let builtin_names =
     "_runtime_bytes_get"; "_runtime_bytes_set"; "_runtime_bytes_append_byte";
     "_runtime_bytes_append_bytes"; "_runtime_bytes_append_string";
     "_runtime_bytes_slice" ] @ List.map fst runtime_builtin_arities
+  @ List.map (fun (n, _, _) -> n) native_intrinsics
 
 let mutating_methods =
   [ "push"; "pop"; "clear"; "append"; "append_string"; "append_integer";
@@ -955,6 +1042,12 @@ let infer_instr ctx i =
   | InlineAsm (d, _, _, _, _) -> set d (basic "unit")
   | Builtin (d, name, slots) ->
       let arg i = List.nth_opt slots i in
+      (match native_intrinsic_lookup name with
+       | Some (_, _, "integer") -> set d (basic "integer")
+       | Some (_, _, "boolean") -> set d (basic "boolean")
+       | Some (_, _, "unit") -> set d (basic "unit")
+       | Some (_, _, _) -> ()
+       | None ->
       (match name with
        | "argument_integer" | "parse_integer" | "length" | "strings.length" ->
            set d (basic "integer")
@@ -971,7 +1064,7 @@ let infer_instr ctx i =
        | "_runtime_math_is_infinite" -> set d (basic "boolean")
        | "_runtime_math_wrapping_add" | "_runtime_math_wrapping_sub"
        | "_runtime_math_wrapping_mul" | "_runtime_math_wrapping_negate"
-       | "_runtime_bytes_length" | "_runtime_bytes_get" ->
+       | "_runtime_bytes_length" | "_runtime_bytes_get" | "_runtime_native_bytes_get" ->
            set d (basic "integer")
        | "_runtime_bytes_set" | "_runtime_bytes_clear"
        | "_runtime_bytes_append_byte" | "_runtime_bytes_append_bytes"
@@ -980,7 +1073,7 @@ let infer_instr ctx i =
        | "new_string_builder" -> set d (Some (TNamed ("$builder", [])))
        | "abs" ->
            (match arg 0 with Some s -> set d (get s) | None -> ())
-       | _ -> ())
+       | _ -> ()))
   | MethodCall (d, o, name, xs) ->
       (if name = "push" then
          match xs with
@@ -1487,6 +1580,9 @@ and lower_builtin ctx pos name args =
       lower_and_builtin bname 3
   | name when List.mem_assoc name runtime_builtin_arities ->
       lower_and_builtin name (List.assoc name runtime_builtin_arities)
+  | name when native_intrinsic_lookup name <> None ->
+      let (_, arity_n, _) = match native_intrinsic_lookup name with Some x -> x | None -> assert false in
+      lower_and_builtin name arity_n
   | _ -> error pos (Printf.sprintf "unknown built-in function `%s`" name)
 
 and resolve_call_args ctx pos what ?(scope_prefix = []) params args =
@@ -2868,7 +2964,7 @@ and lower_stmt ctx s =
         | None -> error pos "`concurrently` can only appear inside a function body"
       in
       let fd =
-        { fname = ""; ftype_params = []; fparams = []; fret = Some (TBasic "unit");
+        { fname = ""; ftype_params = []; fwhere = []; fparams = []; fret = Some (TBasic "unit");
           fbody = body; fmethod = false; fexport = false; fnaked = false; fpos = pos;
           fmodule = ctx.module_name }
       in
@@ -3397,6 +3493,12 @@ let infer_slot_kinds info declared nslots body =
                | Some s -> get types s
                | None -> ITop
              in
+             (match native_intrinsic_lookup name with
+              | Some (_, _, "integer") -> add d (basic "integer")
+              | Some (_, _, "boolean") -> add d (basic "boolean")
+              | Some (_, _, "unit") -> add d (basic "unit")
+              | Some (_, _, _) -> add d ITop
+              | None ->
              (match name with
               | "argument_integer" | "parse_integer" | "length" | "strings.length" ->
                   add d (basic "integer")
@@ -3413,14 +3515,14 @@ let infer_slot_kinds info declared nslots body =
               | "_runtime_math_is_infinite" -> add d (basic "boolean")
               | "_runtime_math_wrapping_add" | "_runtime_math_wrapping_sub"
               | "_runtime_math_wrapping_mul" | "_runtime_math_wrapping_negate"
-              | "_runtime_bytes_length" | "_runtime_bytes_get" ->
+              | "_runtime_bytes_length" | "_runtime_bytes_get" | "_runtime_native_bytes_get" ->
                   add d (basic "integer")
               | "_runtime_bytes_set" | "_runtime_bytes_clear"
               | "_runtime_bytes_append_byte" | "_runtime_bytes_append_bytes"
               | "_runtime_bytes_append_string" -> add d (basic "unit")
               | "print" | "write_string" | "exit_program" | "_runtime_fail" -> add d (basic "unit")
               | "abs" -> add d (arg 0)
-              | _ -> add d ITop)
+              | _ -> add d ITop))
          | InlineAsm _ -> ()
          | MethodCall (d, o, name, xs) ->
              (match name with
@@ -3713,7 +3815,7 @@ let lower_constants (info : info) =
     info.constant_order;
   (max 1 ctx.nslots, List.rev ctx.code)
 
-let lower_program (prog : Ast.program) : Xir.program =
+let lower_program ?(require_main = true) (prog : Ast.program) : Xir.program =
   let info = infer_constant_types (collect_info prog) in
   let fd_list : Ast.func_decl list =
     List.filter_map
@@ -3751,11 +3853,13 @@ let lower_program (prog : Ast.program) : Xir.program =
   in
   drain_extras ();
   let functions = List.rev !functions_rev in
-  if not (Hashtbl.mem info.funcs "main") then
-    error { line = 1; col = 1 } "the program needs a `main` function";
-  let main_fd = Hashtbl.find info.funcs "main" in
-  if main_fd.fparams <> [] then
-    error main_fd.fpos "`main` must not take parameters; use `argument_integer` to read command-line arguments";
+  if require_main then begin
+    if not (Hashtbl.mem info.funcs "main") then
+      error { line = 1; col = 1 } "the program needs a `main` function";
+    let main_fd = Hashtbl.find info.funcs "main" in
+    if main_fd.fparams <> [] then
+      error main_fd.fpos "`main` must not take parameters; use `argument_integer` to read command-line arguments"
+  end;
   let init_slots, init_body = lower_constants info in
   let global_asm =
     List.filter_map
@@ -3775,5 +3879,5 @@ let lower_program (prog : Ast.program) : Xir.program =
     records = info.records_meta;
     choices = info.choices_meta;
     global_asm;
-    main_name = "main";
+    main_name = if Hashtbl.mem info.funcs "main" then "main" else "";
   }

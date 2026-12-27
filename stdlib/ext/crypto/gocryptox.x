@@ -248,10 +248,10 @@ function gocryptox_hash_state_size(state: GoCryptoHashState) -> integer {
 
 function gocryptox_register_hash(h: integer, f: function() -> GoCryptoHashState) {
     if h <= 0 or h >= 21 then {
-        _runtime_fail("crypto: RegisterHash of unknown hash function")
+        errors.panic("crypto: RegisterHash of unknown hash function")
     }
     if h == 20 then {
-        _runtime_fail("crypto: cannot RegisterHash for MLDSAMu")
+        errors.panic("crypto: cannot RegisterHash for MLDSAMu")
     }
     gocryptox_hash_registry_store(GOCRYPTOX_HASH_REGISTRY, h, f)
 }

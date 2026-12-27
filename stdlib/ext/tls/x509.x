@@ -411,7 +411,7 @@ function x509_der_node(data: Bytes, offset: integer) -> Result<Asn1Node, Error> 
     if offset < 0 or offset >= count then {
         return Result.error(problem: x509_data_error("x509: truncated ASN.1 data"))
     }
-    let first = _runtime_bytes_get(data, offset) & 255
+    let first = bytes.at(data, offset) & 255
     let tag_class = first >> 6
     let constructed = (first & 32) != 0
     let low = first & 31
@@ -424,7 +424,7 @@ function x509_der_node(data: Bytes, offset: integer) -> Result<Asn1Node, Error> 
             if pos >= count then {
                 return Result.error(problem: x509_data_error("x509: truncated ASN.1 tag"))
             }
-            let b = _runtime_bytes_get(data, pos) & 255
+            let b = bytes.at(data, pos) & 255
             pos += 1
             tag = (tag << 7) | (b & 127)
             if (b & 128) == 0 then {
@@ -435,7 +435,7 @@ function x509_der_node(data: Bytes, offset: integer) -> Result<Asn1Node, Error> 
     if pos >= count then {
         return Result.error(problem: x509_data_error("x509: truncated ASN.1 length"))
     }
-    let len_byte = _runtime_bytes_get(data, pos) & 255
+    let len_byte = bytes.at(data, pos) & 255
     pos += 1
     let mutable length = 0
     if len_byte < 128 then {
@@ -450,7 +450,7 @@ function x509_der_node(data: Bytes, offset: integer) -> Result<Asn1Node, Error> 
             if pos >= count then {
                 return Result.error(problem: x509_data_error("x509: truncated ASN.1 length"))
             }
-            length = (length << 8) | (_runtime_bytes_get(data, pos) & 255)
+            length = (length << 8) | (bytes.at(data, pos) & 255)
             pos += 1
             k += 1
         }
@@ -506,7 +506,7 @@ function x509_der_oid(node: Asn1Node) -> Result<string, Error> {
     let mutable first = 0
     let mutable first_done = false
     while not first_done and pos < node.content_end {
-        let b = _runtime_bytes_get(node.data, pos) & 255
+        let b = bytes.at(node.data, pos) & 255
         pos += 1
         first = (first << 7) | (b & 127)
         if (b & 128) == 0 then {
@@ -535,7 +535,7 @@ function x509_der_oid(node: Asn1Node) -> Result<string, Error> {
         let mutable value = 0
         let mutable done = false
         while not done and pos < node.content_end {
-            let b = _runtime_bytes_get(node.data, pos) & 255
+            let b = bytes.at(node.data, pos) & 255
             pos += 1
             value = (value << 7) | (b & 127)
             if (b & 128) == 0 then {
@@ -558,12 +558,12 @@ function x509_der_positive_bigint(node: Asn1Node) -> Result<BigInt, Error> {
     if node.content_start >= node.content_end then {
         return Result.error(problem: x509_data_error("x509: empty INTEGER"))
     }
-    let first = _runtime_bytes_get(node.data, node.content_start) & 255
+    let first = bytes.at(node.data, node.content_start) & 255
     if (first & 128) != 0 then {
         return Result.error(problem: x509_data_error("x509: negative INTEGER"))
     }
     if node.content_end - node.content_start > 1  then {
-        let second = _runtime_bytes_get(node.data, node.content_start + 1) & 255
+        let second = bytes.at(node.data, node.content_start + 1) & 255
         if first == 0 and (second & 128) == 0 then {
             return Result.error(problem: x509_data_error("x509: non-minimal INTEGER"))
         }
@@ -599,7 +599,7 @@ function x509_der_boolean(node: Asn1Node) -> Result<boolean, Error> {
     if node.tag_class != 0 or node.tag != 1 or node.constructed or node.content_end - node.content_start != 1 then {
         return Result.error(problem: x509_data_error("x509: expected BOOLEAN"))
     }
-    let value = _runtime_bytes_get(node.data, node.content_start) & 255
+    let value = bytes.at(node.data, node.content_start) & 255
     if value != 0 and value != 255 then {
         return Result.error(problem: x509_data_error("x509: invalid BOOLEAN encoding"))
     }
@@ -613,7 +613,7 @@ function x509_der_bit_string(node: Asn1Node) -> Result<Bytes, Error> {
     if node.content_start >= node.content_end then {
         return Result.error(problem: x509_data_error("x509: empty BIT STRING"))
     }
-    let unused = _runtime_bytes_get(node.data, node.content_start) & 255
+    let unused = bytes.at(node.data, node.content_start) & 255
     if unused > 7 then {
         return Result.error(problem: x509_data_error("x509: invalid BIT STRING padding"))
     }
@@ -624,7 +624,7 @@ function x509_der_bit_string(node: Asn1Node) -> Result<Bytes, Error> {
         return Result.ok(value: bytes.new())
     }
     if unused > 0  then {
-        let last = _runtime_bytes_get(node.data, node.content_end - 1) & 255
+        let last = bytes.at(node.data, node.content_end - 1) & 255
         let mask = (1 << unused) - 1
         if (last & mask) != 0 then {
             return Result.error(problem: x509_data_error("x509: non-zero BIT STRING padding bits"))
@@ -637,7 +637,7 @@ function x509_der_bit_string_aligned(node: Asn1Node) -> Result<Bytes, Error> {
     if node.content_start >= node.content_end  then {
         return Result.error(problem: x509_data_error("x509: empty BIT STRING"))
     }
-    if (_runtime_bytes_get(node.data, node.content_start) & 255) != 0 then {
+    if (bytes.at(node.data, node.content_start) & 255) != 0 then {
         return Result.error(problem: x509_data_error("x509: non-zero unused bits in BIT STRING"))
     }
     return x509_der_bit_string(node)
@@ -857,7 +857,7 @@ function x509_der_integer_encode(value: BigInt) -> Bytes {
     }
     let raw = bigint_bytes(value)
     let content = bytes.new()
-    if ((_runtime_bytes_get(raw, 0) & 255) & 128) != 0 then {
+    if ((bytes.at(raw, 0) & 255) & 128) != 0 then {
         bytes.append(content, 0)
     }
     bytes.append_bytes(content, raw)
@@ -1356,7 +1356,7 @@ function x509_parse_spki(node: Asn1Node) -> Result<X509PublicKey, Error> {
                                                 if curve == "P-384" then { field_len = 48 }
                                                 if curve == "P-521" then { field_len = 66 }
                                                 if curve == "P-224" then { field_len = 28 }
-                                                if bytes.length(bits) != 1 + 2 * field_len or (_runtime_bytes_get(bits, 0) & 255) != 4 then {
+                                                if bytes.length(bits) != 1 + 2 * field_len or (bytes.at(bits, 0) & 255) != 4 then {
                                                     return Result.error(problem: x509_data_error("x509: invalid elliptic curve public key"))
                                                 }
                                                 ec_x = elliptic.to_big_be(bits, 1, field_len)
@@ -1512,7 +1512,7 @@ function x509_validate_key_usage(value: Bytes) -> Result<unit, Error> {
             if count < 2 then {
                 return Result.error(problem: x509_data_error("x509: invalid key usage"))
             }
-            let unused = _runtime_bytes_get(root.data, root.content_start) & 255
+            let unused = bytes.at(root.data, root.content_start) & 255
             if unused > 7 then {
                 return Result.error(problem: x509_data_error("x509: invalid key usage"))
             }
@@ -1520,7 +1520,7 @@ function x509_validate_key_usage(value: Bytes) -> Result<unit, Error> {
             if data_len > 2 then {
                 return Result.error(problem: x509_data_error("x509: invalid key usage"))
             }
-            let last = _runtime_bytes_get(root.data, root.content_end - 1) & 255
+            let last = bytes.at(root.data, root.content_end - 1) & 255
             if last == 0 then {
                 return Result.error(problem: x509_data_error("x509: invalid key usage"))
             }
@@ -1585,7 +1585,7 @@ function x509_apply_key_usage(mutable cert: X509Certificate, value: Bytes) {
     when node is {
         Result.ok(value: root) => {
             if root.content_start + 1 < root.content_end then {
-                let byte0 = _runtime_bytes_get(root.data, root.content_start + 1) & 255
+                let byte0 = bytes.at(root.data, root.content_start + 1) & 255
                 let mutable usage = 0
                 if (byte0 & 128) != 0 then { usage = usage | 1 }
                 if (byte0 & 64) != 0 then { usage = usage | 2 }
@@ -1596,7 +1596,7 @@ function x509_apply_key_usage(mutable cert: X509Certificate, value: Bytes) {
                 if (byte0 & 2) != 0 then { usage = usage | 64 }
                 if (byte0 & 1) != 0 then { usage = usage | 128 }
                 if root.content_start + 2 < root.content_end then {
-                    let byte1 = _runtime_bytes_get(root.data, root.content_start + 2) & 255
+                    let byte1 = bytes.at(root.data, root.content_start + 2) & 255
                     if (byte1 & 128) != 0 then { usage = usage | 256 }
                 }
                 cert.key_usage = usage
@@ -1613,7 +1613,7 @@ function x509_format_ip_raw(raw: Bytes) -> string {
         let mutable i = 0
         while i < 4 {
             if i > 0 then { mut_out.append(".") }
-            mut_out.append(string(_runtime_bytes_get(raw, i) & 255))
+            mut_out.append(string(bytes.at(raw, i) & 255))
             i += 1
         }
         return mut_out.to_string()
@@ -1622,8 +1622,8 @@ function x509_format_ip_raw(raw: Bytes) -> string {
         let mutable groups: [integer] = []
         let mutable i = 0
         while i < 8 {
-            let hi = _runtime_bytes_get(raw, i * 2) & 255
-            let lo = _runtime_bytes_get(raw, i * 2 + 1) & 255
+            let hi = bytes.at(raw, i * 2) & 255
+            let lo = bytes.at(raw, i * 2 + 1) & 255
             groups.push((hi << 8) | lo)
             i += 1
         }
@@ -1691,7 +1691,7 @@ function x509_ip_mask_prefix_len(mask: Bytes) -> integer {
     let mutable seen_zero = false
     let mutable i = 0
     while i < n {
-        let byte = _runtime_bytes_get(mask, i) & 255
+        let byte = bytes.at(mask, i) & 255
         let mutable bit = 7
         while bit >= 0 {
             let is_one = ((byte >> bit) & 1) == 1
@@ -1728,7 +1728,7 @@ function x509_format_ip_constraint(raw: Bytes) -> string {
     let masked = bytes.new()
     let mutable i = 0
     while i < half {
-        let byte = (_runtime_bytes_get(addr, i) & 255) & (_runtime_bytes_get(mask, i) & 255)
+        let byte = (bytes.at(addr, i) & 255) & (bytes.at(mask, i) & 255)
         bytes.append(masked, byte)
         i += 1
     }
@@ -2288,12 +2288,12 @@ function x509_node_integer_content(node: Asn1Node) -> Result<integer, Error> {
     if node.content_start >= node.content_end then {
         return Result.error(problem: x509_data_error("x509: empty integer"))
     }
-    let first = _runtime_bytes_get(node.data, node.content_start) & 255
+    let first = bytes.at(node.data, node.content_start) & 255
     if (first & 128) != 0 then {
         return Result.error(problem: x509_data_error("x509: negative INTEGER"))
     }
     if node.content_end - node.content_start > 1  then {
-        let second = _runtime_bytes_get(node.data, node.content_start + 1) & 255
+        let second = bytes.at(node.data, node.content_start + 1) & 255
         if first == 0 and (second & 128) == 0 then {
             return Result.error(problem: x509_data_error("x509: non-minimal INTEGER"))
         }
@@ -2310,12 +2310,12 @@ function x509_skip_certs_content(node: Asn1Node) -> Result<integer, Error> {
         return Result.error(problem: x509_data_error("x509: empty INTEGER"))
     }
     let mutable start = node.content_start
-    let first = _runtime_bytes_get(node.data, start) & 255
+    let first = bytes.at(node.data, start) & 255
     if (first & 128) != 0 then {
         return Result.error(problem: x509_data_error("x509: negative INTEGER"))
     }
     if first == 0 and start + 1 < node.content_end  then {
-        let second = _runtime_bytes_get(node.data, start + 1) & 255
+        let second = bytes.at(node.data, start + 1) & 255
         if (second & 128) == 0 then {
             return Result.error(problem: x509_data_error("x509: non-minimal INTEGER"))
         }
@@ -2326,7 +2326,7 @@ function x509_skip_certs_content(node: Asn1Node) -> Result<integer, Error> {
     }
     let mutable value = 0
     while start < node.content_end {
-        value = (value << 8) | (_runtime_bytes_get(node.data, start) & 255)
+        value = (value << 8) | (bytes.at(node.data, start) & 255)
         start += 1
     }
     return Result.ok(value: value)
@@ -5370,7 +5370,7 @@ function x509_marshal_pkix_public_key(key: X509PublicKey) -> Bytes {
         bytes.append_bytes(alg_body, x509_der_oid_encode("1.2.840.10045.2.1"))
         let curve_oid = x509_ec_curve_oid(key.curve)
         if curve_oid.length() == 0 then {
-            _runtime_fail("x509: unknown elliptic curve " + key.curve)
+            errors.panic("x509: unknown elliptic curve " + key.curve)
         }
         bytes.append_bytes(alg_body, x509_der_oid_encode(curve_oid))
         let body = bytes.new()
@@ -5601,7 +5601,7 @@ function x509_ext_key_usage_oid(eku: integer) -> X509OID {
     if eku == 11 then { return X509OID(dotted: "2.16.840.1.113730.4.1") }
     if eku == 12 then { return X509OID(dotted: "1.3.6.1.4.1.311.2.1.22") }
     if eku == 13 then { return X509OID(dotted: "1.3.6.1.4.1.311.61.1.1") }
-    _runtime_fail("x509: unknown ExtKeyUsage")
+    errors.panic("x509: unknown ExtKeyUsage")
     return X509OID(dotted: "")
 }
 
@@ -5799,7 +5799,7 @@ function x509_pem_xor(first: Bytes, second: Bytes, length: integer) -> Bytes {
     let out = bytes.new()
     let mutable i = 0
     while i < length {
-        bytes.append(out, (_runtime_bytes_get(first, i) ^ _runtime_bytes_get(second, i)) & 255)
+        bytes.append(out, (bytes.at(first, i) ^ bytes.at(second, i)) & 255)
         i += 1
     }
     return out
@@ -6018,13 +6018,13 @@ function x509_decrypt_pem_block(block: X509PemBlock, password: Bytes) -> Result<
             if dlen == 0 or dlen % block_size != 0 then {
                 return Result.error(problem: x509_error("x509: invalid padding"))
             }
-            let last = _runtime_bytes_get(data, dlen - 1) & 255
+            let last = bytes.at(data, dlen - 1) & 255
             if dlen < last or last == 0 or last > block_size then {
                 return Result.error(problem: x509_error(X509_INCORRECT_PASSWORD_ERROR))
             }
             let mutable idx = dlen - last
             while idx < dlen {
-                if (_runtime_bytes_get(data, idx) & 255) != last then {
+                if (bytes.at(data, idx) & 255) != last then {
                     return Result.error(problem: x509_error(X509_INCORRECT_PASSWORD_ERROR))
                 }
                 idx += 1

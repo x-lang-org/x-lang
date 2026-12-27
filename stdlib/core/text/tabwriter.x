@@ -42,7 +42,7 @@ record TabwriterWriter {
 
 function tabwriter_init(minwidth: integer, tabwidth: integer, padding: integer, padchar: integer, flags: integer) -> TabwriterWriter {
     if minwidth < 0 or tabwidth < 0 or padding < 0 then {
-        _runtime_fail("tabwriter: negative minwidth, tabwidth, or padding")
+        errors.panic("tabwriter: negative minwidth, tabwidth, or padding")
     }
     let mutable actual_flags = flags
     if padchar == 9 then {
@@ -140,7 +140,7 @@ function tabwriter_write_padding(out: string, textw: integer, cellw: integer, us
         let rounded = ((cellw + w.tabwidth - 1) / w.tabwidth) * w.tabwidth
         let n = rounded - textw
         if n < 0 then {
-            _runtime_fail("tabwriter: internal error")
+            errors.panic("tabwriter: internal error")
         }
         let tabs = (n + w.tabwidth - 1) / w.tabwidth
         let mutable k = 0

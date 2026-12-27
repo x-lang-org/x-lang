@@ -9,24 +9,24 @@ module testing
 import errors
 
 function testing_fail(message: string) {
-    _runtime_fail(message)
+    errors.panic(message)
 }
 
 function testing_is_true(condition: boolean, message: string = "") {
     if not condition then {
         if message.length() > 0 then {
-            _runtime_fail("testing.is_true failed: " + message)
+            errors.panic("testing.is_true failed: " + message)
         }
-        _runtime_fail("testing.is_true failed")
+        errors.panic("testing.is_true failed")
     }
 }
 
 function testing_is_false(condition: boolean, message: string = "") {
     if condition then {
         if message.length() > 0 then {
-            _runtime_fail("testing.is_false failed: " + message)
+            errors.panic("testing.is_false failed: " + message)
         }
-        _runtime_fail("testing.is_false failed")
+        errors.panic("testing.is_false failed")
     }
 }
 
@@ -36,7 +36,7 @@ function testing_equal<T>(actual: T, expected: T, message: string = "") {
         if message.length() > 0 then {
             detail = detail + " (" + message + ")"
         }
-        _runtime_fail(detail)
+        errors.panic(detail)
     }
 }
 
@@ -46,7 +46,7 @@ function testing_not_equal<T>(actual: T, expected: T, message: string = "") {
         if message.length() > 0 then {
             detail = detail + " (" + message + ")"
         }
-        _runtime_fail(detail)
+        errors.panic(detail)
     }
 }
 
@@ -57,7 +57,7 @@ function testing_is_none<T>(value: Option<T>, message: string = "") {
             if message.length() > 0 then {
                 detail = detail + " (" + message + ")"
             }
-            _runtime_fail(detail)
+            errors.panic(detail)
         }
         Option.none => { }
     }
@@ -68,16 +68,16 @@ function testing_is_some<T>(value: Option<T>, message: string = "") {
         Option.some(value: inner) => { }
         Option.none => {
             if message.length() > 0 then {
-                _runtime_fail("testing.is_some failed: " + message)
+                errors.panic("testing.is_some failed: " + message)
             }
-            _runtime_fail("testing.is_some failed")
+            errors.panic("testing.is_some failed")
         }
     }
 }
 
 function testing_close_enough(actual: float, expected: float, tolerance: float, message: string = "") {
     if tolerance < 0.0 then {
-        _runtime_fail("testing.close_enough: tolerance must not be negative")
+        errors.panic("testing.close_enough: tolerance must not be negative")
     }
     let actual_nan = actual != actual
     let expected_nan = expected != expected
@@ -93,6 +93,6 @@ function testing_close_enough(actual: float, expected: float, tolerance: float, 
         if message.length() > 0 then {
             detail = detail + " (" + message + ")"
         }
-        _runtime_fail(detail)
+        errors.panic(detail)
     }
 }

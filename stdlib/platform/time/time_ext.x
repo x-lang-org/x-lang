@@ -300,15 +300,15 @@ function time_ext_datetime_truncate(dt: DateTime, unit: Duration) -> Result<Date
 function time_ext_make_channel() -> Channel<DateTime> {
     when channel.buffered(1) is {
         Result.ok(value: ch) => { return ch }
-        Result.error(problem: e) => { _runtime_fail("time_ext: cannot create timer channel") }
+        Result.error(problem: e) => { errors.panic("time_ext: cannot create timer channel") }
     }
 }
 
 function time_ext_spawn_detached(work: function() -> unit) {
-    let handle = _runtime_thread_spawn(work)
-    let (status, payload) = _runtime_thread_detach(handle)
+    let handle = thread.spawn(work)
+    let (status, payload) = thread.detach(handle)
     if status != 0 then {
-        _runtime_fail("time_ext: cannot detach timer worker thread")
+        errors.panic("time_ext: cannot detach timer worker thread")
     }
 }
 
@@ -427,7 +427,7 @@ function time_ext_ticker_worker(ticker: Ticker, generation: integer, start: Inst
 
 function time_ext_new_ticker(interval: Duration) -> Ticker {
     if interval.nanoseconds <= 0 then {
-        _runtime_fail("time_ext.new_ticker: interval must be positive")
+        errors.panic("time_ext.new_ticker: interval must be positive")
     }
     let next = time.instant_add(time.monotonic(), interval)
     let ch = time_ext_make_channel()
@@ -450,7 +450,7 @@ function time_ext_ticker_stop(mutable ticker: Ticker) {
 
 function time_ext_ticker_reset(mutable ticker: Ticker, interval: Duration) {
     if interval.nanoseconds <= 0 then {
-        _runtime_fail("time_ext.ticker_reset: interval must be positive")
+        errors.panic("time_ext.ticker_reset: interval must be positive")
     }
     ticker.interval = interval
     ticker.next = time.instant_add(time.monotonic(), interval)
@@ -553,7 +553,7 @@ function time_ext_datetime_go_string(dt: DateTime) -> string {
 }
 
 function time_ext_byte_at(data: Bytes, offset: integer) -> integer {
-    return _runtime_bytes_get(data, offset)
+    return bytes.at(data, offset)
 }
 
 function time_ext_read_u32_be(data: Bytes, offset: integer) -> integer {

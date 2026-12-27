@@ -15,6 +15,7 @@ import format
 import strings
 import syscall
 import utf8
+import winffi
 
 record GowinCallResult {
     r1: integer,
@@ -59,14 +60,6 @@ constant GOWINFFI_STATE = GowinFfiState(
     connect_ex: 0,
     call_count: 0)
 
-// Second return register (RDX) observed after the latest raw Win32 call.
-asm(`
-.data
-.globl gowinffi_last_r2
-gowinffi_last_r2:
-.quad 0
-`)
-
 // ---- UTF-16 / native memory helpers ----------------------------------------
 
 function gowinffi_utf16_units(text: string) -> integer {
@@ -74,43 +67,43 @@ function gowinffi_utf16_units(text: string) -> integer {
 }
 
 function gowinffi_alloc_wstr(text: string) -> integer {
-    return _runtime_mem_alloc_wstr(text)
+    return winffi.mem_alloc_wstr(text)
 }
 
 function gowinffi_alloc_cstr(text: string) -> integer {
-    return _runtime_mem_alloc_cstr(text)
+    return winffi.mem_alloc_cstr(text)
 }
 
 function gowinffi_free(pointer: integer) {
     if pointer != 0 then {
-        _runtime_mem_free(pointer)
+        winffi.mem_free(pointer)
     }
 }
 
 function gowinffi_read_byte(pointer: integer, offset: integer) -> integer {
     if pointer == 0 then { return 0 }
-    let data = _runtime_mem_read(pointer + offset, 1)
+    let data = winffi.mem_read(pointer + offset, 1)
     if bytes.length(data) < 1 then { return 0 }
-    return _runtime_bytes_get(data, 0)
+    return bytes.at(data, 0)
 }
 
 function gowinffi_read_u16(pointer: integer, offset: integer) -> integer {
     if pointer == 0 then { return 0 }
-    let data = _runtime_mem_read(pointer + offset, 2)
+    let data = winffi.mem_read(pointer + offset, 2)
     if bytes.length(data) < 2 then { return 0 }
-    let lo = _runtime_bytes_get(data, 0)
-    let hi = _runtime_bytes_get(data, 1)
+    let lo = bytes.at(data, 0)
+    let hi = bytes.at(data, 1)
     return lo | (hi << 8)
 }
 
 function gowinffi_read_u32(pointer: integer, offset: integer) -> integer {
     if pointer == 0 then { return 0 }
-    let data = _runtime_mem_read(pointer + offset, 4)
+    let data = winffi.mem_read(pointer + offset, 4)
     if bytes.length(data) < 4 then { return 0 }
-    let b0 = _runtime_bytes_get(data, 0)
-    let b1 = _runtime_bytes_get(data, 1)
-    let b2 = _runtime_bytes_get(data, 2)
-    let b3 = _runtime_bytes_get(data, 3)
+    let b0 = bytes.at(data, 0)
+    let b1 = bytes.at(data, 1)
+    let b2 = bytes.at(data, 2)
+    let b3 = bytes.at(data, 3)
     return b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)
 }
 
@@ -124,12 +117,12 @@ function gowinffi_read_i32(pointer: integer, offset: integer) -> integer {
 
 function gowinffi_read_u64(pointer: integer, offset: integer) -> integer {
     if pointer == 0 then { return 0 }
-    let data = _runtime_mem_read(pointer + offset, 8)
+    let data = winffi.mem_read(pointer + offset, 8)
     if bytes.length(data) < 8 then { return 0 }
     let mutable value = 0
     let mutable i = 7
     while i >= 0 {
-        value = (value << 8) | _runtime_bytes_get(data, i)
+        value = (value << 8) | bytes.at(data, i)
         i -= 1
     }
     return value
@@ -144,7 +137,7 @@ function gowinffi_write_u16(pointer: integer, offset: integer, value: integer) {
     let data = bytes.new(2)
     bytes.append(data, value & 255)
     bytes.append(data, (value >> 8) & 255)
-    _runtime_mem_write(pointer + offset, data)
+    winffi.mem_write(pointer + offset, data)
 }
 
 function gowinffi_write_u32(pointer: integer, offset: integer, value: integer) {
@@ -154,7 +147,7 @@ function gowinffi_write_u32(pointer: integer, offset: integer, value: integer) {
     bytes.append(data, (value >> 8) & 255)
     bytes.append(data, (value >> 16) & 255)
     bytes.append(data, (value >> 24) & 255)
-    _runtime_mem_write(pointer + offset, data)
+    winffi.mem_write(pointer + offset, data)
 }
 
 function gowinffi_write_u64(pointer: integer, offset: integer, value: integer) {
@@ -167,7 +160,7 @@ function gowinffi_write_u64(pointer: integer, offset: integer, value: integer) {
         v = v >> 8
         i += 1
     }
-    _runtime_mem_write(pointer + offset, data)
+    winffi.mem_write(pointer + offset, data)
 }
 
 function gowinffi_write_pointer(pointer: integer, offset: integer, value: integer) {
@@ -191,12 +184,12 @@ function gowinffi_format_filetime(value: Filetime) {
 
 function gowinffi_read_wstr(pointer: integer) -> string {
     if pointer == 0 then { return "" }
-    return _runtime_mem_read_wstr(pointer)
+    return winffi.mem_read_wstr(pointer)
 }
 
 function gowinffi_read_utf16(pointer: integer, units: integer) -> string {
     if pointer == 0 or units <= 0 then { return "" }
-    let raw = _runtime_mem_read(pointer, units * 2)
+    let raw = winffi.mem_read(pointer, units * 2)
     when utf8.utf16_le_decode(raw) is {
         Result.ok(value: text) => { return text }
         Result.error(problem: _) => { return "" }
@@ -216,15 +209,15 @@ function gowinffi_wide_z_length(pointer: integer) -> integer {
 
 function gowinffi_read_cstr(pointer: integer) -> string {
     if pointer == 0 then { return "" }
-    return _runtime_mem_read_cstr(pointer)
+    return winffi.mem_read_cstr(pointer)
 }
 
 function gowinffi_read_cstr_fixed(pointer: integer, max_length: integer) -> string {
     if pointer == 0 or max_length <= 0 then { return "" }
-    let data = _runtime_mem_read(pointer, max_length)
+    let data = winffi.mem_read(pointer, max_length)
     let count = bytes.length(data)
     let mutable n = 0
-    while n < count and _runtime_bytes_get(data, n) != 0 {
+    while n < count and bytes.at(data, n) != 0 {
         n += 1
     }
     return utf8.to_valid_string(bytes.slice(data, 0, n))
@@ -232,7 +225,7 @@ function gowinffi_read_cstr_fixed(pointer: integer, max_length: integer) -> stri
 
 function gowinffi_read_bytes(pointer: integer, length: integer) -> Bytes {
     if pointer == 0 or length <= 0 then { return bytes.new() }
-    return _runtime_mem_read(pointer, length)
+    return winffi.mem_read(pointer, length)
 }
 
 // ---- Win32 error mapping and FormatMessage ---------------------------------
@@ -282,43 +275,43 @@ function gowinffi_trim_error_text(text: string) -> string {
 }
 
 function gowinffi_format_message_with_language(flags: integer, msgsrc: integer, msgid: integer, langid: integer, args: integer) -> Result<string, Error> {
-    let (load_status, lib) = _runtime_ffi_load("kernel32.dll")
+    let (load_status, lib) = _runtime_native_ffi_load("kernel32.dll")
     if load_status != 0 then {
         return Result.error(problem: gowinffi_win_error_code(load_status))
     }
-    let (lookup_status, proc) = _runtime_ffi_lookup(lib, "FormatMessageW")
+    let (lookup_status, proc) = _runtime_native_ffi_lookup(lib, "FormatMessageW")
     if lookup_status != 0 then {
         return Result.error(problem: gowinffi_win_error_code(126))
     }
-    let (free_status, local_free_proc) = _runtime_ffi_lookup(lib, "LocalFree")
+    let (free_status, local_free_proc) = _runtime_native_ffi_lookup(lib, "LocalFree")
     if free_status != 0 then {
         return Result.error(problem: gowinffi_win_error_code(126))
     }
     let use_allocate = (flags & 256) != 0
     if use_allocate then {
-        let slot = _runtime_mem_alloc(8)
+        let slot = winffi.mem_alloc(8)
         gowinffi_write_u64(slot, 0, 0)
-        let n = _runtime_ffi_call7(proc, flags, msgsrc, msgid, langid, slot, 0, args)
+        let n = _runtime_native_ffi_call7(proc, flags, msgsrc, msgid, langid, slot, 0, args)
         if n == 0 then {
             let err = gowinffi_last_error_code()
-            _runtime_mem_free(slot)
+            winffi.mem_free(slot)
             return Result.error(problem: gowinffi_win_error_code(err))
         }
         let pointer = gowinffi_read_u64(slot, 0)
         let text = gowinffi_read_wstr(pointer)
-        _runtime_ffi_call1(local_free_proc, pointer)
-        _runtime_mem_free(slot)
+        _runtime_native_ffi_call1(local_free_proc, pointer)
+        winffi.mem_free(slot)
         return Result.ok(value: gowinffi_trim_error_text(text))
     }
-    let buffer = _runtime_mem_alloc(8192)
-    let n = _runtime_ffi_call7(proc, flags, msgsrc, msgid, langid, buffer, 4096, args)
+    let buffer = winffi.mem_alloc(8192)
+    let n = _runtime_native_ffi_call7(proc, flags, msgsrc, msgid, langid, buffer, 4096, args)
     if n == 0 then {
         let err = gowinffi_last_error_code()
-        _runtime_mem_free(buffer)
+        winffi.mem_free(buffer)
         return Result.error(problem: gowinffi_win_error_code(err))
     }
     let text = gowinffi_read_wstr(buffer)
-    _runtime_mem_free(buffer)
+    winffi.mem_free(buffer)
     return Result.ok(value: gowinffi_trim_error_text(text))
 }
 
@@ -353,15 +346,15 @@ function gowinffi_format_message(flags: integer, msgsrc: integer, msgid: integer
 }
 
 function gowinffi_local_free(hmem: integer) -> Result<integer, Error> {
-    let (load_status, lib) = _runtime_ffi_load("kernel32.dll")
+    let (load_status, lib) = _runtime_native_ffi_load("kernel32.dll")
     if load_status != 0 then {
         return Result.error(problem: gowinffi_win_error_code(load_status))
     }
-    let (lookup_status, proc) = _runtime_ffi_lookup(lib, "LocalFree")
+    let (lookup_status, proc) = _runtime_native_ffi_lookup(lib, "LocalFree")
     if lookup_status != 0 then {
         return Result.error(problem: gowinffi_win_error_code(126))
     }
-    let remaining = _runtime_ffi_call1(proc, hmem)
+    let remaining = _runtime_native_ffi_call1(proc, hmem)
     if remaining != 0 then {
         return Result.error(problem: gowinffi_win_error_code(remaining))
     }
@@ -371,7 +364,7 @@ function gowinffi_local_free(hmem: integer) -> Result<integer, Error> {
 // ---- library/procedure lookup ----------------------------------------------
 
 function gowinffi_load_library_raw(lib: string) -> Result<integer, Error> {
-    let (status, handle) = _runtime_ffi_load(lib)
+    let (status, handle) = _runtime_native_ffi_load(lib)
     if status == 0 then { return Result.ok(value: handle) }
     let mutable code = gowinffi_last_error_code()
     if code != 0 then {
@@ -510,7 +503,7 @@ function gowinffi_api(lib: string, name: string) -> Result<integer, Error> {
         Result.ok(value: value) => { handle = value }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let (status, payload) = _runtime_ffi_lookup(handle, name)
+    let (status, payload) = _runtime_native_ffi_lookup(handle, name)
     if status == 0 then { return Result.ok(value: payload) }
     let mutable code = gowinffi_last_error_code()
     if code == 0 then { code = 127 }
@@ -524,163 +517,28 @@ function gowinffi_arg(args: [integer], index: integer) -> integer {
     return 0
 }
 
-naked function gowinffi_raw_call9(target: integer, a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer) -> integer {
-    naked_asm(`movq %rcx, %r10
-    movq %rdx, %rcx
-    movq %r8, %rdx
-    movq %r9, %r8
-    movq 40(%rsp), %r9
-    subq $72, %rsp
-    movq 120(%rsp), %rax
-    movq %rax, 32(%rsp)
-    movq 128(%rsp), %rax
-    movq %rax, 40(%rsp)
-    movq 136(%rsp), %rax
-    movq %rax, 48(%rsp)
-    movq 144(%rsp), %rax
-    movq %rax, 56(%rsp)
-    movq 152(%rsp), %rax
-    movq %rax, 64(%rsp)
-    call *%r10
-    movq %rdx, gowinffi_last_r2(%rip)
-    addq $72, %rsp
-    ret`)
+function gowinffi_raw_call9(target: integer, a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer) -> integer {
+    return _runtime_native_ffi_call9(target, a1, a2, a3, a4, a5, a6, a7, a8, a9)
 }
 
-naked function gowinffi_raw_call10(target: integer, a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer) -> integer {
-    naked_asm(`movq %rcx, %r10
-    movq %rdx, %rcx
-    movq %r8, %rdx
-    movq %r9, %r8
-    movq 40(%rsp), %r9
-    subq $88, %rsp
-    movq 136(%rsp), %rax
-    movq %rax, 32(%rsp)
-    movq 144(%rsp), %rax
-    movq %rax, 40(%rsp)
-    movq 152(%rsp), %rax
-    movq %rax, 48(%rsp)
-    movq 160(%rsp), %rax
-    movq %rax, 56(%rsp)
-    movq 168(%rsp), %rax
-    movq %rax, 64(%rsp)
-    movq 176(%rsp), %rax
-    movq %rax, 72(%rsp)
-    call *%r10
-    movq %rdx, gowinffi_last_r2(%rip)
-    addq $88, %rsp
-    ret`)
+function gowinffi_raw_call10(target: integer, a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer) -> integer {
+    return _runtime_native_ffi_call10(target, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10)
 }
 
-naked function gowinffi_raw_call12(target: integer, a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer, a11: integer, a12: integer) -> integer {
-    naked_asm(`movq %rcx, %r10
-    movq %rdx, %rcx
-    movq %r8, %rdx
-    movq %r9, %r8
-    movq 40(%rsp), %r9
-    subq $104, %rsp
-    movq 152(%rsp), %rax
-    movq %rax, 32(%rsp)
-    movq 160(%rsp), %rax
-    movq %rax, 40(%rsp)
-    movq 168(%rsp), %rax
-    movq %rax, 48(%rsp)
-    movq 176(%rsp), %rax
-    movq %rax, 56(%rsp)
-    movq 184(%rsp), %rax
-    movq %rax, 64(%rsp)
-    movq 192(%rsp), %rax
-    movq %rax, 72(%rsp)
-    movq 200(%rsp), %rax
-    movq %rax, 80(%rsp)
-    movq 208(%rsp), %rax
-    movq %rax, 88(%rsp)
-    call *%r10
-    movq %rdx, gowinffi_last_r2(%rip)
-    addq $104, %rsp
-    ret`)
+function gowinffi_raw_call12(target: integer, a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer, a11: integer, a12: integer) -> integer {
+    return _runtime_native_ffi_call12(target, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12)
 }
 
-naked function gowinffi_raw_call15(target: integer, a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer, a11: integer, a12: integer, a13: integer, a14: integer, a15: integer) -> integer {
-    naked_asm(`movq %rcx, %r10
-    movq %rdx, %rcx
-    movq %r8, %rdx
-    movq %r9, %r8
-    movq 40(%rsp), %r9
-    subq $120, %rsp
-    movq 168(%rsp), %rax
-    movq %rax, 32(%rsp)
-    movq 176(%rsp), %rax
-    movq %rax, 40(%rsp)
-    movq 184(%rsp), %rax
-    movq %rax, 48(%rsp)
-    movq 192(%rsp), %rax
-    movq %rax, 56(%rsp)
-    movq 200(%rsp), %rax
-    movq %rax, 64(%rsp)
-    movq 208(%rsp), %rax
-    movq %rax, 72(%rsp)
-    movq 216(%rsp), %rax
-    movq %rax, 80(%rsp)
-    movq 224(%rsp), %rax
-    movq %rax, 88(%rsp)
-    movq 232(%rsp), %rax
-    movq %rax, 96(%rsp)
-    movq 240(%rsp), %rax
-    movq %rax, 104(%rsp)
-    movq 248(%rsp), %rax
-    movq %rax, 112(%rsp)
-    call *%r10
-    movq %rdx, gowinffi_last_r2(%rip)
-    addq $120, %rsp
-    ret`)
+function gowinffi_raw_call15(target: integer, a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer, a11: integer, a12: integer, a13: integer, a14: integer, a15: integer) -> integer {
+    return _runtime_native_ffi_call15(target, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15)
 }
 
-naked function gowinffi_raw_call18(target: integer, a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer, a11: integer, a12: integer, a13: integer, a14: integer, a15: integer, a16: integer, a17: integer, a18: integer) -> integer {
-    naked_asm(`movq %rcx, %r10
-    movq %rdx, %rcx
-    movq %r8, %rdx
-    movq %r9, %r8
-    movq 40(%rsp), %r9
-    subq $152, %rsp
-    movq 200(%rsp), %rax
-    movq %rax, 32(%rsp)
-    movq 208(%rsp), %rax
-    movq %rax, 40(%rsp)
-    movq 216(%rsp), %rax
-    movq %rax, 48(%rsp)
-    movq 224(%rsp), %rax
-    movq %rax, 56(%rsp)
-    movq 232(%rsp), %rax
-    movq %rax, 64(%rsp)
-    movq 240(%rsp), %rax
-    movq %rax, 72(%rsp)
-    movq 248(%rsp), %rax
-    movq %rax, 80(%rsp)
-    movq 256(%rsp), %rax
-    movq %rax, 88(%rsp)
-    movq 264(%rsp), %rax
-    movq %rax, 96(%rsp)
-    movq 272(%rsp), %rax
-    movq %rax, 104(%rsp)
-    movq 280(%rsp), %rax
-    movq %rax, 112(%rsp)
-    movq 288(%rsp), %rax
-    movq %rax, 120(%rsp)
-    movq 296(%rsp), %rax
-    movq %rax, 128(%rsp)
-    movq 304(%rsp), %rax
-    movq %rax, 136(%rsp)
-    call *%r10
-    movq %rdx, gowinffi_last_r2(%rip)
-    addq $152, %rsp
-    ret`)
+function gowinffi_raw_call18(target: integer, a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer, a11: integer, a12: integer, a13: integer, a14: integer, a15: integer, a16: integer, a17: integer, a18: integer) -> integer {
+    return _runtime_native_ffi_call18(target, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18)
 }
 
 function gowinffi_read_last_r2() -> integer {
-    let mutable value = 0
-    asm(`movq gowinffi_last_r2(%%rip), %0`, outputs: [["=r", value]])
-    return value
+    return _runtime_native_ffi_last_r2()
 }
 
 function gowinffi_call_raw(address: integer, args: [integer]) -> GowinCallResult {
@@ -888,7 +746,7 @@ function gowinffi_proc_call(proc: Proc, args: [integer]) -> GowinCallResult {
     if proc.dll == 0 then {
         return GowinCallResult(r1: 0, r2: 0, errno: 6)
     }
-    let (status, address) = _runtime_ffi_lookup(proc.dll, proc.name)
+    let (status, address) = _runtime_native_ffi_lookup(proc.dll, proc.name)
     if status != 0 then {
         let mutable code = gowinffi_last_error_code()
         if code == 0 then { code = 127 }
@@ -911,7 +769,7 @@ function gowinffi_lazy_proc_addr(mutable proc: LazyProc) -> Result<integer, Erro
             Result.error(problem: e) => { return Result.error(problem: e) }
         }
     }
-    let (status, address) = _runtime_ffi_lookup(handle, proc.name)
+    let (status, address) = _runtime_native_ffi_lookup(handle, proc.name)
     if status != 0 then {
         let mutable code = gowinffi_last_error_code()
         if code == 0 then { code = 127 }
@@ -936,7 +794,7 @@ function gowinffi_lazy_proc_call(mutable proc: LazyProc, args: [integer]) -> Gow
 // ---- callbacks -------------------------------------------------------------
 
 function gowinffi_new_callback_arity<T>(fn: T, argument_count: integer) -> Result<integer, Error> {
-    let (status, payload) = _runtime_ffi_callback(fn, argument_count)
+    let (status, payload) = _runtime_native_ffi_callback(fn, argument_count)
     if status == 0 then { return Result.ok(value: payload) }
     return Result.error(problem: errors.from_runtime(status, payload))
 }
@@ -950,7 +808,7 @@ function gowinffi_new_callback_cdecl(fn: function(integer, integer, integer, int
 }
 
 function gowinffi_callback_release(address: integer) -> Result<unit, Error> {
-    let (status, payload) = _runtime_ffi_callback_release(address)
+    let (status, payload) = _runtime_native_ffi_callback_release(address)
     if status == 0 then { return Result.ok(value: payload) }
     return Result.error(problem: errors.from_runtime(status, payload))
 }
@@ -1050,9 +908,9 @@ function gowinffi_load_connect_ex() -> Result<unit, Error> {
         Result.ok(value: address) => { startup_proc = address }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let wsadata = _runtime_mem_alloc(512)
+    let wsadata = winffi.mem_alloc(512)
     let startup_result = gowinffi_call_raw(startup_proc, [516, wsadata])
-    _runtime_mem_free(wsadata)
+    winffi.mem_free(wsadata)
     if startup_result.r1 != 0 then {
         return Result.error(problem: gowinffi_win_error_code(startup_result.r1))
     }
@@ -1078,16 +936,16 @@ function gowinffi_load_connect_ex() -> Result<unit, Error> {
             return Result.error(problem: e)
         }
     }
-    let guid_ptr = _runtime_mem_alloc(16)
-    let out_ptr = _runtime_mem_alloc(8)
-    let returned_ptr = _runtime_mem_alloc(4)
-    _runtime_mem_write(guid_ptr, gowinffi_connect_ex_guid_bytes())
+    let guid_ptr = winffi.mem_alloc(16)
+    let out_ptr = winffi.mem_alloc(8)
+    let returned_ptr = winffi.mem_alloc(4)
+    winffi.mem_write(guid_ptr, gowinffi_connect_ex_guid_bytes())
     let ioctl_result = gowinffi_call_raw(ioctl_proc, [sock, 3355443206, guid_ptr, 16, out_ptr, 8, returned_ptr, 0, 0])
     let address = gowinffi_read_u64(out_ptr, 0)
     let err = ioctl_result.errno
-    _runtime_mem_free(guid_ptr)
-    _runtime_mem_free(out_ptr)
-    _runtime_mem_free(returned_ptr)
+    winffi.mem_free(guid_ptr)
+    winffi.mem_free(out_ptr)
+    winffi.mem_free(returned_ptr)
     when gowinffi_api("ws2_32.dll", "closesocket") is {
         Result.ok(value: close_proc) => { gowinffi_call_raw(close_proc, [sock]) }
         Result.error(problem: _) => { }
@@ -1119,7 +977,7 @@ function gowinffi_alloc_utf8(text: string) -> integer {
 function gowinffi_read_utf8(pointer: integer, max_length: integer) -> string {
     if pointer == 0 then { return "" }
     let mutable result = ""
-    let (status, payload) = _runtime_ffi_read_utf8(pointer, max_length)
+    let (status, payload) = _runtime_native_ffi_read_utf8(pointer, max_length)
     if status == 0 then { result = payload }
     return result
 }
@@ -1127,7 +985,7 @@ function gowinffi_read_utf8(pointer: integer, max_length: integer) -> string {
 function gowinffi_read_wide(pointer: integer, max_chars: integer) -> string {
     if pointer == 0 then { return "" }
     let mutable result = ""
-    let (status, payload) = _runtime_ffi_read_wide(pointer, max_chars)
+    let (status, payload) = _runtime_native_ffi_read_wide(pointer, max_chars)
     if status == 0 then { result = payload }
     return result
 }

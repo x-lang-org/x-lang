@@ -18,6 +18,7 @@
 module floattext
 
 import bigint
+import errors
 
 // ---------------------------------------------------------------- decomposition
 
@@ -355,7 +356,7 @@ function floattext_to_double<T>(value: T) -> float {
     if value is integer then {
         return value as float
     }
-    _runtime_fail("format: value must be a number")
+    errors.panic("format: value must be a number")
     return 0.0
 }
 

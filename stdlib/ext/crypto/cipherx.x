@@ -50,7 +50,7 @@ function cipherx_xor_16(first: Bytes, second: Bytes) -> Bytes {
     let out = bytes.new()
     let mutable i = 0
     while i < 16 {
-        bytes.append(out, (_runtime_bytes_get(first, i) ^ _runtime_bytes_get(second, i)) & 255)
+        bytes.append(out, (bytes.at(first, i) ^ bytes.at(second, i)) & 255)
         i += 1
     }
     return out
@@ -115,8 +115,8 @@ function cipherx_stream_xor(mutable stream: CipherStream, input: Bytes) -> Resul
             }
             aes.inc128(stream.counter)
         }
-        let stream_byte = _runtime_bytes_get(stream.key_stream, stream.position) & 255
-        bytes.append(out, ((_runtime_bytes_get(input, i) & 255) ^ stream_byte))
+        let stream_byte = bytes.at(stream.key_stream, stream.position) & 255
+        bytes.append(out, ((bytes.at(input, i) & 255) ^ stream_byte))
         stream.position += 1
         i += 1
     }

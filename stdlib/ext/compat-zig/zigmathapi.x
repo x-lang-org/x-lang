@@ -210,23 +210,23 @@ function zigmathapi_f80_to_float(value: float) -> float {
 }
 
 function zigmathapi_raise_div_by_zero() -> unit {
-    _runtime_fail("division by zero")
+    errors.panic("division by zero")
 }
 
 function zigmathapi_raise_inexact() -> unit {
-    _runtime_fail("inexact result")
+    errors.panic("inexact result")
 }
 
 function zigmathapi_raise_invalid() -> unit {
-    _runtime_fail("invalid operation")
+    errors.panic("invalid operation")
 }
 
 function zigmathapi_raise_overflow() -> unit {
-    _runtime_fail("integer overflow")
+    errors.panic("integer overflow")
 }
 
 function zigmathapi_raise_underflow() -> unit {
-    _runtime_fail("floating point underflow")
+    errors.panic("floating point underflow")
 }
 
 function zigmathapi_big_div_floor(a: BigInt, b: BigInt) -> BigInt {

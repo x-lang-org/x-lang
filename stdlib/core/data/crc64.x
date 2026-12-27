@@ -20,14 +20,17 @@ function crc64_shift_right_logical(value: integer, count: integer) -> integer {
 }
 
 function crc64_poly_from_selector(table: integer) -> integer {
+    if table == 0 then { return CRC64_ISO_POLY }
     if table == 1 then { return CRC64_ECMA_POLY }
-    return CRC64_ISO_POLY
+    return table
 }
 
-// Poly selector exposed by old callers; preserves the 0/1 table indices.
+// Maps a table selector to its polynomial: 0/1 are ISO/ECMA, any other
+// table value is treated as a reflected polynomial.
 function crc64_poly(table: integer) -> integer {
+    if table == 0 then { return 0xd800000000000000 }
     if table == 1 then { return 0xc96c5795d7870f42 }
-    return 0xd800000000000000
+    return table
 }
 
 function crc64_update_with_poly(crc: integer, data: Bytes, poly: integer) -> integer {
@@ -35,7 +38,7 @@ function crc64_update_with_poly(crc: integer, data: Bytes, poly: integer) -> int
     let count = bytes.length(data)
     let mutable i = 0
     while i < count {
-        let b = _runtime_bytes_get(data, i) & 255
+        let b = bytes.at(data, i) & 255
         value = value ^ b
         let mutable bit = 0
         while bit < 8 {
@@ -61,10 +64,12 @@ function crc64_update(crc: integer, data: Bytes, table: integer = 0) -> integer 
 }
 
 // MakeTable maps a reflected polynomial to its selector code (0 = ISO,
-// 1 = ECMA); arbitrary polynomials are accepted by crc64_update_poly.
+// 1 = ECMA); any other polynomial is returned as its own table value and is
+// accepted directly by crc64_checksum/crc64_update.
 function crc64_make_table(poly: integer) -> integer {
+    if poly == CRC64_ISO_POLY or (poly & 0xffffffffffffffff) == 0xd800000000000000 then { return 0 }
     if poly == CRC64_ECMA_POLY or (poly & 0xffffffffffffffff) == 0xc96c5795d7870f42 then { return 1 }
-    return 0
+    return poly
 }
 
 // crc64_checksum_poly computes a CRC-64 using an arbitrary reflected polynomial.

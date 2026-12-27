@@ -1,0 +1,5709 @@
+// X stage1 self-hosting compiler: pure-X LLVM IR text backend prototype
+// (module stage1_emit_llvm)
+//
+// Emits deterministic, human-readable LLVM IR textual assembly for a strict
+// scalar+record+choice subset of Stage1XirProgram.  It has no dependencies
+// beyond the XIR type definitions in stage1_xir.x, Stage1AstPos from
+// stage1_ast.x (used for the synthetic init function) and stdlib `bytes` for
+// raw string bytes; no C/LLVM libraries are used.
+//
+// Supported subset (integer/bool/char/float scalars, string constants and
+// string operations, print/write_string, program globals, init_body, records
+// with scalar/pointer fields, and choices with tagged variants and
+// scalar/pointer payloads):
+//   - Functions with slot parameters and any number of i64/double slots.  Record
+//     and choice values use i64 slots holding heap object pointers (like string
+//     pointers).
+//   - Slot representation: every slot is an `alloca i64` (integers, booleans,
+//     characters) or an `alloca double` (IEEE-754 float slots) in the `entry`
+//     block.  Integers use two's-complement 64-bit representation; booleans
+//     use canonical i64 values 0 (false) and 1 (true); characters use their
+//     integer code point as i64 (the same representation as stage1_native);
+//     floats use IEEE-754 binary64.  Loads/stores preserve XIR slot semantics
+//     across branches and loops; the allocas are deliberately kept in the
+//     entry block so LLVM mem2reg can promote them to SSA.
+//   - Function parameters and returns are typed `double` for float slots/kinds
+//     and `i64` otherwise; float internal calls pass/return `double`.
+//   - i_const_int, i_const_bool, i_const_char, i_const_string, i_move, i_nop.
+//   - i_const_char requires a char (or untyped/unknown) destination slot;
+//     i_const_int and i_const_bool reject char destination slots.
+//   - i_const_float_bits: requires a float destination slot and stores the
+//     exact 64-bit IEEE-754 pattern as LLVM hex `double 0x<16 hex digits>`
+//     (preserves -0.0, infinities and NaN payloads).
+//   - i_unary: "+" (identity), "-" (negation; `fneg` for float), "~" (bitwise
+//     not), "not" (bool).  Characters accept only unary "+" (an identity
+//     copy); "-", "~" and "not" on char sources or char destinations are
+//     rejected.  Float values accept only "+" and "-" (`fneg`); "~" and "not"
+//     on float sources/destinations are rejected.
+//   - i_binary:
+//       arithmetic  "+" "-" "*"      -> add/sub/mul (mod 2^64 wrapping) or
+//                                       fadd/fsub/fmul for float
+//       signed      "/" "%"          -> guarded sdiv/srem (i64 only) or
+//                                       IEEE fdiv for float
+//       bitwise     "&" "|" "^"      -> and/or/xor
+//       shifts      "<<" ">>"        -> guarded shl/ashr
+//       comparisons "==" "!=" "<" "<=" ">" ">=" -> icmp eq/ne/slt/sle/sgt/sge
+//                                       for int/char, or fcmp oeq/une/olt/ole/
+//                                       ogt/oge for float (NaN compares false
+//                                       except `!=` which is true), or
+//                                       content-based NativeString comparison
+//                                       when both operands are known string
+//                                       slots (see below)
+//       concat      "+" (known string operands only) -> calls the emitted
+//                                       helper `@x_native_string_concat`
+//                                       (fresh heap NativeString), matching
+//                                       stage1_native string `+`
+//       bool logic  "and" "or"       -> normalized boolean and/or (0/1)
+//     Comparisons work on integer and char operands (char code points compare
+//     as signed i64, matching stage1_native), on two float operands (result
+//     stored in a non-float bool/i64 slot), or on two known string slots.
+//     Mixing char/non-char, float/non-float, string/non-string or
+//     string/numeric operands is rejected; comparisons whose operands have
+//     unknown kind and are not known strings are also rejected so unknown
+//     values are never silently pointer-compared.  Known string comparisons
+//     compare content, never pointers: `==`/`!=` call the emitted helper
+//     `@x_native_string_eq` (byte length and byte equality, matching the C
+//     runtime `x_equal_val`), while `<`/`<=`/`>`/`>=` call
+//     `@x_native_string_cmp` (unsigned byte lexicographic order then length,
+//     matching `x_compare_vals`, which for valid UTF-8 equals code point
+//     order).  Every arithmetic, bitwise, shift and and/or operator rejects
+//     char operands and known string operands (except float arithmetic,
+//     which requires all-float operands and destination), and non-comparison
+//     results cannot be stored in char/float slots, mirroring the MIR/LIR
+//     rules.
+//   - i_as_type: int<->float conversions only.  `as float` from float is a
+//     copy and from int emits `sitofp i64 to double` (round-to-nearest-even);
+//     `as integer` from int is a copy and from float emits a guarded
+//     `fptosi double to i64` (truncation toward zero) with the same range
+//     check as the C runtime (`-2^63 <= d < 2^63`), branching to the shared
+//     trap block for out-of-range values and NaN.  Other target types and
+//     source/destination kind mismatches are typed errors.
+//   - i_label, i_jump, i_jump_if_false, i_jump_if_true; labels are emitted as
+//     basic blocks named `xL<id>`.  Every block is explicitly terminated:
+//     falling from one label block into the next label emits a branch.
+//   - i_call to another function defined in the same program (forward calls
+//     and recursion included; external functions and builtins are rejected).
+//     Char argument/parameter and result/destination kinds must agree
+//     (mixing a known char slot with a known int/bool/float slot is rejected);
+//     float argument/parameter and result/destination kinds must also agree.
+//   - i_return: `Option.some(slot)` returns the slot's value as `double` for
+//     float functions and `i64` otherwise; `Option.none` returns zero of the
+//     function's return type (i64 0 or double 0x0000000000000000).  Returning
+//     a float slot from a non-float function (or vice versa), or mixing char
+//     with a known non-char kind, is rejected.
+//   - i_const_string: every distinct string literal becomes a module-level
+//     constant global `@x_str_<n>` in first-occurrence order (functions in
+//     program order, instructions in body order, then init_body instructions
+//     in order; duplicates share one global).  The global uses the
+//     NativeString layout shared with stage1_native:
+//     `{ i64 len; [N x i8] bytes }` emitted as the LLVM struct
+//     `{ i64, [N x i8] }` with `align 8`, whose natural tail padding matches
+//     the native pool's 8-byte alignment (len is the UTF-8 byte length; the
+//     array holds the exact raw string bytes).  The instruction lowers to
+//     `ptrtoint ptr @x_str_<n> to i64` and stores that pointer value in the
+//     destination i64 slot, so string pointers can be moved, passed and
+//     returned as i64 values; known string slots are compared by content via
+//     the emitted helpers below, never as raw pointers.
+//   - i_builtin "print" (one argument): loads the NativeString pointer from
+//     the argument slot, converts it with `inttoptr i64 ... to ptr`, calls
+//     the external runtime helper `@x_native_print_string(ptr)` and stores 0
+//     in the destination slot (matching stage1_native's dst = 0).  The module
+//     declares `declare void @x_native_print_string(ptr)` only when the
+//     program contains a print builtin.  The helper body is intentionally not
+//     emitted: a runtime/linker must define
+//     `void x_native_print_string(const NativeString *s)`, writing the string
+//     bytes followed by one newline byte (the C runtime `x_builtin_print` and
+//     the Win64 native helper `__x_native_print_string` contract).  XIR slot
+//     kinds do not distinguish strings, so there is no static provenance
+//     check: the argument slot must hold a NativeString pointer at runtime.
+//   - i_builtin "length" (one argument): requires the argument slot to be a
+//     known string (see the string-provenance tracking below), converts its
+//     i64 pointer value with `inttoptr`, calls the emitted helper
+//     `@x_native_string_length(ptr)`, and stores the returned i64 in the
+//     destination slot.  The helper counts bytes whose top two bits are not
+//     `10`, exactly matching the C runtime `x_utf8_len` (the UTF-8 code point
+//     count; ASCII length is a special case).  Wrong arity (`bad_call`),
+//     out-of-range slots (`bad_slot`), non-string/unknown-provenance
+//     arguments and float/char destinations are rejected with typed errors.
+//   - i_builtin "write_string" (one argument): like `print`, but calls the
+//     external runtime helper `@x_native_write_string(ptr)` (bytes without a
+//     trailing newline) and stores 0 in the destination slot; the module
+//     declares `declare void @x_native_write_string(ptr)` only when used.  Like
+//     `print` there is no static provenance check (only non-float argument and
+//     destination slots); wrong arity (`bad_call`), bad slots and float
+//     arguments/destinations are typed errors.
+//   - String operations (wave 8; shared NativeString layout `{ i64 len; bytes
+//     at +8 }`):
+//       * i_concat_string and binary `+` on two known string slots call the
+//         emitted helper `@x_native_string_concat(ptr, ptr) -> ptr`, which
+//         allocates a fresh immutable NativeString via `@x_str_alloc` (libc
+//         `@calloc`, trapping on allocation failure or length/size overflow)
+//         and copies left bytes then right bytes.  Both operands must be known
+//         strings; mixed string/non-string or string/float operands and float
+//         or known-scalar (int/bool/char) destination slots are rejected
+//         (`kind_mismatch`).  The destination is marked string-provenance.
+//       * i_slice_get: string slices only.  start/stop bounds are UTF-8 code
+//         point indices with the C runtime `x_slice_get` / `x_utf8_len` /
+//         `x_utf8_offset` semantics: `start_none` means 0, `stop_until` is
+//         exclusive, `stop_through` is inclusive, `stop_none` means the end.
+//         Lowers to `@x_native_string_slice(ptr, i64 start, i64 stop, i64
+//         kind)` (kind 0 omitted / 1 until / 2 through) using the emitted
+//         `@x_native_string_offset` helper; out-of-range or negative bounds,
+//         stop < start, invalid stop kind and size overflow trap via
+//         `llvm.trap`.  Non-string objects, non-integer (string/float/known
+//         non-int) bounds, bad slots, float/known-scalar destinations and
+//         list/array slices are rejected with typed errors.  The result is a
+//         fresh heap string marked string-provenance.
+//       * i_to_string_value: string identity for known string sources; int
+//         sources format signed base-10 via `@x_native_i64_to_string`; bool
+//         sources select the module constants `@x_bool_str_true` /
+//         `@x_bool_str_false`; char sources encode UTF-8 via
+//         `@x_native_char_to_string` (out-of-range/negative/surrogate code
+//         points become U+FFFD).  Float sources are rejected (`unsupported_op`;
+//         no float formatting) and unknown non-string sources are rejected
+//         (`kind_mismatch`).  The result is marked string-provenance.
+//       * i_typed_string_get: one known string object and one integer index;
+//         lowers to `@x_native_string_get(ptr, i64) -> i64`, decoding the UTF-8
+//         scalar at the code point index (same 1/2/3/4-byte validity checks as
+//         `x_utf8_decode_at`, falling back to the lead byte for malformed
+//         sequences).  Negative or out-of-range indices trap.  The result is a
+//         non-string char value.
+//       * String builders (i_typed_builder_clear/append_char/to_string), list
+//         slices, and string interpolation of float values remain outside this
+//         prototype and are rejected with typed errors.
+//   - String provenance tracking: like the existing string-global tracking,
+//     each function/init_body keeps a linear (instruction-order) per-slot
+//     `is_string` flag.  `i_const_string` marks its destination string;
+//     `i_move` copies the source flag; `i_get_global` of a string global
+//     marks its destination string (and `i_set_global` uses the same flag
+//     rules described below); `i_concat_string`, string `+`,
+//     `i_to_string_value` and `i_slice_get` (of a string) mark their
+//     destinations string; `i_typed_string_get` clears it.  Every other
+//     defining instruction (constants, unary, non-concat binary, conversions,
+//     calls, builtins) clears the destination flag.  Values arriving through
+//     function parameters or call results are therefore not known strings,
+//     even when their kind is sk_unknown.  Linear tracking is intentionally
+//     not flow-sensitive across branches or loops, matching the existing
+//     global provenance model; programs with string assignments in multiple
+//     branches should compare/length strings directly after their definition
+//     or through moves/globals.  Comparisons, `length`, concat, slice and
+//     `typed_string_get` never silently pointer-compare or treat non-string
+//     values as NativeStrings: they require known string provenance and reject
+//     mismatches with typed errors.
+//   - i_jump_if_throw and i_rethrow (the exception propagation nodes lowering
+//     inserts after calls): every instruction that can raise, set, clear,
+//     inspect or catch a throw is rejected, so accepted programs have
+//     statically clear pending-throw state.  i_jump_if_throw is therefore a
+//     no-op fallthrough (its label must still exist) and i_rethrow branches to
+//     the shared trap block.  i_fail (used by lowered `when` no-match paths and
+//     runtime panics) also branches to the shared trap block; its message text
+//     is not printed.  i_throw, i_set_throw, i_clear_throw, i_get_thrown and
+//     catch-related instructions remain rejected.
+//   - Program globals and constant initialization (init_body):
+//       * Each entry of program.globals becomes a module-level mutable LLVM
+//         global `@x_global_<index>` in program.globals order, aligned to 8
+//         bytes and zero-initialized.  Layout/type by declared global_kinds:
+//           sk_int / sk_bool / sk_char -> `internal global i64 0` (the same
+//             i64 slot representation used for functions: bool is 0/1, char
+//             is its code point);
+//           sk_float -> `internal global double 0x0000000000000000` (IEEE-754
+//             binary64, matching double slots and stage1_native float globals);
+//           sk_unknown -> `internal global i64 0`, the string-pointer slot:
+//             the value is a NativeString pointer produced by ptrtoint in
+//             init_body (i_const_string + i_set_global), or any other i64
+//             string pointer set later.
+//         global_kinds length must match globals length; duplicate global
+//         names are rejected.  sk_unknown is accepted only when init_body
+//         initializes that global from a string constant (directly or through
+//         moves / other string globals) and never from a non-string value,
+//         mirroring stage1_native's global-kind rule.  Aggregates, records,
+//         lists, maps, tuples, choices, closures, boxes and channels are not
+//         supported as globals (no global kind represents them).
+//       * i_get_global (payload {dst, name}) loads `@x_global_<index>` into
+//         slot dst; i_set_global (payload {name, src}) stores slot src into
+//         `@x_global_<index>`.  Unknown names are rejected with
+//         `le_unknown_global`.  Type checks: float globals require float
+//         slots and non-float globals require non-float slots; char globals
+//         and known non-char slots are rejected when mixed, matching the
+//         move/call kind rules; string provenance is tracked linearly per
+//         function/init_body (i_const_string marks a slot string; i_move and
+//         i_get_global of a string global propagate it; other defining
+//         instructions clear it), so string globals reject non-string sources
+//         and numeric globals reject string sources.  Because XIR scalar kinds
+//         do not distinguish strings, values arriving through parameters,
+//         calls or returns are treated as non-string, and loading a string
+//         global into a non-float slot is allowed without provenance.
+//       * init_body (when non-empty) is compiled as the internal LLVM
+//         function `define internal void @x_init()` placed after the user
+//         functions (no parameters, `init_slots` slots, at least one; slot
+//         types are inferred forward from constants, globals, moves,
+//         arithmetic, conversions and calls, defaulting to i64).  Its body
+//         stores the global initializers and falls through to `ret void`; an
+//         explicit i_return in init_body also emits `ret void`.  `init_slots`
+//         must be in 0..1048576 (0 is clamped to 1).  When init_body is
+//         non-empty, a user function named `__x_native_init` is rejected as
+//         reserved (parity with stage1_native; LLVM symbols are otherwise
+//         index-based so `@x_init` cannot collide with `@x_fn_<i>`).
+//       * When `prog.main_name` resolves, the `@main` wrapper calls
+//         `call void @x_init()` once before calling the user main function
+//         whenever init_body is non-empty.  When init_body is empty, no init
+//         function or call is emitted and the wrapper text is unchanged.
+//   - Records (record metadata from `prog.records`, plus i_record_new,
+//     i_typed_field_get and i_typed_field_set):
+//       * Record values are heap-allocated pointer objects referenced from i64
+//         slots (ptrtoint/inttoptr), giving the same reference/aliasing
+//         semantics as the C23 backend: i_move, parameters, returns and
+//         record fields copy the pointer, and a field assignment mutates the
+//         shared object visible through every alias.  Each record object is a
+//         flat block of `rm_fields.length()` eight-byte i64 field slots
+//         allocated with `@calloc` through the emitted internal helper
+//         `@x_rec_alloc` (null allocation traps via `llvm.trap`); it is never
+//         freed, matching the C runtime's managed objects.  Empty records
+//         still allocate one eight-byte slot so every construction has a
+//         distinct non-null identity.
+//       * Field representation: int, bool, char, string pointers and nested
+//         record pointers are stored as i64; float fields are stored as the
+//         exact IEEE-754 double bit pattern (`bitcast double to i64` on store,
+//         `bitcast i64 to double` on load).  Non-float slots keep the existing
+//         i64 representation.
+//       * Because XIR record metadata (`Stage1XirRecordMeta`) carries only field
+//         names, field storage kinds are inferred across the whole program
+//         from every use: i_record_new argument slot kinds, i_typed_field_get
+//         destination slot kinds and i_typed_field_set value slot kinds.
+//         A field observed as float cannot also be observed as non-float or
+//         unknown (unknown provenance could hold a non-float pointer value),
+//         and a field cannot mix distinct known non-float scalar kinds
+//         (int/bool/char); such mixes fail with `le_kind_mismatch`.  Unknown
+//         slot kinds alongside one known non-float kind are accepted and use
+//         i64 storage (this covers strings, nested record pointers and
+//         untyped values).  An untouched field defaults to i64 storage.
+//       * Validation: record ids and field names must match the metadata
+//         (unknown ids fail `le_unknown_record`; out-of-range indices, name /
+//         index mismatches and wrong i_record_new arity fail `le_bad_field`);
+//         duplicate record names/ids or duplicate field names fail
+//         `le_invalid_program`.  Record destination/object/value slots must
+//         use non-float slots where a record pointer or non-float field is
+//         expected and float slots for float field values; mismatches fail
+//         `le_kind_mismatch`.  Out-of-range slots fail `le_bad_slot`.
+//       * Record construction uses positional fields in `rm_fields` order,
+//         matching the lowerer.  Strings stored in non-float
+//         fields print through `i_builtin print` as NativeString pointers, but
+//         string provenance is not tracked through record fields, so string
+//         comparisons/length on field-derived slots are rejected (linear
+//         provenance stays false).  Nested record pointers can be passed back
+//         to i_typed_field_get/i_typed_field_set as object slots.
+//       * Limits (typed errors, never silent miscompilation): untyped field
+//         assignment (i_field_set) and member access (i_member_get/
+//         i_member_set) are rejected with `le_unsupported_instr`; records and
+//         choices in init_body (constant initializers) are rejected with
+//         `le_unsupported_program`, and program globals only carry scalar
+//         kinds (X record/choice constants lower to init_body and are
+//         rejected).  Record provenance is not tracked through scalar globals
+//         or calls.  Record objects carry no runtime type tag or null check
+//         beyond the allocation trap, so field accesses trust statically
+//         validated XIR record values.  Records cannot be stored in scalar
+//         program globals.
+//       * The emitted LLVM module declares `declare ptr @calloc(i64, i64)` and
+//         emits `define internal ptr @x_rec_alloc(i64 %n)` only when record or
+//         choice construction is emitted (choices share the helper); modules
+//         without record/choice construction keep byte-identical text (an
+//         optional `; records: ...` banner comment is added only when record
+//         instructions are emitted, and `; choices: ...` only when choice
+//         instructions are emitted).
+//   - Choices (choice metadata from `prog.choices`, plus i_choice_new,
+//     i_choice_test and choice-pattern payload extraction via i_field_get):
+//       * Choice values are heap-allocated tagged pointer objects referenced
+//         from i64 slots (ptrtoint/inttoptr), with the same reference/aliasing
+//         semantics as records: i_move, parameters, returns and payload fields
+//         copy the pointer.  Each object is a flat block of `1 + payload
+//         count` eight-byte i64 slots allocated through the shared internal
+//         helper `@x_rec_alloc` (libc `@calloc`; null allocation traps via
+//         `llvm.trap`) and never freed.  Slot 0 holds the tag
+//         `choice_id * 2^32 + variant_id` (both ids validated in 0..2^31-1 so
+//         the tag is a non-negative i64 constant unique across choices and
+//         variants); slots 1..N hold the variant payload fields in
+//         `vm_fields` order, matching the C runtime's variant field indexing.
+//         Empty variants still allocate one tag slot, so every construction
+//         has a distinct non-null identity.
+//       * Payload representation: int, bool, char, string pointers and nested
+//         record/choice pointers are stored as i64; float payloads are stored
+//         as the exact IEEE-754 double bit pattern (`bitcast double to i64` on
+//         store, `bitcast i64 to double` on load), exactly like record fields.
+//       * Payload storage kinds are inferred across the whole program from
+//         every i_choice_new field slot kind and every i_field_get destination
+//         slot kind (metadata carries field names only), with the same mixing
+//         rules as record fields: float cannot mix with non-float/unknown,
+//         distinct known non-float scalar kinds cannot mix, unknown alongside
+//         one known non-float kind uses i64 storage, untouched fields default
+//         to i64; mixes fail with `le_kind_mismatch`.
+//       * i_choice_new: validates a non-float destination slot, known choice
+//         id (`le_unknown_choice`), known variant id (`le_bad_variant`), field
+//         count against the variant metadata (`le_bad_field`) and in-range
+//         field slots (`le_bad_slot`); emits `@x_rec_alloc(1 + N)`, stores the
+//         tag at object word 0, stores each payload at word `j + 1`
+//         (bitcasting float payloads) and stores ptrtoint in dst.
+//       * i_choice_test: validates a non-float/non-char boolean destination
+//         slot and non-float source choice-pointer slot, known choice/variant,
+//         then loads the tag word and stores canonical i64 0/1 (`icmp eq` +
+//         `zext`) in dst.
+//       * i_field_get (payload extraction): accepted only when the object slot
+//         is statically known to hold a specific choice variant.  Variant
+//         knowledge is tracked linearly per slot: i_choice_new marks dst with
+//         its variant, i_move copies knowledge, and a fall-through from
+//         i_jump_if_false on an i_choice_test result marks the tested source
+//         slot with the tested variant; every XIR label resets variant and
+//         pending-test knowledge (conservative across control-flow joins).
+//         The index must be in range for the known variant (`le_bad_field`),
+//         and dst kind must match the inferred payload storage kind
+//         (`le_kind_mismatch`); the emitter loads payload word `index + 1`
+//         (bitcasting float payloads).  This covers the exact `when` matching
+//         sequence the lowerer emits (i_choice_test, i_jump_if_false,
+//         i_field_get, labels/jumps).  i_field_get on a slot without static
+//         variant knowledge, i_field_set and generic member access
+//         (i_member_get/i_member_set) are rejected with `le_unsupported_instr`.
+//       * i_fail (lowered `when` no-match paths and runtime panics) branches
+//         to the shared trap block (`@llvm.trap()` + `unreachable`); the panic
+//         message text is not printed, and reaching it aborts.
+//       * Validation and limits: duplicate choice ids/names, duplicate variant
+//         ids/names, duplicate variant field names, empty names and ids
+//         outside 0..2^31-1 fail `le_invalid_program`; unknown choice ids fail
+//         `le_unknown_choice`; unknown variant ids fail `le_bad_variant`.
+//         Choice objects carry no runtime kind/null check beyond the tag
+//         comparison, so tests/extractions trust statically validated XIR
+//         choice values.  String provenance is not tracked through payload
+//         fields: payload strings print through `i_builtin print`, but string
+//         comparisons/length on payload-derived slots are rejected.  Choices
+//         cannot be stored in scalar program globals and choice instructions
+//         in init_body (constant initializers) are rejected with
+//         `le_unsupported_program`.
+//       * Choice construction reuses the existing libc `@calloc` declaration
+//         and `@x_rec_alloc` helper (no new runtime dependency); they are
+//         emitted only when record or choice construction is used.  An
+//         optional `; choices: ...` banner comment is added only when choice
+//         instructions are emitted, so modules without choices keep
+//         byte-identical text.
+//   - If `prog.main_name` names a zero-parameter function in the program, a
+//     wrapper `define i32 @main()` calls it as `@x_fn_<index>`.  When the
+//     main function's return kind is sk_int, sk_bool or sk_char, its i64
+//     result is truncated to i32 and returned as the process status
+//     (`%status = trunc i64 %result to i32; ret i32 %status`); otherwise
+//     (unit/unknown/float) the wrapper returns 0 (a float main's `double`
+//     result is ignored, matching the C runtime's `(void)x_fn_main();`).  If
+//     `main_name` is empty or does not resolve to a function, no wrapper is
+//     emitted (library module).
+//
+// Function symbols are always `@x_fn_<index>` (the order in prog.functions),
+// following stage1_codegen's naming; the X-specific name is only used in
+// diagnostics.  The module declares `@llvm.trap()` for guard paths.  No target
+// triple is emitted by `emit_program`; callers that want one can use
+// `emit_program_with_triple(prog, triple)` (allowed characters: ASCII letters,
+// digits, `.`, `_`, `-`; empty triple omits the line).
+//
+// Module layout (deterministic):
+//   [optional target triple]
+//   declare void @llvm.trap()
+//   [declare void @x_native_print_string(ptr)   if print is used]
+//   [declare void @x_native_write_string(ptr)   if write_string is used]
+//   [declare ptr @calloc(i64, i64)              if record/choice construction
+//                                                or a heap-allocating string
+//                                                op (concat/slice/int or char
+//                                                to_string) is used]
+//   [internal alloc helpers:
+//      @x_rec_alloc      if record or choice construction is used
+//      @x_str_alloc      if a heap-allocating string op is used]
+//   [internal string helper definitions, fixed order and only when used:
+//      @x_native_string_eq, @x_native_string_cmp, @x_native_string_length,
+//      @x_native_string_offset, @x_native_string_get,
+//      @x_native_string_concat, @x_native_string_slice,
+//      @x_native_i64_to_string, @x_native_char_to_string]
+//   [@x_str_0 = ... string globals, one per distinct string, if any]
+//   [@x_bool_str_true / @x_bool_str_false bool formatting constants, if
+//    i_to_string_value is used on a bool]
+//   [@x_global_0 = ... program globals, one per program.globals entry, if any]
+//   functions @x_fn_<i> in program order
+//   [define internal void @x_init() init function, if init_body is non-empty]
+//   [define i32 @main() wrapper, if main_name resolves]
+//
+// The string helper definitions are self-contained LLVM IR over the
+// NativeString layout `{ i64 len; [len x i8] bytes }` (bytes at pointer
+// offset 8); the heap-allocating helpers share `@x_str_alloc`, which allocates
+// bytes through libc `@calloc` and traps on null.  The only external runtime
+// dependencies are `@x_native_print_string` / `@x_native_write_string` (for
+// print/write_string) and libc `@calloc` (for records/choices/string heap).
+// Helpers are emitted only when the program uses the corresponding operation,
+// so modules without the new string operations keep the exact previous text.
+//
+// Error model:
+//   `stage1_emit_llvm_emit_program(prog)` returns
+//   Result<string, Stage1EmitLlvmError>; it never throws for malformed or
+//   unsupported input.  Errors carry a kind, function name/index, instruction
+//   index (-1 when not instruction-specific) and a human-readable message.
+//   Unsupported instructions, operators, char/float/string arithmetic or
+//   bitwise combinations, mixed-kind mismatches (`kind_mismatch`), mixed or
+//   unknown-kind string comparisons, non-string `length` arguments, mixed or
+//   non-string concat/slice operands, invalid slice bounds, float `string()`
+//   formatting, string-builder instructions, builtins other than
+//   print/length/write_string, malformed print/length/write_string calls
+//   (`bad_call`), unknown globals (`unknown_global`), duplicate/mismatched/
+//   unsupported global declarations, unknown record ids (`unknown_record`), bad
+//   record fields/arity (`bad_field`), record field kind mixing
+//   (`kind_mismatch`), unknown choice ids (`unknown_choice`), unknown variant
+//   ids (`bad_variant`), duplicate/invalid choice or variant metadata
+//   (`invalid_program`), choice payload field kind mixing (`kind_mismatch`),
+//   generic untyped field access without static choice context and field
+//   assignment/member access (`unsupported_instr`), records/choices in
+//   init_body (`unsupported_program`) and inline-asm blocks are rejected
+//   rather than silently mistranslated.  Tuples, lists, maps, closures, boxes,
+//   channels, type tests and builtins other than print/length/write_string are
+//   outside this prototype; exception handling other than the non-throwing
+//   jump_if_throw/rethrow protocol and trapping i_fail is rejected.
+//
+// Arithmetic and trap semantics (important):
+//   X checks integer +, -, * and unary - overflow at runtime and panics in the
+//   C backend.  This prototype emits plain wrapping LLVM `add`/`sub`/`mul`
+//   (and `sub 0, x` for negation): NO nsw/nuw flags and no LLVM UB, so results
+//   are well-defined mod 2^64, but overflow does NOT trap as it does in X's C
+//   runtime.  Programs that rely on overflow panics are outside this subset.
+//   Division by zero, INT64_MIN / -1, and shift counts outside 0..63 are
+//   guarded and branch to a shared `bb.trap` block that calls `@llvm.trap()`
+//   before `unreachable`, so no LLVM poison/UB occurs; valid-operand behavior
+//   matches X: truncating signed division, remainder with dividend's sign,
+//   remainder INT64_MIN % -1 == 0, wrapping 64-bit left shift, arithmetic
+//   right shift.  Char comparisons use the same signed i64 icmp predicates.
+//   Float arithmetic is plain IEEE-754 `fadd`/`fsub`/`fmul`/`fdiv` with no
+//   fast-math flags (division by zero yields inf/NaN, never traps), unary
+//   minus is `fneg` (sign-bit flip, preserving -0.0 and NaN sign), and float
+//   comparisons are `fcmp` with oeq/une/olt/ole/ogt/oge so NaN is false for
+//   all ordered comparisons and true for `!=`.  Float->int conversion is
+//   guarded because LLVM `fptosi` is poison out of range/NaN while X panics:
+//   the guard checks `d >= -2^63 && d < 2^63` using exact hex double bounds
+//   and branches to the shared trap block otherwise.  Int->float is
+//   `sitofp` (default round-to-nearest-even, matching C `(double)i`).
+//
+// Public API (module-qualified calls use the `stage1_emit_llvm.` prefix):
+//   stage1_emit_llvm_emit_program(prog) -> Result<string, Stage1EmitLlvmError>
+//   stage1_emit_llvm_emit_program_with_triple(prog, triple)
+//       -> Result<string, Stage1EmitLlvmError>
+//   stage1_emit_llvm_error_tag(kind) -> string
+//
+// Determinism: function order, slot order, instruction order, temporary names
+// (`%t0`, `%t1`, ... per function), generated block names (`bb.<kind>.<n>`),
+// string global numbering (function bodies in program order first, then
+// init_body), program global numbering (program.globals order) and the fixed
+// header/declaration/global/init layout depend only on the input program.
+
+module stage1_emit_llvm
+
+import bytes
+import stage1_ast
+import stage1_xir
+
+// ---------------------------------------------------------------- errors
+
+choice Stage1EmitLlvmErrorKind {
+    le_invalid_program,
+    le_unsupported_program,
+    le_unsupported_instr,
+    le_unsupported_op,
+    le_unsupported_slot,
+    le_kind_mismatch,
+    le_unknown_label,
+    le_unknown_function,
+    le_unknown_global,
+    le_bad_call,
+    le_bad_slot,
+    le_unknown_record,
+    le_bad_field,
+    le_unknown_choice,
+    le_bad_variant,
+}
+
+record Stage1EmitLlvmError {
+    kind: Stage1EmitLlvmErrorKind,
+    function_name: string,
+    function_index: integer,
+    instr_index: integer,
+    message: string,
+}
+
+function stage1_emit_llvm_error_tag(kind: Stage1EmitLlvmErrorKind) -> string {
+    when kind is {
+        Stage1EmitLlvmErrorKind.le_invalid_program => { return "invalid_program" }
+        Stage1EmitLlvmErrorKind.le_unsupported_program => { return "unsupported_program" }
+        Stage1EmitLlvmErrorKind.le_unsupported_instr => { return "unsupported_instr" }
+        Stage1EmitLlvmErrorKind.le_unsupported_op => { return "unsupported_op" }
+        Stage1EmitLlvmErrorKind.le_unsupported_slot => { return "unsupported_slot" }
+        Stage1EmitLlvmErrorKind.le_kind_mismatch => { return "kind_mismatch" }
+        Stage1EmitLlvmErrorKind.le_unknown_label => { return "unknown_label" }
+        Stage1EmitLlvmErrorKind.le_unknown_function => { return "unknown_function" }
+        Stage1EmitLlvmErrorKind.le_unknown_global => { return "unknown_global" }
+        Stage1EmitLlvmErrorKind.le_bad_call => { return "bad_call" }
+        Stage1EmitLlvmErrorKind.le_bad_slot => { return "bad_slot" }
+        Stage1EmitLlvmErrorKind.le_unknown_record => { return "unknown_record" }
+        Stage1EmitLlvmErrorKind.le_bad_field => { return "bad_field" }
+        Stage1EmitLlvmErrorKind.le_unknown_choice => { return "unknown_choice" }
+        Stage1EmitLlvmErrorKind.le_bad_variant => { return "bad_variant" }
+    }
+    return "unknown"
+}
+
+function stage1_emit_llvm_fail(
+    kind: Stage1EmitLlvmErrorKind,
+    function_name: string,
+    function_index: integer,
+    instr_index: integer,
+    message: string) {
+    throw Stage1EmitLlvmError(
+        kind: kind,
+        function_name: function_name,
+        function_index: function_index,
+        instr_index: instr_index,
+        message: message)
+}
+
+// ---------------------------------------------------------------- emission state
+
+// Linear, per-slot static knowledge for choice values.  sv_known records the
+// exact choice variant a slot is known to hold (from i_choice_new, i_move, or
+// a successful i_choice_test fallthrough); cti_known records that a slot holds
+// the boolean result of i_choice_test on cti_src for (cti_choice_id,
+// cti_variant_id).  Both are reset at every XIR label because block entry can
+// come from several predecessors (conservative, like slot_is_string).
+record Stage1EmitLlvmSlotVariant {
+    sv_known: boolean,
+    sv_choice_id: integer,
+    sv_variant_id: integer,
+}
+
+record Stage1EmitLlvmChoiceTestInfo {
+    cti_known: boolean,
+    cti_src: integer,
+    cti_choice_id: integer,
+    cti_variant_id: integer,
+}
+
+record Stage1EmitLlvmChoiceTrack {
+    ct_variants: [Stage1EmitLlvmSlotVariant],
+    ct_tests: [Stage1EmitLlvmChoiceTestInfo],
+}
+
+record Stage1EmitLlvmState {
+    next_temp: integer,
+    next_block: integer,
+    uses_trap: boolean,
+    slot_is_string: [boolean],
+    global_is_string: [boolean],
+    choice_track: Stage1EmitLlvmChoiceTrack,
+}
+
+// Inferred storage kind of one record field, collected across all uses in the
+// program.  Bit mask: 1 float, 2 int, 4 bool, 8 char, 16 unknown.
+record Stage1EmitLlvmRecordFieldKind {
+    rfk_record_id: integer,
+    rfk_index: integer,
+    rfk_bits: integer,
+}
+
+// Inferred storage kind of one choice variant payload field, collected across
+// all uses in the program.  Same bit mask as record fields.
+record Stage1EmitLlvmChoiceFieldKind {
+    cfk_choice_id: integer,
+    cfk_variant_id: integer,
+    cfk_index: integer,
+    cfk_bits: integer,
+}
+
+// Module-wide helper usage flags, updated while function/init bodies are
+// emitted and consulted when assembling the deterministic module layout.
+// uses_record_alloc covers both record and choice construction: choices share
+// the emitted internal @x_rec_alloc helper and libc @calloc.
+record Stage1EmitLlvmModuleState {
+    uses_string_eq: boolean,
+    uses_string_cmp: boolean,
+    uses_string_length: boolean,
+    uses_string_offset: boolean,
+    uses_string_get: boolean,
+    uses_string_concat: boolean,
+    uses_string_slice: boolean,
+    uses_int_to_string: boolean,
+    uses_char_to_string: boolean,
+    uses_bool_strings: boolean,
+    uses_string_alloc: boolean,
+    uses_write_string: boolean,
+    uses_records: boolean,
+    uses_record_alloc: boolean,
+    uses_choices: boolean,
+    record_field_kinds: [Stage1EmitLlvmRecordFieldKind],
+    choice_field_kinds: [Stage1EmitLlvmChoiceFieldKind],
+}
+
+function stage1_emit_llvm_bool_slots(count: integer) -> [boolean] {
+    let mutable out: [boolean] = []
+    while out.length() < count {
+        out.push(false)
+    }
+    return out
+}
+
+function stage1_emit_llvm_slot_is_string(slots: [boolean], slot: integer) -> boolean {
+    if slot >= 0 and slot < slots.length() then {
+        return slots[slot]
+    }
+    return false
+}
+
+// ---------------------------------------------------------------- choice state
+
+function stage1_emit_llvm_choice_unknown_variant() -> Stage1EmitLlvmSlotVariant {
+    return Stage1EmitLlvmSlotVariant(sv_known: false, sv_choice_id: -1, sv_variant_id: -1)
+}
+
+function stage1_emit_llvm_choice_unknown_test() -> Stage1EmitLlvmChoiceTestInfo {
+    return Stage1EmitLlvmChoiceTestInfo(
+        cti_known: false, cti_src: -1, cti_choice_id: -1, cti_variant_id: -1)
+}
+
+function stage1_emit_llvm_choice_track_new(count: integer) -> Stage1EmitLlvmChoiceTrack {
+    let mutable variants: [Stage1EmitLlvmSlotVariant] = []
+    let mutable tests: [Stage1EmitLlvmChoiceTestInfo] = []
+    let mutable i = 0
+    while i < count {
+        variants.push(Stage1EmitLlvmSlotVariant(
+            sv_known: false, sv_choice_id: -1, sv_variant_id: -1))
+        tests.push(Stage1EmitLlvmChoiceTestInfo(
+            cti_known: false, cti_src: -1, cti_choice_id: -1, cti_variant_id: -1))
+        i += 1
+    }
+    return Stage1EmitLlvmChoiceTrack(ct_variants: variants, ct_tests: tests)
+}
+
+function stage1_emit_llvm_choice_variant_at(
+    track: Stage1EmitLlvmChoiceTrack,
+    slot: integer) -> Stage1EmitLlvmSlotVariant {
+    if slot >= 0 and slot < track.ct_variants.length() then {
+        return track.ct_variants[slot]
+    }
+    return stage1_emit_llvm_choice_unknown_variant()
+}
+
+function stage1_emit_llvm_choice_clear_slot(mutable track: Stage1EmitLlvmChoiceTrack, slot: integer) {
+    if slot >= 0 and slot < track.ct_variants.length() then {
+        track.ct_variants[slot] = stage1_emit_llvm_choice_unknown_variant()
+    }
+    if slot >= 0 and slot < track.ct_tests.length() then {
+        track.ct_tests[slot] = stage1_emit_llvm_choice_unknown_test()
+    }
+}
+
+function stage1_emit_llvm_choice_reset_all(mutable track: Stage1EmitLlvmChoiceTrack) {
+    let mutable i = 0
+    while i < track.ct_variants.length() {
+        track.ct_variants[i] = stage1_emit_llvm_choice_unknown_variant()
+        i += 1
+    }
+    i = 0
+    while i < track.ct_tests.length() {
+        track.ct_tests[i] = stage1_emit_llvm_choice_unknown_test()
+        i += 1
+    }
+}
+
+function stage1_emit_llvm_choice_set_variant(
+    mutable track: Stage1EmitLlvmChoiceTrack,
+    slot: integer,
+    choice_id: integer,
+    variant_id: integer) {
+    if slot >= 0 and slot < track.ct_variants.length() then {
+        track.ct_variants[slot] = Stage1EmitLlvmSlotVariant(
+            sv_known: true, sv_choice_id: choice_id, sv_variant_id: variant_id)
+    }
+    if slot >= 0 and slot < track.ct_tests.length() then {
+        track.ct_tests[slot] = stage1_emit_llvm_choice_unknown_test()
+    }
+}
+
+function stage1_emit_llvm_choice_set_test(
+    mutable track: Stage1EmitLlvmChoiceTrack,
+    dst: integer,
+    src: integer,
+    choice_id: integer,
+    variant_id: integer) {
+    if dst >= 0 and dst < track.ct_variants.length() then {
+        track.ct_variants[dst] = stage1_emit_llvm_choice_unknown_variant()
+    }
+    if dst >= 0 and dst < track.ct_tests.length() then {
+        track.ct_tests[dst] = Stage1EmitLlvmChoiceTestInfo(
+            cti_known: true, cti_src: src, cti_choice_id: choice_id, cti_variant_id: variant_id)
+    }
+}
+
+function stage1_emit_llvm_choice_copy_slot(
+    mutable track: Stage1EmitLlvmChoiceTrack,
+    dst: integer,
+    src: integer) {
+    if dst == src then {
+        return
+    }
+    let sv = stage1_emit_llvm_choice_variant_at(track, src)
+    let mutable test_info = stage1_emit_llvm_choice_unknown_test()
+    if src >= 0 and src < track.ct_tests.length() then {
+        test_info = track.ct_tests[src]
+    }
+    if dst >= 0 and dst < track.ct_variants.length() then {
+        track.ct_variants[dst] = sv
+    }
+    if dst >= 0 and dst < track.ct_tests.length() then {
+        track.ct_tests[dst] = test_info
+    }
+}
+
+// After `i_jump_if_false` on a slot holding an i_choice_test result, the
+// fall-through path is the test-true path, so the tested source slot is known
+// to hold that choice variant until the next label resets knowledge.
+function stage1_emit_llvm_choice_note_jump_false(
+    mutable track: Stage1EmitLlvmChoiceTrack,
+    test_slot: integer) {
+    if test_slot < 0 or test_slot >= track.ct_tests.length() then {
+        return
+    }
+    let info = track.ct_tests[test_slot]
+    if not info.cti_known then {
+        return
+    }
+    stage1_emit_llvm_choice_set_variant(track, info.cti_src, info.cti_choice_id, info.cti_variant_id)
+}
+
+function stage1_emit_llvm_fresh_temp(mutable st: Stage1EmitLlvmState) -> string {
+    let name = "%t" + string(st.next_temp)
+    st.next_temp += 1
+    return name
+}
+
+function stage1_emit_llvm_fresh_block(mutable st: Stage1EmitLlvmState, prefix: string) -> string {
+    let name = "bb." + prefix + "." + string(st.next_block)
+    st.next_block += 1
+    return name
+}
+
+function stage1_emit_llvm_label_name(label: integer) -> string {
+    return "xL" + string(label)
+}
+
+// ---------------------------------------------------------------- validation helpers
+
+function stage1_emit_llvm_find_function(functions: [Stage1XirFunc], name: string) -> integer {
+    let mutable i = 0
+    while i < functions.length() {
+        if functions[i].xname == name then {
+            return i
+        }
+        i += 1
+    }
+    return -1
+}
+
+function stage1_emit_llvm_find_global(globals: [string], name: string) -> integer {
+    let mutable i = 0
+    while i < globals.length() {
+        if globals[i] == name then {
+            return i
+        }
+        i += 1
+    }
+    return -1
+}
+
+function stage1_emit_llvm_labels_has(labels: [integer], label: integer) -> boolean {
+    let mutable i = 0
+    while i < labels.length() {
+        if labels[i] == label then {
+            return true
+        }
+        i += 1
+    }
+    return false
+}
+
+function stage1_emit_llvm_collect_labels(fn: Stage1XirFunc, fn_index: integer) -> [integer] {
+    let mutable labels: [integer] = []
+    let mutable i = 0
+    while i < fn.xbody.length() {
+        when fn.xbody[i] is {
+            Stage1XirInstr.i_label(label: lbl) => {
+                if lbl < 0 then {
+                    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                        fn.xname, fn_index, i,
+                        "label L" + string(lbl) + " in function '" + fn.xname + "' must be non-negative")
+                }
+                if stage1_emit_llvm_labels_has(labels, lbl) then {
+                    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                        fn.xname, fn_index, i,
+                        "duplicate XIR label L" + string(lbl) + " in function '" + fn.xname + "'")
+                }
+                labels.push(lbl)
+            }
+            _ => { }
+        }
+        i += 1
+    }
+    return labels
+}
+
+function stage1_emit_llvm_slot_kind_at(fn: Stage1XirFunc, slot: integer) -> Stage1XirScalarKind {
+    if slot >= 0 and slot < fn.xslot_kinds.length() then {
+        return fn.xslot_kinds[slot]
+    }
+    return Stage1XirScalarKind.sk_unknown
+}
+
+function stage1_emit_llvm_kind_text(kind: Stage1XirScalarKind) -> string {
+    when kind is {
+        Stage1XirScalarKind.sk_unknown => { return "unknown" }
+        Stage1XirScalarKind.sk_int => { return "int" }
+        Stage1XirScalarKind.sk_float => { return "float" }
+        Stage1XirScalarKind.sk_bool => { return "bool" }
+        Stage1XirScalarKind.sk_char => { return "char" }
+    }
+    return "unknown"
+}
+
+function stage1_emit_llvm_kind_is_char(kind: Stage1XirScalarKind) -> boolean {
+    when kind is {
+        Stage1XirScalarKind.sk_char => { return true }
+        _ => { return false }
+    }
+    return false
+}
+
+function stage1_emit_llvm_kind_is_float(kind: Stage1XirScalarKind) -> boolean {
+    when kind is {
+        Stage1XirScalarKind.sk_float => { return true }
+        _ => { return false }
+    }
+    return false
+}
+
+function stage1_emit_llvm_kind_is_int(kind: Stage1XirScalarKind) -> boolean {
+    when kind is {
+        Stage1XirScalarKind.sk_int => { return true }
+        _ => { return false }
+    }
+    return false
+}
+
+function stage1_emit_llvm_kind_is_bool(kind: Stage1XirScalarKind) -> boolean {
+    when kind is {
+        Stage1XirScalarKind.sk_bool => { return true }
+        _ => { return false }
+    }
+    return false
+}
+
+// True for the known non-char scalar value kinds (int/bool/float).  Unknown
+// is not treated as a known value kind so callers can stay lenient when kind
+// metadata is missing.
+function stage1_emit_llvm_kind_is_non_char_value(kind: Stage1XirScalarKind) -> boolean {
+    when kind is {
+        Stage1XirScalarKind.sk_int => { return true }
+        Stage1XirScalarKind.sk_bool => { return true }
+        Stage1XirScalarKind.sk_float => { return true }
+        _ => { return false }
+    }
+    return false
+}
+
+function stage1_emit_llvm_kind_is_known_value(kind: Stage1XirScalarKind) -> boolean {
+    if stage1_emit_llvm_kind_is_char(kind) then {
+        return true
+    }
+    return stage1_emit_llvm_kind_is_non_char_value(kind)
+}
+
+function stage1_emit_llvm_kind_is_unknown(kind: Stage1XirScalarKind) -> boolean {
+    when kind is {
+        Stage1XirScalarKind.sk_unknown => { return true }
+        _ => { return false }
+    }
+    return false
+}
+
+// ---------------------------------------------------------------- global analysis
+
+// Allowed program global kinds in the LLVM backend: sk_int, sk_bool, sk_char
+// and sk_float (LLVM supports double globals, matching stage1_native float
+// globals).  The
+// lowerer assigns sk_unknown to string constants, so sk_unknown is accepted
+// only when init_body initializes the global from a string constant and never
+// from a non-string value (the same rule as stage1_native).
+function stage1_emit_llvm_global_kind_allowed(
+    kind: Stage1XirScalarKind,
+    is_string: boolean,
+    has_nonstring: boolean) -> boolean {
+    when kind is {
+        Stage1XirScalarKind.sk_int => { return true }
+        Stage1XirScalarKind.sk_bool => { return true }
+        Stage1XirScalarKind.sk_char => { return true }
+        Stage1XirScalarKind.sk_float => { return true }
+        Stage1XirScalarKind.sk_unknown => { return is_string and not has_nonstring }
+    }
+    return false
+}
+
+// Dataflow over program.init_body: returns parallel arrays (is_string,
+// has_nonstring) indexed by global.  A global assigned a value from a string
+// slot (const_string, i_move, another string global, i_concat_string, string
+// `+`, i_slice_get of a string, or i_to_string_value) is marked string; any
+// other i_set_global marks has_nonstring.
+function stage1_emit_llvm_analyze_init_globals(prog: Stage1XirProgram) -> ([boolean], [boolean]) {
+    let n = prog.globals.length()
+    let mutable is_string: [boolean] = []
+    let mutable has_nonstring: [boolean] = []
+    let mutable i = 0
+    while i < n {
+        is_string.push(false)
+        has_nonstring.push(false)
+        i += 1
+    }
+    let body = prog.init_body
+    if body.length() == 0 then {
+        return (is_string, has_nonstring)
+    }
+    let mutable nslots = prog.init_slots
+    if nslots < 1 then {
+        nslots = 1
+    }
+    let mutable slots: [boolean] = stage1_emit_llvm_bool_slots(nslots)
+    let mutable bi = 0
+    while bi < body.length() {
+        when body[bi] is {
+            Stage1XirInstr.i_const_string(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then {
+                    slots[p.dst] = true
+                }
+            }
+            Stage1XirInstr.i_move(payload: p) => {
+                let mutable v = false
+                if p.src >= 0 and p.src < nslots then {
+                    v = slots[p.src]
+                }
+                if p.dst >= 0 and p.dst < nslots then {
+                    slots[p.dst] = v
+                }
+            }
+            Stage1XirInstr.i_get_global(payload: p) => {
+                let gi = stage1_emit_llvm_find_global(prog.globals, p.name)
+                let mutable v = false
+                if gi >= 0 and gi < n then {
+                    v = is_string[gi]
+                }
+                if p.dst >= 0 and p.dst < nslots then {
+                    slots[p.dst] = v
+                }
+            }
+            Stage1XirInstr.i_set_global(payload: p) => {
+                let gi = stage1_emit_llvm_find_global(prog.globals, p.name)
+                if gi >= 0 and gi < n then {
+                    let mutable src_str = false
+                    if p.src >= 0 and p.src < nslots then {
+                        src_str = slots[p.src]
+                    }
+                    if src_str then {
+                        is_string[gi] = true
+                    } else {
+                        has_nonstring[gi] = true
+                    }
+                }
+            }
+            Stage1XirInstr.i_const_int(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { slots[p.dst] = false }
+            }
+            Stage1XirInstr.i_const_bool(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { slots[p.dst] = false }
+            }
+            Stage1XirInstr.i_const_char(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { slots[p.dst] = false }
+            }
+            Stage1XirInstr.i_const_float_bits(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { slots[p.dst] = false }
+            }
+            Stage1XirInstr.i_unary(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { slots[p.dst] = false }
+            }
+            Stage1XirInstr.i_binary(payload: p) => {
+                let mutable v = false
+                if p.op == "+" and p.left >= 0 and p.left < nslots and p.right >= 0 and p.right < nslots then {
+                    v = slots[p.left] and slots[p.right]
+                }
+                if p.dst >= 0 and p.dst < nslots then { slots[p.dst] = v }
+            }
+            Stage1XirInstr.i_concat_string(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { slots[p.dst] = true }
+            }
+            Stage1XirInstr.i_slice_get(payload: p) => {
+                let mutable v = false
+                if p.obj >= 0 and p.obj < nslots then {
+                    v = slots[p.obj]
+                }
+                if p.dst >= 0 and p.dst < nslots then { slots[p.dst] = v }
+            }
+            Stage1XirInstr.i_to_string_value(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { slots[p.dst] = true }
+            }
+            Stage1XirInstr.i_typed_string_get(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { slots[p.dst] = false }
+            }
+            Stage1XirInstr.i_as_type(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { slots[p.dst] = false }
+            }
+            Stage1XirInstr.i_call(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { slots[p.dst] = false }
+            }
+            Stage1XirInstr.i_builtin(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { slots[p.dst] = false }
+            }
+            _ => { }
+        }
+        bi += 1
+    }
+    return (is_string, has_nonstring)
+}
+
+function stage1_emit_llvm_kind_at_kinds(kinds: [Stage1XirScalarKind], slot: integer) -> Stage1XirScalarKind {
+    if slot >= 0 and slot < kinds.length() then {
+        return kinds[slot]
+    }
+    return Stage1XirScalarKind.sk_unknown
+}
+
+// Sets kinds[slot] only when it is still sk_unknown; returns true when a
+// change was made (used for fixed-point init slot inference).
+function stage1_emit_llvm_merge_kind(
+    mutable kinds: [Stage1XirScalarKind],
+    slot: integer,
+    kind: Stage1XirScalarKind) -> boolean {
+    if slot < 0 or slot >= kinds.length() then {
+        return false
+    }
+    if not stage1_emit_llvm_kind_is_unknown(kinds[slot]) then {
+        return false
+    }
+    if stage1_emit_llvm_kind_is_unknown(kind) then {
+        return false
+    }
+    kinds[slot] = kind
+    return true
+}
+
+// Forward fixed-point inference of init_body slot kinds.  init_body carries no
+// slot kind metadata (like the C runtime's untyped init frame), so kinds are
+// inferred from constants, global kinds, moves, float arithmetic/conversions
+// and called function signatures; slots that stay unknown use i64 (which also
+// covers string pointers).  This lets init_body initialize float globals with
+// i_const_float_bits while preserving i64 typing for int/bool/char/string.
+function stage1_emit_llvm_infer_init_kinds(prog: Stage1XirProgram) -> [Stage1XirScalarKind] {
+    let mutable nslots = prog.init_slots
+    if nslots < 1 then {
+        nslots = 1
+    }
+    let mutable kinds: [Stage1XirScalarKind] = []
+    let mutable i = 0
+    while i < nslots {
+        kinds.push(Stage1XirScalarKind.sk_unknown)
+        i += 1
+    }
+    let body = prog.init_body
+    let mutable changed = true
+    let mutable guard = 0
+    while changed and guard < nslots + 8 {
+        changed = false
+        let mutable bi = 0
+        while bi < body.length() {
+            when body[bi] is {
+                Stage1XirInstr.i_const_int(payload: p) => {
+                    if stage1_emit_llvm_merge_kind(kinds, p.dst, Stage1XirScalarKind.sk_int) then { changed = true }
+                }
+                Stage1XirInstr.i_const_bool(payload: p) => {
+                    if stage1_emit_llvm_merge_kind(kinds, p.dst, Stage1XirScalarKind.sk_bool) then { changed = true }
+                }
+                Stage1XirInstr.i_const_char(payload: p) => {
+                    if stage1_emit_llvm_merge_kind(kinds, p.dst, Stage1XirScalarKind.sk_char) then { changed = true }
+                }
+                Stage1XirInstr.i_const_float_bits(payload: p) => {
+                    if stage1_emit_llvm_merge_kind(kinds, p.dst, Stage1XirScalarKind.sk_float) then { changed = true }
+                }
+                Stage1XirInstr.i_move(payload: p) => {
+                    let dk = stage1_emit_llvm_kind_at_kinds(kinds, p.dst)
+                    let sk = stage1_emit_llvm_kind_at_kinds(kinds, p.src)
+                    let d_unknown = stage1_emit_llvm_kind_is_unknown(dk)
+                    let s_unknown = stage1_emit_llvm_kind_is_unknown(sk)
+                    if d_unknown and not s_unknown then {
+                        if stage1_emit_llvm_merge_kind(kinds, p.dst, sk) then { changed = true }
+                    }
+                    if s_unknown and not d_unknown then {
+                        if stage1_emit_llvm_merge_kind(kinds, p.src, dk) then { changed = true }
+                    }
+                }
+                Stage1XirInstr.i_get_global(payload: p) => {
+                    let gi = stage1_emit_llvm_find_global(prog.globals, p.name)
+                    if gi >= 0 and gi < prog.global_kinds.length() then {
+                        if stage1_emit_llvm_merge_kind(kinds, p.dst, prog.global_kinds[gi]) then { changed = true }
+                    }
+                }
+                Stage1XirInstr.i_set_global(payload: p) => {
+                    let gi = stage1_emit_llvm_find_global(prog.globals, p.name)
+                    if gi >= 0 and gi < prog.global_kinds.length() then {
+                        if stage1_emit_llvm_merge_kind(kinds, p.src, prog.global_kinds[gi]) then { changed = true }
+                    }
+                }
+                Stage1XirInstr.i_unary(payload: p) => {
+                    if p.op == "+" or p.op == "-" then {
+                        let dk = stage1_emit_llvm_kind_at_kinds(kinds, p.dst)
+                        let sk = stage1_emit_llvm_kind_at_kinds(kinds, p.src)
+                        let d_unknown = stage1_emit_llvm_kind_is_unknown(dk)
+                        let s_unknown = stage1_emit_llvm_kind_is_unknown(sk)
+                        if p.op == "+" or stage1_emit_llvm_kind_is_float(dk) or stage1_emit_llvm_kind_is_float(sk) then {
+                            if d_unknown and not s_unknown then {
+                                if stage1_emit_llvm_merge_kind(kinds, p.dst, sk) then { changed = true }
+                            }
+                            if s_unknown and not d_unknown then {
+                                if stage1_emit_llvm_merge_kind(kinds, p.src, dk) then { changed = true }
+                            }
+                        }
+                    }
+                }
+                Stage1XirInstr.i_binary(payload: p) => {
+                    let op = p.op
+                    let is_float_arith = op == "+" or op == "-" or op == "*" or op == "/"
+                    let is_cmp = op == "==" or op == "!=" or op == "<" or op == "<=" or op == ">" or op == ">="
+                    let lk = stage1_emit_llvm_kind_at_kinds(kinds, p.left)
+                    let rk = stage1_emit_llvm_kind_at_kinds(kinds, p.right)
+                    let dk = stage1_emit_llvm_kind_at_kinds(kinds, p.dst)
+                    let any_float = stage1_emit_llvm_kind_is_float(lk) or stage1_emit_llvm_kind_is_float(rk) or stage1_emit_llvm_kind_is_float(dk)
+                    if is_float_arith and any_float then {
+                        if stage1_emit_llvm_merge_kind(kinds, p.left, Stage1XirScalarKind.sk_float) then { changed = true }
+                        if stage1_emit_llvm_merge_kind(kinds, p.right, Stage1XirScalarKind.sk_float) then { changed = true }
+                        if stage1_emit_llvm_merge_kind(kinds, p.dst, Stage1XirScalarKind.sk_float) then { changed = true }
+                    }
+                    if is_cmp and (stage1_emit_llvm_kind_is_float(lk) or stage1_emit_llvm_kind_is_float(rk)) then {
+                        if stage1_emit_llvm_merge_kind(kinds, p.left, Stage1XirScalarKind.sk_float) then { changed = true }
+                        if stage1_emit_llvm_merge_kind(kinds, p.right, Stage1XirScalarKind.sk_float) then { changed = true }
+                    }
+                }
+                Stage1XirInstr.i_as_type(payload: p) => {
+                    when p.ty is {
+                        Stage1XirTypetest.tt_float => {
+                            if stage1_emit_llvm_merge_kind(kinds, p.dst, Stage1XirScalarKind.sk_float) then { changed = true }
+                        }
+                        Stage1XirTypetest.tt_integer => {
+                            if stage1_emit_llvm_merge_kind(kinds, p.dst, Stage1XirScalarKind.sk_int) then { changed = true }
+                        }
+                        _ => { }
+                    }
+                }
+                Stage1XirInstr.i_call(payload: p) => {
+                    let callee_index = stage1_emit_llvm_find_function(prog.functions, p.name)
+                    if callee_index >= 0 then {
+                        let callee = prog.functions[callee_index]
+                        if stage1_emit_llvm_merge_kind(kinds, p.dst, callee.xret_kind) then { changed = true }
+                        let mutable j = 0
+                        while j < p.args.length() and j < callee.xparams.length() {
+                            let param_kind = stage1_emit_llvm_slot_kind_at(callee, callee.xparams[j])
+                            if stage1_emit_llvm_merge_kind(kinds, p.args[j], param_kind) then { changed = true }
+                            j += 1
+                        }
+                    }
+                }
+                _ => { }
+            }
+            bi += 1
+        }
+        guard += 1
+    }
+    return kinds
+}
+
+function stage1_emit_llvm_slot_kind_is_char(fn: Stage1XirFunc, slot: integer) -> boolean {
+    return stage1_emit_llvm_kind_is_char(stage1_emit_llvm_slot_kind_at(fn, slot))
+}
+
+function stage1_emit_llvm_slot_kind_is_float(fn: Stage1XirFunc, slot: integer) -> boolean {
+    return stage1_emit_llvm_kind_is_float(stage1_emit_llvm_slot_kind_at(fn, slot))
+}
+
+// LLVM storage type for a slot: double for float slots, i64 for all others.
+function stage1_emit_llvm_slot_llvm_type(fn: Stage1XirFunc, slot: integer) -> string {
+    if stage1_emit_llvm_slot_kind_is_float(fn, slot) then {
+        return "double"
+    }
+    return "i64"
+}
+
+function stage1_emit_llvm_ret_llvm_type(fn: Stage1XirFunc) -> string {
+    if stage1_emit_llvm_kind_is_float(fn.xret_kind) then {
+        return "double"
+    }
+    return "i64"
+}
+
+function stage1_emit_llvm_check_slot(
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    slot: integer,
+    role: string) {
+    if slot < 0 or slot >= fn.xnslots then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_slot,
+            fn.xname, fn_index, instr_index,
+            "slot " + string(slot) + " (" + role + ") is out of range for "
+            + string(fn.xnslots) + " slots in function '" + fn.xname + "'")
+    }
+}
+
+function stage1_emit_llvm_check_label(
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    labels: [integer],
+    label: integer,
+    role: string) {
+    if not stage1_emit_llvm_labels_has(labels, label) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unknown_label,
+            fn.xname, fn_index, instr_index,
+            role + " targets undefined label L" + string(label) + " in function '" + fn.xname + "'")
+    }
+}
+
+function stage1_emit_llvm_instr_is_record_like(instr: Stage1XirInstr) -> boolean {
+    when instr is {
+        Stage1XirInstr.i_record_new(payload: _p) => { return true }
+        Stage1XirInstr.i_typed_field_get(payload: _p) => { return true }
+        Stage1XirInstr.i_typed_field_set(payload: _p) => { return true }
+        Stage1XirInstr.i_field_get(payload: _p) => { return true }
+        Stage1XirInstr.i_field_set(payload: _p) => { return true }
+        Stage1XirInstr.i_member_get(payload: _p) => { return true }
+        Stage1XirInstr.i_member_set(payload: _p) => { return true }
+        Stage1XirInstr.i_choice_new(payload: _p) => { return true }
+        Stage1XirInstr.i_choice_test(payload: _p) => { return true }
+        _ => { return false }
+    }
+    return false
+}
+
+// Destination slot defined by an instruction, if any.  Used to clear linear
+// choice-variant/test knowledge whenever a slot is overwritten.
+function stage1_emit_llvm_instr_dst_slot(instr: Stage1XirInstr) -> Option<integer> {
+    when instr is {
+        Stage1XirInstr.i_const_int(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_const_float_bits(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_const_bool(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_const_char(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_const_string(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_const_unit(dst: dst) => { return Option.some(value: dst) }
+        Stage1XirInstr.i_const_none(dst: dst) => { return Option.some(value: dst) }
+        Stage1XirInstr.i_move(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_unary(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_binary(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_make_range(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_is_type(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_as_type(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_to_string_value(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_concat_string(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_make_list(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_make_map(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_make_tuple(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_index_get(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_typed_index_get(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_typed_string_get(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_typed_list_length(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_typed_builder_clear(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_typed_builder_append_char(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_typed_builder_to_string(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_slice_get(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_field_get(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_typed_field_get(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_member_get(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_record_new(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_choice_new(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_choice_test(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_tuple_get(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_call(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_call_closure(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_make_closure(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_box_new(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_box_get(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_channel_new(dst: dst) => { return Option.some(value: dst) }
+        Stage1XirInstr.i_channel_receive(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_builtin(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_inline_asm(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_method_call(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_iter_new(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_iter_step(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_get_global(payload: p) => { return Option.some(value: p.dst) }
+        Stage1XirInstr.i_get_thrown(dst: dst) => { return Option.some(value: dst) }
+        _ => { return Option.none }
+    }
+    return Option.none
+}
+
+function stage1_emit_llvm_validate_program(prog: Stage1XirProgram) {
+    if prog.global_asm.length() > 0 then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_program,
+            "", -1, -1, "global_asm blocks are not supported by stage1_emit_llvm")
+    }
+    if prog.init_body.length() > 0 then {
+        if prog.init_slots < 0 or prog.init_slots > 1048576 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                "", -1, -1, "invalid init slot count " + string(prog.init_slots))
+        }
+    }
+    if prog.globals.length() != prog.global_kinds.length() then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+            "", -1, -1,
+            "global_kinds length " + string(prog.global_kinds.length())
+            + " does not match globals length " + string(prog.globals.length()))
+    }
+    let mutable gi = 0
+    while gi < prog.globals.length() {
+        let gname = prog.globals[gi]
+        let mutable di = 0
+        while di < gi {
+            if prog.globals[di] == gname then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                    "", -1, -1,
+                    "duplicate global name '" + gname + "' (indices "
+                    + string(di) + " and " + string(gi) + ")")
+            }
+            di += 1
+        }
+        gi += 1
+    }
+    let mutable ibi = 0
+    while ibi < prog.init_body.length() {
+        if stage1_emit_llvm_instr_is_record_like(prog.init_body[ibi]) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_program,
+                "$init", -1, ibi,
+                "record and choice instructions are not supported in init_body (constant initializers) by stage1_emit_llvm (instruction at index "
+                + string(ibi) + ")")
+        }
+        ibi += 1
+    }
+    let (global_is_string, global_has_nonstring) = stage1_emit_llvm_analyze_init_globals(prog)
+    gi = 0
+    while gi < prog.globals.length() {
+        let gkind = prog.global_kinds[gi]
+        if not stage1_emit_llvm_global_kind_allowed(gkind, global_is_string[gi], global_has_nonstring[gi]) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_program,
+                "", -1, -1,
+                "unsupported global kind (" + stage1_emit_llvm_kind_text(gkind)
+                + ") for global '" + prog.globals[gi] + "'")
+        }
+        gi += 1
+    }
+    if prog.init_body.length() > 0 then {
+        let mutable ri = 0
+        while ri < prog.functions.length() {
+            if prog.functions[ri].xname == "__x_native_init" then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                    prog.functions[ri].xname, ri, -1,
+                    "user function name '__x_native_init' is reserved for the init helper")
+            }
+            ri += 1
+        }
+    }
+    let mutable i = 0
+    while i < prog.functions.length() {
+        let fn = prog.functions[i]
+        if fn.xname.length() == 0 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                "", i, -1, "function at index " + string(i) + " has an empty name")
+        }
+        let mutable j = 0
+        while j < i {
+            if prog.functions[j].xname == fn.xname then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                    fn.xname, i, -1,
+                    "duplicate function name '" + fn.xname + "' (indices "
+                    + string(j) + " and " + string(i) + ")")
+            }
+            j += 1
+        }
+        if fn.xnslots < 0 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                fn.xname, i, -1,
+                "function '" + fn.xname + "' has negative slot count " + string(fn.xnslots))
+        }
+        let mutable p = 0
+        while p < fn.xparams.length() {
+            let slot = fn.xparams[p]
+            stage1_emit_llvm_check_slot(fn, i, -1, slot, "parameter " + string(p))
+            let mutable q = 0
+            while q < p {
+                if fn.xparams[q] == slot then {
+                    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                        fn.xname, i, -1,
+                        "function '" + fn.xname + "' maps parameters "
+                        + string(q) + " and " + string(p) + " to the same slot " + string(slot))
+                }
+                q += 1
+            }
+            p += 1
+        }
+        i += 1
+    }
+}
+
+function stage1_emit_llvm_validate_triple(triple: string) {
+    let mutable i = 0
+    while i < triple.length() {
+        let code = triple[i] as integer
+        let is_alpha = (code >= 65 and code <= 90) or (code >= 97 and code <= 122)
+        let is_digit = code >= 48 and code <= 57
+        let is_punct = code == 45 or code == 46 or code == 95
+        if not (is_alpha or is_digit or is_punct) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                "", -1, -1,
+                "target triple contains unsupported character at index " + string(i))
+        }
+        i += 1
+    }
+}
+
+// ---------------------------------------------------------------- record analysis
+
+function stage1_emit_llvm_find_record(records: [Stage1XirRecordMeta], record_id: integer) -> integer {
+    let mutable i = 0
+    while i < records.length() {
+        if records[i].rm_id == record_id then {
+            return i
+        }
+        i += 1
+    }
+    return -1
+}
+
+function stage1_emit_llvm_find_record_field_kind(
+    kinds: [Stage1EmitLlvmRecordFieldKind],
+    record_id: integer,
+    index: integer) -> integer {
+    let mutable i = 0
+    while i < kinds.length() {
+        if kinds[i].rfk_record_id == record_id and kinds[i].rfk_index == index then {
+            return i
+        }
+        i += 1
+    }
+    return -1
+}
+
+function stage1_emit_llvm_record_field_is_float(
+    kinds: [Stage1EmitLlvmRecordFieldKind],
+    record_id: integer,
+    index: integer) -> boolean {
+    let pos = stage1_emit_llvm_find_record_field_kind(kinds, record_id, index)
+    if pos >= 0 then {
+        return kinds[pos].rfk_bits == 1
+    }
+    return false
+}
+
+function stage1_emit_llvm_kind_bits(kind: Stage1XirScalarKind) -> integer {
+    when kind is {
+        Stage1XirScalarKind.sk_float => { return 1 }
+        Stage1XirScalarKind.sk_int => { return 2 }
+        Stage1XirScalarKind.sk_bool => { return 4 }
+        Stage1XirScalarKind.sk_char => { return 8 }
+        Stage1XirScalarKind.sk_unknown => { return 16 }
+    }
+    return 16
+}
+
+// A field is stored as double bits only when every observed use is float.
+// Float mixed with non-float/unknown, or two distinct known non-float scalar
+// kinds, would make one storage representation silently misread values.
+function stage1_emit_llvm_record_field_bits_ok(bits: integer) -> boolean {
+    let has_float = (bits & 1) != 0
+    let mutable known_nonfloat = 0
+    if (bits & 2) != 0 then { known_nonfloat += 1 }
+    if (bits & 4) != 0 then { known_nonfloat += 1 }
+    if (bits & 8) != 0 then { known_nonfloat += 1 }
+    if has_float then {
+        if (bits & 30) != 0 then {
+            return false
+        }
+        return true
+    }
+    if known_nonfloat > 1 then {
+        return false
+    }
+    return true
+}
+
+function stage1_emit_llvm_validate_record_meta(records: [Stage1XirRecordMeta]) {
+    let mutable i = 0
+    while i < records.length() {
+        let rm = records[i]
+        if rm.rm_id < 0 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                "", -1, -1,
+                "record metadata at index " + string(i) + " has negative id " + string(rm.rm_id))
+        }
+        if rm.rm_name.length() == 0 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                "", -1, -1,
+                "record metadata at index " + string(i) + " has an empty name")
+        }
+        let mutable j = 0
+        while j < i {
+            if records[j].rm_id == rm.rm_id then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                    "", -1, -1,
+                    "duplicate record id " + string(rm.rm_id) + " (records '"
+                    + records[j].rm_name + "' and '" + rm.rm_name + "')")
+            }
+            if records[j].rm_name == rm.rm_name then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                    "", -1, -1,
+                    "duplicate record name '" + rm.rm_name + "' (indices "
+                    + string(j) + " and " + string(i) + ")")
+            }
+            j += 1
+        }
+        let mutable fi = 0
+        while fi < rm.rm_fields.length() {
+            let mutable fj = 0
+            while fj < fi {
+                if rm.rm_fields[fj] == rm.rm_fields[fi] then {
+                    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                        "", -1, -1,
+                        "record '" + rm.rm_name + "' has duplicate field name '"
+                        + rm.rm_fields[fi] + "' (indices " + string(fj)
+                        + " and " + string(fi) + ")")
+                }
+                fj += 1
+            }
+            fi += 1
+        }
+        i += 1
+    }
+}
+
+function stage1_emit_llvm_require_record(
+    prog: Stage1XirProgram,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    record_id: integer,
+    instr_desc: string) -> Stage1XirRecordMeta {
+    let ri = stage1_emit_llvm_find_record(prog.records, record_id)
+    if ri < 0 then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unknown_record,
+            fn.xname, fn_index, instr_index,
+            instr_desc + " references unknown record id " + string(record_id)
+            + " in function '" + fn.xname + "'")
+    }
+    return prog.records[ri]
+}
+
+function stage1_emit_llvm_require_record_field(
+    prog: Stage1XirProgram,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    record_id: integer,
+    field_index: integer,
+    field_name: string,
+    instr_desc: string) -> Stage1XirRecordMeta {
+    let rm = stage1_emit_llvm_require_record(prog, fn, fn_index, instr_index, record_id, instr_desc)
+    if field_index < 0 or field_index >= rm.rm_fields.length() then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_field,
+            fn.xname, fn_index, instr_index,
+            instr_desc + " field index " + string(field_index)
+            + " is out of range for record '" + rm.rm_name + "' ("
+            + string(rm.rm_fields.length()) + " field(s)) in function '" + fn.xname + "'")
+    }
+    if rm.rm_fields[field_index] != field_name then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_field,
+            fn.xname, fn_index, instr_index,
+            instr_desc + " field name '" + field_name + "' does not match record '"
+            + rm.rm_name + "' field index " + string(field_index) + " ('"
+            + rm.rm_fields[field_index] + "') in function '" + fn.xname + "'")
+    }
+    return rm
+}
+
+function stage1_emit_llvm_record_note_field(
+    mutable kinds: [Stage1EmitLlvmRecordFieldKind],
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    record_meta: Stage1XirRecordMeta,
+    index: integer,
+    slot_kind: Stage1XirScalarKind) {
+    let bits = stage1_emit_llvm_kind_bits(slot_kind)
+    let pos = stage1_emit_llvm_find_record_field_kind(kinds, record_meta.rm_id, index)
+    if pos < 0 then {
+        kinds.push(Stage1EmitLlvmRecordFieldKind(
+            rfk_record_id: record_meta.rm_id,
+            rfk_index: index,
+            rfk_bits: bits))
+        return
+    }
+    let old_bits = kinds[pos].rfk_bits
+    let merged = old_bits | bits
+    if not stage1_emit_llvm_record_field_bits_ok(merged) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "record '" + record_meta.rm_name + "' field '" + record_meta.rm_fields[index]
+            + "' (index " + string(index) + ") mixes incompatible scalar kinds in function '"
+            + fn.xname + "' (new use has kind "
+            + stage1_emit_llvm_kind_text(slot_kind)
+            + "); field values must use one LLVM representation (float bits or i64) across the program")
+    }
+    kinds[pos].rfk_bits = merged
+}
+
+function stage1_emit_llvm_analyze_records(prog: Stage1XirProgram) -> [Stage1EmitLlvmRecordFieldKind] {
+    stage1_emit_llvm_validate_record_meta(prog.records)
+    let mutable kinds: [Stage1EmitLlvmRecordFieldKind] = []
+    let mutable fi = 0
+    while fi < prog.functions.length() {
+        let fn = prog.functions[fi]
+        let mutable ii = 0
+        while ii < fn.xbody.length() {
+            let instr = fn.xbody[ii]
+            when instr is {
+                Stage1XirInstr.i_record_new(payload: p) => {
+                    stage1_emit_llvm_check_slot(fn, fi, ii, p.dst, "i_record_new dst")
+                    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+                    if stage1_emit_llvm_kind_is_float(dst_kind) then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                            fn.xname, fi, ii,
+                            "i_record_new destination slot " + string(p.dst)
+                            + " has float kind; expected a non-float slot in function '" + fn.xname + "'")
+                    }
+                    let rm = stage1_emit_llvm_require_record(prog, fn, fi, ii, p.record_id, "i_record_new")
+                    if p.fields.length() != rm.rm_fields.length() then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_field,
+                            fn.xname, fi, ii,
+                            "i_record_new for record '" + rm.rm_name + "' (#" + string(rm.rm_id)
+                            + ") provides " + string(p.fields.length()) + " field value(s), expected "
+                            + string(rm.rm_fields.length()) + " in function '" + fn.xname + "'")
+                    }
+                    let mutable j = 0
+                    while j < p.fields.length() {
+                        stage1_emit_llvm_check_slot(fn, fi, ii, p.fields[j], "i_record_new field " + string(j))
+                        let fk = stage1_emit_llvm_slot_kind_at(fn, p.fields[j])
+                        stage1_emit_llvm_record_note_field(kinds, fn, fi, ii, rm, j, fk)
+                        j += 1
+                    }
+                }
+                Stage1XirInstr.i_typed_field_get(payload: p) => {
+                    stage1_emit_llvm_check_slot(fn, fi, ii, p.dst, "i_typed_field_get dst")
+                    stage1_emit_llvm_check_slot(fn, fi, ii, p.obj, "i_typed_field_get obj")
+                    let obj_kind = stage1_emit_llvm_slot_kind_at(fn, p.obj)
+                    if stage1_emit_llvm_kind_is_float(obj_kind) then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                            fn.xname, fi, ii,
+                            "i_typed_field_get record object slot " + string(p.obj)
+                            + " has float kind; expected a record pointer slot in function '"
+                            + fn.xname + "'")
+                    }
+                    let rm = stage1_emit_llvm_require_record_field(prog, fn, fi, ii,
+                        p.record_id, p.index, p.name, "i_typed_field_get")
+                    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+                    stage1_emit_llvm_record_note_field(kinds, fn, fi, ii, rm, p.index, dst_kind)
+                }
+                Stage1XirInstr.i_typed_field_set(payload: p) => {
+                    stage1_emit_llvm_check_slot(fn, fi, ii, p.obj, "i_typed_field_set obj")
+                    stage1_emit_llvm_check_slot(fn, fi, ii, p.value, "i_typed_field_set value")
+                    let obj_kind = stage1_emit_llvm_slot_kind_at(fn, p.obj)
+                    if stage1_emit_llvm_kind_is_float(obj_kind) then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                            fn.xname, fi, ii,
+                            "i_typed_field_set record object slot " + string(p.obj)
+                            + " has float kind; expected a record pointer slot in function '"
+                            + fn.xname + "'")
+                    }
+                    let rm = stage1_emit_llvm_require_record_field(prog, fn, fi, ii,
+                        p.record_id, p.index, p.name, "i_typed_field_set")
+                    let value_kind = stage1_emit_llvm_slot_kind_at(fn, p.value)
+                    stage1_emit_llvm_record_note_field(kinds, fn, fi, ii, rm, p.index, value_kind)
+                }
+                Stage1XirInstr.i_field_set(payload: _p) => {
+                    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_instr,
+                        fn.xname, fi, ii,
+                        "untyped field assignment (i_field_set, used for choices/tuples or records without static type metadata) is not supported by stage1_emit_llvm in function '"
+                        + fn.xname + "'")
+                }
+                Stage1XirInstr.i_member_get(payload: _p) => {
+                    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_instr,
+                        fn.xname, fi, ii,
+                        "untyped member access (i_member_get) is not supported by stage1_emit_llvm in function '"
+                        + fn.xname + "' (use typed record field instructions)")
+                }
+                Stage1XirInstr.i_member_set(payload: _p) => {
+                    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_instr,
+                        fn.xname, fi, ii,
+                        "untyped member assignment (i_member_set) is not supported by stage1_emit_llvm in function '"
+                        + fn.xname + "' (use typed record field instructions)")
+                }
+                _ => { }
+            }
+            ii += 1
+        }
+        fi += 1
+    }
+    return kinds
+}
+
+// ---------------------------------------------------------------- choice analysis
+
+function stage1_emit_llvm_find_choice(choices: [Stage1XirChoiceMeta], choice_id: integer) -> integer {
+    let mutable i = 0
+    while i < choices.length() {
+        if choices[i].cm_id == choice_id then {
+            return i
+        }
+        i += 1
+    }
+    return -1
+}
+
+function stage1_emit_llvm_find_variant(cm: Stage1XirChoiceMeta, variant_id: integer) -> integer {
+    let mutable i = 0
+    while i < cm.cm_variants.length() {
+        if cm.cm_variants[i].vm_id == variant_id then {
+            return i
+        }
+        i += 1
+    }
+    return -1
+}
+
+// Tag stored in payload slot -1 (object word 0): choice_id * 2^32 + variant_id.
+// Metadata validation limits both ids to 0..2^31-1 so the tag is a non-negative
+// i64 constant and cannot collide across choices/variants.
+function stage1_emit_llvm_choice_tag(choice_id: integer, variant_id: integer) -> integer {
+    return choice_id * 4294967296 + variant_id
+}
+
+function stage1_emit_llvm_find_choice_field_kind(
+    kinds: [Stage1EmitLlvmChoiceFieldKind],
+    choice_id: integer,
+    variant_id: integer,
+    index: integer) -> integer {
+    let mutable i = 0
+    while i < kinds.length() {
+        if kinds[i].cfk_choice_id == choice_id and kinds[i].cfk_variant_id == variant_id and kinds[i].cfk_index == index then {
+            return i
+        }
+        i += 1
+    }
+    return -1
+}
+
+function stage1_emit_llvm_choice_field_is_float(
+    kinds: [Stage1EmitLlvmChoiceFieldKind],
+    choice_id: integer,
+    variant_id: integer,
+    index: integer) -> boolean {
+    let pos = stage1_emit_llvm_find_choice_field_kind(kinds, choice_id, variant_id, index)
+    if pos >= 0 then {
+        return kinds[pos].cfk_bits == 1
+    }
+    return false
+}
+
+function stage1_emit_llvm_validate_choice_meta(choices: [Stage1XirChoiceMeta]) {
+    let mutable i = 0
+    while i < choices.length() {
+        let cm = choices[i]
+        if cm.cm_id < 0 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                "", -1, -1,
+                "choice metadata at index " + string(i) + " has negative id " + string(cm.cm_id))
+        }
+        if cm.cm_id > 2147483647 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                "", -1, -1,
+                "choice metadata at index " + string(i) + " has id " + string(cm.cm_id)
+                + " outside the supported tag range 0..2147483647")
+        }
+        if cm.cm_name.length() == 0 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                "", -1, -1,
+                "choice metadata at index " + string(i) + " has an empty name")
+        }
+        let mutable j = 0
+        while j < i {
+            if choices[j].cm_id == cm.cm_id then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                    "", -1, -1,
+                    "duplicate choice id " + string(cm.cm_id) + " (choices '"
+                    + choices[j].cm_name + "' and '" + cm.cm_name + "')")
+            }
+            if choices[j].cm_name == cm.cm_name then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                    "", -1, -1,
+                    "duplicate choice name '" + cm.cm_name + "' (indices "
+                    + string(j) + " and " + string(i) + ")")
+            }
+            j += 1
+        }
+        let mutable vi = 0
+        while vi < cm.cm_variants.length() {
+            let vm = cm.cm_variants[vi]
+            if vm.vm_id < 0 then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                    "", -1, -1,
+                    "choice '" + cm.cm_name + "' variant at index " + string(vi)
+                    + " has negative id " + string(vm.vm_id))
+            }
+            if vm.vm_id > 2147483647 then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                    "", -1, -1,
+                    "choice '" + cm.cm_name + "' variant at index " + string(vi)
+                    + " has id " + string(vm.vm_id)
+                    + " outside the supported tag range 0..2147483647")
+            }
+            if vm.vm_name.length() == 0 then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                    "", -1, -1,
+                    "choice '" + cm.cm_name + "' variant at index " + string(vi)
+                    + " has an empty name")
+            }
+            let mutable vj = 0
+            while vj < vi {
+                if cm.cm_variants[vj].vm_id == vm.vm_id then {
+                    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                        "", -1, -1,
+                        "choice '" + cm.cm_name + "' has duplicate variant id "
+                        + string(vm.vm_id) + " (variants '"
+                        + cm.cm_variants[vj].vm_name + "' and '" + vm.vm_name + "')")
+                }
+                if cm.cm_variants[vj].vm_name == vm.vm_name then {
+                    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                        "", -1, -1,
+                        "choice '" + cm.cm_name + "' has duplicate variant name '"
+                        + vm.vm_name + "' (indices " + string(vj) + " and " + string(vi) + ")")
+                }
+                vj += 1
+            }
+            let mutable fi = 0
+            while fi < vm.vm_fields.length() {
+                let mutable fj = 0
+                while fj < fi {
+                    if vm.vm_fields[fj] == vm.vm_fields[fi] then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                            "", -1, -1,
+                            "choice '" + cm.cm_name + "' variant '" + vm.vm_name
+                            + "' has duplicate field name '" + vm.vm_fields[fi]
+                            + "' (indices " + string(fj) + " and " + string(fi) + ")")
+                    }
+                    fj += 1
+                }
+                fi += 1
+            }
+            vi += 1
+        }
+        i += 1
+    }
+}
+
+function stage1_emit_llvm_require_choice(
+    prog: Stage1XirProgram,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    choice_id: integer,
+    instr_desc: string) -> Stage1XirChoiceMeta {
+    let ci = stage1_emit_llvm_find_choice(prog.choices, choice_id)
+    if ci < 0 then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unknown_choice,
+            fn.xname, fn_index, instr_index,
+            instr_desc + " references unknown choice id " + string(choice_id)
+            + " in function '" + fn.xname + "'")
+    }
+    return prog.choices[ci]
+}
+
+function stage1_emit_llvm_require_variant(
+    cm: Stage1XirChoiceMeta,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    variant_id: integer,
+    instr_desc: string) -> Stage1XirVariantMeta {
+    let vi = stage1_emit_llvm_find_variant(cm, variant_id)
+    if vi < 0 then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_variant,
+            fn.xname, fn_index, instr_index,
+            instr_desc + " references unknown variant id " + string(variant_id)
+            + " for choice '" + cm.cm_name + "' in function '" + fn.xname + "'")
+    }
+    return cm.cm_variants[vi]
+}
+
+function stage1_emit_llvm_choice_note_field(
+    mutable kinds: [Stage1EmitLlvmChoiceFieldKind],
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    cm: Stage1XirChoiceMeta,
+    vm: Stage1XirVariantMeta,
+    index: integer,
+    slot_kind: Stage1XirScalarKind) {
+    let bits = stage1_emit_llvm_kind_bits(slot_kind)
+    let pos = stage1_emit_llvm_find_choice_field_kind(kinds, cm.cm_id, vm.vm_id, index)
+    if pos < 0 then {
+        kinds.push(Stage1EmitLlvmChoiceFieldKind(
+            cfk_choice_id: cm.cm_id,
+            cfk_variant_id: vm.vm_id,
+            cfk_index: index,
+            cfk_bits: bits))
+        return
+    }
+    let old_bits = kinds[pos].cfk_bits
+    let merged = old_bits | bits
+    if not stage1_emit_llvm_record_field_bits_ok(merged) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "choice '" + cm.cm_name + "' variant '" + vm.vm_name + "' field '"
+            + vm.vm_fields[index] + "' (index " + string(index)
+            + ") mixes incompatible scalar kinds in function '" + fn.xname
+            + "' (new use has kind " + stage1_emit_llvm_kind_text(slot_kind)
+            + "); payload values must use one LLVM representation (float bits or i64) across the program")
+    }
+    kinds[pos].cfk_bits = merged
+}
+
+// Validates choice metadata and instructions and infers payload storage kinds
+// across the whole program.  A linear per-slot tracker mirrors the emission
+// pass: i_choice_new and i_move propagate a known choice variant,
+// i_choice_test records a pending test, and i_jump_if_false on that test marks
+// the tested slot with the tested variant on the fall-through path; every
+// label resets knowledge.  i_field_get is accepted only on a slot whose
+// variant is statically known, so generic untyped field access is rejected.
+function stage1_emit_llvm_analyze_choices(prog: Stage1XirProgram) -> [Stage1EmitLlvmChoiceFieldKind] {
+    stage1_emit_llvm_validate_choice_meta(prog.choices)
+    let mutable kinds: [Stage1EmitLlvmChoiceFieldKind] = []
+    let mutable fi = 0
+    while fi < prog.functions.length() {
+        let fn = prog.functions[fi]
+        let mutable track = stage1_emit_llvm_choice_track_new(fn.xnslots)
+        let mutable ii = 0
+        while ii < fn.xbody.length() {
+            let instr = fn.xbody[ii]
+            when instr is {
+                Stage1XirInstr.i_label(label: _lbl) => {
+                    stage1_emit_llvm_choice_reset_all(track)
+                }
+                Stage1XirInstr.i_move(payload: p) => {
+                    stage1_emit_llvm_check_slot(fn, fi, ii, p.dst, "i_move dst")
+                    stage1_emit_llvm_check_slot(fn, fi, ii, p.src, "i_move src")
+                    stage1_emit_llvm_choice_copy_slot(track, p.dst, p.src)
+                }
+                Stage1XirInstr.i_choice_new(payload: p) => {
+                    stage1_emit_llvm_check_slot(fn, fi, ii, p.dst, "i_choice_new dst")
+                    if prog.choices.length() == 0 then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_instr,
+                            fn.xname, fi, ii,
+                            "choice construction (i_choice_new) is not supported without choice metadata in function '"
+                            + fn.xname + "'")
+                    }
+                    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+                    if stage1_emit_llvm_kind_is_float(dst_kind) then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                            fn.xname, fi, ii,
+                            "i_choice_new destination slot " + string(p.dst)
+                            + " has float kind; expected a non-float slot in function '" + fn.xname + "'")
+                    }
+                    let cm = stage1_emit_llvm_require_choice(prog, fn, fi, ii, p.choice_id, "i_choice_new")
+                    let vm = stage1_emit_llvm_require_variant(cm, fn, fi, ii, p.variant_id, "i_choice_new")
+                    if p.fields.length() != vm.vm_fields.length() then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_field,
+                            fn.xname, fi, ii,
+                            "i_choice_new for choice '" + cm.cm_name + "' variant '" + vm.vm_name
+                            + "' (#" + string(vm.vm_id) + ") provides " + string(p.fields.length())
+                            + " field value(s), expected " + string(vm.vm_fields.length())
+                            + " in function '" + fn.xname + "'")
+                    }
+                    let mutable j = 0
+                    while j < p.fields.length() {
+                        stage1_emit_llvm_check_slot(fn, fi, ii, p.fields[j],
+                            "i_choice_new field " + string(j))
+                        let fk = stage1_emit_llvm_slot_kind_at(fn, p.fields[j])
+                        stage1_emit_llvm_choice_note_field(kinds, fn, fi, ii, cm, vm, j, fk)
+                        j += 1
+                    }
+                    stage1_emit_llvm_choice_set_variant(track, p.dst, p.choice_id, p.variant_id)
+                }
+                Stage1XirInstr.i_choice_test(payload: p) => {
+                    stage1_emit_llvm_check_slot(fn, fi, ii, p.dst, "i_choice_test dst")
+                    stage1_emit_llvm_check_slot(fn, fi, ii, p.src, "i_choice_test src")
+                    if prog.choices.length() == 0 then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_instr,
+                            fn.xname, fi, ii,
+                            "choice tests (i_choice_test) are not supported without choice metadata in function '"
+                            + fn.xname + "'")
+                    }
+                    let src_kind = stage1_emit_llvm_slot_kind_at(fn, p.src)
+                    if stage1_emit_llvm_kind_is_float(src_kind) then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                            fn.xname, fi, ii,
+                            "i_choice_test source slot " + string(p.src)
+                            + " has float kind; expected a choice pointer slot in function '"
+                            + fn.xname + "'")
+                    }
+                    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+                    if stage1_emit_llvm_kind_is_float(dst_kind) then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                            fn.xname, fi, ii,
+                            "i_choice_test destination slot " + string(p.dst)
+                            + " has float kind; expected a non-float boolean slot in function '"
+                            + fn.xname + "'")
+                    }
+                    if stage1_emit_llvm_kind_is_char(dst_kind) then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                            fn.xname, fi, ii,
+                            "i_choice_test destination slot " + string(p.dst)
+                            + " has char kind; expected a boolean slot in function '"
+                            + fn.xname + "'")
+                    }
+                    let cm = stage1_emit_llvm_require_choice(prog, fn, fi, ii, p.choice_id, "i_choice_test")
+                    stage1_emit_llvm_require_variant(cm, fn, fi, ii, p.variant_id, "i_choice_test")
+                    stage1_emit_llvm_choice_set_test(track, p.dst, p.src, p.choice_id, p.variant_id)
+                }
+                Stage1XirInstr.i_jump_if_false(payload: p) => {
+                    stage1_emit_llvm_choice_note_jump_false(track, p.src)
+                }
+                Stage1XirInstr.i_field_get(payload: p) => {
+                    stage1_emit_llvm_check_slot(fn, fi, ii, p.dst, "i_field_get dst")
+                    stage1_emit_llvm_check_slot(fn, fi, ii, p.obj, "i_field_get obj")
+                    let sv = stage1_emit_llvm_choice_variant_at(track, p.obj)
+                    if not sv.sv_known then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_instr,
+                            fn.xname, fi, ii,
+                            "untyped field access (i_field_get) is not supported by stage1_emit_llvm unless the object slot is a statically tested choice value in function '"
+                            + fn.xname + "'")
+                    }
+                    let cm = stage1_emit_llvm_require_choice(prog, fn, fi, ii,
+                        sv.sv_choice_id, "i_field_get")
+                    let vm = stage1_emit_llvm_require_variant(cm, fn, fi, ii,
+                        sv.sv_variant_id, "i_field_get")
+                    if p.index < 0 or p.index >= vm.vm_fields.length() then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_field,
+                            fn.xname, fi, ii,
+                            "i_field_get field index " + string(p.index)
+                            + " is out of range for choice '" + cm.cm_name + "' variant '"
+                            + vm.vm_name + "' (" + string(vm.vm_fields.length())
+                            + " field(s)) in function '" + fn.xname + "'")
+                    }
+                    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+                    stage1_emit_llvm_choice_note_field(kinds, fn, fi, ii, cm, vm, p.index, dst_kind)
+                    stage1_emit_llvm_choice_clear_slot(track, p.dst)
+                }
+                Stage1XirInstr.i_field_set(payload: _p) => {
+                    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_instr,
+                        fn.xname, fi, ii,
+                        "untyped field assignment (i_field_set, used for choices/tuples or records without static type metadata) is not supported by stage1_emit_llvm in function '"
+                        + fn.xname + "'")
+                }
+                _ => {
+                    when stage1_emit_llvm_instr_dst_slot(instr) is {
+                        Option.some(value: dst) => {
+                            stage1_emit_llvm_choice_clear_slot(track, dst)
+                        }
+                        Option.none => { }
+                    }
+                }
+            }
+            ii += 1
+        }
+        fi += 1
+    }
+    return kinds
+}
+
+// ---------------------------------------------------------------- string pool and print detection
+
+function stage1_emit_llvm_find_string(string_table: [string], text: string) -> integer {
+    let mutable i = 0
+    while i < string_table.length() {
+        if string_table[i] == text then {
+            return i
+        }
+        i += 1
+    }
+    return -1
+}
+
+// Collects distinct string literals in first-occurrence order: function bodies
+// in program order (instructions in body order), then init_body instructions
+// in order (matching stage1_native).  Duplicates share one global.
+function stage1_emit_llvm_collect_strings(prog: Stage1XirProgram) -> [string] {
+    let mutable result: [string] = []
+    let mutable fi = 0
+    while fi < prog.functions.length() {
+        let body = prog.functions[fi].xbody
+        let mutable ii = 0
+        while ii < body.length() {
+            when body[ii] is {
+                Stage1XirInstr.i_const_string(payload: p) => {
+                    if stage1_emit_llvm_find_string(result, p.text) < 0 then {
+                        result.push(p.text)
+                    }
+                }
+                _ => { }
+            }
+            ii += 1
+        }
+        fi += 1
+    }
+    let init_body = prog.init_body
+    let mutable bi = 0
+    while bi < init_body.length() {
+        when init_body[bi] is {
+            Stage1XirInstr.i_const_string(payload: p) => {
+                if stage1_emit_llvm_find_string(result, p.text) < 0 then {
+                    result.push(p.text)
+                }
+            }
+            _ => { }
+        }
+        bi += 1
+    }
+    return result
+}
+
+function stage1_emit_llvm_program_uses_print(prog: Stage1XirProgram) -> boolean {
+    let mutable fi = 0
+    while fi < prog.functions.length() {
+        let body = prog.functions[fi].xbody
+        let mutable ii = 0
+        while ii < body.length() {
+            when body[ii] is {
+                Stage1XirInstr.i_builtin(payload: p) => {
+                    if p.name == "print" then {
+                        return true
+                    }
+                }
+                _ => { }
+            }
+            ii += 1
+        }
+        fi += 1
+    }
+    let init_body = prog.init_body
+    let mutable bi = 0
+    while bi < init_body.length() {
+        when init_body[bi] is {
+            Stage1XirInstr.i_builtin(payload: p) => {
+                if p.name == "print" then {
+                    return true
+                }
+            }
+            _ => { }
+        }
+        bi += 1
+    }
+    return false
+}
+
+function stage1_emit_llvm_hex_digit(value: integer) -> character {
+    let hex_chars = "0123456789ABCDEF"
+    return hex_chars[value & 15]
+}
+
+// Formats an IEEE-754 double bit pattern as the fixed-width 16-digit LLVM hex
+// floating constant (`0x3FF0000000000000` for 1.0).  LLVM interprets this as
+// the exact bit pattern, so -0.0, infinities and NaN payloads round-trip.
+function stage1_emit_llvm_float_hex(bits: integer) -> string {
+    let hex_chars = "0123456789ABCDEF"
+    let mutable out = new_string_builder()
+    out.append("0x")
+    let mutable shift = 60
+    while shift >= 0 {
+        let digit = (bits >> shift) & 15
+        out.append_char(hex_chars[digit])
+        shift -= 4
+    }
+    return out.to_string()
+}
+
+// Appends an LLVM c"..." string literal holding the exact raw bytes of text.
+// Printable ASCII except `"` and `\` stays verbatim; every other byte is
+// written as a two-digit uppercase \XX hex escape.
+function stage1_emit_llvm_append_c_string(mutable out: StringBuilder, text: string) {
+    let data = bytes.from_string(text)
+    let nbytes = bytes.length(data)
+    out.append("c\"")
+    let mutable i = 0
+    while i < nbytes {
+        when bytes.get(data, i) is {
+            Option.some(value: byte_value) => {
+                if byte_value >= 32 and byte_value <= 126 and byte_value != 34 and byte_value != 92 then {
+                    out.append_char(byte_value as character)
+                } else {
+                    out.append("\\")
+                    out.append_char(stage1_emit_llvm_hex_digit((byte_value >> 4) & 15))
+                    out.append_char(stage1_emit_llvm_hex_digit(byte_value & 15))
+                }
+            }
+            Option.none => { }
+        }
+        i += 1
+    }
+    out.append("\"")
+}
+
+// Emits one NativeString-layout constant:
+//   @x_str_<index> = private unnamed_addr constant { i64, [N x i8] } { i64 N, [N x i8] c"...", align 8
+// LLVM lays out { i64, [N x i8] } with offset 8 for the bytes and 8-byte
+// aligned size round_up(8 + N, 8), matching stage1_native's string pool.
+function stage1_emit_llvm_string_global_text(index: integer, text: string) -> string {
+    let data = bytes.from_string(text)
+    let nbytes = bytes.length(data)
+    let mutable out = new_string_builder()
+    out.append("@x_str_")
+    out.append(string(index))
+    out.append(" = private unnamed_addr constant {{ i64, [")
+    out.append(string(nbytes))
+    out.append(" x i8] }} {{ i64 ")
+    out.append(string(nbytes))
+    out.append(", [")
+    out.append(string(nbytes))
+    out.append(" x i8] ")
+    stage1_emit_llvm_append_c_string(out, text)
+    out.append(" }}, align 8\n")
+    return out.to_string()
+}
+
+// Emits one mutable program global, zero-initialized and 8-byte aligned:
+//   @x_global_<index> = internal global i64 0, align 8           (int/bool/char/string slot)
+//   @x_global_<index> = internal global double 0x0000000000000000, align 8  (float)
+// Strings use i64 slots holding NativeString pointer values (ptrtoint).
+function stage1_emit_llvm_program_global_text(index: integer, kind: Stage1XirScalarKind) -> string {
+    let mutable out = new_string_builder()
+    out.append("@x_global_")
+    out.append(string(index))
+    out.append(" = internal global ")
+    if stage1_emit_llvm_kind_is_float(kind) then {
+        out.append("double 0x0000000000000000, align 8\n")
+    } else {
+        out.append("i64 0, align 8\n")
+    }
+    return out.to_string()
+}
+
+// ---------------------------------------------------------------- record helpers
+
+// Heap allocation helper for record objects.  @x_rec_alloc(n) allocates a
+// fresh block of n eight-byte i64 field slots (one slot for empty records so
+// every construction has a distinct non-null pointer) via libc @calloc and
+// traps on allocation failure.  Emitted only when a record is constructed.
+function stage1_emit_llvm_record_alloc_helper_text() -> string {
+    return `define internal ptr @x_rec_alloc(i64 %n) {
+entry:
+  %is_zero = icmp eq i64 %n, 0
+  %count = select i1 %is_zero, i64 1, i64 %n
+  %raw = call ptr @calloc(i64 %count, i64 8)
+  %is_null = icmp eq ptr %raw, null
+  br i1 %is_null, label %bb.trap, label %bb.ok
+bb.trap:
+  call void @llvm.trap()
+  unreachable
+bb.ok:
+  ret ptr %raw
+}
+`
+}
+
+// ---------------------------------------------------------------- string helpers
+
+// Self-contained NativeString helper definitions.  A NativeString pointer
+// points at `{ i64 len; [len x i8] bytes }` (bytes at byte offset 8), the
+// layout emitted for @x_str_<n> globals and expected by
+// @x_native_print_string.  Each helper is emitted only when used.
+
+// Content equality: 1 when lengths and all bytes match, else 0 (C runtime
+// x_equal_val string branch).
+function stage1_emit_llvm_string_eq_helper_text() -> string {
+    return `define internal i64 @x_native_string_eq(ptr %a, ptr %b) {
+entry:
+  %a_len_ptr = getelementptr i8, ptr %a, i64 0
+  %a_len = load i64, ptr %a_len_ptr
+  %b_len_ptr = getelementptr i8, ptr %b, i64 0
+  %b_len = load i64, ptr %b_len_ptr
+  %len_eq = icmp eq i64 %a_len, %b_len
+  br i1 %len_eq, label %bb.len.ok, label %bb.ret.false
+bb.len.ok:
+  %a_data = getelementptr i8, ptr %a, i64 8
+  %b_data = getelementptr i8, ptr %b, i64 8
+  br label %bb.loop
+bb.loop:
+  %i = phi i64 [ 0, %bb.len.ok ], [ %i.next, %bb.cont ]
+  %done = icmp sge i64 %i, %a_len
+  br i1 %done, label %bb.ret.true, label %bb.body
+bb.body:
+  %a_elem = getelementptr i8, ptr %a_data, i64 %i
+  %a_byte = load i8, ptr %a_elem
+  %b_elem = getelementptr i8, ptr %b_data, i64 %i
+  %b_byte = load i8, ptr %b_elem
+  %byte_eq = icmp eq i8 %a_byte, %b_byte
+  br i1 %byte_eq, label %bb.cont, label %bb.ret.false
+bb.cont:
+  %i.next = add i64 %i, 1
+  br label %bb.loop
+bb.ret.true:
+  ret i64 1
+bb.ret.false:
+  ret i64 0
+}
+`
+}
+
+// Ordering: -1 / 0 / 1 by unsigned byte lexicographic order over the common
+// prefix, then by byte length (C runtime x_compare_vals string branch, which
+// matches code point order for valid UTF-8).
+function stage1_emit_llvm_string_cmp_helper_text() -> string {
+    return `define internal i64 @x_native_string_cmp(ptr %a, ptr %b) {
+entry:
+  %a_len_ptr = getelementptr i8, ptr %a, i64 0
+  %a_len = load i64, ptr %a_len_ptr
+  %b_len_ptr = getelementptr i8, ptr %b, i64 0
+  %b_len = load i64, ptr %b_len_ptr
+  %a_data = getelementptr i8, ptr %a, i64 8
+  %b_data = getelementptr i8, ptr %b, i64 8
+  %a_lt_b = icmp slt i64 %a_len, %b_len
+  %min_len = select i1 %a_lt_b, i64 %a_len, i64 %b_len
+  br label %bb.loop
+bb.loop:
+  %i = phi i64 [ 0, %entry ], [ %i.next, %bb.cont ]
+  %done = icmp sge i64 %i, %min_len
+  br i1 %done, label %bb.lengths, label %bb.body
+bb.body:
+  %a_elem = getelementptr i8, ptr %a_data, i64 %i
+  %a_byte = load i8, ptr %a_elem
+  %b_elem = getelementptr i8, ptr %b_data, i64 %i
+  %b_byte = load i8, ptr %b_elem
+  %byte_eq = icmp eq i8 %a_byte, %b_byte
+  br i1 %byte_eq, label %bb.cont, label %bb.diff
+bb.cont:
+  %i.next = add i64 %i, 1
+  br label %bb.loop
+bb.diff:
+  %byte_lt = icmp ult i8 %a_byte, %b_byte
+  br i1 %byte_lt, label %bb.ret.neg, label %bb.ret.pos
+bb.lengths:
+  %len_lt = icmp slt i64 %a_len, %b_len
+  br i1 %len_lt, label %bb.ret.neg, label %bb.len_ge
+bb.len_ge:
+  %len_gt = icmp sgt i64 %a_len, %b_len
+  br i1 %len_gt, label %bb.ret.pos, label %bb.ret.zero
+bb.ret.neg:
+  ret i64 -1
+bb.ret.zero:
+  ret i64 0
+bb.ret.pos:
+  ret i64 1
+}
+`
+}
+
+// UTF-8 code point count: counts bytes whose top two bits are not `10`
+// (C runtime x_utf8_len; ASCII fast path is equivalent).
+function stage1_emit_llvm_string_length_helper_text() -> string {
+    return `define internal i64 @x_native_string_length(ptr %s) {
+entry:
+  %len_ptr = getelementptr i8, ptr %s, i64 0
+  %len = load i64, ptr %len_ptr
+  %data = getelementptr i8, ptr %s, i64 8
+  br label %bb.loop
+bb.loop:
+  %i = phi i64 [ 0, %entry ], [ %i.next, %bb.body ]
+  %count = phi i64 [ 0, %entry ], [ %count.next, %bb.body ]
+  %done = icmp sge i64 %i, %len
+  br i1 %done, label %bb.exit, label %bb.body
+bb.body:
+  %elem = getelementptr i8, ptr %data, i64 %i
+  %byte = load i8, ptr %elem
+  %masked = and i8 %byte, 192
+  %is_cont = icmp eq i8 %masked, 128
+  %inc = select i1 %is_cont, i64 0, i64 1
+  %count.next = add i64 %count, %inc
+  %i.next = add i64 %i, 1
+  br label %bb.loop
+bb.exit:
+  ret i64 %count
+}
+`
+}
+
+// Byte allocator for heap strings.  @x_str_alloc(size) allocates `size` bytes
+// via libc @calloc (zero-initialized) and traps on allocation failure.  It is
+// emitted only when a heap-allocating string operation (concat, slice,
+// int/char formatting) is used; the string helpers below share it.
+function stage1_emit_llvm_str_alloc_helper_text() -> string {
+    return `define internal ptr @x_str_alloc(i64 %size) {
+entry:
+  %raw = call ptr @calloc(i64 1, i64 %size)
+  %is_null = icmp eq ptr %raw, null
+  br i1 %is_null, label %bb.trap, label %bb.ok
+bb.trap:
+  call void @llvm.trap()
+  unreachable
+bb.ok:
+  ret ptr %raw
+}
+`
+}
+
+// UTF-8 code point index -> byte offset, matching the C runtime x_utf8_offset:
+// walk bytes, returning the current byte index when the code point counter
+// equals the requested index, then skip continuation bytes (10xxxxxx) after
+// each scalar; returns the byte length when the index is at/past the end.
+// Used by the slice and typed_string_get helpers.
+function stage1_emit_llvm_string_offset_helper_text() -> string {
+    return `define internal i64 @x_native_string_offset(ptr %s, i64 %cp) {
+entry:
+  %len_ptr = getelementptr i8, ptr %s, i64 0
+  %len = load i64, ptr %len_ptr
+  %data = getelementptr i8, ptr %s, i64 8
+  br label %bb.loop
+bb.loop:
+  %i = phi i64 [ 0, %entry ], [ %i.next, %bb.next ]
+  %c = phi i64 [ 0, %entry ], [ %c.next, %bb.next ]
+  %done = icmp sge i64 %i, %len
+  br i1 %done, label %bb.exit, label %bb.body
+bb.body:
+  %at = icmp eq i64 %c, %cp
+  br i1 %at, label %bb.exit, label %bb.advance
+bb.advance:
+  %i1 = add i64 %i, 1
+  br label %bb.skip
+bb.skip:
+  %si = phi i64 [ %i1, %bb.advance ], [ %si.next, %bb.skip.body ]
+  %s_done = icmp sge i64 %si, %len
+  br i1 %s_done, label %bb.next, label %bb.skip.body
+bb.skip.body:
+  %selem = getelementptr i8, ptr %data, i64 %si
+  %sbyte = load i8, ptr %selem
+  %smasked = and i8 %sbyte, 192
+  %scont = icmp eq i8 %smasked, 128
+  %si.next = add i64 %si, 1
+  br i1 %scont, label %bb.skip, label %bb.next
+bb.next:
+  %i.next = phi i64 [ %si, %bb.skip ], [ %si, %bb.skip.body ]
+  %c.next = add i64 %c, 1
+  br label %bb.loop
+bb.exit:
+  %res = phi i64 [ %len, %bb.loop ], [ %i, %bb.body ]
+  ret i64 %res
+}
+`
+}
+
+// UTF-8 scalar lookup at a code point index, matching stage1_native's
+// i_typed_string_get and the C runtime x_string_get_i64 / x_utf8_decode_at:
+// negative or out-of-range indices trap; the code point is decoded at the
+// scalar byte offset with 1/2/3/4-byte validity checks and falls back to the
+// lead byte for malformed or truncated sequences.
+function stage1_emit_llvm_string_get_helper_text() -> string {
+    return `define internal i64 @x_native_string_get(ptr %s, i64 %index) {
+entry:
+  %neg = icmp slt i64 %index, 0
+  br i1 %neg, label %bb.trap, label %bb.count.init
+bb.count.init:
+  %len_ptr = getelementptr i8, ptr %s, i64 0
+  %len = load i64, ptr %len_ptr
+  %data = getelementptr i8, ptr %s, i64 8
+  br label %bb.count.loop
+bb.count.loop:
+  %ci = phi i64 [ 0, %bb.count.init ], [ %ci.next, %bb.count.body ]
+  %total = phi i64 [ 0, %bb.count.init ], [ %total.next, %bb.count.body ]
+  %cdone = icmp sge i64 %ci, %len
+  br i1 %cdone, label %bb.bound, label %bb.count.body
+bb.count.body:
+  %celem = getelementptr i8, ptr %data, i64 %ci
+  %cbyte = load i8, ptr %celem
+  %cmasked = and i8 %cbyte, 192
+  %ciscont = icmp eq i8 %cmasked, 128
+  %cinc = select i1 %ciscont, i64 0, i64 1
+  %total.next = add i64 %total, %cinc
+  %ci.next = add i64 %ci, 1
+  br label %bb.count.loop
+bb.bound:
+  %oob = icmp sge i64 %index, %total
+  br i1 %oob, label %bb.trap, label %bb.decode
+bb.decode:
+  %off = call i64 @x_native_string_offset(ptr %s, i64 %index)
+  %off1 = add i64 %off, 1
+  %off2 = add i64 %off, 2
+  %off3 = add i64 %off, 3
+  %elem = getelementptr i8, ptr %data, i64 %off
+  %b0z = load i8, ptr %elem
+  %b0 = zext i8 %b0z to i64
+  %res = alloca i64
+  store i64 %b0, ptr %res
+  %is_ascii = icmp ult i64 %b0, 128
+  br i1 %is_ascii, label %bb.done, label %bb.try2
+bb.try2:
+  %m2 = and i64 %b0, 224
+  %is2 = icmp eq i64 %m2, 192
+  br i1 %is2, label %bb.check2, label %bb.try3
+bb.check2:
+  %in2 = icmp slt i64 %off1, %len
+  br i1 %in2, label %bb.load2, label %bb.done
+bb.load2:
+  %e2 = getelementptr i8, ptr %data, i64 %off1
+  %b1z = load i8, ptr %e2
+  %b1 = zext i8 %b1z to i64
+  %c1m = and i64 %b1, 192
+  %c1ok = icmp eq i64 %c1m, 128
+  br i1 %c1ok, label %bb.calc2, label %bb.done
+bb.calc2:
+  %p2a = and i64 %b0, 31
+  %p2b = shl i64 %p2a, 6
+  %p2c = and i64 %b1, 63
+  %r2 = or i64 %p2b, %p2c
+  store i64 %r2, ptr %res
+  br label %bb.done
+bb.try3:
+  %m3 = and i64 %b0, 240
+  %is3 = icmp eq i64 %m3, 224
+  br i1 %is3, label %bb.check3, label %bb.try4
+bb.check3:
+  %in3 = icmp slt i64 %off2, %len
+  br i1 %in3, label %bb.load3, label %bb.done
+bb.load3:
+  %e3a = getelementptr i8, ptr %data, i64 %off1
+  %b1z3 = load i8, ptr %e3a
+  %b1_3 = zext i8 %b1z3 to i64
+  %c1m3 = and i64 %b1_3, 192
+  %c1ok3 = icmp eq i64 %c1m3, 128
+  br i1 %c1ok3, label %bb.load3b, label %bb.done
+bb.load3b:
+  %e3b = getelementptr i8, ptr %data, i64 %off2
+  %b2z = load i8, ptr %e3b
+  %b2_3 = zext i8 %b2z to i64
+  %c2m3 = and i64 %b2_3, 192
+  %c2ok3 = icmp eq i64 %c2m3, 128
+  br i1 %c2ok3, label %bb.calc3, label %bb.done
+bb.calc3:
+  %p3a0 = and i64 %b0, 15
+  %p3a = shl i64 %p3a0, 12
+  %p3b0 = and i64 %b1_3, 63
+  %p3b = shl i64 %p3b0, 6
+  %p3ab = or i64 %p3a, %p3b
+  %p3c = and i64 %b2_3, 63
+  %r3 = or i64 %p3ab, %p3c
+  store i64 %r3, ptr %res
+  br label %bb.done
+bb.try4:
+  %m4 = and i64 %b0, 248
+  %is4 = icmp eq i64 %m4, 240
+  br i1 %is4, label %bb.check4, label %bb.done
+bb.check4:
+  %in4 = icmp slt i64 %off3, %len
+  br i1 %in4, label %bb.load4, label %bb.done
+bb.load4:
+  %e4a = getelementptr i8, ptr %data, i64 %off1
+  %b1z4 = load i8, ptr %e4a
+  %b1_4 = zext i8 %b1z4 to i64
+  %c1m4 = and i64 %b1_4, 192
+  %c1ok4 = icmp eq i64 %c1m4, 128
+  br i1 %c1ok4, label %bb.load4b, label %bb.done
+bb.load4b:
+  %e4b = getelementptr i8, ptr %data, i64 %off2
+  %b2z4 = load i8, ptr %e4b
+  %b2_4 = zext i8 %b2z4 to i64
+  %c2m4 = and i64 %b2_4, 192
+  %c2ok4 = icmp eq i64 %c2m4, 128
+  br i1 %c2ok4, label %bb.load4c, label %bb.done
+bb.load4c:
+  %e4c = getelementptr i8, ptr %data, i64 %off3
+  %b3z4 = load i8, ptr %e4c
+  %b3_4 = zext i8 %b3z4 to i64
+  %c3m4 = and i64 %b3_4, 192
+  %c3ok4 = icmp eq i64 %c3m4, 128
+  br i1 %c3ok4, label %bb.calc4, label %bb.done
+bb.calc4:
+  %p4a0 = and i64 %b0, 7
+  %p4a = shl i64 %p4a0, 18
+  %p4b0 = and i64 %b1_4, 63
+  %p4b = shl i64 %p4b0, 12
+  %p4ab = or i64 %p4a, %p4b
+  %p4c0 = and i64 %b2_4, 63
+  %p4c = shl i64 %p4c0, 6
+  %p4abc = or i64 %p4ab, %p4c
+  %p4d = and i64 %b3_4, 63
+  %r4 = or i64 %p4abc, %p4d
+  store i64 %r4, ptr %res
+  br label %bb.done
+bb.done:
+  %result = load i64, ptr %res
+  ret i64 %result
+bb.trap:
+  call void @llvm.trap()
+  unreachable
+}
+`
+}
+
+// String concatenation: fresh NativeString with len = left.len + right.len and
+// left bytes followed by right bytes, matching stage1_native's
+// __x_native_concat / the C runtime x_concat_strings.  Negative or overflowing
+// lengths trap.  Result layout `{ i64 len; bytes at +8 }`.
+function stage1_emit_llvm_string_concat_helper_text() -> string {
+    return `define internal ptr @x_native_string_concat(ptr %a, ptr %b) {
+entry:
+  %a_len_ptr = getelementptr i8, ptr %a, i64 0
+  %a_len = load i64, ptr %a_len_ptr
+  %b_len_ptr = getelementptr i8, ptr %b, i64 0
+  %b_len = load i64, ptr %b_len_ptr
+  %a_neg = icmp slt i64 %a_len, 0
+  %b_neg = icmp slt i64 %b_len, 0
+  %sum = add i64 %a_len, %b_len
+  %sum_wrap = icmp ult i64 %sum, %a_len
+  %bad0 = or i1 %a_neg, %b_neg
+  %bad1 = or i1 %bad0, %sum_wrap
+  %too_big = icmp ugt i64 %sum, 9223372036854775799
+  %bad = or i1 %bad1, %too_big
+  %size = add i64 %sum, 8
+  br i1 %bad, label %bb.trap, label %bb.alloc
+bb.alloc:
+  %raw = call ptr @x_str_alloc(i64 %size)
+  store i64 %sum, ptr %raw
+  %a_data = getelementptr i8, ptr %a, i64 8
+  %b_data = getelementptr i8, ptr %b, i64 8
+  %out_data = getelementptr i8, ptr %raw, i64 8
+  br label %bb.copy.a
+bb.copy.a:
+  %i = phi i64 [ 0, %bb.alloc ], [ %i.next, %bb.copy.a.body ]
+  %done_a = icmp sge i64 %i, %a_len
+  br i1 %done_a, label %bb.copy.b, label %bb.copy.a.body
+bb.copy.a.body:
+  %a_elem = getelementptr i8, ptr %a_data, i64 %i
+  %a_byte = load i8, ptr %a_elem
+  %a_dst = getelementptr i8, ptr %out_data, i64 %i
+  store i8 %a_byte, ptr %a_dst
+  %i.next = add i64 %i, 1
+  br label %bb.copy.a
+bb.copy.b:
+  %j = phi i64 [ 0, %bb.copy.a ], [ %j.next, %bb.copy.b.body ]
+  %done_b = icmp sge i64 %j, %b_len
+  br i1 %done_b, label %bb.ret, label %bb.copy.b.body
+bb.copy.b.body:
+  %b_elem = getelementptr i8, ptr %b_data, i64 %j
+  %b_byte = load i8, ptr %b_elem
+  %off = add i64 %a_len, %j
+  %b_dst = getelementptr i8, ptr %out_data, i64 %off
+  store i8 %b_byte, ptr %b_dst
+  %j.next = add i64 %j, 1
+  br label %bb.copy.b
+bb.ret:
+  ret ptr %raw
+bb.trap:
+  call void @llvm.trap()
+  unreachable
+}
+`
+}
+
+// String slice: @x_native_string_slice(obj, start, stop, stop_kind) -> ptr.
+// stop_kind: 0 = omitted end (stop ignored), 1 = until (exclusive),
+// 2 = through (inclusive).  Bounds are UTF-8 code point indices with the C
+// runtime x_slice_get / x_utf8_len / x_utf8_offset semantics: start in
+// [0, total], until stop in [start, total], through stop in [start, total-1].
+// Out-of-range/negative bounds, invalid stop_kind, stop < start and allocation
+// size overflow trap.  Result is a fresh immutable NativeString.
+function stage1_emit_llvm_string_slice_helper_text() -> string {
+    return `define internal ptr @x_native_string_slice(ptr %s, i64 %start, i64 %stop, i64 %kind) {
+entry:
+  %start_neg = icmp slt i64 %start, 0
+  br i1 %start_neg, label %bb.trap, label %bb.count.init
+bb.count.init:
+  %len_ptr = getelementptr i8, ptr %s, i64 0
+  %len = load i64, ptr %len_ptr
+  %data = getelementptr i8, ptr %s, i64 8
+  br label %bb.count.loop
+bb.count.loop:
+  %ci = phi i64 [ 0, %bb.count.init ], [ %ci.next, %bb.count.body ]
+  %total = phi i64 [ 0, %bb.count.init ], [ %total.next, %bb.count.body ]
+  %cdone = icmp sge i64 %ci, %len
+  br i1 %cdone, label %bb.bounds, label %bb.count.body
+bb.count.body:
+  %celem = getelementptr i8, ptr %data, i64 %ci
+  %cbyte = load i8, ptr %celem
+  %cmasked = and i8 %cbyte, 192
+  %ciscont = icmp eq i8 %cmasked, 128
+  %cinc = select i1 %ciscont, i64 0, i64 1
+  %total.next = add i64 %total, %cinc
+  %ci.next = add i64 %ci, 1
+  br label %bb.count.loop
+bb.bounds:
+  %start_gt = icmp sgt i64 %start, %total
+  br i1 %start_gt, label %bb.trap, label %bb.kind
+bb.kind:
+  %kind_none = icmp eq i64 %kind, 0
+  br i1 %kind_none, label %bb.end.done, label %bb.kind.check
+bb.kind.check:
+  %stop_neg = icmp slt i64 %stop, 0
+  %stop_gt = icmp sgt i64 %stop, %total
+  %stop_bad = or i1 %stop_neg, %stop_gt
+  br i1 %stop_bad, label %bb.trap, label %bb.kind.until
+bb.kind.until:
+  %kind_until = icmp eq i64 %kind, 1
+  br i1 %kind_until, label %bb.until.check, label %bb.kind.through
+bb.until.check:
+  %until_bad = icmp slt i64 %stop, %start
+  br i1 %until_bad, label %bb.trap, label %bb.until.ok
+bb.until.ok:
+  br label %bb.end.done
+bb.kind.through:
+  %kind_through = icmp eq i64 %kind, 2
+  br i1 %kind_through, label %bb.through.check, label %bb.trap
+bb.through.check:
+  %through_ge = icmp sge i64 %stop, %total
+  %through_lt = icmp slt i64 %stop, %start
+  %through_bad = or i1 %through_ge, %through_lt
+  br i1 %through_bad, label %bb.trap, label %bb.through.ok
+bb.through.ok:
+  %stop_plus1 = add i64 %stop, 1
+  br label %bb.end.done
+bb.end.done:
+  %end = phi i64 [ %total, %bb.kind ], [ %stop, %bb.until.ok ], [ %stop_plus1, %bb.through.ok ]
+  %b0 = call i64 @x_native_string_offset(ptr %s, i64 %start)
+  %b1 = call i64 @x_native_string_offset(ptr %s, i64 %end)
+  %b0_gt = icmp sgt i64 %b0, %b1
+  br i1 %b0_gt, label %bb.trap, label %bb.alloc
+bb.alloc:
+  %byte_len = sub i64 %b1, %b0
+  %too_big = icmp ugt i64 %byte_len, 9223372036854775799
+  %size = add i64 %byte_len, 8
+  br i1 %too_big, label %bb.trap, label %bb.alloc.ok
+bb.alloc.ok:
+  %raw = call ptr @x_str_alloc(i64 %size)
+  store i64 %byte_len, ptr %raw
+  %src_base = getelementptr i8, ptr %data, i64 %b0
+  %out_data = getelementptr i8, ptr %raw, i64 8
+  br label %bb.copy
+bb.copy:
+  %k = phi i64 [ 0, %bb.alloc.ok ], [ %k.next, %bb.copy.body ]
+  %copy_done = icmp sge i64 %k, %byte_len
+  br i1 %copy_done, label %bb.ret, label %bb.copy.body
+bb.copy.body:
+  %src_elem = getelementptr i8, ptr %src_base, i64 %k
+  %byte = load i8, ptr %src_elem
+  %dst_elem = getelementptr i8, ptr %out_data, i64 %k
+  store i8 %byte, ptr %dst_elem
+  %k.next = add i64 %k, 1
+  br label %bb.copy
+bb.ret:
+  ret ptr %raw
+bb.trap:
+  call void @llvm.trap()
+  unreachable
+}
+`
+}
+
+// Signed 64-bit decimal formatting: fresh NativeString holding the base-10
+// representation of %v (INT64_MIN -> "-9223372036854775808"), matching the C
+// runtime x_format_value integer branch.
+function stage1_emit_llvm_i64_to_string_helper_text() -> string {
+    return `define internal ptr @x_native_i64_to_string(i64 %v) {
+entry:
+  %neg = icmp slt i64 %v, 0
+  %negv = sub i64 0, %v
+  %mag = select i1 %neg, i64 %negv, i64 %v
+  %buf = alloca i8, i64 20
+  %end = getelementptr i8, ptr %buf, i64 20
+  br label %bb.loop
+bb.loop:
+  %pos = phi ptr [ %end, %entry ], [ %pos.prev, %bb.loop ]
+  %n = phi i64 [ %mag, %entry ], [ %q, %bb.loop ]
+  %q = udiv i64 %n, 10
+  %r = urem i64 %n, 10
+  %d = trunc i64 %r to i8
+  %c = add i8 %d, 48
+  %pos.prev = getelementptr i8, ptr %pos, i64 -1
+  store i8 %c, ptr %pos.prev
+  %more = icmp ugt i64 %q, 0
+  br i1 %more, label %bb.loop, label %bb.after
+bb.after:
+  br i1 %neg, label %bb.sign, label %bb.alloc
+bb.sign:
+  %pos.sign = getelementptr i8, ptr %pos.prev, i64 -1
+  store i8 45, ptr %pos.sign
+  br label %bb.alloc
+bb.alloc:
+  %start = phi ptr [ %pos.prev, %bb.after ], [ %pos.sign, %bb.sign ]
+  %start_i = ptrtoint ptr %start to i64
+  %end_i = ptrtoint ptr %end to i64
+  %nlen = sub i64 %end_i, %start_i
+  %size = add i64 %nlen, 8
+  %raw = call ptr @x_str_alloc(i64 %size)
+  store i64 %nlen, ptr %raw
+  %out = getelementptr i8, ptr %raw, i64 8
+  br label %bb.copy
+bb.copy:
+  %i = phi i64 [ 0, %bb.alloc ], [ %i.next, %bb.copy.body ]
+  %done = icmp sge i64 %i, %nlen
+  br i1 %done, label %bb.ret, label %bb.copy.body
+bb.copy.body:
+  %sp = getelementptr i8, ptr %start, i64 %i
+  %byte = load i8, ptr %sp
+  %dp = getelementptr i8, ptr %out, i64 %i
+  store i8 %byte, ptr %dp
+  %i.next = add i64 %i, 1
+  br label %bb.copy
+bb.ret:
+  ret ptr %raw
+}
+`
+}
+
+// Character (Unicode scalar) to UTF-8 string: fresh NativeString holding the
+// 1-4 byte encoding of %cp.  Out-of-range values, negative values and UTF-16
+// surrogate code points (0xD800..0xDFFF) encode U+FFFD (65533), matching the
+// C runtime x_utf8_encode / x_format_value character branch.
+function stage1_emit_llvm_char_to_string_helper_text() -> string {
+    return `define internal ptr @x_native_char_to_string(i64 %cp) {
+entry:
+  %neg = icmp slt i64 %cp, 0
+  %too_big = icmp ugt i64 %cp, 1114111
+  %sur_lo = icmp sge i64 %cp, 55296
+  %sur_hi = icmp sle i64 %cp, 57343
+  %is_sur = and i1 %sur_lo, %sur_hi
+  %bad0 = or i1 %neg, %too_big
+  %bad = or i1 %bad0, %is_sur
+  %norm = select i1 %bad, i64 65533, i64 %cp
+  %is1 = icmp slt i64 %norm, 128
+  br i1 %is1, label %bb.len1, label %bb.ge2
+bb.ge2:
+  %is2 = icmp slt i64 %norm, 2048
+  br i1 %is2, label %bb.len2, label %bb.ge3
+bb.ge3:
+  %is3 = icmp slt i64 %norm, 65536
+  br i1 %is3, label %bb.len3, label %bb.len4
+bb.len1:
+  %raw1 = call ptr @x_str_alloc(i64 9)
+  store i64 1, ptr %raw1
+  %o1 = getelementptr i8, ptr %raw1, i64 8
+  %c1 = trunc i64 %norm to i8
+  store i8 %c1, ptr %o1
+  br label %bb.ret
+bb.len2:
+  %raw2 = call ptr @x_str_alloc(i64 10)
+  store i64 2, ptr %raw2
+  %o2 = getelementptr i8, ptr %raw2, i64 8
+  %s2 = lshr i64 %norm, 6
+  %s2o = or i64 %s2, 192
+  %t2a = trunc i64 %s2o to i8
+  store i8 %t2a, ptr %o2
+  %m2 = and i64 %norm, 63
+  %m2o = or i64 %m2, 128
+  %t2b = trunc i64 %m2o to i8
+  %o2b = getelementptr i8, ptr %raw2, i64 9
+  store i8 %t2b, ptr %o2b
+  br label %bb.ret
+bb.len3:
+  %raw3 = call ptr @x_str_alloc(i64 11)
+  store i64 3, ptr %raw3
+  %o3 = getelementptr i8, ptr %raw3, i64 8
+  %s3 = lshr i64 %norm, 12
+  %s3o = or i64 %s3, 224
+  %t3a = trunc i64 %s3o to i8
+  store i8 %t3a, ptr %o3
+  %m3a = lshr i64 %norm, 6
+  %m3a1 = and i64 %m3a, 63
+  %m3ao = or i64 %m3a1, 128
+  %t3b = trunc i64 %m3ao to i8
+  %o3b = getelementptr i8, ptr %raw3, i64 9
+  store i8 %t3b, ptr %o3b
+  %m3b = and i64 %norm, 63
+  %m3bo = or i64 %m3b, 128
+  %t3c = trunc i64 %m3bo to i8
+  %o3c = getelementptr i8, ptr %raw3, i64 10
+  store i8 %t3c, ptr %o3c
+  br label %bb.ret
+bb.len4:
+  %raw4 = call ptr @x_str_alloc(i64 12)
+  store i64 4, ptr %raw4
+  %o4 = getelementptr i8, ptr %raw4, i64 8
+  %s4 = lshr i64 %norm, 18
+  %s4o = or i64 %s4, 240
+  %t4a = trunc i64 %s4o to i8
+  store i8 %t4a, ptr %o4
+  %m4a = lshr i64 %norm, 12
+  %m4a1 = and i64 %m4a, 63
+  %m4ao = or i64 %m4a1, 128
+  %t4b = trunc i64 %m4ao to i8
+  %o4b = getelementptr i8, ptr %raw4, i64 9
+  store i8 %t4b, ptr %o4b
+  %m4b = lshr i64 %norm, 6
+  %m4b1 = and i64 %m4b, 63
+  %m4bo = or i64 %m4b1, 128
+  %t4c = trunc i64 %m4bo to i8
+  %o4c = getelementptr i8, ptr %raw4, i64 10
+  store i8 %t4c, ptr %o4c
+  %m4c = and i64 %norm, 63
+  %m4co = or i64 %m4c, 128
+  %t4d = trunc i64 %m4co to i8
+  %o4d = getelementptr i8, ptr %raw4, i64 11
+  store i8 %t4d, ptr %o4d
+  br label %bb.ret
+bb.ret:
+  %result = phi ptr [ %raw1, %bb.len1 ], [ %raw2, %bb.len2 ], [ %raw3, %bb.len3 ], [ %raw4, %bb.len4 ]
+  ret ptr %result
+}
+`
+}
+
+// ---------------------------------------------------------------- IR line helpers
+
+function stage1_emit_llvm_emit_load(mutable out: StringBuilder, mutable st: Stage1EmitLlvmState, fn: Stage1XirFunc, slot: integer) -> string {
+    let t = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(t)
+    out.append(" = load ")
+    out.append(stage1_emit_llvm_slot_llvm_type(fn, slot))
+    out.append(", ptr %slot")
+    out.append(string(slot))
+    out.append("\n")
+    return t
+}
+
+function stage1_emit_llvm_emit_store(mutable out: StringBuilder, fn: Stage1XirFunc, slot: integer, value: string) {
+    out.append("  store ")
+    out.append(stage1_emit_llvm_slot_llvm_type(fn, slot))
+    out.append(" ")
+    out.append(value)
+    out.append(", ptr %slot")
+    out.append(string(slot))
+    out.append("\n")
+}
+
+function stage1_emit_llvm_emit_store_imm(mutable out: StringBuilder, fn: Stage1XirFunc, slot: integer, literal: string) {
+    out.append("  store ")
+    out.append(stage1_emit_llvm_slot_llvm_type(fn, slot))
+    out.append(" ")
+    out.append(literal)
+    out.append(", ptr %slot")
+    out.append(string(slot))
+    out.append("\n")
+}
+
+function stage1_emit_llvm_emit_bin_inst(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    inst: string,
+    ty: string,
+    a: string,
+    b: string) -> string {
+    let t = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(t)
+    out.append(" = ")
+    out.append(inst)
+    out.append(" ")
+    out.append(ty)
+    out.append(" ")
+    out.append(a)
+    out.append(", ")
+    out.append(b)
+    out.append("\n")
+    return t
+}
+
+// Emits `%c = fneg double <x>` and returns the double temp.
+function stage1_emit_llvm_emit_fneg(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    x: string) -> string {
+    let t = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(t)
+    out.append(" = fneg double ")
+    out.append(x)
+    out.append("\n")
+    return t
+}
+
+// Emits `%c = icmp <pred> i64 <a>, <b>` and returns the i1 temp.
+function stage1_emit_llvm_emit_icmp_bool(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    pred: string,
+    a: string,
+    b: string) -> string {
+    let c = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(c)
+    out.append(" = icmp ")
+    out.append(pred)
+    out.append(" i64 ")
+    out.append(a)
+    out.append(", ")
+    out.append(b)
+    out.append("\n")
+    return c
+}
+
+// Emits `%c = fcmp <pred> double <a>, <b>` and returns the i1 temp.
+function stage1_emit_llvm_emit_fcmp_bool(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    pred: string,
+    a: string,
+    b: string) -> string {
+    let c = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(c)
+    out.append(" = fcmp ")
+    out.append(pred)
+    out.append(" double ")
+    out.append(a)
+    out.append(", ")
+    out.append(b)
+    out.append("\n")
+    return c
+}
+
+// Emits `%c = <op> i1 <a>, <b>` and returns the i1 temp.
+function stage1_emit_llvm_emit_bool_bin(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    op: string,
+    a: string,
+    b: string) -> string {
+    let c = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(c)
+    out.append(" = ")
+    out.append(op)
+    out.append(" i1 ")
+    out.append(a)
+    out.append(", ")
+    out.append(b)
+    out.append("\n")
+    return c
+}
+
+function stage1_emit_llvm_emit_zext(mutable out: StringBuilder, mutable st: Stage1EmitLlvmState, value: string) -> string {
+    let z = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(z)
+    out.append(" = zext i1 ")
+    out.append(value)
+    out.append(" to i64\n")
+    return z
+}
+
+// ---------------------------------------------------------------- instruction emitters
+
+function stage1_emit_llvm_emit_divrem(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    op: string,
+    a: string,
+    b: string,
+    dst: integer) {
+    if op == "/" then {
+        // Trap on divisor == 0 or (dividend == INT64_MIN and divisor == -1).
+        let eq0 = stage1_emit_llvm_emit_icmp_bool(out, st, "eq", b, "0")
+        let eqmin = stage1_emit_llvm_emit_icmp_bool(out, st, "eq", a, "-9223372036854775808")
+        let eqneg1 = stage1_emit_llvm_emit_icmp_bool(out, st, "eq", b, "-1")
+        let both = stage1_emit_llvm_emit_bool_bin(out, st, "and", eqmin, eqneg1)
+        let bad = stage1_emit_llvm_emit_bool_bin(out, st, "or", eq0, both)
+        let ok = stage1_emit_llvm_fresh_block(st, "div.ok")
+        let merge = stage1_emit_llvm_fresh_block(st, "div.merge")
+        out.append("  br i1 ")
+        out.append(bad)
+        out.append(", label %bb.trap, label %")
+        out.append(ok)
+        out.append("\n")
+        out.append(ok)
+        out.append(":\n")
+        let q = stage1_emit_llvm_emit_bin_inst(out, st, "sdiv", "i64", a, b)
+        stage1_emit_llvm_emit_store(out, fn, dst, q)
+        out.append("  br label %")
+        out.append(merge)
+        out.append("\n")
+        out.append(merge)
+        out.append(":\n")
+        st.uses_trap = true
+    } else {
+        // Remainder: trap on divisor == 0; INT64_MIN % -1 is 0 as in X runtime.
+        let eq0 = stage1_emit_llvm_emit_icmp_bool(out, st, "eq", b, "0")
+        let chk = stage1_emit_llvm_fresh_block(st, "rem.chk")
+        let zero = stage1_emit_llvm_fresh_block(st, "rem.zero")
+        let ok = stage1_emit_llvm_fresh_block(st, "rem.ok")
+        let merge = stage1_emit_llvm_fresh_block(st, "rem.merge")
+        out.append("  br i1 ")
+        out.append(eq0)
+        out.append(", label %bb.trap, label %")
+        out.append(chk)
+        out.append("\n")
+        out.append(chk)
+        out.append(":\n")
+        let eqmin = stage1_emit_llvm_emit_icmp_bool(out, st, "eq", a, "-9223372036854775808")
+        let eqneg1 = stage1_emit_llvm_emit_icmp_bool(out, st, "eq", b, "-1")
+        let both = stage1_emit_llvm_emit_bool_bin(out, st, "and", eqmin, eqneg1)
+        out.append("  br i1 ")
+        out.append(both)
+        out.append(", label %")
+        out.append(zero)
+        out.append(", label %")
+        out.append(ok)
+        out.append("\n")
+        out.append(zero)
+        out.append(":\n")
+        stage1_emit_llvm_emit_store_imm(out, fn, dst, "0")
+        out.append("  br label %")
+        out.append(merge)
+        out.append("\n")
+        out.append(ok)
+        out.append(":\n")
+        let r = stage1_emit_llvm_emit_bin_inst(out, st, "srem", "i64", a, b)
+        stage1_emit_llvm_emit_store(out, fn, dst, r)
+        out.append("  br label %")
+        out.append(merge)
+        out.append("\n")
+        out.append(merge)
+        out.append(":\n")
+        st.uses_trap = true
+    }
+}
+
+function stage1_emit_llvm_emit_shift(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    fn: Stage1XirFunc,
+    op: string,
+    a: string,
+    b: string,
+    dst: integer) {
+    // X requires a shift count in 0..63; unsigned >= 64 catches negatives too.
+    let bad = stage1_emit_llvm_emit_icmp_bool(out, st, "uge", b, "64")
+    let ok = stage1_emit_llvm_fresh_block(st, "shift.ok")
+    let merge = stage1_emit_llvm_fresh_block(st, "shift.merge")
+    out.append("  br i1 ")
+    out.append(bad)
+    out.append(", label %bb.trap, label %")
+    out.append(ok)
+    out.append("\n")
+    out.append(ok)
+    out.append(":\n")
+    let mutable inst = "shl"
+    if op == ">>" then {
+        inst = "ashr"
+    }
+    let r = stage1_emit_llvm_emit_bin_inst(out, st, inst, "i64", a, b)
+    stage1_emit_llvm_emit_store(out, fn, dst, r)
+    out.append("  br label %")
+    out.append(merge)
+    out.append("\n")
+    out.append(merge)
+    out.append(":\n")
+    st.uses_trap = true
+}
+
+function stage1_emit_llvm_emit_binary(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirBinary) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_binary dst")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.left, "i_binary left")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.right, "i_binary right")
+    let op = p.op
+    let mutable is_cmp = false
+    if op == "==" or op == "!=" or op == "<" or op == "<=" or op == ">" or op == ">=" then {
+        is_cmp = true
+    }
+    let mutable is_float_arith = false
+    if op == "+" or op == "-" or op == "*" or op == "/" then {
+        is_float_arith = true
+    }
+    let mutable is_supported = is_cmp
+    if op == "+" or op == "-" or op == "*" or op == "/" or op == "%" then {
+        is_supported = true
+    }
+    if op == "&" or op == "|" or op == "^" or op == "<<" or op == ">>" or op == "and" or op == "or" then {
+        is_supported = true
+    }
+    if not is_supported then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_op,
+            fn.xname, fn_index, instr_index,
+            "unsupported binary operator '" + op + "' in function '" + fn.xname + "'")
+    }
+    let left_kind = stage1_emit_llvm_slot_kind_at(fn, p.left)
+    let right_kind = stage1_emit_llvm_slot_kind_at(fn, p.right)
+    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+    let left_char = stage1_emit_llvm_kind_is_char(left_kind)
+    let right_char = stage1_emit_llvm_kind_is_char(right_kind)
+    let dst_char = stage1_emit_llvm_kind_is_char(dst_kind)
+    let left_float = stage1_emit_llvm_kind_is_float(left_kind)
+    let right_float = stage1_emit_llvm_kind_is_float(right_kind)
+    let dst_float = stage1_emit_llvm_kind_is_float(dst_kind)
+    let left_known = stage1_emit_llvm_kind_is_known_value(left_kind)
+    let right_known = stage1_emit_llvm_kind_is_known_value(right_kind)
+
+    // Float kind/operator validation: only float arithmetic (+ - * /) and
+    // comparisons accept float slots, and they require consistent floatness.
+    if is_float_arith or is_cmp then {
+        if left_float or right_float or dst_float then {
+            if is_cmp then {
+                if not left_float or not right_float then {
+                    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                        fn.xname, fn_index, instr_index,
+                        "binary operator '" + op + "' mixes float and non-float operands in function '" + fn.xname + "'")
+                }
+                if dst_float then {
+                    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                        fn.xname, fn_index, instr_index,
+                        "binary operator '" + op + "' cannot store its result in float slot "
+                        + string(p.dst) + " in function '" + fn.xname + "'")
+                }
+            } else {
+                if not left_float or not right_float or not dst_float then {
+                    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                        fn.xname, fn_index, instr_index,
+                        "binary operator '" + op + "' requires float operands and destination in function '" + fn.xname + "'")
+                }
+            }
+        }
+    } else {
+        if left_float or right_float then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_op,
+                fn.xname, fn_index, instr_index,
+                "binary operator '" + op + "' does not support float operands in function '" + fn.xname + "'")
+        }
+        if dst_float then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_op,
+                fn.xname, fn_index, instr_index,
+                "binary operator '" + op + "' cannot store its result in float slot "
+                + string(p.dst) + " in function '" + fn.xname + "'")
+        }
+    }
+
+    // String provenance handling for comparisons and rejection of string
+    // operands in non-comparison operators.  Known strings compare by content
+    // through the emitted internal helpers; mixed string/non-string operands
+    // and comparisons of unknown-kind slots (which could be strings at
+    // runtime) are rejected rather than pointer-compared.  This runs before
+    // char validation because XIR scalar kinds do not represent strings (a
+    // string slot may carry sk_unknown or even a numeric kind).
+    let left_str = stage1_emit_llvm_slot_is_string(st.slot_is_string, p.left)
+    let right_str = stage1_emit_llvm_slot_is_string(st.slot_is_string, p.right)
+    if is_cmp then {
+        if left_str or right_str then {
+            if not (left_str and right_str) then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "binary operator '" + op + "' cannot compare string and non-string operands in function '" + fn.xname + "'")
+            }
+            if left_float or right_float then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "binary operator '" + op + "' cannot compare string and float operands in function '" + fn.xname + "'")
+            }
+            let sa = stage1_emit_llvm_emit_load(out, st, fn, p.left)
+            let sb = stage1_emit_llvm_emit_load(out, st, fn, p.right)
+            let pa = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(pa)
+            out.append(" = inttoptr i64 ")
+            out.append(sa)
+            out.append(" to ptr\n")
+            let pb = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(pb)
+            out.append(" = inttoptr i64 ")
+            out.append(sb)
+            out.append(" to ptr\n")
+            if op == "==" or op == "!=" then {
+                mod_st.uses_string_eq = true
+                let r = stage1_emit_llvm_fresh_temp(st)
+                out.append("  ")
+                out.append(r)
+                out.append(" = call i64 @x_native_string_eq(ptr ")
+                out.append(pa)
+                out.append(", ptr ")
+                out.append(pb)
+                out.append(")\n")
+                if op == "==" then {
+                    stage1_emit_llvm_emit_store(out, fn, p.dst, r)
+                } else {
+                    let c = stage1_emit_llvm_emit_icmp_bool(out, st, "eq", r, "0")
+                    let z = stage1_emit_llvm_emit_zext(out, st, c)
+                    stage1_emit_llvm_emit_store(out, fn, p.dst, z)
+                }
+            } else {
+                mod_st.uses_string_cmp = true
+                let r = stage1_emit_llvm_fresh_temp(st)
+                out.append("  ")
+                out.append(r)
+                out.append(" = call i64 @x_native_string_cmp(ptr ")
+                out.append(pa)
+                out.append(", ptr ")
+                out.append(pb)
+                out.append(")\n")
+                let mutable pred = "slt"
+                if op == "<=" then {
+                    pred = "sle"
+                } else if op == ">" then {
+                    pred = "sgt"
+                } else if op == ">=" then {
+                    pred = "sge"
+                }
+                let c = stage1_emit_llvm_emit_icmp_bool(out, st, pred, r, "0")
+                let z = stage1_emit_llvm_emit_zext(out, st, c)
+                stage1_emit_llvm_emit_store(out, fn, p.dst, z)
+            }
+            return
+        }
+        if stage1_emit_llvm_kind_is_unknown(left_kind) or stage1_emit_llvm_kind_is_unknown(right_kind) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "binary operator '" + op + "' cannot compare unknown-kind operands in function '" + fn.xname + "'")
+        }
+    } else {
+        if left_str or right_str then {
+            if op != "+" then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_op,
+                    fn.xname, fn_index, instr_index,
+                    "binary operator '" + op + "' does not support string operands in function '" + fn.xname + "'")
+            }
+            // String `+` is concatenation: both operands must be known strings
+            // and the destination a non-float, non-known-scalar (string) slot.
+            if not (left_str and right_str) then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "binary operator '+' cannot concatenate string and non-string operands in function '" + fn.xname + "'")
+            }
+            if left_float or right_float then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "binary operator '+' cannot concatenate string and float operands in function '" + fn.xname + "'")
+            }
+            if dst_float then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "binary operator '+' cannot store a string result in float slot "
+                    + string(p.dst) + " in function '" + fn.xname + "'")
+            }
+            if stage1_emit_llvm_kind_is_known_value(dst_kind) then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "binary operator '+' cannot store a string result in non-string slot "
+                    + string(p.dst) + " (kind " + stage1_emit_llvm_kind_text(dst_kind)
+                    + ") in function '" + fn.xname + "'")
+            }
+            let sa = stage1_emit_llvm_emit_load(out, st, fn, p.left)
+            let sb = stage1_emit_llvm_emit_load(out, st, fn, p.right)
+            let pa = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(pa)
+            out.append(" = inttoptr i64 ")
+            out.append(sa)
+            out.append(" to ptr\n")
+            let pb = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(pb)
+            out.append(" = inttoptr i64 ")
+            out.append(sb)
+            out.append(" to ptr\n")
+            mod_st.uses_string_concat = true
+            mod_st.uses_string_alloc = true
+            let rp = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(rp)
+            out.append(" = call ptr @x_native_string_concat(ptr ")
+            out.append(pa)
+            out.append(", ptr ")
+            out.append(pb)
+            out.append(")\n")
+            let ri = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(ri)
+            out.append(" = ptrtoint ptr ")
+            out.append(rp)
+            out.append(" to i64\n")
+            stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
+            return
+        }
+    }
+
+    // Char validation for non-float combinations (non-string operands).
+    if is_cmp then {
+        if left_char != right_char and left_known and right_known then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_op,
+                fn.xname, fn_index, instr_index,
+                "binary operator '" + op + "' cannot compare char and non-char operands in function '" + fn.xname + "'")
+        }
+    } else {
+        if left_char or right_char then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_op,
+                fn.xname, fn_index, instr_index,
+                "binary operator '" + op + "' does not support char operands in function '" + fn.xname + "'")
+        }
+        if dst_char then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_op,
+                fn.xname, fn_index, instr_index,
+                "binary operator '" + op + "' cannot store its result in char slot "
+                + string(p.dst) + " in function '" + fn.xname + "'")
+        }
+    }
+
+    let a = stage1_emit_llvm_emit_load(out, st, fn, p.left)
+    let b = stage1_emit_llvm_emit_load(out, st, fn, p.right)
+    if is_float_arith and left_float and right_float and dst_float then {
+        let mutable inst = "fadd"
+        if op == "-" then {
+            inst = "fsub"
+        } else if op == "*" then {
+            inst = "fmul"
+        } else if op == "/" then {
+            inst = "fdiv"
+        }
+        let r = stage1_emit_llvm_emit_bin_inst(out, st, inst, "double", a, b)
+        stage1_emit_llvm_emit_store(out, fn, p.dst, r)
+        return
+    }
+    if is_cmp and left_float and right_float and not dst_float then {
+        // Ordered float comparisons: NaN is false for ==, <, <=, >, >= and
+        // true for != (`une` is unordered-or-not-equal).
+        let mutable pred = "oeq"
+        if op == "!=" then {
+            pred = "une"
+        } else if op == "<" then {
+            pred = "olt"
+        } else if op == "<=" then {
+            pred = "ole"
+        } else if op == ">" then {
+            pred = "ogt"
+        } else if op == ">=" then {
+            pred = "oge"
+        }
+        let c = stage1_emit_llvm_emit_fcmp_bool(out, st, pred, a, b)
+        let z = stage1_emit_llvm_emit_zext(out, st, c)
+        stage1_emit_llvm_emit_store(out, fn, p.dst, z)
+        return
+    }
+    if op == "+" or op == "-" or op == "*" or op == "&" or op == "|" or op == "^" then {
+        let mutable inst = "add"
+        if op == "-" then {
+            inst = "sub"
+        } else if op == "*" then {
+            inst = "mul"
+        } else if op == "&" then {
+            inst = "and"
+        } else if op == "|" then {
+            inst = "or"
+        } else if op == "^" then {
+            inst = "xor"
+        }
+        let r = stage1_emit_llvm_emit_bin_inst(out, st, inst, "i64", a, b)
+        stage1_emit_llvm_emit_store(out, fn, p.dst, r)
+        return
+    }
+    if op == "/" or op == "%" then {
+        stage1_emit_llvm_emit_divrem(out, st, fn, fn_index, instr_index, op, a, b, p.dst)
+        return
+    }
+    if op == "<<" or op == ">>" then {
+        stage1_emit_llvm_emit_shift(out, st, fn, op, a, b, p.dst)
+        return
+    }
+    if op == "==" or op == "!=" or op == "<" or op == "<=" or op == ">" or op == ">=" then {
+        let mutable pred = "eq"
+        if op == "!=" then {
+            pred = "ne"
+        } else if op == "<" then {
+            pred = "slt"
+        } else if op == "<=" then {
+            pred = "sle"
+        } else if op == ">" then {
+            pred = "sgt"
+        } else if op == ">=" then {
+            pred = "sge"
+        }
+        let c = stage1_emit_llvm_emit_icmp_bool(out, st, pred, a, b)
+        let z = stage1_emit_llvm_emit_zext(out, st, c)
+        stage1_emit_llvm_emit_store(out, fn, p.dst, z)
+        return
+    }
+    if op == "and" or op == "or" then {
+        let ca = stage1_emit_llvm_emit_icmp_bool(out, st, "ne", a, "0")
+        let cb = stage1_emit_llvm_emit_icmp_bool(out, st, "ne", b, "0")
+        let mutable inst = "and"
+        if op == "or" then {
+            inst = "or"
+        }
+        let c = stage1_emit_llvm_emit_bool_bin(out, st, inst, ca, cb)
+        let z = stage1_emit_llvm_emit_zext(out, st, c)
+        stage1_emit_llvm_emit_store(out, fn, p.dst, z)
+        return
+    }
+}
+
+function stage1_emit_llvm_emit_unary(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirUnary) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_unary dst")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.src, "i_unary src")
+    let op = p.op
+    if op != "+" and op != "-" and op != "~" and op != "not" then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_op,
+            fn.xname, fn_index, instr_index,
+            "unsupported unary operator '" + op + "' in function '" + fn.xname + "'")
+    }
+    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+    let src_kind = stage1_emit_llvm_slot_kind_at(fn, p.src)
+    let dst_char = stage1_emit_llvm_kind_is_char(dst_kind)
+    let src_char = stage1_emit_llvm_kind_is_char(src_kind)
+    let dst_float = stage1_emit_llvm_kind_is_float(dst_kind)
+    let src_float = stage1_emit_llvm_kind_is_float(src_kind)
+    let dst_known = stage1_emit_llvm_kind_is_known_value(dst_kind)
+    let src_known = stage1_emit_llvm_kind_is_known_value(src_kind)
+    if op == "+" then {
+        // Unary "+" is an identity move, so it follows the move kind rules.
+        if src_float != dst_float and (src_float or dst_float) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "unary operator '+' mixes float and non-float slot kinds in function '" + fn.xname + "'")
+        }
+        if dst_char != src_char and dst_known and src_known then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "unary operator '+' between slot " + string(p.dst) + " (kind "
+                + stage1_emit_llvm_kind_text(dst_kind) + ") and slot " + string(p.src)
+                + " (kind " + stage1_emit_llvm_kind_text(src_kind)
+                + ") mixes char and non-char kinds in function '" + fn.xname + "'")
+        }
+    } else {
+        if src_float or dst_float then {
+            if op != "-" then {
+                if src_float then {
+                    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_op,
+                        fn.xname, fn_index, instr_index,
+                        "unary operator '" + op + "' does not support float operands in function '" + fn.xname + "'")
+                }
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_op,
+                    fn.xname, fn_index, instr_index,
+                    "unary operator '" + op + "' cannot store its result in float slot "
+                    + string(p.dst) + " in function '" + fn.xname + "'")
+            }
+            if src_float != dst_float then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "unary operator '-' mixes float and non-float slot kinds in function '" + fn.xname + "'")
+            }
+        }
+        // Characters only accept unary "+" (an identity copy).
+        if src_char then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_op,
+                fn.xname, fn_index, instr_index,
+                "unary operator '" + op + "' does not support char operands in function '" + fn.xname + "'")
+        }
+        if dst_char then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_op,
+                fn.xname, fn_index, instr_index,
+                "unary operator '" + op + "' cannot store its result in char slot "
+                + string(p.dst) + " in function '" + fn.xname + "'")
+        }
+    }
+    let x = stage1_emit_llvm_emit_load(out, st, fn, p.src)
+    if op == "+" then {
+        stage1_emit_llvm_emit_store(out, fn, p.dst, x)
+        return
+    }
+    if op == "-" then {
+        if src_float and dst_float then {
+            let r = stage1_emit_llvm_emit_fneg(out, st, x)
+            stage1_emit_llvm_emit_store(out, fn, p.dst, r)
+            return
+        }
+        let r = stage1_emit_llvm_emit_bin_inst(out, st, "sub", "i64", "0", x)
+        stage1_emit_llvm_emit_store(out, fn, p.dst, r)
+        return
+    }
+    if op == "~" then {
+        let r = stage1_emit_llvm_emit_bin_inst(out, st, "xor", "i64", x, "-1")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, r)
+        return
+    }
+    if op == "not" then {
+        let c = stage1_emit_llvm_emit_icmp_bool(out, st, "eq", x, "0")
+        let z = stage1_emit_llvm_emit_zext(out, st, c)
+        stage1_emit_llvm_emit_store(out, fn, p.dst, z)
+        return
+    }
+}
+
+function stage1_emit_llvm_emit_call(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    prog: Stage1XirProgram,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirCall) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_call dst")
+    let callee_index = stage1_emit_llvm_find_function(prog.functions, p.name)
+    if callee_index < 0 then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unknown_function,
+            fn.xname, fn_index, instr_index,
+            "call to unknown function '" + p.name + "' in function '" + fn.xname
+            + "' (only internal functions are supported)")
+    }
+    let callee = prog.functions[callee_index]
+    if p.args.length() != callee.xparams.length() then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+            fn.xname, fn_index, instr_index,
+            "call to '" + p.name + "' in function '" + fn.xname + "' passes "
+            + string(p.args.length()) + " argument(s), expected " + string(callee.xparams.length()))
+    }
+    let mutable j = 0
+    while j < p.args.length() {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.args[j], "i_call arg " + string(j))
+        let arg_kind = stage1_emit_llvm_slot_kind_at(fn, p.args[j])
+        let param_kind = stage1_emit_llvm_slot_kind_at(callee, callee.xparams[j])
+        let arg_float = stage1_emit_llvm_kind_is_float(arg_kind)
+        let param_float = stage1_emit_llvm_kind_is_float(param_kind)
+        if arg_float != param_float and (arg_float or param_float) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "call to '" + p.name + "' in function '" + fn.xname + "' passes argument " + string(j)
+                + " with kind " + stage1_emit_llvm_kind_text(arg_kind)
+                + "; expected " + stage1_emit_llvm_kind_text(param_kind))
+        }
+        let arg_char = stage1_emit_llvm_kind_is_char(arg_kind)
+        let param_char = stage1_emit_llvm_kind_is_char(param_kind)
+        let arg_known = stage1_emit_llvm_kind_is_known_value(arg_kind)
+        let param_known = stage1_emit_llvm_kind_is_known_value(param_kind)
+        if arg_char != param_char and arg_known and param_known then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "call to '" + p.name + "' in function '" + fn.xname + "' passes argument " + string(j)
+                + " with kind " + stage1_emit_llvm_kind_text(arg_kind)
+                + "; expected " + stage1_emit_llvm_kind_text(param_kind))
+        }
+        j += 1
+    }
+    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+    let ret_kind = callee.xret_kind
+    let dst_float = stage1_emit_llvm_kind_is_float(dst_kind)
+    let ret_float = stage1_emit_llvm_kind_is_float(ret_kind)
+    if dst_float != ret_float and (dst_float or ret_float) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "call to '" + p.name + "' in function '" + fn.xname + "' returns kind "
+            + stage1_emit_llvm_kind_text(ret_kind) + " but destination slot "
+            + string(p.dst) + " has kind " + stage1_emit_llvm_kind_text(dst_kind))
+    }
+    let dst_char = stage1_emit_llvm_kind_is_char(dst_kind)
+    let ret_char = stage1_emit_llvm_kind_is_char(ret_kind)
+    let dst_known = stage1_emit_llvm_kind_is_known_value(dst_kind)
+    let ret_known = stage1_emit_llvm_kind_is_known_value(ret_kind)
+    if dst_char != ret_char and dst_known and ret_known then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "call to '" + p.name + "' in function '" + fn.xname + "' returns kind "
+            + stage1_emit_llvm_kind_text(ret_kind) + " but destination slot "
+            + string(p.dst) + " has kind " + stage1_emit_llvm_kind_text(dst_kind))
+    }
+    let mutable arg_text = ""
+    j = 0
+    while j < p.args.length() {
+        let v = stage1_emit_llvm_emit_load(out, st, fn, p.args[j])
+        if j > 0 then {
+            arg_text = arg_text + ", "
+        }
+        arg_text = arg_text + stage1_emit_llvm_slot_llvm_type(fn, p.args[j]) + " " + v
+        j += 1
+    }
+    let t = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(t)
+    out.append(" = call ")
+    out.append(stage1_emit_llvm_ret_llvm_type(callee))
+    out.append(" @x_fn_")
+    out.append(string(callee_index))
+    out.append("(")
+    out.append(arg_text)
+    out.append(")\n")
+    stage1_emit_llvm_emit_store(out, fn, p.dst, t)
+}
+
+function stage1_emit_llvm_emit_builtin(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirBuiltin) {
+    if p.name == "length" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin length dst")
+        if p.args.length() != 1 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index,
+                "builtin 'length' expects 1 argument, got " + string(p.args.length())
+                + " in function '" + fn.xname + "'")
+        }
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.args[0], "i_builtin length arg 0")
+        if stage1_emit_llvm_slot_kind_is_float(fn, p.args[0]) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "builtin 'length' argument slot " + string(p.args[0])
+                + " has float kind; expected a string slot in function '" + fn.xname + "'")
+        }
+        if not stage1_emit_llvm_slot_is_string(st.slot_is_string, p.args[0]) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "builtin 'length' argument slot " + string(p.args[0])
+                + " is not a known string in function '" + fn.xname + "'")
+        }
+        if stage1_emit_llvm_slot_kind_is_float(fn, p.dst) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "builtin 'length' cannot store its result in float slot "
+                + string(p.dst) + " in function '" + fn.xname + "'")
+        }
+        if stage1_emit_llvm_slot_kind_is_char(fn, p.dst) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "builtin 'length' cannot store its result in char slot "
+                + string(p.dst) + " in function '" + fn.xname + "'")
+        }
+        mod_st.uses_string_length = true
+        let v = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let ptr = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(ptr)
+        out.append(" = inttoptr i64 ")
+        out.append(v)
+        out.append(" to ptr\n")
+        let r = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(r)
+        out.append(" = call i64 @x_native_string_length(ptr ")
+        out.append(ptr)
+        out.append(")\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, r)
+        return
+    }
+    if p.name == "write_string" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin write_string dst")
+        if p.args.length() != 1 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index,
+                "builtin 'write_string' expects 1 argument, got " + string(p.args.length())
+                + " in function '" + fn.xname + "'")
+        }
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.args[0], "i_builtin write_string arg 0")
+        if stage1_emit_llvm_slot_kind_is_float(fn, p.args[0]) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "builtin 'write_string' argument slot " + string(p.args[0])
+                + " has float kind; expected a non-float slot in function '" + fn.xname + "'")
+        }
+        if stage1_emit_llvm_slot_kind_is_float(fn, p.dst) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "builtin 'write_string' cannot store its result in float slot "
+                + string(p.dst) + " in function '" + fn.xname + "'")
+        }
+        mod_st.uses_write_string = true
+        let v = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let ptr = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(ptr)
+        out.append(" = inttoptr i64 ")
+        out.append(v)
+        out.append(" to ptr\n")
+        out.append("  call void @x_native_write_string(ptr ")
+        out.append(ptr)
+        out.append(")\n")
+        stage1_emit_llvm_emit_store_imm(out, fn, p.dst, "0")
+        return
+    }
+    if p.name != "print" then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_instr,
+            fn.xname, fn_index, instr_index,
+            "unsupported builtin '" + p.name + "' in function '" + fn.xname + "'")
+    }
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin print dst")
+    if p.args.length() != 1 then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+            fn.xname, fn_index, instr_index,
+            "builtin 'print' expects 1 argument, got " + string(p.args.length())
+            + " in function '" + fn.xname + "'")
+    }
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.args[0], "i_builtin print arg 0")
+    if stage1_emit_llvm_slot_kind_is_float(fn, p.args[0]) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "builtin 'print' argument slot " + string(p.args[0])
+            + " has float kind; expected a non-float slot in function '" + fn.xname + "'")
+    }
+    if stage1_emit_llvm_slot_kind_is_float(fn, p.dst) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "builtin 'print' cannot store its result in float slot "
+            + string(p.dst) + " in function '" + fn.xname + "'")
+    }
+    let v = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+    let ptr = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(ptr)
+    out.append(" = inttoptr i64 ")
+    out.append(v)
+    out.append(" to ptr\n")
+    out.append("  call void @x_native_print_string(ptr ")
+    out.append(ptr)
+    out.append(")\n")
+    stage1_emit_llvm_emit_store_imm(out, fn, p.dst, "0")
+}
+
+function stage1_emit_llvm_emit_concat_string(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirConcatString) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_concat_string dst")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.left, "i_concat_string left")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.right, "i_concat_string right")
+    if not stage1_emit_llvm_slot_is_string(st.slot_is_string, p.left) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "instruction i_concat_string requires string operands (slot t" + string(p.left)
+            + " is not a known string) in function '" + fn.xname + "'")
+    }
+    if not stage1_emit_llvm_slot_is_string(st.slot_is_string, p.right) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "instruction i_concat_string requires string operands (slot t" + string(p.right)
+            + " is not a known string) in function '" + fn.xname + "'")
+    }
+    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+    if stage1_emit_llvm_kind_is_float(dst_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "instruction i_concat_string cannot store its result in float slot t" + string(p.dst)
+            + " in function '" + fn.xname + "'")
+    }
+    if stage1_emit_llvm_kind_is_known_value(dst_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "instruction i_concat_string cannot store its result in non-string slot t"
+            + string(p.dst) + " (kind " + stage1_emit_llvm_kind_text(dst_kind)
+            + ") in function '" + fn.xname + "'")
+    }
+    mod_st.uses_string_concat = true
+    mod_st.uses_string_alloc = true
+    let a = stage1_emit_llvm_emit_load(out, st, fn, p.left)
+    let b = stage1_emit_llvm_emit_load(out, st, fn, p.right)
+    let pa = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(pa)
+    out.append(" = inttoptr i64 ")
+    out.append(a)
+    out.append(" to ptr\n")
+    let pb = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(pb)
+    out.append(" = inttoptr i64 ")
+    out.append(b)
+    out.append(" to ptr\n")
+    let rp = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(rp)
+    out.append(" = call ptr @x_native_string_concat(ptr ")
+    out.append(pa)
+    out.append(", ptr ")
+    out.append(pb)
+    out.append(")\n")
+    let ri = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(ri)
+    out.append(" = ptrtoint ptr ")
+    out.append(rp)
+    out.append(" to i64\n")
+    stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
+}
+
+function stage1_emit_llvm_emit_slice_get(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirSliceGet) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_slice_get dst")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.obj, "i_slice_get obj")
+    if not stage1_emit_llvm_slot_is_string(st.slot_is_string, p.obj) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "instruction i_slice_get supports only string slices (slot t" + string(p.obj)
+            + " is not a known string) in function '" + fn.xname + "'")
+    }
+    let mutable start_slot = -1
+    when p.start is {
+        Stage1XirSliceStart.start_none => { }
+        Stage1XirSliceStart.start_slot(slot: s) => { start_slot = s }
+    }
+    let mutable stop_slot = -1
+    let mutable stop_kind = 0
+    when p.stop is {
+        Stage1XirSliceStop.stop_none => { }
+        Stage1XirSliceStop.stop_until(slot: s) => {
+            stop_slot = s
+            stop_kind = 1
+        }
+        Stage1XirSliceStop.stop_through(slot: s) => {
+            stop_slot = s
+            stop_kind = 2
+        }
+    }
+    if start_slot >= 0 then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, start_slot, "i_slice_get start")
+        if stage1_emit_llvm_slot_is_string(st.slot_is_string, start_slot) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "instruction i_slice_get requires an integer start (slot t" + string(start_slot)
+                + " is a string) in function '" + fn.xname + "'")
+        }
+        let start_kind = stage1_emit_llvm_slot_kind_at(fn, start_slot)
+        if stage1_emit_llvm_kind_is_float(start_kind) or not (stage1_emit_llvm_kind_is_unknown(start_kind) or stage1_emit_llvm_kind_is_int(start_kind)) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "instruction i_slice_get requires an integer start (slot t" + string(start_slot)
+                + " is not an integer) in function '" + fn.xname + "'")
+        }
+    }
+    if stop_slot >= 0 then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, stop_slot, "i_slice_get stop")
+        if stage1_emit_llvm_slot_is_string(st.slot_is_string, stop_slot) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "instruction i_slice_get requires an integer slice end (slot t" + string(stop_slot)
+                + " is a string) in function '" + fn.xname + "'")
+        }
+        let stop_kind_slot = stage1_emit_llvm_slot_kind_at(fn, stop_slot)
+        if stage1_emit_llvm_kind_is_float(stop_kind_slot) or not (stage1_emit_llvm_kind_is_unknown(stop_kind_slot) or stage1_emit_llvm_kind_is_int(stop_kind_slot)) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "instruction i_slice_get requires an integer slice end (slot t" + string(stop_slot)
+                + " is not an integer) in function '" + fn.xname + "'")
+        }
+    }
+    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+    if stage1_emit_llvm_kind_is_float(dst_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "instruction i_slice_get cannot store its result in float slot t" + string(p.dst)
+            + " in function '" + fn.xname + "'")
+    }
+    if stage1_emit_llvm_kind_is_known_value(dst_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "instruction i_slice_get cannot store its result in non-string slot t"
+            + string(p.dst) + " (kind " + stage1_emit_llvm_kind_text(dst_kind)
+            + ") in function '" + fn.xname + "'")
+    }
+    mod_st.uses_string_slice = true
+    mod_st.uses_string_offset = true
+    mod_st.uses_string_alloc = true
+    let obj_v = stage1_emit_llvm_emit_load(out, st, fn, p.obj)
+    let obj_ptr = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(obj_ptr)
+    out.append(" = inttoptr i64 ")
+    out.append(obj_v)
+    out.append(" to ptr\n")
+    let mutable start_v = "0"
+    if start_slot >= 0 then {
+        start_v = stage1_emit_llvm_emit_load(out, st, fn, start_slot)
+    }
+    let mutable stop_v = "0"
+    if stop_slot >= 0 then {
+        stop_v = stage1_emit_llvm_emit_load(out, st, fn, stop_slot)
+    }
+    let rp = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(rp)
+    out.append(" = call ptr @x_native_string_slice(ptr ")
+    out.append(obj_ptr)
+    out.append(", i64 ")
+    out.append(start_v)
+    out.append(", i64 ")
+    out.append(stop_v)
+    out.append(", i64 ")
+    out.append(string(stop_kind))
+    out.append(")\n")
+    let ri = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(ri)
+    out.append(" = ptrtoint ptr ")
+    out.append(rp)
+    out.append(" to i64\n")
+    stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
+}
+
+function stage1_emit_llvm_emit_to_string_value(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirToStringValue) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_to_string_value dst")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.src, "i_to_string_value src")
+    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+    if stage1_emit_llvm_kind_is_float(dst_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "instruction i_to_string_value cannot store its result in float slot t" + string(p.dst)
+            + " in function '" + fn.xname + "'")
+    }
+    if stage1_emit_llvm_kind_is_known_value(dst_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "instruction i_to_string_value cannot store its result in non-string slot t"
+            + string(p.dst) + " (kind " + stage1_emit_llvm_kind_text(dst_kind)
+            + ") in function '" + fn.xname + "'")
+    }
+    if stage1_emit_llvm_slot_is_string(st.slot_is_string, p.src) then {
+        let v = stage1_emit_llvm_emit_load(out, st, fn, p.src)
+        stage1_emit_llvm_emit_store(out, fn, p.dst, v)
+        return
+    }
+    let src_kind = stage1_emit_llvm_slot_kind_at(fn, p.src)
+    if stage1_emit_llvm_kind_is_int(src_kind) then {
+        mod_st.uses_int_to_string = true
+        mod_st.uses_string_alloc = true
+        let v = stage1_emit_llvm_emit_load(out, st, fn, p.src)
+        let rp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(rp)
+        out.append(" = call ptr @x_native_i64_to_string(i64 ")
+        out.append(v)
+        out.append(")\n")
+        let ri = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(ri)
+        out.append(" = ptrtoint ptr ")
+        out.append(rp)
+        out.append(" to i64\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
+        return
+    }
+    if stage1_emit_llvm_kind_is_bool(src_kind) then {
+        mod_st.uses_bool_strings = true
+        let v = stage1_emit_llvm_emit_load(out, st, fn, p.src)
+        let nz = stage1_emit_llvm_emit_icmp_bool(out, st, "ne", v, "0")
+        let sel = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(sel)
+        out.append(" = select i1 ")
+        out.append(nz)
+        out.append(", ptr @x_bool_str_true, ptr @x_bool_str_false\n")
+        let ri = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(ri)
+        out.append(" = ptrtoint ptr ")
+        out.append(sel)
+        out.append(" to i64\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
+        return
+    }
+    if stage1_emit_llvm_kind_is_char(src_kind) then {
+        mod_st.uses_char_to_string = true
+        mod_st.uses_string_alloc = true
+        let v = stage1_emit_llvm_emit_load(out, st, fn, p.src)
+        let rp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(rp)
+        out.append(" = call ptr @x_native_char_to_string(i64 ")
+        out.append(v)
+        out.append(")\n")
+        let ri = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(ri)
+        out.append(" = ptrtoint ptr ")
+        out.append(rp)
+        out.append(" to i64\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
+        return
+    }
+    if stage1_emit_llvm_kind_is_float(src_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_op,
+            fn.xname, fn_index, instr_index,
+            "instruction i_to_string_value does not support float values in function '" + fn.xname + "'")
+    }
+    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+        fn.xname, fn_index, instr_index,
+        "instruction i_to_string_value requires a known string, integer, boolean or character source (slot t"
+        + string(p.src) + " is not statically known) in function '" + fn.xname + "'")
+}
+
+function stage1_emit_llvm_emit_typed_string_get(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirTypedStringGet) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_typed_string_get dst")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.obj, "i_typed_string_get obj")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.index, "i_typed_string_get index")
+    if not stage1_emit_llvm_slot_is_string(st.slot_is_string, p.obj) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "instruction i_typed_string_get requires a string object (slot t" + string(p.obj)
+            + " is not a known string) in function '" + fn.xname + "'")
+    }
+    if stage1_emit_llvm_slot_is_string(st.slot_is_string, p.index) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "instruction i_typed_string_get requires an integer index (slot t" + string(p.index)
+            + " is a string) in function '" + fn.xname + "'")
+    }
+    let index_kind = stage1_emit_llvm_slot_kind_at(fn, p.index)
+    if stage1_emit_llvm_kind_is_float(index_kind) or not (stage1_emit_llvm_kind_is_unknown(index_kind) or stage1_emit_llvm_kind_is_int(index_kind)) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "instruction i_typed_string_get requires an integer index (slot t" + string(p.index)
+            + " is not an integer) in function '" + fn.xname + "'")
+    }
+    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+    if stage1_emit_llvm_kind_is_float(dst_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "instruction i_typed_string_get cannot store its result in float slot t" + string(p.dst)
+            + " in function '" + fn.xname + "'")
+    }
+    mod_st.uses_string_get = true
+    mod_st.uses_string_offset = true
+    let obj_v = stage1_emit_llvm_emit_load(out, st, fn, p.obj)
+    let obj_ptr = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(obj_ptr)
+    out.append(" = inttoptr i64 ")
+    out.append(obj_v)
+    out.append(" to ptr\n")
+    let idx_v = stage1_emit_llvm_emit_load(out, st, fn, p.index)
+    let r = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(r)
+    out.append(" = call i64 @x_native_string_get(ptr ")
+    out.append(obj_ptr)
+    out.append(", i64 ")
+    out.append(idx_v)
+    out.append(")\n")
+    stage1_emit_llvm_emit_store(out, fn, p.dst, r)
+}
+
+function stage1_emit_llvm_emit_cond_jump(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    labels: [integer],
+    src_slot: integer,
+    target_label: integer,
+    jump_on_true: boolean,
+    next_label: Option<integer>) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, src_slot, "jump condition")
+    stage1_emit_llvm_check_label(fn, fn_index, instr_index, labels, target_label, "jump condition")
+    if stage1_emit_llvm_slot_kind_is_float(fn, src_slot) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "jump condition slot " + string(src_slot)
+            + " has float kind; expected a non-float condition in function '" + fn.xname + "'")
+    }
+    let v = stage1_emit_llvm_emit_load(out, st, fn, src_slot)
+    let cond = stage1_emit_llvm_emit_icmp_bool(out, st, "ne", v, "0")
+    let target_name = stage1_emit_llvm_label_name(target_label)
+    let mutable fall_name = ""
+    let mutable direct_label = false
+    when next_label is {
+        Option.some(value: nl) => {
+            fall_name = stage1_emit_llvm_label_name(nl)
+            direct_label = true
+        }
+        Option.none => {
+            fall_name = stage1_emit_llvm_fresh_block(st, "fall")
+            direct_label = false
+        }
+    }
+    out.append("  br i1 ")
+    out.append(cond)
+    if jump_on_true then {
+        out.append(", label %")
+        out.append(target_name)
+        out.append(", label %")
+        out.append(fall_name)
+    } else {
+        out.append(", label %")
+        out.append(fall_name)
+        out.append(", label %")
+        out.append(target_name)
+    }
+    out.append("\n")
+    if not direct_label then {
+        out.append(fall_name)
+        out.append(":\n")
+    }
+}
+
+function stage1_emit_llvm_emit_as_type(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirAsType) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_as_type dst")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.src, "i_as_type src")
+    let src_kind = stage1_emit_llvm_slot_kind_at(fn, p.src)
+    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+    let src_float = stage1_emit_llvm_kind_is_float(src_kind)
+    let dst_float = stage1_emit_llvm_kind_is_float(dst_kind)
+    when p.ty is {
+        Stage1XirTypetest.tt_float => {
+            if not dst_float then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "as_type to float requires float destination slot " + string(p.dst)
+                    + " (kind " + stage1_emit_llvm_kind_text(dst_kind) + ") in function '" + fn.xname + "'")
+            }
+            if src_float then {
+                let v = stage1_emit_llvm_emit_load(out, st, fn, p.src)
+                stage1_emit_llvm_emit_store(out, fn, p.dst, v)
+                return
+            }
+            if not stage1_emit_llvm_kind_is_int(src_kind) then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "as_type to float requires int or float source slot " + string(p.src)
+                    + " (kind " + stage1_emit_llvm_kind_text(src_kind) + ") in function '" + fn.xname + "'")
+            }
+            let v = stage1_emit_llvm_emit_load(out, st, fn, p.src)
+            let r = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(r)
+            out.append(" = sitofp i64 ")
+            out.append(v)
+            out.append(" to double\n")
+            stage1_emit_llvm_emit_store(out, fn, p.dst, r)
+            return
+        }
+        Stage1XirTypetest.tt_integer => {
+            if not stage1_emit_llvm_kind_is_int(dst_kind) then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "as_type to integer requires integer destination slot " + string(p.dst)
+                    + " (kind " + stage1_emit_llvm_kind_text(dst_kind) + ") in function '" + fn.xname + "'")
+            }
+            if stage1_emit_llvm_kind_is_int(src_kind) then {
+                let v = stage1_emit_llvm_emit_load(out, st, fn, p.src)
+                stage1_emit_llvm_emit_store(out, fn, p.dst, v)
+                return
+            }
+            if not src_float then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "as_type to integer requires int or float source slot " + string(p.src)
+                    + " (kind " + stage1_emit_llvm_kind_text(src_kind) + ") in function '" + fn.xname + "'")
+            }
+            // X float->int: panic unless -2^63 <= d < 2^63, then truncate
+            // toward zero.  NaN fails both ordered comparisons and traps.
+            let d = stage1_emit_llvm_emit_load(out, st, fn, p.src)
+            let ge = stage1_emit_llvm_emit_fcmp_bool(out, st, "oge", d, "0xC3E0000000000000")
+            let lt = stage1_emit_llvm_emit_fcmp_bool(out, st, "olt", d, "0x43E0000000000000")
+            let ok_cond = stage1_emit_llvm_emit_bool_bin(out, st, "and", ge, lt)
+            let ok = stage1_emit_llvm_fresh_block(st, "cvt.ok")
+            let merge = stage1_emit_llvm_fresh_block(st, "cvt.merge")
+            out.append("  br i1 ")
+            out.append(ok_cond)
+            out.append(", label %")
+            out.append(ok)
+            out.append(", label %bb.trap\n")
+            out.append(ok)
+            out.append(":\n")
+            let i = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(i)
+            out.append(" = fptosi double ")
+            out.append(d)
+            out.append(" to i64\n")
+            stage1_emit_llvm_emit_store(out, fn, p.dst, i)
+            out.append("  br label %")
+            out.append(merge)
+            out.append("\n")
+            out.append(merge)
+            out.append(":\n")
+            st.uses_trap = true
+            return
+        }
+        _ => {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_op,
+                fn.xname, fn_index, instr_index,
+                "as_type target '" + stage1_xir.typetest_text(p.ty)
+                + "' is not supported by stage1_emit_llvm in function '" + fn.xname + "'")
+        }
+    }
+}
+
+function stage1_emit_llvm_emit_record_new(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    prog: Stage1XirProgram,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirRecordNew) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_record_new dst")
+    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+    if stage1_emit_llvm_kind_is_float(dst_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "i_record_new destination slot " + string(p.dst)
+            + " has float kind; expected a non-float slot in function '" + fn.xname + "'")
+    }
+    let ri = stage1_emit_llvm_find_record(prog.records, p.record_id)
+    if ri < 0 then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unknown_record,
+            fn.xname, fn_index, instr_index,
+            "i_record_new references unknown record id " + string(p.record_id)
+            + " in function '" + fn.xname + "'")
+    }
+    let rm = prog.records[ri]
+    if p.fields.length() != rm.rm_fields.length() then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_field,
+            fn.xname, fn_index, instr_index,
+            "i_record_new for record '" + rm.rm_name + "' (#" + string(rm.rm_id)
+            + ") provides " + string(p.fields.length()) + " field value(s), expected "
+            + string(rm.rm_fields.length()) + " in function '" + fn.xname + "'")
+    }
+    let mutable j = 0
+    while j < p.fields.length() {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.fields[j], "i_record_new field " + string(j))
+        j += 1
+    }
+    mod_st.uses_records = true
+    mod_st.uses_record_alloc = true
+    let raw = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(raw)
+    out.append(" = call ptr @x_rec_alloc(i64 ")
+    out.append(string(p.fields.length()))
+    out.append(")\n")
+    j = 0
+    while j < p.fields.length() {
+        let mutable bits = ""
+        if stage1_emit_llvm_record_field_is_float(mod_st.record_field_kinds, p.record_id, j) then {
+            let d = stage1_emit_llvm_emit_load(out, st, fn, p.fields[j])
+            let b = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(b)
+            out.append(" = bitcast double ")
+            out.append(d)
+            out.append(" to i64\n")
+            bits = b
+        } else {
+            bits = stage1_emit_llvm_emit_load(out, st, fn, p.fields[j])
+        }
+        let gep = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(gep)
+        out.append(" = getelementptr i64, ptr ")
+        out.append(raw)
+        out.append(", i64 ")
+        out.append(string(j))
+        out.append("\n")
+        out.append("  store i64 ")
+        out.append(bits)
+        out.append(", ptr ")
+        out.append(gep)
+        out.append("\n")
+        j += 1
+    }
+    let addr = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(addr)
+    out.append(" = ptrtoint ptr ")
+    out.append(raw)
+    out.append(" to i64\n")
+    stage1_emit_llvm_emit_store(out, fn, p.dst, addr)
+}
+
+function stage1_emit_llvm_emit_typed_field_get(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    prog: Stage1XirProgram,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirTypedFieldGet) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_typed_field_get dst")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.obj, "i_typed_field_get obj")
+    let obj_kind = stage1_emit_llvm_slot_kind_at(fn, p.obj)
+    if stage1_emit_llvm_kind_is_float(obj_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "i_typed_field_get record object slot " + string(p.obj)
+            + " has float kind; expected a record pointer slot in function '" + fn.xname + "'")
+    }
+    stage1_emit_llvm_require_record_field(prog, fn, fn_index, instr_index,
+        p.record_id, p.index, p.name, "i_typed_field_get")
+    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+    let is_float = stage1_emit_llvm_record_field_is_float(mod_st.record_field_kinds, p.record_id, p.index)
+    if is_float then {
+        if not stage1_emit_llvm_kind_is_float(dst_kind) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "i_typed_field_get for float field '" + p.name + "' requires a float destination slot; slot "
+                + string(p.dst) + " has kind " + stage1_emit_llvm_kind_text(dst_kind)
+                + " in function '" + fn.xname + "'")
+        }
+    } else {
+        if stage1_emit_llvm_kind_is_float(dst_kind) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "i_typed_field_get for non-float field '" + p.name
+                + "' cannot store into float slot " + string(p.dst)
+                + " in function '" + fn.xname + "'")
+        }
+    }
+    mod_st.uses_records = true
+    let obj_bits = stage1_emit_llvm_emit_load(out, st, fn, p.obj)
+    let obj_ptr = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(obj_ptr)
+    out.append(" = inttoptr i64 ")
+    out.append(obj_bits)
+    out.append(" to ptr\n")
+    let elem = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(elem)
+    out.append(" = getelementptr i64, ptr ")
+    out.append(obj_ptr)
+    out.append(", i64 ")
+    out.append(string(p.index))
+    out.append("\n")
+    let raw = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(raw)
+    out.append(" = load i64, ptr ")
+    out.append(elem)
+    out.append("\n")
+    if is_float then {
+        let d = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(d)
+        out.append(" = bitcast i64 ")
+        out.append(raw)
+        out.append(" to double\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, d)
+    } else {
+        stage1_emit_llvm_emit_store(out, fn, p.dst, raw)
+    }
+}
+
+function stage1_emit_llvm_emit_typed_field_set(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    prog: Stage1XirProgram,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirTypedFieldSet) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.obj, "i_typed_field_set obj")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.value, "i_typed_field_set value")
+    let obj_kind = stage1_emit_llvm_slot_kind_at(fn, p.obj)
+    if stage1_emit_llvm_kind_is_float(obj_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "i_typed_field_set record object slot " + string(p.obj)
+            + " has float kind; expected a record pointer slot in function '" + fn.xname + "'")
+    }
+    stage1_emit_llvm_require_record_field(prog, fn, fn_index, instr_index,
+        p.record_id, p.index, p.name, "i_typed_field_set")
+    let value_kind = stage1_emit_llvm_slot_kind_at(fn, p.value)
+    let is_float = stage1_emit_llvm_record_field_is_float(mod_st.record_field_kinds, p.record_id, p.index)
+    if is_float then {
+        if not stage1_emit_llvm_kind_is_float(value_kind) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "i_typed_field_set for float field '" + p.name + "' requires a float value slot; slot "
+                + string(p.value) + " has kind " + stage1_emit_llvm_kind_text(value_kind)
+                + " in function '" + fn.xname + "'")
+        }
+    } else {
+        if stage1_emit_llvm_kind_is_float(value_kind) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "i_typed_field_set for non-float field '" + p.name
+                + "' cannot store float slot " + string(p.value)
+                + " in function '" + fn.xname + "'")
+        }
+    }
+    mod_st.uses_records = true
+    let obj_bits = stage1_emit_llvm_emit_load(out, st, fn, p.obj)
+    let obj_ptr = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(obj_ptr)
+    out.append(" = inttoptr i64 ")
+    out.append(obj_bits)
+    out.append(" to ptr\n")
+    let elem = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(elem)
+    out.append(" = getelementptr i64, ptr ")
+    out.append(obj_ptr)
+    out.append(", i64 ")
+    out.append(string(p.index))
+    out.append("\n")
+    if is_float then {
+        let d = stage1_emit_llvm_emit_load(out, st, fn, p.value)
+        let bits = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(bits)
+        out.append(" = bitcast double ")
+        out.append(d)
+        out.append(" to i64\n")
+        out.append("  store i64 ")
+        out.append(bits)
+        out.append(", ptr ")
+        out.append(elem)
+        out.append("\n")
+    } else {
+        let v = stage1_emit_llvm_emit_load(out, st, fn, p.value)
+        out.append("  store i64 ")
+        out.append(v)
+        out.append(", ptr ")
+        out.append(elem)
+        out.append("\n")
+    }
+}
+
+function stage1_emit_llvm_emit_choice_new(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    prog: Stage1XirProgram,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirChoiceNew) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_choice_new dst")
+    if prog.choices.length() == 0 then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_instr,
+            fn.xname, fn_index, instr_index,
+            "choice construction (i_choice_new) is not supported without choice metadata in function '"
+            + fn.xname + "'")
+    }
+    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+    if stage1_emit_llvm_kind_is_float(dst_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "i_choice_new destination slot " + string(p.dst)
+            + " has float kind; expected a non-float slot in function '" + fn.xname + "'")
+    }
+    let cm = stage1_emit_llvm_require_choice(prog, fn, fn_index, instr_index, p.choice_id, "i_choice_new")
+    let vm = stage1_emit_llvm_require_variant(cm, fn, fn_index, instr_index, p.variant_id, "i_choice_new")
+    if p.fields.length() != vm.vm_fields.length() then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_field,
+            fn.xname, fn_index, instr_index,
+            "i_choice_new for choice '" + cm.cm_name + "' variant '" + vm.vm_name
+            + "' (#" + string(vm.vm_id) + ") provides " + string(p.fields.length())
+            + " field value(s), expected " + string(vm.vm_fields.length())
+            + " in function '" + fn.xname + "'")
+    }
+    let mutable j = 0
+    while j < p.fields.length() {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.fields[j],
+            "i_choice_new field " + string(j))
+        j += 1
+    }
+    mod_st.uses_choices = true
+    mod_st.uses_record_alloc = true
+    let raw = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(raw)
+    out.append(" = call ptr @x_rec_alloc(i64 ")
+    out.append(string(p.fields.length() + 1))
+    out.append(")\n")
+    out.append("  store i64 ")
+    out.append(string(stage1_emit_llvm_choice_tag(p.choice_id, p.variant_id)))
+    out.append(", ptr ")
+    out.append(raw)
+    out.append("\n")
+    j = 0
+    while j < p.fields.length() {
+        let mutable bits = ""
+        if stage1_emit_llvm_choice_field_is_float(mod_st.choice_field_kinds, p.choice_id, p.variant_id, j) then {
+            let d = stage1_emit_llvm_emit_load(out, st, fn, p.fields[j])
+            let b = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(b)
+            out.append(" = bitcast double ")
+            out.append(d)
+            out.append(" to i64\n")
+            bits = b
+        } else {
+            bits = stage1_emit_llvm_emit_load(out, st, fn, p.fields[j])
+        }
+        let gep = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(gep)
+        out.append(" = getelementptr i64, ptr ")
+        out.append(raw)
+        out.append(", i64 ")
+        out.append(string(j + 1))
+        out.append("\n")
+        out.append("  store i64 ")
+        out.append(bits)
+        out.append(", ptr ")
+        out.append(gep)
+        out.append("\n")
+        j += 1
+    }
+    let addr = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(addr)
+    out.append(" = ptrtoint ptr ")
+    out.append(raw)
+    out.append(" to i64\n")
+    stage1_emit_llvm_emit_store(out, fn, p.dst, addr)
+}
+
+function stage1_emit_llvm_emit_choice_test(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    prog: Stage1XirProgram,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirChoiceTest) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_choice_test dst")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.src, "i_choice_test src")
+    if prog.choices.length() == 0 then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_instr,
+            fn.xname, fn_index, instr_index,
+            "choice tests (i_choice_test) are not supported without choice metadata in function '"
+            + fn.xname + "'")
+    }
+    let src_kind = stage1_emit_llvm_slot_kind_at(fn, p.src)
+    if stage1_emit_llvm_kind_is_float(src_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "i_choice_test source slot " + string(p.src)
+            + " has float kind; expected a choice pointer slot in function '" + fn.xname + "'")
+    }
+    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+    if stage1_emit_llvm_kind_is_float(dst_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "i_choice_test destination slot " + string(p.dst)
+            + " has float kind; expected a non-float boolean slot in function '" + fn.xname + "'")
+    }
+    if stage1_emit_llvm_kind_is_char(dst_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "i_choice_test destination slot " + string(p.dst)
+            + " has char kind; expected a boolean slot in function '" + fn.xname + "'")
+    }
+    let cm = stage1_emit_llvm_require_choice(prog, fn, fn_index, instr_index, p.choice_id, "i_choice_test")
+    stage1_emit_llvm_require_variant(cm, fn, fn_index, instr_index, p.variant_id, "i_choice_test")
+    mod_st.uses_choices = true
+    let src_bits = stage1_emit_llvm_emit_load(out, st, fn, p.src)
+    let obj_ptr = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(obj_ptr)
+    out.append(" = inttoptr i64 ")
+    out.append(src_bits)
+    out.append(" to ptr\n")
+    let tag = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(tag)
+    out.append(" = load i64, ptr ")
+    out.append(obj_ptr)
+    out.append("\n")
+    let cmp = stage1_emit_llvm_emit_icmp_bool(out, st, "eq", tag,
+        string(stage1_emit_llvm_choice_tag(p.choice_id, p.variant_id)))
+    let z = stage1_emit_llvm_emit_zext(out, st, cmp)
+    stage1_emit_llvm_emit_store(out, fn, p.dst, z)
+}
+
+function stage1_emit_llvm_emit_field_get(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    prog: Stage1XirProgram,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirFieldGet) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_field_get dst")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.obj, "i_field_get obj")
+    let obj_kind = stage1_emit_llvm_slot_kind_at(fn, p.obj)
+    if stage1_emit_llvm_kind_is_float(obj_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "i_field_get object slot " + string(p.obj)
+            + " has float kind; expected a choice pointer slot in function '" + fn.xname + "'")
+    }
+    let sv = stage1_emit_llvm_choice_variant_at(st.choice_track, p.obj)
+    if not sv.sv_known then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_instr,
+            fn.xname, fn_index, instr_index,
+            "untyped field access (i_field_get) is not supported by stage1_emit_llvm unless the object slot is a statically tested choice value in function '"
+            + fn.xname + "'")
+    }
+    let cm = stage1_emit_llvm_require_choice(prog, fn, fn_index, instr_index,
+        sv.sv_choice_id, "i_field_get")
+    let vm = stage1_emit_llvm_require_variant(cm, fn, fn_index, instr_index,
+        sv.sv_variant_id, "i_field_get")
+    if p.index < 0 or p.index >= vm.vm_fields.length() then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_field,
+            fn.xname, fn_index, instr_index,
+            "i_field_get field index " + string(p.index) + " is out of range for choice '"
+            + cm.cm_name + "' variant '" + vm.vm_name + "' ("
+            + string(vm.vm_fields.length()) + " field(s)) in function '" + fn.xname + "'")
+    }
+    let is_float = stage1_emit_llvm_choice_field_is_float(mod_st.choice_field_kinds,
+        sv.sv_choice_id, sv.sv_variant_id, p.index)
+    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+    if is_float then {
+        if not stage1_emit_llvm_kind_is_float(dst_kind) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "i_field_get for float payload '" + vm.vm_fields[p.index]
+                + "' of choice '" + cm.cm_name + "' variant '" + vm.vm_name
+                + "' requires a float destination slot; slot " + string(p.dst)
+                + " has kind " + stage1_emit_llvm_kind_text(dst_kind)
+                + " in function '" + fn.xname + "'")
+        }
+    } else {
+        if stage1_emit_llvm_kind_is_float(dst_kind) then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "i_field_get for non-float payload '" + vm.vm_fields[p.index]
+                + "' of choice '" + cm.cm_name + "' variant '" + vm.vm_name
+                + "' cannot store into float slot " + string(p.dst)
+                + " in function '" + fn.xname + "'")
+        }
+    }
+    mod_st.uses_choices = true
+    let obj_bits = stage1_emit_llvm_emit_load(out, st, fn, p.obj)
+    let obj_ptr = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(obj_ptr)
+    out.append(" = inttoptr i64 ")
+    out.append(obj_bits)
+    out.append(" to ptr\n")
+    let elem = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(elem)
+    out.append(" = getelementptr i64, ptr ")
+    out.append(obj_ptr)
+    out.append(", i64 ")
+    out.append(string(p.index + 1))
+    out.append("\n")
+    let raw = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(raw)
+    out.append(" = load i64, ptr ")
+    out.append(elem)
+    out.append("\n")
+    if is_float then {
+        let d = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(d)
+        out.append(" = bitcast i64 ")
+        out.append(raw)
+        out.append(" to double\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, d)
+    } else {
+        stage1_emit_llvm_emit_store(out, fn, p.dst, raw)
+    }
+}
+
+function stage1_emit_llvm_emit_get_global(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    prog: Stage1XirProgram,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirGetGlobal) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_get_global dst")
+    let gi = stage1_emit_llvm_find_global(prog.globals, p.name)
+    if gi < 0 then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unknown_global,
+            fn.xname, fn_index, instr_index,
+            "i_get_global references unknown global '" + p.name + "' in function '" + fn.xname + "'")
+    }
+    let gkind = prog.global_kinds[gi]
+    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+    let global_float = stage1_emit_llvm_kind_is_float(gkind)
+    let dst_float = stage1_emit_llvm_kind_is_float(dst_kind)
+    if global_float != dst_float then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "i_get_global for global '" + p.name + "' (kind " + stage1_emit_llvm_kind_text(gkind)
+            + ") cannot store into slot " + string(p.dst) + " (kind "
+            + stage1_emit_llvm_kind_text(dst_kind) + ") in function '" + fn.xname + "'")
+    }
+    let global_char = stage1_emit_llvm_kind_is_char(gkind)
+    let dst_char = stage1_emit_llvm_kind_is_char(dst_kind)
+    let global_known = stage1_emit_llvm_kind_is_known_value(gkind)
+    let dst_known = stage1_emit_llvm_kind_is_known_value(dst_kind)
+    if global_char and dst_known and not dst_char then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "i_get_global for char global '" + p.name + "' cannot store into non-char slot "
+            + string(p.dst) + " (kind " + stage1_emit_llvm_kind_text(dst_kind)
+            + ") in function '" + fn.xname + "'")
+    }
+    if dst_char and global_known and not global_char then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "i_get_global for non-char global '" + p.name + "' cannot store into char slot "
+            + string(p.dst) + " in function '" + fn.xname + "'")
+    }
+    let mutable ty = "i64"
+    if global_float then {
+        ty = "double"
+    }
+    let t = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(t)
+    out.append(" = load ")
+    out.append(ty)
+    out.append(", ptr @x_global_")
+    out.append(string(gi))
+    out.append("\n")
+    stage1_emit_llvm_emit_store(out, fn, p.dst, t)
+    let mutable is_str = false
+    if gi < st.global_is_string.length() then {
+        is_str = st.global_is_string[gi]
+    }
+    st.slot_is_string[p.dst] = is_str
+}
+
+function stage1_emit_llvm_emit_set_global(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    prog: Stage1XirProgram,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirSetGlobal) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.src, "i_set_global src")
+    let gi = stage1_emit_llvm_find_global(prog.globals, p.name)
+    if gi < 0 then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unknown_global,
+            fn.xname, fn_index, instr_index,
+            "i_set_global references unknown global '" + p.name + "' in function '" + fn.xname + "'")
+    }
+    let gkind = prog.global_kinds[gi]
+    let src_kind = stage1_emit_llvm_slot_kind_at(fn, p.src)
+    let mutable global_is_str = false
+    if gi < st.global_is_string.length() then {
+        global_is_str = st.global_is_string[gi]
+    }
+    let src_is_str = stage1_emit_llvm_slot_is_string(st.slot_is_string, p.src)
+    if global_is_str then {
+        if not src_is_str then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "global '" + p.name + "' requires a string value (slot t" + string(p.src)
+                + " is not a string) in function '" + fn.xname + "'")
+        }
+    } else {
+        if src_is_str then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "global '" + p.name + "' requires a numeric value (slot t" + string(p.src)
+                + " is a string) in function '" + fn.xname + "'")
+        }
+    }
+    let global_float = stage1_emit_llvm_kind_is_float(gkind)
+    let src_float = stage1_emit_llvm_kind_is_float(src_kind)
+    if global_float != src_float then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "i_set_global for global '" + p.name + "' (kind " + stage1_emit_llvm_kind_text(gkind)
+            + ") cannot store slot " + string(p.src) + " (kind "
+            + stage1_emit_llvm_kind_text(src_kind) + ") in function '" + fn.xname + "'")
+    }
+    let global_char = stage1_emit_llvm_kind_is_char(gkind)
+    let src_char = stage1_emit_llvm_kind_is_char(src_kind)
+    let global_known = stage1_emit_llvm_kind_is_known_value(gkind)
+    let src_known = stage1_emit_llvm_kind_is_known_value(src_kind)
+    if global_char and src_known and not src_char then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "i_set_global for char global '" + p.name + "' cannot store non-char slot "
+            + string(p.src) + " (kind " + stage1_emit_llvm_kind_text(src_kind)
+            + ") in function '" + fn.xname + "'")
+    }
+    if src_char and global_known and not global_char then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "i_set_global for non-char global '" + p.name + "' cannot store char slot "
+            + string(p.src) + " in function '" + fn.xname + "'")
+    }
+    let mutable ty = "i64"
+    if global_float then {
+        ty = "double"
+    }
+    let v = stage1_emit_llvm_emit_load(out, st, fn, p.src)
+    out.append("  store ")
+    out.append(ty)
+    out.append(" ")
+    out.append(v)
+    out.append(", ptr @x_global_")
+    out.append(string(gi))
+    out.append("\n")
+}
+
+function stage1_emit_llvm_emit_instr(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    prog: Stage1XirProgram,
+    strings: [string],
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    labels: [integer],
+    instr_index: integer,
+    instr: Stage1XirInstr,
+    next_label: Option<integer>) {
+    let dst_opt = stage1_emit_llvm_instr_dst_slot(instr)
+    let mutable is_move_instr = false
+    let mutable is_field_get_instr = false
+    when instr is {
+        Stage1XirInstr.i_move(payload: _p) => { is_move_instr = true }
+        Stage1XirInstr.i_field_get(payload: _p) => { is_field_get_instr = true }
+        _ => { }
+    }
+    when dst_opt is {
+        Option.some(value: dst_slot) => {
+            if not is_move_instr and not is_field_get_instr then {
+                stage1_emit_llvm_choice_clear_slot(st.choice_track, dst_slot)
+            }
+        }
+        Option.none => { }
+    }
+    when instr is {
+        Stage1XirInstr.i_const_int(payload: p) => {
+            stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_const_int dst")
+            if stage1_emit_llvm_slot_kind_is_char(fn, p.dst) then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "i_const_int destination slot " + string(p.dst)
+                    + " has char kind; use i_const_char in function '" + fn.xname + "'")
+            }
+            if stage1_emit_llvm_slot_kind_is_float(fn, p.dst) then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "i_const_int destination slot " + string(p.dst)
+                    + " has float kind; use i_const_float_bits in function '" + fn.xname + "'")
+            }
+            stage1_emit_llvm_emit_store_imm(out, fn, p.dst, string(p.value))
+            st.slot_is_string[p.dst] = false
+        }
+        Stage1XirInstr.i_const_bool(payload: p) => {
+            stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_const_bool dst")
+            if stage1_emit_llvm_slot_kind_is_char(fn, p.dst) then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "i_const_bool destination slot " + string(p.dst)
+                    + " has char kind in function '" + fn.xname + "'")
+            }
+            if stage1_emit_llvm_slot_kind_is_float(fn, p.dst) then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "i_const_bool destination slot " + string(p.dst)
+                    + " has float kind in function '" + fn.xname + "'")
+            }
+            if p.value then {
+                stage1_emit_llvm_emit_store_imm(out, fn, p.dst, "1")
+            } else {
+                stage1_emit_llvm_emit_store_imm(out, fn, p.dst, "0")
+            }
+            st.slot_is_string[p.dst] = false
+        }
+        Stage1XirInstr.i_const_char(payload: p) => {
+            stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_const_char dst")
+            let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+            let dst_char = stage1_emit_llvm_kind_is_char(dst_kind)
+            let dst_unknown = stage1_emit_llvm_kind_is_unknown(dst_kind)
+            if not dst_char and not dst_unknown then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "i_const_char destination slot " + string(p.dst) + " has kind "
+                    + stage1_emit_llvm_kind_text(dst_kind) + "; expected char in function '" + fn.xname + "'")
+            }
+            stage1_emit_llvm_emit_store_imm(out, fn, p.dst, string(p.value))
+            st.slot_is_string[p.dst] = false
+        }
+        Stage1XirInstr.i_const_string(payload: p) => {
+            stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_const_string dst")
+            if stage1_emit_llvm_slot_kind_is_float(fn, p.dst) then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "i_const_string destination slot " + string(p.dst)
+                    + " has float kind in function '" + fn.xname + "'")
+            }
+            let idx = stage1_emit_llvm_find_string(strings, p.text)
+            if idx < 0 then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                    fn.xname, fn_index, instr_index,
+                    "string constant is missing from the module string pool in function '" + fn.xname + "'")
+            }
+            let t = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(t)
+            out.append(" = ptrtoint ptr @x_str_")
+            out.append(string(idx))
+            out.append(" to i64\n")
+            stage1_emit_llvm_emit_store(out, fn, p.dst, t)
+            st.slot_is_string[p.dst] = true
+        }
+        Stage1XirInstr.i_const_float_bits(payload: p) => {
+            stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_const_float_bits dst")
+            let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+            if not stage1_emit_llvm_kind_is_float(dst_kind) then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "i_const_float_bits destination slot " + string(p.dst) + " has kind "
+                    + stage1_emit_llvm_kind_text(dst_kind) + "; expected float in function '" + fn.xname + "'")
+            }
+            stage1_emit_llvm_emit_store_imm(out, fn, p.dst, stage1_emit_llvm_float_hex(p.bits))
+            st.slot_is_string[p.dst] = false
+        }
+        Stage1XirInstr.i_move(payload: p) => {
+            stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_move dst")
+            stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.src, "i_move src")
+            let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+            let src_kind = stage1_emit_llvm_slot_kind_at(fn, p.src)
+            let dst_char = stage1_emit_llvm_kind_is_char(dst_kind)
+            let src_char = stage1_emit_llvm_kind_is_char(src_kind)
+            let dst_float = stage1_emit_llvm_kind_is_float(dst_kind)
+            let src_float = stage1_emit_llvm_kind_is_float(src_kind)
+            let dst_known = stage1_emit_llvm_kind_is_known_value(dst_kind)
+            let src_known = stage1_emit_llvm_kind_is_known_value(src_kind)
+            if dst_float != src_float and (dst_float or src_float) then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "i_move between slot " + string(p.dst) + " (kind "
+                    + stage1_emit_llvm_kind_text(dst_kind) + ") and slot " + string(p.src)
+                    + " (kind " + stage1_emit_llvm_kind_text(src_kind)
+                    + ") mixes float and non-float kinds in function '" + fn.xname + "'")
+            }
+            if dst_char != src_char and dst_known and src_known then {
+                stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                    fn.xname, fn_index, instr_index,
+                    "i_move between slot " + string(p.dst) + " (kind "
+                    + stage1_emit_llvm_kind_text(dst_kind) + ") and slot " + string(p.src)
+                    + " (kind " + stage1_emit_llvm_kind_text(src_kind)
+                    + ") mixes char and non-char kinds in function '" + fn.xname + "'")
+            }
+            let v = stage1_emit_llvm_emit_load(out, st, fn, p.src)
+            stage1_emit_llvm_emit_store(out, fn, p.dst, v)
+            st.slot_is_string[p.dst] = stage1_emit_llvm_slot_is_string(st.slot_is_string, p.src)
+            stage1_emit_llvm_choice_copy_slot(st.choice_track, p.dst, p.src)
+        }
+        Stage1XirInstr.i_unary(payload: p) => {
+            stage1_emit_llvm_emit_unary(out, st, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = false
+        }
+        Stage1XirInstr.i_binary(payload: p) => {
+            let left_str = stage1_emit_llvm_slot_is_string(st.slot_is_string, p.left)
+            let right_str = stage1_emit_llvm_slot_is_string(st.slot_is_string, p.right)
+            stage1_emit_llvm_emit_binary(out, st, mod_st, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = p.op == "+" and left_str and right_str
+        }
+        Stage1XirInstr.i_concat_string(payload: p) => {
+            stage1_emit_llvm_emit_concat_string(out, st, mod_st, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = true
+        }
+        Stage1XirInstr.i_slice_get(payload: p) => {
+            stage1_emit_llvm_emit_slice_get(out, st, mod_st, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = true
+        }
+        Stage1XirInstr.i_to_string_value(payload: p) => {
+            stage1_emit_llvm_emit_to_string_value(out, st, mod_st, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = true
+        }
+        Stage1XirInstr.i_typed_string_get(payload: p) => {
+            stage1_emit_llvm_emit_typed_string_get(out, st, mod_st, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = false
+        }
+        Stage1XirInstr.i_as_type(payload: p) => {
+            stage1_emit_llvm_emit_as_type(out, st, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = false
+        }
+        Stage1XirInstr.i_record_new(payload: p) => {
+            stage1_emit_llvm_emit_record_new(out, st, mod_st, prog, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = false
+        }
+        Stage1XirInstr.i_typed_field_get(payload: p) => {
+            stage1_emit_llvm_emit_typed_field_get(out, st, mod_st, prog, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = false
+        }
+        Stage1XirInstr.i_typed_field_set(payload: p) => {
+            stage1_emit_llvm_emit_typed_field_set(out, st, mod_st, prog, fn, fn_index, instr_index, p)
+        }
+        Stage1XirInstr.i_choice_new(payload: p) => {
+            stage1_emit_llvm_emit_choice_new(out, st, mod_st, prog, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = false
+            stage1_emit_llvm_choice_set_variant(st.choice_track, p.dst, p.choice_id, p.variant_id)
+        }
+        Stage1XirInstr.i_choice_test(payload: p) => {
+            stage1_emit_llvm_emit_choice_test(out, st, mod_st, prog, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = false
+            stage1_emit_llvm_choice_set_test(st.choice_track, p.dst, p.src, p.choice_id, p.variant_id)
+        }
+        Stage1XirInstr.i_field_get(payload: p) => {
+            stage1_emit_llvm_emit_field_get(out, st, mod_st, prog, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = false
+            stage1_emit_llvm_choice_clear_slot(st.choice_track, p.dst)
+        }
+        Stage1XirInstr.i_call(payload: p) => {
+            stage1_emit_llvm_emit_call(out, st, prog, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = false
+        }
+        Stage1XirInstr.i_builtin(payload: p) => {
+            stage1_emit_llvm_emit_builtin(out, st, mod_st, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = false
+        }
+        Stage1XirInstr.i_get_global(payload: p) => {
+            stage1_emit_llvm_emit_get_global(out, st, prog, fn, fn_index, instr_index, p)
+        }
+        Stage1XirInstr.i_set_global(payload: p) => {
+            stage1_emit_llvm_emit_set_global(out, st, prog, fn, fn_index, instr_index, p)
+        }
+        Stage1XirInstr.i_jump(label: target) => {
+            stage1_emit_llvm_check_label(fn, fn_index, instr_index, labels, target, "i_jump")
+            out.append("  br label %")
+            out.append(stage1_emit_llvm_label_name(target))
+            out.append("\n")
+        }
+        Stage1XirInstr.i_jump_if_false(payload: p) => {
+            stage1_emit_llvm_emit_cond_jump(out, st, fn, fn_index, instr_index, labels,
+                p.src, p.label, false, next_label)
+            stage1_emit_llvm_choice_note_jump_false(st.choice_track, p.src)
+        }
+        Stage1XirInstr.i_jump_if_true(payload: p) => {
+            stage1_emit_llvm_emit_cond_jump(out, st, fn, fn_index, instr_index, labels,
+                p.src, p.label, true, next_label)
+        }
+        Stage1XirInstr.i_jump_if_throw(label: target) => {
+            // Accepted programs contain no throw-producing/clearing instruction,
+            // so the pending-throw flag is always clear and this never jumps.
+            stage1_emit_llvm_check_label(fn, fn_index, instr_index, labels, target, "i_jump_if_throw")
+        }
+        Stage1XirInstr.i_rethrow => {
+            // Unreachable in an accepted program; trap instead of emitting UB.
+            st.uses_trap = true
+            out.append("  br label %bb.trap\n")
+        }
+        Stage1XirInstr.i_fail(message: _message) => {
+            // Lowered `when` no-match paths and runtime panics branch to the
+            // shared trap block; the panic message text is not printed.
+            st.uses_trap = true
+            out.append("  br label %bb.trap\n")
+        }
+        Stage1XirInstr.i_return(value: ret_value) => {
+            when ret_value is {
+                Option.some(value: slot) => {
+                    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, slot, "i_return value")
+                    let slot_kind = stage1_emit_llvm_slot_kind_at(fn, slot)
+                    let slot_float = stage1_emit_llvm_kind_is_float(slot_kind)
+                    let ret_float = stage1_emit_llvm_kind_is_float(fn.xret_kind)
+                    let slot_char = stage1_emit_llvm_kind_is_char(slot_kind)
+                    let ret_char = stage1_emit_llvm_kind_is_char(fn.xret_kind)
+                    let slot_known = stage1_emit_llvm_kind_is_known_value(slot_kind)
+                    let ret_known = stage1_emit_llvm_kind_is_known_value(fn.xret_kind)
+                    if slot_float != ret_float and (slot_float or ret_float) then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                            fn.xname, fn_index, instr_index,
+                            "i_return slot " + string(slot) + " has kind "
+                            + stage1_emit_llvm_kind_text(slot_kind) + " but function '"
+                            + fn.xname + "' returns kind " + stage1_emit_llvm_kind_text(fn.xret_kind))
+                    }
+                    if slot_char != ret_char and slot_known and ret_known then {
+                        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                            fn.xname, fn_index, instr_index,
+                            "i_return slot " + string(slot) + " has kind "
+                            + stage1_emit_llvm_kind_text(slot_kind) + " but function '"
+                            + fn.xname + "' returns kind " + stage1_emit_llvm_kind_text(fn.xret_kind))
+                    }
+                    let v = stage1_emit_llvm_emit_load(out, st, fn, slot)
+                    out.append("  ret ")
+                    out.append(stage1_emit_llvm_ret_llvm_type(fn))
+                    out.append(" ")
+                    out.append(v)
+                    out.append("\n")
+                }
+                Option.none => {
+                    if stage1_emit_llvm_kind_is_float(fn.xret_kind) then {
+                        out.append("  ret double 0x0000000000000000\n")
+                    } else {
+                        out.append("  ret i64 0\n")
+                    }
+                }
+            }
+        }
+        Stage1XirInstr.i_nop => { }
+        _ => {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_instr,
+                fn.xname, fn_index, instr_index,
+                "unsupported XIR instruction at index " + string(instr_index)
+                + " in function '" + fn.xname + "'")
+        }
+    }
+}
+
+// ---------------------------------------------------------------- function / program
+
+function stage1_emit_llvm_emit_function_body(
+    prog: Stage1XirProgram,
+    strings: [string],
+    global_is_string: [boolean],
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    symbol_name: string,
+    linkage: string,
+    ret_type: string,
+    init_void: boolean) -> string {
+    let labels = stage1_emit_llvm_collect_labels(fn, fn_index)
+    let mutable out = new_string_builder()
+    let mutable st = Stage1EmitLlvmState(
+        next_temp: 0,
+        next_block: 0,
+        uses_trap: false,
+        slot_is_string: stage1_emit_llvm_bool_slots(fn.xnslots),
+        global_is_string: global_is_string,
+        choice_track: stage1_emit_llvm_choice_track_new(fn.xnslots))
+    out.append("define ")
+    out.append(linkage)
+    out.append(ret_type)
+    out.append(" @")
+    out.append(symbol_name)
+    out.append("(")
+    let mutable p = 0
+    while p < fn.xparams.length() {
+        if p > 0 then {
+            out.append(", ")
+        }
+        out.append(stage1_emit_llvm_slot_llvm_type(fn, fn.xparams[p]))
+        out.append(" %p")
+        out.append(string(p))
+        p += 1
+    }
+    out.append(") {{\n")
+    out.append("entry:\n")
+    let mutable s = 0
+    while s < fn.xnslots {
+        out.append("  %slot")
+        out.append(string(s))
+        out.append(" = alloca ")
+        out.append(stage1_emit_llvm_slot_llvm_type(fn, s))
+        out.append("\n")
+        s += 1
+    }
+    p = 0
+    while p < fn.xparams.length() {
+        out.append("  store ")
+        out.append(stage1_emit_llvm_slot_llvm_type(fn, fn.xparams[p]))
+        out.append(" %p")
+        out.append(string(p))
+        out.append(", ptr %slot")
+        out.append(string(fn.xparams[p]))
+        out.append("\n")
+        p += 1
+    }
+    let mutable terminated = false
+    let mutable i = 0
+    while i < fn.xbody.length() {
+        let instr = fn.xbody[i]
+        let mutable is_label = false
+        let mutable label_id = 0
+        when instr is {
+            Stage1XirInstr.i_label(label: lbl) => {
+                is_label = true
+                label_id = lbl
+            }
+            _ => { }
+        }
+        if is_label then {
+            if not terminated then {
+                out.append("  br label %")
+                out.append(stage1_emit_llvm_label_name(label_id))
+                out.append("\n")
+            }
+            out.append(stage1_emit_llvm_label_name(label_id))
+            out.append(":\n")
+            terminated = false
+            stage1_emit_llvm_choice_reset_all(st.choice_track)
+        } else {
+            if terminated then {
+                out.append("bb.dead.")
+                out.append(string(st.next_block))
+                out.append(":\n")
+                st.next_block += 1
+                terminated = false
+            }
+            let mutable next_label_opt: Option<integer> = Option.none
+            if i + 1 < fn.xbody.length() then {
+                when fn.xbody[i + 1] is {
+                    Stage1XirInstr.i_label(label: nl) => {
+                        next_label_opt = Option.some(value: nl)
+                    }
+                    _ => { }
+                }
+            }
+            let mutable handled = false
+            if init_void then {
+                when instr is {
+                    Stage1XirInstr.i_return(value: _ret) => {
+                        out.append("  ret void\n")
+                        handled = true
+                    }
+                    _ => { }
+                }
+            }
+            if not handled then {
+                stage1_emit_llvm_emit_instr(out, st, mod_st, prog, strings, fn, fn_index, labels, i, instr, next_label_opt)
+            }
+            when instr is {
+                Stage1XirInstr.i_jump(label: _lbl) => {
+                    terminated = true
+                }
+                Stage1XirInstr.i_return(value: _ret) => {
+                    terminated = true
+                }
+                Stage1XirInstr.i_jump_if_false(payload: _p) => {
+                    when next_label_opt is {
+                        Option.some(value: _nl) => { terminated = true }
+                        Option.none => { terminated = false }
+                    }
+                }
+                Stage1XirInstr.i_jump_if_true(payload: _p) => {
+                    when next_label_opt is {
+                        Option.some(value: _nl) => { terminated = true }
+                        Option.none => { terminated = false }
+                    }
+                }
+                Stage1XirInstr.i_rethrow => {
+                    terminated = true
+                }
+                Stage1XirInstr.i_fail(message: _message) => {
+                    terminated = true
+                }
+                _ => { }
+            }
+        }
+        i += 1
+    }
+    if not terminated then {
+        if init_void then {
+            out.append("  ret void\n")
+        } else {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                fn.xname, fn_index, -1,
+                "function '" + fn.xname + "' falls through at end of body without a terminator")
+        }
+    }
+    if st.uses_trap then {
+        out.append("bb.trap:\n")
+        out.append("  call void @llvm.trap()\n")
+        out.append("  unreachable\n")
+    }
+    out.append("}}\n")
+    return out.to_string()
+}
+
+function stage1_emit_llvm_emit_function(
+    prog: Stage1XirProgram,
+    strings: [string],
+    global_is_string: [boolean],
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    fn_index: integer) -> string {
+    let fn = prog.functions[fn_index]
+    return stage1_emit_llvm_emit_function_body(prog, strings, global_is_string, mod_st, fn, fn_index,
+        "x_fn_" + string(fn_index), "", stage1_emit_llvm_ret_llvm_type(fn), false)
+}
+
+function stage1_emit_llvm_make_init_func(prog: Stage1XirProgram) -> Stage1XirFunc {
+    let mutable nslots = prog.init_slots
+    if nslots < 1 then {
+        nslots = 1
+    }
+    let kinds = stage1_emit_llvm_infer_init_kinds(prog)
+    return Stage1XirFunc(
+        xname: "$init",
+        xparams: [],
+        xnslots: nslots,
+        xbody: prog.init_body,
+        xpos: Stage1AstPos(line: 1, column: 1),
+        xslot_kinds: kinds,
+        xret_kind: Stage1XirScalarKind.sk_unknown,
+        xcapture_count: 0,
+        xparam_names: [],
+        xnaked: false)
+}
+
+function stage1_emit_llvm_emit_init_function(
+    prog: Stage1XirProgram,
+    strings: [string],
+    global_is_string: [boolean],
+    mutable mod_st: Stage1EmitLlvmModuleState) -> string {
+    let init_fn = stage1_emit_llvm_make_init_func(prog)
+    return stage1_emit_llvm_emit_function_body(prog, strings, global_is_string, mod_st, init_fn, -1,
+        "x_init", "internal ", "void", true)
+}
+
+function stage1_emit_llvm_emit_program_with_triple(
+    prog: Stage1XirProgram,
+    triple: string) -> Result<string, Stage1EmitLlvmError> {
+    try {
+        stage1_emit_llvm_validate_triple(triple)
+        stage1_emit_llvm_validate_program(prog)
+        let record_field_kinds = stage1_emit_llvm_analyze_records(prog)
+        let choice_field_kinds = stage1_emit_llvm_analyze_choices(prog)
+        let uses_print = stage1_emit_llvm_program_uses_print(prog)
+        let strings = stage1_emit_llvm_collect_strings(prog)
+        let (global_is_string, _global_has_nonstring) = stage1_emit_llvm_analyze_init_globals(prog)
+        let mutable mod_st = Stage1EmitLlvmModuleState(
+            uses_string_eq: false,
+            uses_string_cmp: false,
+            uses_string_length: false,
+            uses_string_offset: false,
+            uses_string_get: false,
+            uses_string_concat: false,
+            uses_string_slice: false,
+            uses_int_to_string: false,
+            uses_char_to_string: false,
+            uses_bool_strings: false,
+            uses_string_alloc: false,
+            uses_write_string: false,
+            uses_records: false,
+            uses_record_alloc: false,
+            uses_choices: false,
+            record_field_kinds: record_field_kinds,
+            choice_field_kinds: choice_field_kinds)
+        let mutable fn_texts: [string] = []
+        let mutable fi = 0
+        while fi < prog.functions.length() {
+            fn_texts.push(stage1_emit_llvm_emit_function(prog, strings, global_is_string, mod_st, fi))
+            fi += 1
+        }
+        let mutable init_text = ""
+        if prog.init_body.length() > 0 then {
+            init_text = stage1_emit_llvm_emit_init_function(prog, strings, global_is_string, mod_st)
+        }
+        let mutable main_text = ""
+        let mutable has_main = false
+        if prog.main_name.length() > 0 then {
+            let main_index = stage1_emit_llvm_find_function(prog.functions, prog.main_name)
+            if main_index >= 0 then {
+                let main_fn = prog.functions[main_index]
+                if main_fn.xparams.length() != 0 then {
+                    stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_invalid_program,
+                        main_fn.xname, main_index, -1,
+                        "main function '" + main_fn.xname + "' must not take parameters")
+                }
+                let mutable returns_status = false
+                when main_fn.xret_kind is {
+                    Stage1XirScalarKind.sk_int => { returns_status = true }
+                    Stage1XirScalarKind.sk_bool => { returns_status = true }
+                    Stage1XirScalarKind.sk_char => { returns_status = true }
+                    _ => { }
+                }
+                let mutable mb = new_string_builder()
+                mb.append("define i32 @main() {{\n")
+                mb.append("entry:\n")
+                if prog.init_body.length() > 0 then {
+                    mb.append("  call void @x_init()\n")
+                }
+                mb.append("  %result = call ")
+                mb.append(stage1_emit_llvm_ret_llvm_type(main_fn))
+                mb.append(" @x_fn_")
+                mb.append(string(main_index))
+                mb.append("()\n")
+                if returns_status then {
+                    mb.append("  %status = trunc i64 %result to i32\n")
+                    mb.append("  ret i32 %status\n")
+                } else {
+                    mb.append("  ret i32 0\n")
+                }
+                mb.append("}}\n")
+                main_text = mb.to_string()
+                has_main = true
+            }
+        }
+        let mutable out = new_string_builder()
+        out.append("; stage1_emit_llvm: XIR scalar subset (integers, booleans, characters and IEEE-754 doubles; bool is 0/1, char is its code point)\n")
+        out.append("; arithmetic wraps mod 2^64; div/rem/shift and float->int conversions guard invalid operands with llvm.trap\n")
+        if mod_st.uses_records then {
+            out.append("; records: heap-allocated blocks of i64 field slots referenced by pointer-in-i64 (float fields bitcast to/from double)\n")
+        }
+        if mod_st.uses_choices then {
+            out.append("; choices: heap-allocated tagged blocks (i64 tag = choice_id * 4294967296 + variant_id, then i64 payload slots; float payloads bitcast to/from double)\n")
+        }
+        out.append("\n")
+        if triple.length() > 0 then {
+            out.append("target triple = \"")
+            out.append(triple)
+            out.append("\"\n\n")
+        }
+        out.append("declare void @llvm.trap()\n\n")
+        if uses_print then {
+            out.append("declare void @x_native_print_string(ptr)\n\n")
+        }
+        if mod_st.uses_write_string then {
+            out.append("declare void @x_native_write_string(ptr)\n\n")
+        }
+        if mod_st.uses_record_alloc or mod_st.uses_string_alloc then {
+            out.append("declare ptr @calloc(i64, i64)\n\n")
+        }
+        if mod_st.uses_record_alloc then {
+            out.append(stage1_emit_llvm_record_alloc_helper_text())
+            out.append("\n")
+        }
+        if mod_st.uses_string_alloc then {
+            out.append(stage1_emit_llvm_str_alloc_helper_text())
+            out.append("\n")
+        }
+        let mutable helpers: [string] = []
+        if mod_st.uses_string_eq then {
+            helpers.push(stage1_emit_llvm_string_eq_helper_text())
+        }
+        if mod_st.uses_string_cmp then {
+            helpers.push(stage1_emit_llvm_string_cmp_helper_text())
+        }
+        if mod_st.uses_string_length then {
+            helpers.push(stage1_emit_llvm_string_length_helper_text())
+        }
+        if mod_st.uses_string_offset then {
+            helpers.push(stage1_emit_llvm_string_offset_helper_text())
+        }
+        if mod_st.uses_string_get then {
+            helpers.push(stage1_emit_llvm_string_get_helper_text())
+        }
+        if mod_st.uses_string_concat then {
+            helpers.push(stage1_emit_llvm_string_concat_helper_text())
+        }
+        if mod_st.uses_string_slice then {
+            helpers.push(stage1_emit_llvm_string_slice_helper_text())
+        }
+        if mod_st.uses_int_to_string then {
+            helpers.push(stage1_emit_llvm_i64_to_string_helper_text())
+        }
+        if mod_st.uses_char_to_string then {
+            helpers.push(stage1_emit_llvm_char_to_string_helper_text())
+        }
+        if helpers.length() > 0 then {
+            let mutable hi = 0
+            while hi < helpers.length() {
+                if hi > 0 then {
+                    out.append("\n")
+                }
+                out.append(helpers[hi])
+                hi += 1
+            }
+            out.append("\n")
+        }
+        let mutable g = 0
+        while g < strings.length() {
+            out.append(stage1_emit_llvm_string_global_text(g, strings[g]))
+            g += 1
+        }
+        if mod_st.uses_bool_strings then {
+            out.append("@x_bool_str_true = private unnamed_addr constant {{ i64, [4 x i8] }} {{ i64 4, [4 x i8] c\"true\" }}, align 8\n")
+            out.append("@x_bool_str_false = private unnamed_addr constant {{ i64, [5 x i8] }} {{ i64 5, [5 x i8] c\"false\" }}, align 8\n")
+        }
+        let mutable gi = 0
+        while gi < prog.globals.length() {
+            out.append(stage1_emit_llvm_program_global_text(gi, prog.global_kinds[gi]))
+            gi += 1
+        }
+        if (strings.length() > 0 or prog.globals.length() > 0 or mod_st.uses_bool_strings) and (prog.functions.length() > 0 or prog.init_body.length() > 0) then {
+            out.append("\n")
+        }
+        let mutable sections = 0
+        let mutable i = 0
+        while i < prog.functions.length() {
+            if sections > 0 then {
+                out.append("\n")
+            }
+            out.append(fn_texts[i])
+            sections += 1
+            i += 1
+        }
+        if prog.init_body.length() > 0 then {
+            if sections > 0 then {
+                out.append("\n")
+            }
+            out.append(init_text)
+            sections += 1
+        }
+        if has_main then {
+            if sections > 0 then {
+                out.append("\n")
+            }
+            out.append(main_text)
+            sections += 1
+        }
+        return Result.ok(value: out.to_string())
+    } catch err: Stage1EmitLlvmError {
+        return Result.error(problem: err)
+    }
+    return Result.error(problem: Stage1EmitLlvmError(
+        kind: Stage1EmitLlvmErrorKind.le_invalid_program,
+        function_name: "",
+        function_index: -1,
+        instr_index: -1,
+        message: "unreachable"))
+}
+
+function stage1_emit_llvm_emit_program(prog: Stage1XirProgram) -> Result<string, Stage1EmitLlvmError> {
+    return stage1_emit_llvm_emit_program_with_triple(prog, "")
+}

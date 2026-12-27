@@ -73,7 +73,7 @@ function des_bytes_to_bits(data: Bytes) -> [integer] {
     let mutable out: [integer] = []
     let mutable i = 0
     while i < bytes.length(data) {
-        let b = _runtime_bytes_get(data, i) & 255
+        let b = bytes.at(data, i) & 255
         let mutable k = 7
         while k >= 0 {
             out.push((b >> k) & 1)

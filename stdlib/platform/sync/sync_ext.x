@@ -11,6 +11,7 @@ import lists
 import maps
 import sync
 import time
+import thread
 
 record SyncMap<K, V> {
     mutex: SyncMutex,
@@ -37,7 +38,7 @@ function sync_ext_lock(mutex: SyncMutex) {
     let result = sync.mutex_lock(mutex)
     when result is {
         Result.ok(value: _) => { }
-        Result.error(problem: e) => { _runtime_fail("sync_ext: mutex lock failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("sync_ext: mutex lock failed: " + e.message) }
     }
 }
 
@@ -45,7 +46,7 @@ function sync_ext_unlock(mutex: SyncMutex) {
     let result = sync.mutex_unlock(mutex)
     when result is {
         Result.ok(value: _) => { }
-        Result.error(problem: e) => { _runtime_fail("sync_ext: mutex unlock failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("sync_ext: mutex unlock failed: " + e.message) }
     }
 }
 
@@ -174,14 +175,14 @@ function sync_ext_cond_l(cond: SyncCond) -> SyncMutex {
 function sync_ext_cond_wait(cond: SyncCond) {
     let (status, payload) = _runtime_sync_condvar_wait(cond.cond, cond.mutex.handle)
     if status != 0 then {
-        _runtime_fail("sync_ext: cond wait failed: " + string(payload))
+        errors.panic("sync_ext: cond wait failed: " + string(payload))
     }
 }
 
 function sync_ext_cond_wait_timeout(cond: SyncCond, timeout: Duration) -> boolean {
     let (status, payload) = _runtime_sync_condvar_wait_timeout(cond.cond, cond.mutex.handle, timeout.nanoseconds)
     if status != 0 then {
-        _runtime_fail("sync_ext: cond wait timeout failed: " + string(payload))
+        errors.panic("sync_ext: cond wait timeout failed: " + string(payload))
     }
     return payload
 }
@@ -221,73 +222,83 @@ function sync_ext_pool_put<T>(mutable pool: SyncPool<T>, value: T) {
     sync_ext_unlock(pool.mutex)
 }
 
+record SyncOnceCell {
+    mutex: SyncMutex,
+    done: [boolean],
+}
+
+function sync_ext_new_once_cell() -> SyncOnceCell {
+    let mutable done: [boolean] = [false]
+    return SyncOnceCell(mutex: sync.mutex(), done: done)
+}
+
 function sync_ext_once_func(action: function() -> unit) -> function() -> unit {
-    let once = sync.once()
+    let mutable cell = sync_ext_new_once_cell()
     let run = function () -> unit {
-        let mutable owner = false
-        let started = sync.once_begin(once)
-        when started is {
-            Result.ok(value: value) => { owner = value }
-            Result.error(problem: e) => { _runtime_fail(e.message) }
-        }
-        if owner then {
-            action()
-            when sync.once_finish(once) is {
-                Result.ok(value: _) => { }
-                Result.error(problem: e) => { _runtime_fail(e.message) }
+        sync_ext_lock(cell.mutex)
+        if not cell.done[0] then {
+            try {
+                action()
+                cell.done[0] = true
+                sync_ext_unlock(cell.mutex)
+            } catch problem {
+                sync_ext_unlock(cell.mutex)
+                throw problem
             }
+        } else {
+            sync_ext_unlock(cell.mutex)
         }
     }
     return run
 }
 
 function sync_ext_once_value<T>(compute: function() -> T) -> function() -> T {
-    let once = sync.once()
+    let mutable cell = sync_ext_new_once_cell()
     let mutable cached: Option<T> = Option.none
     let run = function () -> T {
-        let mutable owner = false
-        let started = sync.once_begin(once)
-        when started is {
-            Result.ok(value: value) => { owner = value }
-            Result.error(problem: e) => { _runtime_fail(e.message) }
-        }
-        if owner then {
-            let value = compute()
-            cached = Option.some(value: value)
-            when sync.once_finish(once) is {
-                Result.ok(value: _) => { }
-                Result.error(problem: e) => { _runtime_fail(e.message) }
+        sync_ext_lock(cell.mutex)
+        if not cell.done[0] then {
+            try {
+                let value = compute()
+                cached = Option.some(value: value)
+                cell.done[0] = true
+                sync_ext_unlock(cell.mutex)
+            } catch problem {
+                sync_ext_unlock(cell.mutex)
+                throw problem
             }
+        } else {
+            sync_ext_unlock(cell.mutex)
         }
         when cached is {
             Option.some(value: value) => { return value }
-            Option.none => { _runtime_fail("sync_ext: once value was not computed") }
+            Option.none => { errors.panic("sync_ext: once value was not computed") }
         }
     }
     return run
 }
 
 function sync_ext_once_values<T, U>(compute: function() -> (T, U)) -> function() -> (T, U) {
-    let once = sync.once()
+    let mutable cell = sync_ext_new_once_cell()
     let mutable cached: Option<PairBox<T, U>> = Option.none
     let run = function () -> (T, U) {
-        let mutable owner = false
-        let started = sync.once_begin(once)
-        when started is {
-            Result.ok(value: value) => { owner = value }
-            Result.error(problem: e) => { _runtime_fail(e.message) }
-        }
-        if owner then {
-            let (first, second) = compute()
-            cached = Option.some(value: PairBox(first: first, second: second))
-            when sync.once_finish(once) is {
-                Result.ok(value: _) => { }
-                Result.error(problem: e) => { _runtime_fail(e.message) }
+        sync_ext_lock(cell.mutex)
+        if not cell.done[0] then {
+            try {
+                let (first, second) = compute()
+                cached = Option.some(value: PairBox(first: first, second: second))
+                cell.done[0] = true
+                sync_ext_unlock(cell.mutex)
+            } catch problem {
+                sync_ext_unlock(cell.mutex)
+                throw problem
             }
+        } else {
+            sync_ext_unlock(cell.mutex)
         }
         when cached is {
             Option.some(value: pair) => { return (pair.first, pair.second) }
-            Option.none => { _runtime_fail("sync_ext: once values were not computed") }
+            Option.none => { errors.panic("sync_ext: once values were not computed") }
         }
     }
     return run
@@ -296,7 +307,7 @@ function sync_ext_once_values<T, U>(compute: function() -> (T, U)) -> function()
 function sync_ext_wait_group_go(group: SyncWaitGroup, action: function() -> unit) {
     when sync.wait_group_add(group, 1) is {
         Result.ok(value: _) => { }
-        Result.error(problem: e) => { _runtime_fail(e.message) }
+        Result.error(problem: e) => { errors.panic(e.message) }
     }
     let worker = function () -> unit {
         try {
@@ -310,13 +321,13 @@ function sync_ext_wait_group_go(group: SyncWaitGroup, action: function() -> unit
         }
         when sync.wait_group_done(group) is {
             Result.ok(value: _) => { }
-            Result.error(problem: e) => { _runtime_fail(e.message) }
+            Result.error(problem: e) => { errors.panic(e.message) }
         }
     }
-    let handle = _runtime_thread_spawn(worker)
-    let (status, payload) = _runtime_thread_detach(handle)
+    let handle = thread.spawn(worker)
+    let (status, payload) = thread.detach(handle)
     if status != 0 then {
-        _runtime_fail("sync_ext: cannot detach wait group worker: " + string(payload))
+        errors.panic("sync_ext: cannot detach wait group worker: " + string(payload))
     }
 }
 

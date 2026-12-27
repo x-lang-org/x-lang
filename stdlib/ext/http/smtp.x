@@ -116,7 +116,7 @@ function smtp_read_line(stream: TcpStream) -> Result<string, Error> {
                 if bytes.length(data) == 0 then {
                     return Result.error(problem: smtp_protocol_error("smtp: unexpected EOF"))
                 }
-                let b = _runtime_bytes_get(data, 0) & 255
+                let b = bytes.at(data, 0) & 255
                 if b == 10 then {
                     let text_result = bytes.to_string(out)
                     let mutable text = ""
@@ -239,7 +239,7 @@ function smtp_tls_read_line(mutable conn: TlsConn) -> Result<string, Error> {
                 if bytes.length(data) == 0 then {
                     return Result.error(problem: smtp_protocol_error("smtp: unexpected EOF"))
                 }
-                let b = _runtime_bytes_get(data, 0) & 255
+                let b = bytes.at(data, 0) & 255
                 if b == 10 then {
                     let text_result = bytes.to_string(out)
                     let mutable text = ""
@@ -605,7 +605,7 @@ function smtp_client_data_write(mutable client: SmtpClient, data: Bytes) -> Resu
     let mutable at_line_start = true
     let mutable i = 0
     while i < total {
-        let b = _runtime_bytes_get(data, i) & 255
+        let b = bytes.at(data, i) & 255
         if at_line_start and b == 46 then {
             bytes.append(out, 46)
         }
@@ -614,11 +614,11 @@ function smtp_client_data_write(mutable client: SmtpClient, data: Bytes) -> Resu
         else if b != 13 then { at_line_start = false }
         i += 1
     }
-    if total >= 2 and (_runtime_bytes_get(data, total - 2) & 255) == 13 and (_runtime_bytes_get(data, total - 1) & 255) == 10 then {
+    if total >= 2 and (bytes.at(data, total - 2) & 255) == 13 and (bytes.at(data, total - 1) & 255) == 10 then {
         // already ends with CRLF
-    } else if total >= 1 and (_runtime_bytes_get(data, total - 1) & 255) == 10 then {
+    } else if total >= 1 and (bytes.at(data, total - 1) & 255) == 10 then {
         // ends with bare LF; accept as line ending
-    } else if total >= 1 and (_runtime_bytes_get(data, total - 1) & 255) == 13 then {
+    } else if total >= 1 and (bytes.at(data, total - 1) & 255) == 13 then {
         bytes.append(out, 10)
     } else {
         bytes.append(out, 13)

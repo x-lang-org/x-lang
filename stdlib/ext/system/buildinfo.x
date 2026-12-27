@@ -42,7 +42,7 @@ function buildinfo_find_magic(data: Bytes) -> integer {
         let mutable match = true
         let mutable k = 0
         while k < 14 and match {
-            if (_runtime_bytes_get(data, i + k) & 255) != magic[k] then {
+            if (bytes.at(data, i + k) & 255) != magic[k] then {
                 match = false
             }
             k += 1
@@ -60,7 +60,7 @@ function buildinfo_uleb128(data: Bytes, offset: integer) -> integer {
     let total = bytes.length(data)
     let mutable running = true
     while running and pos < total {
-        let b = _runtime_bytes_get(data, pos) & 255
+        let b = bytes.at(data, pos) & 255
         pos += 1
         value = value | ((b & 127) << shift)
         if (b & 128) == 0 then { running = false } else { shift += 7 }
@@ -74,7 +74,7 @@ function buildinfo_uvarint_size(data: Bytes, offset: integer) -> integer {
     let mutable count = 0
     let mutable running = true
     while running and pos < total {
-        let b = _runtime_bytes_get(data, pos) & 255
+        let b = bytes.at(data, pos) & 255
         pos += 1
         count += 1
         if (b & 128) == 0 then { running = false }
@@ -103,7 +103,7 @@ function buildinfo_split_tabs(text: string) -> [string] {
 function buildinfo_bytes_match(data: Bytes, offset: integer, pattern: [integer]) -> boolean {
     let mutable i = 0
     while i < pattern.length() {
-        if (_runtime_bytes_get(data, offset + i) & 255) != pattern[i] then {
+        if (bytes.at(data, offset + i) & 255) != pattern[i] then {
             return false
         }
         i += 1
@@ -194,7 +194,7 @@ function buildinfo_parse_blob(data: Bytes) -> Result<BuildInfo, Error> {
     if offset + 32 > bytes.length(data) then {
         return Result.error(problem: buildinfo_data_error("buildinfo: truncated header"))
     }
-    let flags = _runtime_bytes_get(data, offset + 15) & 255
+    let flags = bytes.at(data, offset + 15) & 255
     let mutable version = ""
     if (flags & 2) == 0 then {
         return Result.error(problem: buildinfo_data_error("buildinfo: pointer-format build info is not supported without image base"))
@@ -218,7 +218,7 @@ function buildinfo_parse_blob(data: Bytes) -> Result<BuildInfo, Error> {
     }
     let mutable mod = ""
     let mutable framed = false
-    if mlen >= 33 and (_runtime_bytes_get(data, pos + mlen - 17) & 255) == 10 then {
+    if mlen >= 33 and (bytes.at(data, pos + mlen - 17) & 255) == 10 then {
         // Go module framing: infoStart + module text + infoEnd (cmd/go/internal/modload).
         let start_sentinel = [48, 119, 175, 12, 146, 116, 8, 2, 65, 225, 193, 7, 230, 214, 24, 230]
         let end_sentinel = [249, 50, 67, 49, 134, 24, 32, 114, 0, 130, 66, 16, 65, 22, 216, 242]

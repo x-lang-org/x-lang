@@ -489,7 +489,7 @@ function collections_bit_set() -> BitSet {
 
 function collections_bit_set_index_arg(index: integer, context: string) -> integer {
     if index < 0 then {
-        _runtime_fail(context + ": bit index must not be negative")
+        errors.panic(context + ": bit index must not be negative")
     }
     return index
 }

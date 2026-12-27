@@ -50,7 +50,7 @@ function base64x_digits_from_text(text: string) -> [integer] {
     let mutable out: [integer] = []
     let mutable i = 0
     while i < n {
-        out.push(_runtime_bytes_get(raw, i) & 255)
+        out.push(bytes.at(raw, i) & 255)
         i += 1
     }
     return out
@@ -78,7 +78,7 @@ function base64x_raw_url_encoding() -> B64Encoding {
 function base64x_new_encoding(enc: string) -> B64Encoding {
     let raw = bytes.from_string(enc)
     if bytes.length(raw) != 64 then {
-        _runtime_fail("encoding alphabet is not 64-bytes long")
+        errors.panic("encoding alphabet is not 64-bytes long")
     }
     let mutable seen: [boolean] = []
     let mutable i = 0
@@ -89,12 +89,12 @@ function base64x_new_encoding(enc: string) -> B64Encoding {
     let mutable alphabet: [integer] = []
     i = 0
     while i < 64 {
-        let b = _runtime_bytes_get(raw, i) & 255
+        let b = bytes.at(raw, i) & 255
         if b == 10 or b == 13 then {
-            _runtime_fail("encoding alphabet contains newline character")
+            errors.panic("encoding alphabet contains newline character")
         }
         if seen[b] then {
-            _runtime_fail("encoding alphabet includes duplicate symbols")
+            errors.panic("encoding alphabet includes duplicate symbols")
         }
         seen[b] = true
         alphabet.push(b)
@@ -105,13 +105,13 @@ function base64x_new_encoding(enc: string) -> B64Encoding {
 
 function base64x_with_padding(enc: B64Encoding, pad: integer) -> B64Encoding {
     if pad < -1 or pad > 255 or pad == 10 or pad == 13 then {
-        _runtime_fail("invalid padding")
+        errors.panic("invalid padding")
     }
     if pad != -1 then {
         let mutable i = 0
         while i < 64 {
             if enc.alphabet[i] == pad then {
-                _runtime_fail("padding contained in alphabet")
+                errors.panic("padding contained in alphabet")
             }
             i += 1
         }
@@ -139,7 +139,7 @@ function base64x_alphabet_of(enc: B64Encoding) -> Base64Alphabet {
 
 function base64x_encoded_len(enc: B64Encoding, length: integer) -> integer {
     if length < 0 then {
-        _runtime_fail("base64x.encoded_len: length must not be negative")
+        errors.panic("base64x.encoded_len: length must not be negative")
     }
     if enc.pad == BASE64X_NO_PADDING then {
         return (length / 3) * 4 + ((length % 3) * 8 + 5) / 6
@@ -149,7 +149,7 @@ function base64x_encoded_len(enc: B64Encoding, length: integer) -> integer {
 
 function base64x_decoded_len(enc: B64Encoding, length: integer) -> integer {
     if length < 0 then {
-        _runtime_fail("base64x.decoded_len: length must not be negative")
+        errors.panic("base64x.decoded_len: length must not be negative")
     }
     if enc.pad == BASE64X_NO_PADDING then {
         return (length / 4) * 3 + ((length % 4) * 6) / 8
@@ -162,9 +162,9 @@ function base64x_encode_bytes(enc: B64Encoding, data: Bytes) -> Bytes {
     let n = bytes.length(data)
     let mutable i = 0
     while i + 3 <= n {
-        let b0 = _runtime_bytes_get(data, i) & 255
-        let b1 = _runtime_bytes_get(data, i + 1) & 255
-        let b2 = _runtime_bytes_get(data, i + 2) & 255
+        let b0 = bytes.at(data, i) & 255
+        let b1 = bytes.at(data, i + 1) & 255
+        let b2 = bytes.at(data, i + 2) & 255
         let value = (b0 << 16) | (b1 << 8) | b2
         bytes.append(out, enc.alphabet[(value >> 18) & 63])
         bytes.append(out, enc.alphabet[(value >> 12) & 63])
@@ -174,7 +174,7 @@ function base64x_encode_bytes(enc: B64Encoding, data: Bytes) -> Bytes {
     }
     let remainder = n - i
     if remainder == 1 then {
-        let b0 = _runtime_bytes_get(data, i) & 255
+        let b0 = bytes.at(data, i) & 255
         let value = b0 << 16
         bytes.append(out, enc.alphabet[(value >> 18) & 63])
         bytes.append(out, enc.alphabet[(value >> 12) & 63])
@@ -183,8 +183,8 @@ function base64x_encode_bytes(enc: B64Encoding, data: Bytes) -> Bytes {
             bytes.append(out, enc.pad & 255)
         }
     } else if remainder == 2 then {
-        let b0 = _runtime_bytes_get(data, i) & 255
-        let b1 = _runtime_bytes_get(data, i + 1) & 255
+        let b0 = bytes.at(data, i) & 255
+        let b1 = bytes.at(data, i + 1) & 255
         let value = (b0 << 16) | (b1 << 8)
         bytes.append(out, enc.alphabet[(value >> 18) & 63])
         bytes.append(out, enc.alphabet[(value >> 12) & 63])
@@ -201,7 +201,7 @@ function base64x_encode(enc: B64Encoding, data: Bytes) -> string {
     let converted = bytes.to_string(raw)
     when converted is {
         Result.ok(value: text) => { return text }
-        Result.error(problem: e) => { _runtime_fail("base64x.encode: encoded bytes are not valid UTF-8") }
+        Result.error(problem: e) => { errors.panic("base64x.encode: encoded bytes are not valid UTF-8") }
     }
     return ""
 }
@@ -263,7 +263,7 @@ function base64x_decode_quantum(enc: B64Encoding, src: Bytes, start: integer, de
                 finished = true
             }
         } else {
-            let input = _runtime_bytes_get(src, si) & 255
+            let input = bytes.at(src, si) & 255
             si += 1
             let mapped = decode_map[input]
             if mapped >= 0 then {
@@ -282,20 +282,20 @@ function base64x_decode_quantum(enc: B64Encoding, src: Bytes, start: integer, de
                     err_offset = si - 1
                     finished = true
                 } else if j == 2 then {
-                    while si < n and ((_runtime_bytes_get(src, si) & 255) == 10 or (_runtime_bytes_get(src, si) & 255) == 13) {
+                    while si < n and ((bytes.at(src, si) & 255) == 10 or (bytes.at(src, si) & 255) == 13) {
                         si += 1
                     }
                     if si == n then {
                         mode = 1
                         err_offset = n
                         finished = true
-                    } else if (_runtime_bytes_get(src, si) & 255) != pad_byte then {
+                    } else if (bytes.at(src, si) & 255) != pad_byte then {
                         mode = 1
                         err_offset = si - 1
                         finished = true
                     } else {
                         si += 1
-                        while si < n and ((_runtime_bytes_get(src, si) & 255) == 10 or (_runtime_bytes_get(src, si) & 255) == 13) {
+                        while si < n and ((bytes.at(src, si) & 255) == 10 or (bytes.at(src, si) & 255) == 13) {
                             si += 1
                         }
                         if si < n then {
@@ -309,7 +309,7 @@ function base64x_decode_quantum(enc: B64Encoding, src: Bytes, start: integer, de
                     }
                 } else {
                     // j == 3: a single padding byte completes the quantum.
-                    while si < n and ((_runtime_bytes_get(src, si) & 255) == 10 or (_runtime_bytes_get(src, si) & 255) == 13) {
+                    while si < n and ((bytes.at(src, si) & 255) == 10 or (bytes.at(src, si) & 255) == 13) {
                         si += 1
                     }
                     if si < n then {

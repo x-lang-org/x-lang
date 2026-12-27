@@ -103,7 +103,7 @@ function coll2x_deque_capacity<T>(deque: Deque<T>) -> integer {
 
 function coll2x_deque_reserve<T>(deque: Deque<T>, additional: integer) {
     if additional < 0 or deque.items.length() > 9223372036854775807 - additional then {
-        _runtime_fail("coll2x.deque_reserve: capacity overflow")
+        errors.panic("coll2x.deque_reserve: capacity overflow")
     }
 }
 
@@ -130,7 +130,7 @@ function coll2x_deque_shrink_to_fit<T>(deque: Deque<T>) {
 }
 
 function coll2x_deque_shrink_to<T>(deque: Deque<T>, min_capacity: integer) {
-    if min_capacity < 0 then { _runtime_fail("coll2x.deque_shrink_to: negative min capacity") }
+    if min_capacity < 0 then { errors.panic("coll2x.deque_shrink_to: negative min capacity") }
 }
 
 function coll2x_deque_extend_from_within<T>(deque: Deque<T>, start: integer, end: integer) {
@@ -300,7 +300,7 @@ function coll2x_heap_capacity<T>(heap: PriorityQueue<T>) -> integer {
 
 function coll2x_heap_reserve<T>(heap: PriorityQueue<T>, additional: integer) {
     if additional < 0 or heap.items.length() > 9223372036854775807 - additional then {
-        _runtime_fail("coll2x.heap_reserve: capacity overflow")
+        errors.panic("coll2x.heap_reserve: capacity overflow")
     }
 }
 
@@ -324,7 +324,7 @@ function coll2x_heap_shrink_to_fit<T>(heap: PriorityQueue<T>) {
 }
 
 function coll2x_heap_shrink_to<T>(heap: PriorityQueue<T>, min_capacity: integer) {
-    if min_capacity < 0 then { _runtime_fail("coll2x.heap_shrink_to: negative min capacity") }
+    if min_capacity < 0 then { errors.panic("coll2x.heap_shrink_to: negative min capacity") }
 }
 
 function coll2x_heap_peekmut_pop<T>(entry: BinaryHeapPeekMut<T>) -> Option<T> {
@@ -390,7 +390,7 @@ function coll2x_map_hasher<K, V>(map: {K: V}) -> integer { return 0 }
 
 function coll2x_map_reserve<K, V>(map: {K: V}, additional: integer) {
     if additional < 0 or maps.length(map) > 9223372036854775807 - additional then {
-        _runtime_fail("coll2x.map_reserve: capacity overflow")
+        errors.panic("coll2x.map_reserve: capacity overflow")
     }
 }
 
@@ -399,7 +399,7 @@ function coll2x_map_shrink_to_fit<K, V>(map: {K: V}) {
 }
 
 function coll2x_map_shrink_to<K, V>(map: {K: V}, min_capacity: integer) {
-    if min_capacity < 0 then { _runtime_fail("coll2x.map_shrink_to: negative min capacity") }
+    if min_capacity < 0 then { errors.panic("coll2x.map_shrink_to: negative min capacity") }
 }
 
 function coll2x_map_try_reserve<K, V>(map: {K: V}, additional: integer) -> Result<unit, TryReserveError> {
@@ -448,7 +448,7 @@ function coll2x_set_hasher<T>(set: Set<T>) -> integer { return 0 }
 
 function coll2x_set_reserve<T>(set: Set<T>, additional: integer) {
     if additional < 0 or collections.set_length(set) > 9223372036854775807 - additional then {
-        _runtime_fail("coll2x.set_reserve: capacity overflow")
+        errors.panic("coll2x.set_reserve: capacity overflow")
     }
 }
 
@@ -457,7 +457,7 @@ function coll2x_set_shrink_to_fit<T>(set: Set<T>) {
 }
 
 function coll2x_set_shrink_to<T>(set: Set<T>, min_capacity: integer) {
-    if min_capacity < 0 then { _runtime_fail("coll2x.set_shrink_to: negative min capacity") }
+    if min_capacity < 0 then { errors.panic("coll2x.set_shrink_to: negative min capacity") }
 }
 
 function coll2x_set_try_reserve<T>(set: Set<T>, additional: integer) -> Result<unit, TryReserveError> {

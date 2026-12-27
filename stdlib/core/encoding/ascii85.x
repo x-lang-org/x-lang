@@ -68,13 +68,13 @@ function ascii85_encode_bytes(data: Bytes) -> Bytes {
         let remaining = count - pos
         let mutable v = 0
         if remaining >= 4 then {
-            v = ((_runtime_bytes_get(data, pos) & 255) << 24) | ((_runtime_bytes_get(data, pos + 1) & 255) << 16) | ((_runtime_bytes_get(data, pos + 2) & 255) << 8) | (_runtime_bytes_get(data, pos + 3) & 255)
+            v = ((bytes.at(data, pos) & 255) << 24) | ((bytes.at(data, pos + 1) & 255) << 16) | ((bytes.at(data, pos + 2) & 255) << 8) | (bytes.at(data, pos + 3) & 255)
         } else if remaining == 3 then {
-            v = ((_runtime_bytes_get(data, pos) & 255) << 24) | ((_runtime_bytes_get(data, pos + 1) & 255) << 16) | ((_runtime_bytes_get(data, pos + 2) & 255) << 8)
+            v = ((bytes.at(data, pos) & 255) << 24) | ((bytes.at(data, pos + 1) & 255) << 16) | ((bytes.at(data, pos + 2) & 255) << 8)
         } else if remaining == 2 then {
-            v = ((_runtime_bytes_get(data, pos) & 255) << 24) | ((_runtime_bytes_get(data, pos + 1) & 255) << 16)
+            v = ((bytes.at(data, pos) & 255) << 24) | ((bytes.at(data, pos + 1) & 255) << 16)
         } else {
-            v = (_runtime_bytes_get(data, pos) & 255) << 24
+            v = (bytes.at(data, pos) & 255) << 24
         }
         v = v & 0xFFFFFFFF
         if v == 0 and remaining >= 4 then {
@@ -113,7 +113,7 @@ function ascii85_encode(data: Bytes) -> string {
     let raw = ascii85_encode_bytes(data)
     when bytes.to_string(raw) is {
         Result.ok(value: text) => { return text }
-        Result.error(problem: e) => { _runtime_fail("ascii85.encode: encoded bytes are not valid UTF-8") }
+        Result.error(problem: e) => { errors.panic("ascii85.encode: encoded bytes are not valid UTF-8") }
     }
     return ""
 }
@@ -127,7 +127,7 @@ function ascii85_decode_raw(raw: Bytes, flush: boolean) -> (Bytes, integer) {
     let mutable nb = 0
     let mutable i = 0
     while i < n {
-        let b = _runtime_bytes_get(raw, i) & 255
+        let b = bytes.at(raw, i) & 255
         if b <= 32 then {
             i += 1
         } else if b == 122 and nb == 0 then {
@@ -200,7 +200,7 @@ function ascii85_encoder_write(mutable e: Ascii85Encoder, data: Bytes) -> Result
     let mutable i = 0
     let mutable encoded = bytes.from_string(e.out)
     while i < count {
-        let b = _runtime_bytes_get(data, i) & 255
+        let b = bytes.at(data, i) & 255
         e.buf.push(b)
         i += 1
         if e.buf.length() == 4 then {
@@ -258,7 +258,7 @@ function ascii85_decoder_write(mutable dec: Ascii85Decoder, data: Bytes) -> Resu
     let count = bytes.length(data)
     let mutable i = 0
     while i < count {
-        dec.buf.push(_runtime_bytes_get(data, i) & 255)
+        dec.buf.push(bytes.at(data, i) & 255)
         i += 1
     }
     return Result.ok(value: count)
@@ -290,7 +290,7 @@ function ascii85_decoder_read(mutable dec: Ascii85Decoder, _unused_text: string 
     let out = bytes.new()
     let mutable stop = false
     while j < n and not stop {
-        let b = _runtime_bytes_get(pending, j) & 255
+        let b = bytes.at(pending, j) & 255
         if b <= 32 then {
             j += 1
         } else if b == 122 and nb == 0 then {
@@ -320,7 +320,7 @@ function ascii85_decoder_read(mutable dec: Ascii85Decoder, _unused_text: string 
         let mutable need = nb
         let mutable k = n - 1
         while k >= 0 and need > 0 {
-            let b = _runtime_bytes_get(pending, k) & 255
+            let b = bytes.at(pending, k) & 255
             if b > 32 then { need -= 1 }
             k -= 1
         }
@@ -331,7 +331,7 @@ function ascii85_decoder_read(mutable dec: Ascii85Decoder, _unused_text: string 
     let mutable new_buf: [integer] = []
     let mutable t = keep_from
     while t < n {
-        new_buf.push(_runtime_bytes_get(pending, t) & 255)
+        new_buf.push(bytes.at(pending, t) & 255)
         t += 1
     }
     dec.buf = new_buf

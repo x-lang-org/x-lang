@@ -96,6 +96,13 @@ function path_base_name_style(value: string, windows: boolean) -> string {
     if end == 0 then {
         return path_separator_string(windows)
     }
+    let root_length = path_root_length_style(value, windows)
+    if root_length > 0 and end <= root_length then {
+        if path_is_separator(value[end - 1], windows) then {
+            return value[from end - 1 until end]
+        }
+        return path_separator_string(windows)
+    }
     let mutable start = end
     while start > 0 and not path_is_separator(value[start - 1], windows) {
         start -= 1
@@ -557,6 +564,43 @@ function path_match_from(pattern: string, name: string, pattern_index: integer, 
             return false
         }
         return path_match_from(pattern, name, pattern_index + 1, name_index + 1, windows)
+    }
+    if ch == '[' then {
+        let target = name[name_index] as integer
+        if path_is_separator(name[name_index], windows) then {
+            return false
+        }
+        let mutable pos = pattern_index + 1
+        let mutable negated = false
+        if pos < pattern_length and pattern[pos] == '^' then {
+            negated = true
+            pos += 1
+        }
+        let mutable matched = false
+        let mutable first = true
+        let mutable closed = false
+        while pos < pattern_length {
+            let c = pattern[pos]
+            if c == ']' and not first then {
+                closed = true
+                pos += 1
+                break
+            }
+            first = false
+            let mutable lo = c as integer
+            if pos + 2 < pattern_length and pattern[pos + 1] == '-' and pattern[pos + 2] != ']' then {
+                let hi = pattern[pos + 2] as integer
+                if target >= lo and target <= hi then { matched = true }
+                pos += 3
+            } else {
+                if target == lo then { matched = true }
+                pos += 1
+            }
+        }
+        if not closed then { return false }
+        if negated then { matched = not matched }
+        if not matched then { return false }
+        return path_match_from(pattern, name, pos, name_index + 1, windows)
     }
     if path_is_separator(ch, windows) then {
         if not path_is_separator(name[name_index], windows) then {

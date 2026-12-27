@@ -16,6 +16,7 @@ import rc2x
 import sync
 import threadx
 import time
+import thread
 
 choice TryRecvError {
     empty,
@@ -159,7 +160,7 @@ function sync3x_mutex_new<T>(value: T) -> Mutex<T> {
 function sync3x_mutex_lock<T>(mutex: Mutex<T>) -> MutexGuard<T> {
     when sync.mutex_lock(mutex.lock) is {
         Result.ok(value: _) => { return MutexGuard(handle: mutex.lock.handle, cells: mutex.cells) }
-        Result.error(problem: e) => { _runtime_fail("sync3x: mutex lock failed") }
+        Result.error(problem: e) => { errors.panic("sync3x: mutex lock failed") }
     }
 }
 
@@ -242,14 +243,14 @@ function sync3x_rwlock_new<T>(value: T) -> RwLock<T> {
 // read-lock transition without ever blocking while holding the gate.
 function sync3x_rwlock_gate_lock(gate: SyncMutex) {
     when sync.mutex_lock(gate) is {
-        Result.error(problem: e) => { _runtime_fail("sync3x: rwlock gate lock failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("sync3x: rwlock gate lock failed: " + e.message) }
         Result.ok(value: _) => {}
     }
 }
 
 function sync3x_rwlock_gate_unlock(gate: SyncMutex) {
     when sync.mutex_unlock(gate) is {
-        Result.error(problem: e) => { _runtime_fail("sync3x: rwlock gate unlock failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("sync3x: rwlock gate unlock failed: " + e.message) }
         Result.ok(value: _) => {}
     }
 }
@@ -262,7 +263,7 @@ function sync3x_rwlock_acquire_read(lock: SyncRwLock, gate: SyncMutex) {
             Result.ok(value: got) => { if got then { acquired = true } }
             Result.error(problem: e) => {
                 sync3x_rwlock_gate_unlock(gate)
-                _runtime_fail("sync3x: rwlock read lock failed: " + e.message)
+                errors.panic("sync3x: rwlock read lock failed: " + e.message)
             }
         }
         sync3x_rwlock_gate_unlock(gate)
@@ -278,7 +279,7 @@ function sync3x_rwlock_acquire_write(lock: SyncRwLock, gate: SyncMutex) {
             Result.ok(value: got) => { if got then { acquired = true } }
             Result.error(problem: e) => {
                 sync3x_rwlock_gate_unlock(gate)
-                _runtime_fail("sync3x: rwlock write lock failed: " + e.message)
+                errors.panic("sync3x: rwlock write lock failed: " + e.message)
             }
         }
         sync3x_rwlock_gate_unlock(gate)
@@ -403,14 +404,14 @@ function sync3x_rwlock_writeguard_downgrade<T>(guard: RwLockWriteGuard<T>) -> Rw
     when sync.rwlock_write_unlock(lock) is {
         Result.error(problem: e) => {
             sync3x_rwlock_gate_unlock(guard.gate)
-            _runtime_fail("sync3x: rwlock downgrade write unlock failed: " + e.message)
+            errors.panic("sync3x: rwlock downgrade write unlock failed: " + e.message)
         }
         Result.ok(value: _) => {}
     }
     when sync.rwlock_read_lock(lock) is {
         Result.error(problem: e) => {
             sync3x_rwlock_gate_unlock(guard.gate)
-            _runtime_fail("sync3x: rwlock downgrade read lock failed: " + e.message)
+            errors.panic("sync3x: rwlock downgrade read lock failed: " + e.message)
         }
         Result.ok(value: _) => {}
     }
@@ -464,21 +465,21 @@ function sync3x_once_new() -> Once {
 
 function sync3x_once_wait<T>(once: Once, action: function() -> T) -> T {
     when sync.once_begin(once.once) is {
-        Result.error(problem: e) => { _runtime_fail("sync3x: once begin failed") }
+        Result.error(problem: e) => { errors.panic("sync3x: once begin failed") }
         Result.ok(value: run_action) => {
             if run_action then {
                 let value = action()
                 let mutable stored_value = once.value
                 stored_value[0] = Option.some(value: value)
                 when sync.once_finish(once.once) is {
-                    Result.error(problem: e) => { _runtime_fail("sync3x: once finish failed") }
+                    Result.error(problem: e) => { errors.panic("sync3x: once finish failed") }
                     Result.ok(value: _) => {}
                 }
                 return value
             }
             when once.value[0] is {
                 Option.some(value: stored) => { return stored as T }
-                Option.none => { _runtime_fail("sync3x: once completed without a stored value") }
+                Option.none => { errors.panic("sync3x: once completed without a stored value") }
             }
         }
     }
@@ -530,7 +531,7 @@ function sync3x_oncelock_get_mut_or_try_init<T>(state: OnceLock<T>, init: functi
 }
 
 function sync3x_oncelock_wait<T>(state: OnceLock<T>) -> T {
-    return threadx.oncelock_get_or_init(state, function() -> T { _runtime_fail("sync3x: OnceLock wait on uninitialized value") })
+    return threadx.oncelock_get_or_init(state, function() -> T { errors.panic("sync3x: OnceLock wait on uninitialized value") })
 }
 
 function sync3x_condvar_wait_while(cond: Condvar, mutex: SyncMutex, predicate: function() -> boolean) -> boolean {
@@ -548,7 +549,7 @@ function sync3x_condvar_wait_timeout_while(cond: Condvar, mutex: SyncMutex, time
             waiting = false
         } else {
             when threadx.condvar_wait_timeout(cond, mutex, timeout) is {
-                Result.error(problem: e) => { _runtime_fail("sync3x: condvar wait_timeout failed") }
+                Result.error(problem: e) => { errors.panic("sync3x: condvar wait_timeout failed") }
                 Result.ok(value: woken) => {
                     if not woken then {
                         timed_out = predicate()
@@ -571,7 +572,7 @@ function sync3x_reentrantlock_new<T>(value: T) -> ReentrantLock<T> {
 }
 
 function sync3x_reentrantlock_lock<T>(lock: ReentrantLock<T>) -> ReentrantLockGuard<T> {
-    let current = _runtime_thread_current_id()
+    let current = thread.current_id()
     let mutable depth = lock.depth
     let mutable owner = lock.owner
     if owner[0] == current and depth[0] > 0 then {
@@ -582,18 +583,18 @@ function sync3x_reentrantlock_lock<T>(lock: ReentrantLock<T>) -> ReentrantLockGu
                 owner[0] = current
                 depth[0] = 1
             }
-            Result.error(problem: e) => { _runtime_fail("sync3x: reentrant lock failed") }
+            Result.error(problem: e) => { errors.panic("sync3x: reentrant lock failed") }
         }
     }
     return ReentrantLockGuard(handle: lock.lock.handle, cells: lock.cells, depth: depth, owner: owner)
 }
 
 function sync3x_reentrantlockguard_unlock<T>(guard: ReentrantLockGuard<T>) {
-    let current = _runtime_thread_current_id()
+    let current = thread.current_id()
     let mutable depth = guard.depth
     let mutable owner = guard.owner
     if owner[0] != current or depth[0] <= 0 then {
-        _runtime_fail("sync3x: reentrant lock guard unlocked by non-owner")
+        errors.panic("sync3x: reentrant lock guard unlocked by non-owner")
     }
     depth[0] = depth[0] - 1
     if depth[0] == 0 then {
@@ -651,11 +652,32 @@ function sync3x_oneshot_try_recv<T>(receiver: OneshotReceiver<T>) -> Result<T, T
     }
 }
 
+function sync3x_oneshot_empty<T>(receiver: OneshotReceiver<T>) -> boolean {
+    when receiver.slot[0] is {
+        Option.some(value: _) => { return false }
+        Option.none => { return true }
+    }
+}
+
 function sync3x_oneshot_recv<T>(receiver: OneshotReceiver<T>) -> Result<T, TryRecvError> {
+    while sync3x_oneshot_empty(receiver) and receiver.open[0] {
+        thread.yield()
+    }
     return sync3x_oneshot_try_recv(receiver)
 }
 
 function sync3x_oneshot_recv_timeout<T>(receiver: OneshotReceiver<T>, timeout: Duration) -> Result<T, RecvTimeoutError> {
+    let deadline_ns = time.monotonic().nanoseconds + timeout.nanoseconds
+    return sync3x_oneshot_recv_until(receiver, deadline_ns)
+}
+
+function sync3x_oneshot_recv_until<T>(receiver: OneshotReceiver<T>, deadline_ns: integer) -> Result<T, RecvTimeoutError> {
+    while sync3x_oneshot_empty(receiver) and receiver.open[0] {
+        if time.monotonic().nanoseconds >= deadline_ns then {
+            return Result.error(problem: RecvTimeoutError.timeout)
+        }
+        thread.yield()
+    }
     when sync3x_oneshot_try_recv(receiver) is {
         Result.ok(value: v) => { return Result.ok(value: v) }
         Result.error(problem: err) => {
@@ -668,7 +690,7 @@ function sync3x_oneshot_recv_timeout<T>(receiver: OneshotReceiver<T>, timeout: D
 }
 
 function sync3x_oneshot_recv_deadline<T>(receiver: OneshotReceiver<T>, deadline: integer) -> Result<T, RecvTimeoutError> {
-    return sync3x_oneshot_recv_timeout(receiver, time.milliseconds(1))
+    return sync3x_oneshot_recv_until(receiver, deadline)
 }
 
 function sync3x_mpsc_channel<T>(capacity: integer) -> (MpscSender<T>, MpscReceiver<T>) {

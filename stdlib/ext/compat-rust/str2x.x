@@ -110,15 +110,15 @@ interface Utf8PatternType {
 function str2x_string_reserve(text: string, additional: integer) {
     // X strings are immutable GC values without observable capacity; reject
     // negative reservations like Rust's reserve capacity calculation does.
-    if additional < 0 then { _runtime_fail("str2x.string_reserve: negative additional capacity") }
+    if additional < 0 then { errors.panic("str2x.string_reserve: negative additional capacity") }
 }
 
 function str2x_string_reserve_exact(text: string, additional: integer) {
-    if additional < 0 then { _runtime_fail("str2x.string_reserve_exact: negative additional capacity") }
+    if additional < 0 then { errors.panic("str2x.string_reserve_exact: negative additional capacity") }
 }
 
 function str2x_string_shrink_to(text: string, min_capacity: integer) {
-    if min_capacity < 0 then { _runtime_fail("str2x.string_shrink_to: negative min capacity") }
+    if min_capacity < 0 then { errors.panic("str2x.string_shrink_to: negative min capacity") }
 }
 
 function str2x_string_shrink_to_fit(text: string) {

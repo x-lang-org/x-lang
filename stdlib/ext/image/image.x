@@ -246,10 +246,10 @@ function image_rgba_at(img: ImageRGBA, x: integer, y: integer) -> ImageColor {
     }
     let off = image_rgba_pix_offset(img, x, y)
     if off < 0 or off + 3 >= bytes.length(img.pix) then { return image_color_transparent() }
-    let rv = _runtime_bytes_get(img.pix, off) & 255
-    let gv = _runtime_bytes_get(img.pix, off + 1) & 255
-    let bv = _runtime_bytes_get(img.pix, off + 2) & 255
-    let av = _runtime_bytes_get(img.pix, off + 3) & 255
+    let rv = bytes.at(img.pix, off) & 255
+    let gv = bytes.at(img.pix, off + 1) & 255
+    let bv = bytes.at(img.pix, off + 2) & 255
+    let av = bytes.at(img.pix, off + 3) & 255
     return image_rgba_color(rv, gv, bv, av)
 }
 
@@ -257,10 +257,10 @@ function image_rgba_set(mutable img: ImageRGBA, x: integer, y: integer, c: Image
     if x < img.rect.min_x or x >= img.rect.max_x or y < img.rect.min_y or y >= img.rect.max_y then { return }
     let off = image_rgba_pix_offset(img, x, y)
     if off < 0 or off + 3 >= bytes.length(img.pix) then { return }
-    _runtime_bytes_set(img.pix, off, c.r & 255)
-    _runtime_bytes_set(img.pix, off + 1, c.g & 255)
-    _runtime_bytes_set(img.pix, off + 2, c.b & 255)
-    _runtime_bytes_set(img.pix, off + 3, c.a & 255)
+    bytes.set(img.pix, off, c.r & 255)
+    bytes.set(img.pix, off + 1, c.g & 255)
+    bytes.set(img.pix, off + 2, c.b & 255)
+    bytes.set(img.pix, off + 3, c.a & 255)
 }
 
 function image_rgba_set_rgba(mutable img: ImageRGBA, x: integer, y: integer, r: integer, g: integer, b: integer, a: integer) {
@@ -286,7 +286,7 @@ function image_rgba_color_model(img: ImageRGBA) -> string { return "RGBAModel" }
 function image_rgba_opaque(img: ImageRGBA) -> boolean {
     let mutable i = 3
     while i < bytes.length(img.pix) {
-        if (_runtime_bytes_get(img.pix, i) & 255) != 255 then { return false }
+        if (bytes.at(img.pix, i) & 255) != 255 then { return false }
         i += 4
     }
     return true
@@ -311,7 +311,7 @@ function image_png_crc(data: Bytes, offset: integer, length: integer) -> integer
 }
 
 function image_png_u32be(data: Bytes, offset: integer) -> integer {
-    return ((_runtime_bytes_get(data, offset) & 255) << 24) | ((_runtime_bytes_get(data, offset + 1) & 255) << 16) | ((_runtime_bytes_get(data, offset + 2) & 255) << 8) | (_runtime_bytes_get(data, offset + 3) & 255)
+    return ((bytes.at(data, offset) & 255) << 24) | ((bytes.at(data, offset + 1) & 255) << 16) | ((bytes.at(data, offset + 2) & 255) << 8) | (bytes.at(data, offset + 3) & 255)
 }
 
 function image_png_append_u32be(out: Bytes, value: integer) {
@@ -342,7 +342,7 @@ function image_png_signature_ok(data: Bytes) -> boolean {
     let sig = [137, 80, 78, 71, 13, 10, 26, 10]
     let mutable i = 0
     while i < 8 {
-        if (_runtime_bytes_get(data, i) & 255) != sig[i] then { return false }
+        if (bytes.at(data, i) & 255) != sig[i] then { return false }
         i += 1
     }
     return true
@@ -391,15 +391,15 @@ function image_png_row_bytes(pixels: integer, bit_depth: integer, channels: inte
 function image_png_read_sample(row: Bytes, row_off: integer, px: integer, channel: integer, channels: integer, bit_depth: integer) -> integer {
     if bit_depth < 8 then {
         let bitpos = px * bit_depth
-        let b = _runtime_bytes_get(row, row_off + bitpos / 8) & 255
+        let b = bytes.at(row, row_off + bitpos / 8) & 255
         let shift = 8 - bit_depth - (bitpos % 8)
         return (b >> shift) & ((1 << bit_depth) - 1)
     }
     if bit_depth == 8 then {
-        return _runtime_bytes_get(row, row_off + px * channels + channel) & 255
+        return bytes.at(row, row_off + px * channels + channel) & 255
     }
     let off = row_off + (px * channels + channel) * 2
-    return (((_runtime_bytes_get(row, off) & 255) << 8) | (_runtime_bytes_get(row, off + 1) & 255)) & 65535
+    return (((bytes.at(row, off) & 255) << 8) | (bytes.at(row, off + 1) & 255)) & 65535
 }
 
 function image_png_gray_byte(c: ImageColor) -> integer {
@@ -420,13 +420,13 @@ function image_png_filter_cost(row: Bytes, prev: Bytes, bpp: integer, filter: in
     let mutable cost = 0
     let mutable x = 0
     while x < n {
-        let value = _runtime_bytes_get(row, x) & 255
+        let value = bytes.at(row, x) & 255
         let mutable left = 0
-        if x >= bpp then { left = _runtime_bytes_get(row, x - bpp) & 255 }
+        if x >= bpp then { left = bytes.at(row, x - bpp) & 255 }
         let mutable up = 0
-        if bytes.length(prev) > x then { up = _runtime_bytes_get(prev, x) & 255 }
+        if bytes.length(prev) > x then { up = bytes.at(prev, x) & 255 }
         let mutable upleft = 0
-        if bytes.length(prev) > x and x >= bpp then { upleft = _runtime_bytes_get(prev, x - bpp) & 255 }
+        if bytes.length(prev) > x and x >= bpp then { upleft = bytes.at(prev, x - bpp) & 255 }
         let pred = image_png_filter_predictor(filter, left, up, upleft)
         let residual = (value - pred) & 255
         if residual < 128 then { cost += residual } else { cost += 256 - residual }
@@ -454,13 +454,13 @@ function image_png_append_filtered_row(out: Bytes, row: Bytes, prev: Bytes, bpp:
     bytes.append(out, chosen & 255)
     let mutable x = 0
     while x < n {
-        let value = _runtime_bytes_get(row, x) & 255
+        let value = bytes.at(row, x) & 255
         let mutable left = 0
-        if x >= bpp then { left = _runtime_bytes_get(row, x - bpp) & 255 }
+        if x >= bpp then { left = bytes.at(row, x - bpp) & 255 }
         let mutable up = 0
-        if bytes.length(prev) > x then { up = _runtime_bytes_get(prev, x) & 255 }
+        if bytes.length(prev) > x then { up = bytes.at(prev, x) & 255 }
         let mutable upleft = 0
-        if bytes.length(prev) > x and x >= bpp then { upleft = _runtime_bytes_get(prev, x - bpp) & 255 }
+        if bytes.length(prev) > x and x >= bpp then { upleft = bytes.at(prev, x - bpp) & 255 }
         let pred = image_png_filter_predictor(chosen, left, up, upleft)
         bytes.append(out, (value - pred) & 255)
         x += 1
@@ -477,19 +477,19 @@ function image_png_unfilter_rows(raw: Bytes, offset: integer, row_bytes: integer
     let mutable y = 0
     while y < height {
         let row_start = offset + y * (row_bytes + 1)
-        let filter = _runtime_bytes_get(raw, row_start) & 255
+        let filter = bytes.at(raw, row_start) & 255
         if filter < 0 or filter > 4 then {
             return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "png: unknown filter type"))
         }
         let mutable x = 0
         while x < row_bytes {
-            let value = _runtime_bytes_get(raw, row_start + 1 + x) & 255
+            let value = bytes.at(raw, row_start + 1 + x) & 255
             let mutable left = 0
-            if x >= bpp then { left = _runtime_bytes_get(out, y * row_bytes + x - bpp) & 255 }
+            if x >= bpp then { left = bytes.at(out, y * row_bytes + x - bpp) & 255 }
             let mutable up = 0
-            if y > 0 then { up = _runtime_bytes_get(out, (y - 1) * row_bytes + x) & 255 }
+            if y > 0 then { up = bytes.at(out, (y - 1) * row_bytes + x) & 255 }
             let mutable upleft = 0
-            if y > 0 and x >= bpp then { upleft = _runtime_bytes_get(out, (y - 1) * row_bytes + x - bpp) & 255 }
+            if y > 0 and x >= bpp then { upleft = bytes.at(out, (y - 1) * row_bytes + x - bpp) & 255 }
             let mutable reconstructed = value
             if filter == 0 then { reconstructed = value }
             else if filter == 1 then { reconstructed = (value + left) & 255 }
@@ -607,7 +607,7 @@ function image_png_parse(data: Bytes) -> Result<PNGParsed, Error> {
         let mutable kind_builder = new_string_builder()
         let mutable ki = 4
         while ki < 8 {
-            kind_builder.append_char((_runtime_bytes_get(data, pos + ki) & 255) as character)
+            kind_builder.append_char((bytes.at(data, pos + ki) & 255) as character)
             ki += 1
         }
         let kind = kind_builder.to_string()
@@ -628,11 +628,11 @@ function image_png_parse(data: Bytes) -> Result<PNGParsed, Error> {
             }
             width = image_png_u32be(data, pos + 8)
             height = image_png_u32be(data, pos + 12)
-            bit_depth = _runtime_bytes_get(data, pos + 16) & 255
-            color_type = _runtime_bytes_get(data, pos + 17) & 255
-            let compression = _runtime_bytes_get(data, pos + 18) & 255
-            let filter_method = _runtime_bytes_get(data, pos + 19) & 255
-            interlace = _runtime_bytes_get(data, pos + 20) & 255
+            bit_depth = bytes.at(data, pos + 16) & 255
+            color_type = bytes.at(data, pos + 17) & 255
+            let compression = bytes.at(data, pos + 18) & 255
+            let filter_method = bytes.at(data, pos + 19) & 255
+            interlace = bytes.at(data, pos + 20) & 255
             if width <= 0 or height <= 0 or width > 16777216 or height > 16777216 then {
                 return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "png: invalid IHDR dimensions"))
             }
@@ -703,7 +703,7 @@ function image_png_parse(data: Bytes) -> Result<PNGParsed, Error> {
             have_iend = true
             running = false
         } else {
-            let first = _runtime_bytes_get(data, pos + 4) & 255
+            let first = bytes.at(data, pos + 4) & 255
             if (first & 32) == 0 then {
                 return Result.error(problem: errors.new(kind: ErrorKind.unsupported, message: "png: unknown critical chunk " + kind))
             }
@@ -723,7 +723,7 @@ function image_png_parse(data: Bytes) -> Result<PNGParsed, Error> {
                 if length != 1 then {
                     return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "png: invalid sRGB length"))
                 }
-                srgb_intent = _runtime_bytes_get(data, pos + 8) & 255
+                srgb_intent = bytes.at(data, pos + 8) & 255
                 if srgb_intent < 0 or srgb_intent > 3 then {
                     return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "png: invalid sRGB intent"))
                 }
@@ -798,7 +798,7 @@ function image_png_pixel64(row: Bytes, row_off: integer, px: integer, color_type
         let g16 = image_png_scale16(s, bit_depth)
         let mutable a16 = 65535
         if bytes.length(trns) == 2 then {
-            let tv = ((_runtime_bytes_get(trns, 0) & 255) << 8) | (_runtime_bytes_get(trns, 1) & 255)
+            let tv = ((bytes.at(trns, 0) & 255) << 8) | (bytes.at(trns, 1) & 255)
             if s == tv then { a16 = 0 }
         }
         return Result.ok(value: (g16, g16, g16, a16))
@@ -809,9 +809,9 @@ function image_png_pixel64(row: Bytes, row_off: integer, px: integer, color_type
         let sb = image_png_read_sample(row, row_off, px, 2, 3, bit_depth)
         let mutable a16 = 65535
         if bytes.length(trns) == 6 then {
-            let tr = ((_runtime_bytes_get(trns, 0) & 255) << 8) | (_runtime_bytes_get(trns, 1) & 255)
-            let tg = ((_runtime_bytes_get(trns, 2) & 255) << 8) | (_runtime_bytes_get(trns, 3) & 255)
-            let tb = ((_runtime_bytes_get(trns, 4) & 255) << 8) | (_runtime_bytes_get(trns, 5) & 255)
+            let tr = ((bytes.at(trns, 0) & 255) << 8) | (bytes.at(trns, 1) & 255)
+            let tg = ((bytes.at(trns, 2) & 255) << 8) | (bytes.at(trns, 3) & 255)
+            let tb = ((bytes.at(trns, 4) & 255) << 8) | (bytes.at(trns, 5) & 255)
             if sr == tr and sg == tg and sb == tb then { a16 = 0 }
         }
         return Result.ok(value: (image_png_scale16(sr, bit_depth), image_png_scale16(sg, bit_depth), image_png_scale16(sb, bit_depth), a16))
@@ -823,11 +823,11 @@ function image_png_pixel64(row: Bytes, row_off: integer, px: integer, color_type
             return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "png: palette index out of range"))
         }
         let off = idx * 3
-        let r = _runtime_bytes_get(plte, off) & 255
-        let g = _runtime_bytes_get(plte, off + 1) & 255
-        let b = _runtime_bytes_get(plte, off + 2) & 255
+        let r = bytes.at(plte, off) & 255
+        let g = bytes.at(plte, off + 1) & 255
+        let b = bytes.at(plte, off + 2) & 255
         let mutable a = 255
-        if idx < bytes.length(trns) then { a = _runtime_bytes_get(trns, idx) & 255 }
+        if idx < bytes.length(trns) then { a = bytes.at(trns, idx) & 255 }
         return Result.ok(value: (r * 257, g * 257, b * 257, a * 257))
     }
     if color_type == 4 then {
@@ -935,14 +935,14 @@ function image_png_decode_rgba64(data: Bytes) -> Result<RGBA64ImageData, Error> 
                         Result.error(problem: e) => { return Result.error(problem: e) }
                     }
                     let off = (ty * width + tx) * 8
-                    _runtime_bytes_set(out.pix, off, (r16 >> 8) & 255)
-                    _runtime_bytes_set(out.pix, off + 1, r16 & 255)
-                    _runtime_bytes_set(out.pix, off + 2, (g16 >> 8) & 255)
-                    _runtime_bytes_set(out.pix, off + 3, g16 & 255)
-                    _runtime_bytes_set(out.pix, off + 4, (b16 >> 8) & 255)
-                    _runtime_bytes_set(out.pix, off + 5, b16 & 255)
-                    _runtime_bytes_set(out.pix, off + 6, (a16 >> 8) & 255)
-                    _runtime_bytes_set(out.pix, off + 7, a16 & 255)
+                    bytes.set(out.pix, off, (r16 >> 8) & 255)
+                    bytes.set(out.pix, off + 1, r16 & 255)
+                    bytes.set(out.pix, off + 2, (g16 >> 8) & 255)
+                    bytes.set(out.pix, off + 3, g16 & 255)
+                    bytes.set(out.pix, off + 4, (b16 >> 8) & 255)
+                    bytes.set(out.pix, off + 5, b16 & 255)
+                    bytes.set(out.pix, off + 6, (a16 >> 8) & 255)
+                    bytes.set(out.pix, off + 7, a16 & 255)
                     px += 1
                 }
                 py += 1
@@ -968,10 +968,10 @@ function image_png_decode(data: Bytes) -> Result<ImageRGBA, Error> {
         let mutable x = 0
         while x < width {
             let off = (y * width + x) * 8
-            let r = _runtime_bytes_get(src.pix, off) & 255
-            let g = _runtime_bytes_get(src.pix, off + 2) & 255
-            let b = _runtime_bytes_get(src.pix, off + 4) & 255
-            let a = _runtime_bytes_get(src.pix, off + 6) & 255
+            let r = bytes.at(src.pix, off) & 255
+            let g = bytes.at(src.pix, off + 2) & 255
+            let b = bytes.at(src.pix, off + 4) & 255
+            let a = bytes.at(src.pix, off + 6) & 255
             image_rgba_set(img, x, y, image_rgba_color(r, g, b, a))
             x += 1
         }
@@ -1093,7 +1093,7 @@ function image_png_make_row(img: ImageRGBA, palette: [PaletteColor], y: integer,
             let bitpos = px * bit_depth
             let bi = bitpos / 8
             let shift = 8 - bit_depth - (bitpos % 8)
-            _runtime_bytes_set(row, bi, ((_runtime_bytes_get(row, bi) & 255) | (sample << shift)) & 255)
+            bytes.set(row, bi, ((bytes.at(row, bi) & 255) | (sample << shift)) & 255)
             px += 1
         }
         return row
@@ -1499,12 +1499,12 @@ function image_alpha_at(img: AlphaImage, x: integer, y: integer) -> ColorAlpha {
     let off = image_alpha_pix_offset(img, x, y)
     let len = bytes.length(img.pix)
     if off < 0 or off >= len then { return ColorAlpha(a: 0) }
-    return ColorAlpha(a: _runtime_bytes_get(img.pix, off) & 255)
+    return ColorAlpha(a: bytes.at(img.pix, off) & 255)
 }
 function image_alpha_set_alpha(mutable img: AlphaImage, x: integer, y: integer, value: integer) {
     if x < img.rect.min_x or x >= img.rect.max_x or y < img.rect.min_y or y >= img.rect.max_y then { return }
     let off = image_alpha_pix_offset(img, x, y)
-    if off >= 0 and off < bytes.length(img.pix) then { _runtime_bytes_set(img.pix, off, value & 255) }
+    if off >= 0 and off < bytes.length(img.pix) then { bytes.set(img.pix, off, value & 255) }
 }
 function image_alpha_set(mutable img: AlphaImage, x: integer, y: integer, c: ImageColor) {
     image_alpha_set_alpha(img, x, y, c.a)
@@ -1523,7 +1523,7 @@ function image_alpha_color_model(img: AlphaImage) -> integer { return IMAGE_MODE
 function image_alpha_opaque(img: AlphaImage) -> boolean {
     let mutable i = 0
     while i < bytes.length(img.pix) {
-        if (_runtime_bytes_get(img.pix, i) & 255) != 255 then { return false }
+        if (bytes.at(img.pix, i) & 255) != 255 then { return false }
         i += 1
     }
     return true
@@ -1555,14 +1555,14 @@ function image_alpha16_at(img: Alpha16Image, x: integer, y: integer) -> ColorAlp
     if x < img.rect.min_x or x >= img.rect.max_x or y < img.rect.min_y or y >= img.rect.max_y then { return ColorAlpha16(a: 0) }
     let off = image_alpha16_pix_offset(img, x, y)
     if off < 0 or off + 1 >= bytes.length(img.pix) then { return ColorAlpha16(a: 0) }
-    return ColorAlpha16(a: ((_runtime_bytes_get(img.pix, off) & 255) << 8) | (_runtime_bytes_get(img.pix, off + 1) & 255))
+    return ColorAlpha16(a: ((bytes.at(img.pix, off) & 255) << 8) | (bytes.at(img.pix, off + 1) & 255))
 }
 function image_alpha16_set_alpha16(mutable img: Alpha16Image, x: integer, y: integer, value: integer) {
     if x < img.rect.min_x or x >= img.rect.max_x or y < img.rect.min_y or y >= img.rect.max_y then { return }
     let off = image_alpha16_pix_offset(img, x, y)
     if off >= 0 and off + 1 < bytes.length(img.pix) then {
-        _runtime_bytes_set(img.pix, off, (value >> 8) & 255)
-        _runtime_bytes_set(img.pix, off + 1, value & 255)
+        bytes.set(img.pix, off, (value >> 8) & 255)
+        bytes.set(img.pix, off + 1, value & 255)
     }
 }
 function image_alpha16_set(mutable img: Alpha16Image, x: integer, y: integer, c: ImageColor) {
@@ -1581,7 +1581,7 @@ function image_alpha16_color_model(img: Alpha16Image) -> integer { return IMAGE_
 function image_alpha16_opaque(img: Alpha16Image) -> boolean {
     let mutable i = 0
     while i + 1 < bytes.length(img.pix) {
-        if (((_runtime_bytes_get(img.pix, i) & 255) << 8) | (_runtime_bytes_get(img.pix, i + 1) & 255)) != 65535 then { return false }
+        if (((bytes.at(img.pix, i) & 255) << 8) | (bytes.at(img.pix, i + 1) & 255)) != 65535 then { return false }
         i += 2
     }
     return true
@@ -1615,12 +1615,12 @@ function image_gray_at(img: GrayImage, x: integer, y: integer) -> ColorGray {
     if x < img.rect.min_x or x >= img.rect.max_x or y < img.rect.min_y or y >= img.rect.max_y then { return ColorGray(y: 0) }
     let off = image_gray_pix_offset(img, x, y)
     if off < 0 or off >= bytes.length(img.pix) then { return ColorGray(y: 0) }
-    return ColorGray(y: _runtime_bytes_get(img.pix, off) & 255)
+    return ColorGray(y: bytes.at(img.pix, off) & 255)
 }
 function image_gray_set_gray(mutable img: GrayImage, x: integer, y: integer, value: integer) {
     if x < img.rect.min_x or x >= img.rect.max_x or y < img.rect.min_y or y >= img.rect.max_y then { return }
     let off = image_gray_pix_offset(img, x, y)
-    if off >= 0 and off < bytes.length(img.pix) then { _runtime_bytes_set(img.pix, off, value & 255) }
+    if off >= 0 and off < bytes.length(img.pix) then { bytes.set(img.pix, off, value & 255) }
 }
 function image_gray_set(mutable img: GrayImage, x: integer, y: integer, c: ImageColor) {
     let y = ((19595 * c.r + 38470 * c.g + 7471 * c.b + 32768) >> 16) & 255
@@ -1665,14 +1665,14 @@ function image_gray16_at(img: Gray16Image, x: integer, y: integer) -> ColorGray1
     if x < img.rect.min_x or x >= img.rect.max_x or y < img.rect.min_y or y >= img.rect.max_y then { return ColorGray16(y: 0) }
     let off = image_gray16_pix_offset(img, x, y)
     if off < 0 or off + 1 >= bytes.length(img.pix) then { return ColorGray16(y: 0) }
-    return ColorGray16(y: ((_runtime_bytes_get(img.pix, off) & 255) << 8) | (_runtime_bytes_get(img.pix, off + 1) & 255))
+    return ColorGray16(y: ((bytes.at(img.pix, off) & 255) << 8) | (bytes.at(img.pix, off + 1) & 255))
 }
 function image_gray16_set_gray16(mutable img: Gray16Image, x: integer, y: integer, value: integer) {
     if x < img.rect.min_x or x >= img.rect.max_x or y < img.rect.min_y or y >= img.rect.max_y then { return }
     let off = image_gray16_pix_offset(img, x, y)
     if off >= 0 and off + 1 < bytes.length(img.pix) then {
-        _runtime_bytes_set(img.pix, off, (value >> 8) & 255)
-        _runtime_bytes_set(img.pix, off + 1, value & 255)
+        bytes.set(img.pix, off, (value >> 8) & 255)
+        bytes.set(img.pix, off + 1, value & 255)
     }
 }
 function image_gray16_set(mutable img: Gray16Image, x: integer, y: integer, c: ImageColor) {
@@ -1719,10 +1719,10 @@ function image_nrgba_at_raw(img: NRGBAImage, x: integer, y: integer) -> ColorNRG
     let off = image_nrgba_pix_offset(img, x, y)
     if off < 0 or off + 3 >= bytes.length(img.pix) then { return ColorNRGBA(r: 0, g: 0, b: 0, a: 0) }
     return ColorNRGBA(
-        r: _runtime_bytes_get(img.pix, off) & 255,
-        g: _runtime_bytes_get(img.pix, off + 1) & 255,
-        b: _runtime_bytes_get(img.pix, off + 2) & 255,
-        a: _runtime_bytes_get(img.pix, off + 3) & 255)
+        r: bytes.at(img.pix, off) & 255,
+        g: bytes.at(img.pix, off + 1) & 255,
+        b: bytes.at(img.pix, off + 2) & 255,
+        a: bytes.at(img.pix, off + 3) & 255)
 }
 function image_nrgba_at(img: NRGBAImage, x: integer, y: integer) -> ImageColor {
     let c = image_nrgba_at_raw(img, x, y)
@@ -1734,10 +1734,10 @@ function image_nrgba_set_nrgba(mutable img: NRGBAImage, x: integer, y: integer, 
     if x < img.rect.min_x or x >= img.rect.max_x or y < img.rect.min_y or y >= img.rect.max_y then { return }
     let off = image_nrgba_pix_offset(img, x, y)
     if off < 0 or off + 3 >= bytes.length(img.pix) then { return }
-    _runtime_bytes_set(img.pix, off, c.r & 255)
-    _runtime_bytes_set(img.pix, off + 1, c.g & 255)
-    _runtime_bytes_set(img.pix, off + 2, c.b & 255)
-    _runtime_bytes_set(img.pix, off + 3, c.a & 255)
+    bytes.set(img.pix, off, c.r & 255)
+    bytes.set(img.pix, off + 1, c.g & 255)
+    bytes.set(img.pix, off + 2, c.b & 255)
+    bytes.set(img.pix, off + 3, c.a & 255)
 }
 function image_nrgba_set(mutable img: NRGBAImage, x: integer, y: integer, c: ImageColor) {
     let r = (c.r * c.a) / 255
@@ -1765,7 +1765,7 @@ function image_nrgba_color_model(img: NRGBAImage) -> integer { return IMAGE_MODE
 function image_nrgba_opaque(img: NRGBAImage) -> boolean {
     let mutable i = 3
     while i < bytes.length(img.pix) {
-        if (_runtime_bytes_get(img.pix, i) & 255) != 255 then { return false }
+        if (bytes.at(img.pix, i) & 255) != 255 then { return false }
         i += 4
     }
     return true
@@ -1794,7 +1794,7 @@ function image_nrgba64_pix_offset(img: NRGBA64ImageData, x: integer, y: integer)
     return (y - img.rect.min_y) * img.stride + (x - img.rect.min_x) * 8
 }
 function image_nrgba64_u16(img: NRGBA64ImageData, off: integer) -> integer {
-    return ((_runtime_bytes_get(img.pix, off) & 255) << 8) | (_runtime_bytes_get(img.pix, off + 1) & 255)
+    return ((bytes.at(img.pix, off) & 255) << 8) | (bytes.at(img.pix, off + 1) & 255)
 }
 function image_nrgba64_at_raw(img: NRGBA64ImageData, x: integer, y: integer) -> ColorNRGBA64 {
     if x < img.rect.min_x or x >= img.rect.max_x or y < img.rect.min_y or y >= img.rect.max_y then { return ColorNRGBA64(r: 0, g: 0, b: 0, a: 0) }
@@ -1812,14 +1812,14 @@ function image_nrgba64_set_nrgba64(mutable img: NRGBA64ImageData, x: integer, y:
     if x < img.rect.min_x or x >= img.rect.max_x or y < img.rect.min_y or y >= img.rect.max_y then { return }
     let off = image_nrgba64_pix_offset(img, x, y)
     if off < 0 or off + 7 >= bytes.length(img.pix) then { return }
-    _runtime_bytes_set(img.pix, off, (c.r >> 8) & 255)
-    _runtime_bytes_set(img.pix, off + 1, c.r & 255)
-    _runtime_bytes_set(img.pix, off + 2, (c.g >> 8) & 255)
-    _runtime_bytes_set(img.pix, off + 3, c.g & 255)
-    _runtime_bytes_set(img.pix, off + 4, (c.b >> 8) & 255)
-    _runtime_bytes_set(img.pix, off + 5, c.b & 255)
-    _runtime_bytes_set(img.pix, off + 6, (c.a >> 8) & 255)
-    _runtime_bytes_set(img.pix, off + 7, c.a & 255)
+    bytes.set(img.pix, off, (c.r >> 8) & 255)
+    bytes.set(img.pix, off + 1, c.r & 255)
+    bytes.set(img.pix, off + 2, (c.g >> 8) & 255)
+    bytes.set(img.pix, off + 3, c.g & 255)
+    bytes.set(img.pix, off + 4, (c.b >> 8) & 255)
+    bytes.set(img.pix, off + 5, c.b & 255)
+    bytes.set(img.pix, off + 6, (c.a >> 8) & 255)
+    bytes.set(img.pix, off + 7, c.a & 255)
 }
 function image_nrgba64_set(mutable img: NRGBA64ImageData, x: integer, y: integer, c: ImageColor) {
     let r16 = (c.r * 257) & 65535
@@ -1881,7 +1881,7 @@ function image_rgba64_pix_offset(img: RGBA64ImageData, x: integer, y: integer) -
     return (y - img.rect.min_y) * img.stride + (x - img.rect.min_x) * 8
 }
 function image_rgba64_u16(img: RGBA64ImageData, off: integer) -> integer {
-    return ((_runtime_bytes_get(img.pix, off) & 255) << 8) | (_runtime_bytes_get(img.pix, off + 1) & 255)
+    return ((bytes.at(img.pix, off) & 255) << 8) | (bytes.at(img.pix, off + 1) & 255)
 }
 function image_rgba64_image_at(img: RGBA64ImageData, x: integer, y: integer) -> ImageColor {
     if x < img.rect.min_x or x >= img.rect.max_x or y < img.rect.min_y or y >= img.rect.max_y then { return image_rgba64_color(0, 0, 0, 0) }
@@ -1897,14 +1897,14 @@ function image_rgba64_set_rgba64(mutable img: RGBA64ImageData, x: integer, y: in
     let g16 = image_color_g16(c)
     let b16 = image_color_b16(c)
     let a16 = image_color_a16(c)
-    _runtime_bytes_set(img.pix, off, (r16 >> 8) & 255)
-    _runtime_bytes_set(img.pix, off + 1, r16 & 255)
-    _runtime_bytes_set(img.pix, off + 2, (g16 >> 8) & 255)
-    _runtime_bytes_set(img.pix, off + 3, g16 & 255)
-    _runtime_bytes_set(img.pix, off + 4, (b16 >> 8) & 255)
-    _runtime_bytes_set(img.pix, off + 5, b16 & 255)
-    _runtime_bytes_set(img.pix, off + 6, (a16 >> 8) & 255)
-    _runtime_bytes_set(img.pix, off + 7, a16 & 255)
+    bytes.set(img.pix, off, (r16 >> 8) & 255)
+    bytes.set(img.pix, off + 1, r16 & 255)
+    bytes.set(img.pix, off + 2, (g16 >> 8) & 255)
+    bytes.set(img.pix, off + 3, g16 & 255)
+    bytes.set(img.pix, off + 4, (b16 >> 8) & 255)
+    bytes.set(img.pix, off + 5, b16 & 255)
+    bytes.set(img.pix, off + 6, (a16 >> 8) & 255)
+    bytes.set(img.pix, off + 7, a16 & 255)
 }
 function image_rgba64_set(mutable img: RGBA64ImageData, x: integer, y: integer, c: ImageColor) {
     image_rgba64_set_rgba64(img, x, y, c)
@@ -1949,10 +1949,10 @@ function image_cmyk_at_raw(img: CMYKImage, x: integer, y: integer) -> ColorCMYK 
     let off = image_cmyk_pix_offset(img, x, y)
     if off < 0 or off + 3 >= bytes.length(img.pix) then { return ColorCMYK(c: 0, m: 0, y: 0, k: 0) }
     return ColorCMYK(
-        c: _runtime_bytes_get(img.pix, off) & 255,
-        m: _runtime_bytes_get(img.pix, off + 1) & 255,
-        y: _runtime_bytes_get(img.pix, off + 2) & 255,
-        k: _runtime_bytes_get(img.pix, off + 3) & 255)
+        c: bytes.at(img.pix, off) & 255,
+        m: bytes.at(img.pix, off + 1) & 255,
+        y: bytes.at(img.pix, off + 2) & 255,
+        k: bytes.at(img.pix, off + 3) & 255)
 }
 function image_cmyk_at(img: CMYKImage, x: integer, y: integer) -> ImageColor {
     let c = image_cmyk_at_raw(img, x, y)
@@ -1964,10 +1964,10 @@ function image_cmyk_set_cmyk(mutable img: CMYKImage, x: integer, y: integer, c: 
     if x < img.rect.min_x or x >= img.rect.max_x or y < img.rect.min_y or y >= img.rect.max_y then { return }
     let off = image_cmyk_pix_offset(img, x, y)
     if off < 0 or off + 3 >= bytes.length(img.pix) then { return }
-    _runtime_bytes_set(img.pix, off, c.c & 255)
-    _runtime_bytes_set(img.pix, off + 1, c.m & 255)
-    _runtime_bytes_set(img.pix, off + 2, c.y & 255)
-    _runtime_bytes_set(img.pix, off + 3, c.k & 255)
+    bytes.set(img.pix, off, c.c & 255)
+    bytes.set(img.pix, off + 1, c.m & 255)
+    bytes.set(img.pix, off + 2, c.y & 255)
+    bytes.set(img.pix, off + 3, c.k & 255)
 }
 function image_cmyk_set(mutable img: CMYKImage, x: integer, y: integer, c: ImageColor) {
     image_cmyk_set_cmyk(img, x, y, image_rgb_to_cmyk(c.r, c.g, c.b))
@@ -2060,9 +2060,9 @@ function image_ycbcr_at_raw(img: YCbCrImage, x: integer, y: integer) -> ColorYCb
     if yo < 0 or yo >= bytes.length(img.y) then { return ColorYCbCr(y: 0, cb: 0, cr: 0) }
     let mutable cb = 0
     let mutable cr = 0
-    if co >= 0 and co < bytes.length(img.cb) then { cb = _runtime_bytes_get(img.cb, co) & 255 }
-    if co >= 0 and co < bytes.length(img.cr) then { cr = _runtime_bytes_get(img.cr, co) & 255 }
-    return ColorYCbCr(y: _runtime_bytes_get(img.y, yo) & 255, cb: cb, cr: cr)
+    if co >= 0 and co < bytes.length(img.cb) then { cb = bytes.at(img.cb, co) & 255 }
+    if co >= 0 and co < bytes.length(img.cr) then { cr = bytes.at(img.cr, co) & 255 }
+    return ColorYCbCr(y: bytes.at(img.y, yo) & 255, cb: cb, cr: cr)
 }
 function image_ycbcr_at(img: YCbCrImage, x: integer, y: integer) -> ImageColor {
     let c = image_ycbcr_at_raw(img, x, y)
@@ -2118,7 +2118,7 @@ function image_paletted_color_index_at(img: PalettedImage, x: integer, y: intege
     if x < img.rect.min_x or x >= img.rect.max_x or y < img.rect.min_y or y >= img.rect.max_y then { return 0 }
     let off = image_paletted_pix_offset(img, x, y)
     if off < 0 or off >= bytes.length(img.pix) then { return 0 }
-    return _runtime_bytes_get(img.pix, off) & 255
+    return bytes.at(img.pix, off) & 255
 }
 function image_paletted_at(img: PalettedImage, x: integer, y: integer) -> ImageColor {
     let idx = image_paletted_color_index_at(img, x, y)
@@ -2129,7 +2129,7 @@ function image_paletted_at(img: PalettedImage, x: integer, y: integer) -> ImageC
 function image_paletted_set_color_index(mutable img: PalettedImage, x: integer, y: integer, index: integer) {
     if x < img.rect.min_x or x >= img.rect.max_x or y < img.rect.min_y or y >= img.rect.max_y then { return }
     let off = image_paletted_pix_offset(img, x, y)
-    if off >= 0 and off < bytes.length(img.pix) then { _runtime_bytes_set(img.pix, off, index & 255) }
+    if off >= 0 and off < bytes.length(img.pix) then { bytes.set(img.pix, off, index & 255) }
 }
 function image_paletted_set(mutable img: PalettedImage, x: integer, y: integer, c: ImageColor) {
     let idx = image_palette_index(img.palette, c)
@@ -2232,7 +2232,7 @@ function image_nycbcra_at_raw(img: NYCbCrAImage, x: integer, y: integer) -> Imag
     let c = image_ycbcr_at_raw(img.ycbcr, x, y)
     let ao = image_nycbcra_a_offset(img, x, y)
     let mutable av = 0
-    if ao >= 0 and ao < bytes.length(img.a) then { av = _runtime_bytes_get(img.a, ao) & 255 }
+    if ao >= 0 and ao < bytes.length(img.a) then { av = bytes.at(img.a, ao) & 255 }
     let (r, g, b) = image_ycbcr_to_rgb(c.y, c.cb, c.cr)
     return image_rgba_color((r * av) / 255, (g * av) / 255, (b * av) / 255, av)
 }
@@ -2249,7 +2249,7 @@ function image_nycbcra_color_model(img: NYCbCrAImage) -> integer { return -2 }
 function image_nycbcra_opaque(img: NYCbCrAImage) -> boolean {
     let mutable i = 0
     while i < bytes.length(img.a) {
-        if (_runtime_bytes_get(img.a, i) & 255) != 255 then { return false }
+        if (bytes.at(img.a, i) & 255) != 255 then { return false }
         i += 1
     }
     return true
@@ -2403,7 +2403,7 @@ function image_png_decode_config(data: Bytes) -> Result<ImageConfig, Error> {
     let mutable kind_builder = new_string_builder()
     let mutable ki = 0
     while ki < 4 {
-        kind_builder.append_char((_runtime_bytes_get(data, 12 + ki) & 255) as character)
+        kind_builder.append_char((bytes.at(data, 12 + ki) & 255) as character)
         ki += 1
     }
     kind = kind_builder.to_string()
@@ -2420,11 +2420,11 @@ function image_png_decode_config(data: Bytes) -> Result<ImageConfig, Error> {
     }
     let width = image_png_u32be(data, 16)
     let height = image_png_u32be(data, 20)
-    let bit_depth = _runtime_bytes_get(data, 24) & 255
-    let color_type = _runtime_bytes_get(data, 25) & 255
-    let compression = _runtime_bytes_get(data, 26) & 255
-    let filter_method = _runtime_bytes_get(data, 27) & 255
-    let interlace = _runtime_bytes_get(data, 28) & 255
+    let bit_depth = bytes.at(data, 24) & 255
+    let color_type = bytes.at(data, 25) & 255
+    let compression = bytes.at(data, 26) & 255
+    let filter_method = bytes.at(data, 27) & 255
+    let interlace = bytes.at(data, 28) & 255
     if width <= 0 or height <= 0 or width > 16777216 or height > 16777216 then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "png: invalid IHDR dimensions"))
     }
@@ -2509,7 +2509,7 @@ function image_registered_formats() -> [string] {
 
 function image_decode_any(data: Bytes) -> Result<ImageRGBA, Error> {
     let total = bytes.length(data)
-    if total >= 8 and _runtime_bytes_get(data, 0) == 137 and _runtime_bytes_get(data, 1) == 80 and _runtime_bytes_get(data, 2) == 78 and _runtime_bytes_get(data, 3) == 71 then {
+    if total >= 8 and bytes.at(data, 0) == 137 and bytes.at(data, 1) == 80 and bytes.at(data, 2) == 78 and bytes.at(data, 3) == 71 then {
         return image_png_decode(data)
     }
     let entries = IMAGE_FORMAT_REGISTRY.entries
@@ -2528,7 +2528,7 @@ function image_decode_any(data: Bytes) -> Result<ImageRGBA, Error> {
 
 function image_decode_config_any(data: Bytes) -> Result<ImageConfig, Error> {
     let total = bytes.length(data)
-    if total >= 33 and _runtime_bytes_get(data, 0) == 137 and _runtime_bytes_get(data, 1) == 80 and _runtime_bytes_get(data, 2) == 78 and _runtime_bytes_get(data, 3) == 71 then {
+    if total >= 33 and bytes.at(data, 0) == 137 and bytes.at(data, 1) == 80 and bytes.at(data, 2) == 78 and bytes.at(data, 3) == 71 then {
         return image_png_decode_config(data)
     }
     let entries = IMAGE_FORMAT_REGISTRY.entries

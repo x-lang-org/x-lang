@@ -44,7 +44,7 @@ function elliptic_error(message: string) -> Error {
 function elliptic_from_hex(text: string) -> BigInt {
     when bigint.parse_base(text, 16) is {
         Result.ok(value: v) => { return v }
-        Result.error(problem: e) => { _runtime_fail("elliptic: invalid constant") }
+        Result.error(problem: e) => { errors.panic("elliptic: invalid constant") }
     }
     return bigint_from_integer(0)
 }
@@ -62,7 +62,7 @@ function elliptic_to_big_be(data: Bytes, offset: integer, length: integer) -> Bi
     let factor = bigint_from_integer(256)
     let mutable i = 0
     while i < length {
-        let b = _runtime_bytes_get(data, offset + i) & 255
+        let b = bytes.at(data, offset + i) & 255
         value = bigint_add(bigint_mul(value, factor), bigint_from_integer(b))
         i += 1
     }
@@ -258,7 +258,7 @@ function elliptic_scalar_mult(curve: EllipticCurveParams, scalar: BigInt, point:
     let count = bytes.length(scalar_bytes)
     let mutable index = 0
     while index < count {
-        let byte_value = _runtime_bytes_get(scalar_bytes, index) & 255
+        let byte_value = bytes.at(scalar_bytes, index) & 255
         let mutable bit = 7
         while bit >= 0 {
             result = elliptic_jac_double(result, p)
@@ -306,7 +306,7 @@ function elliptic_unmarshal(curve: EllipticCurveParams, data: Bytes) -> Result<E
     if bytes.length(data) != 1 + 2 * field_length then {
         return Result.error(problem: elliptic_error("elliptic: invalid uncompressed point length"))
     }
-    if (_runtime_bytes_get(data, 0) & 255) != 4 then {
+    if (bytes.at(data, 0) & 255) != 4 then {
         return Result.error(problem: elliptic_error("elliptic: invalid point prefix"))
     }
     let x = elliptic_to_big_be(data, 1, field_length)
@@ -408,7 +408,7 @@ function elliptic_unmarshal_compressed(curve: EllipticCurveParams, data: Bytes) 
     if bytes.length(data) != 1 + field_length then {
         return Result.error(problem: elliptic_error("elliptic: invalid compressed point length"))
     }
-    let prefix = _runtime_bytes_get(data, 0) & 255
+    let prefix = bytes.at(data, 0) & 255
     if prefix != 2 and prefix != 3 then {
         return Result.error(problem: elliptic_error("elliptic: invalid point prefix"))
     }

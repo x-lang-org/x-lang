@@ -308,15 +308,15 @@ function tls_protocol_error(message: string) -> Error {
 }
 
 function tls_u16(data: Bytes, offset: integer) -> integer {
-    let hi = _runtime_bytes_get(data, offset) & 255
-    let lo = _runtime_bytes_get(data, offset + 1) & 255
+    let hi = bytes.at(data, offset) & 255
+    let lo = bytes.at(data, offset + 1) & 255
     return (hi << 8) | lo
 }
 
 function tls_u24(data: Bytes, offset: integer) -> integer {
-    let a = _runtime_bytes_get(data, offset) & 255
-    let b = _runtime_bytes_get(data, offset + 1) & 255
-    let c = _runtime_bytes_get(data, offset + 2) & 255
+    let a = bytes.at(data, offset) & 255
+    let b = bytes.at(data, offset + 1) & 255
+    let c = bytes.at(data, offset + 2) & 255
     return (a << 16) | (b << 8) | c
 }
 
@@ -591,7 +591,7 @@ function tls_config_ticket_key_list(config: TlsConfig) -> [TlsTicketKey] {
         let mutable nonzero = false
         let mutable j = 0
         while j < 32 {
-            if (_runtime_bytes_get(session_key, j) & 255) != 0 then { nonzero = true }
+            if (bytes.at(session_key, j) & 255) != 0 then { nonzero = true }
             j += 1
         }
         if nonzero then {
@@ -809,7 +809,7 @@ function tls_read_plaintext_record(stream: TcpStream) -> Result<TlsInner, Error>
     when header is {
         Result.error(problem: e) => { return Result.error(problem: e) }
         Result.ok(value: h) => {
-            let record_type = _runtime_bytes_get(h, 0) & 255
+            let record_type = bytes.at(h, 0) & 255
             let length = tls_u16(h, 3)
             if length > 18432 then {
                 return Result.error(problem: tls_protocol_error("tls: oversized record"))
@@ -833,7 +833,7 @@ function tls_nonce(iv: Bytes, sequence: integer) -> Bytes {
     while i < 8 {
         let shift = (7 - i) * 8
         let seq_byte = (seq >> shift) & 255
-        let current = _runtime_bytes_get(nonce, 4 + i) & 255
+        let current = bytes.at(nonce, 4 + i) & 255
         bytes.set(nonce, 4 + i, (current ^ seq_byte) & 255)
         i += 1
     }
@@ -896,13 +896,13 @@ function tls_open_record(suite: integer, key: Bytes, iv: Bytes, sequence: intege
         Result.ok(value: inner) => {
             let count = bytes.length(inner)
             let mutable content_end = count
-            while content_end > 0 and (_runtime_bytes_get(inner, content_end - 1) & 255) == 0 {
+            while content_end > 0 and (bytes.at(inner, content_end - 1) & 255) == 0 {
                 content_end -= 1
             }
             if content_end == 0 then {
                 return Result.error(problem: tls_protocol_error("tls: empty inner plaintext"))
             }
-            let inner_type = _runtime_bytes_get(inner, content_end - 1) & 255
+            let inner_type = bytes.at(inner, content_end - 1) & 255
             return Result.ok(value: TlsInner(content_type: inner_type, data: bytes.slice(inner, 0, content_end - 1)))
         }
     }
@@ -1191,7 +1191,7 @@ function tls_parse_server_hello(body: Bytes) -> Result<TlsServerHello, Error> {
     }
     let legacy_version = tls_u16(body, 0)
     let mutable pos = 34
-    let session_id_length = _runtime_bytes_get(body, pos) & 255
+    let session_id_length = bytes.at(body, pos) & 255
     if session_id_length > 32 then {
         return Result.error(problem: tls_protocol_error("tls: invalid ServerHello session ID"))
     }
@@ -1261,7 +1261,7 @@ function tls_parse_server_hello(body: Bytes) -> Result<TlsServerHello, Error> {
                 return Result.error(problem: tls_protocol_error("tls: malformed ALPN extension"))
             }
             let list_length = tls_u16(body, pos)
-            let name_len = _runtime_bytes_get(body, pos + 2) & 255
+            let name_len = bytes.at(body, pos + 2) & 255
             if name_len == 0 or list_length + 2 != ext_length or 1 + name_len != list_length then {
                 return Result.error(problem: tls_protocol_error("tls: malformed ALPN extension"))
             }
@@ -1308,14 +1308,14 @@ function tls_next_message(mutable buffer: Bytes) -> Option<Bytes> {
 }
 
 function tls_message_type(message: Bytes) -> integer {
-    return _runtime_bytes_get(message, 0) & 255
+    return bytes.at(message, 0) & 255
 }
 
 function tls_parse_certificates(body: Bytes) -> Result<TlsCertificateMessage, Error> {
     if bytes.length(body) < 4 then {
         return Result.error(problem: tls_protocol_error("tls: truncated Certificate message"))
     }
-    let context_length = _runtime_bytes_get(body, 0) & 255
+    let context_length = bytes.at(body, 0) & 255
     let list_start = 1 + context_length
     if list_start + 3 > bytes.length(body) then {
         return Result.error(problem: tls_protocol_error("tls: truncated Certificate message"))
@@ -1371,7 +1371,7 @@ function tls_parse_certificates(body: Bytes) -> Result<TlsCertificateMessage, Er
                     if elen < 4 then {
                         return Result.error(problem: tls_protocol_error("tls: malformed status_request extension"))
                     }
-                    let status_type = _runtime_bytes_get(body, ep) & 255
+                    let status_type = bytes.at(body, ep) & 255
                     let resp_len = tls_u24(body, ep + 1)
                     if status_type != 1 or resp_len == 0 or 4 + resp_len != elen then {
                         return Result.error(problem: tls_protocol_error("tls: malformed status_request extension"))
@@ -1421,7 +1421,7 @@ function tls_parse_certificate_request(body: Bytes, version: integer) -> Result<
     if bytes.length(body) < 3 then {
         return Result.error(problem: tls_protocol_error("tls: truncated CertificateRequest"))
     }
-    let context_len = _runtime_bytes_get(body, 0) & 255
+    let context_len = bytes.at(body, 0) & 255
     let mutable pos = 1 + context_len
     if pos + 2 > bytes.length(body) then {
         return Result.error(problem: tls_protocol_error("tls: truncated CertificateRequest"))
@@ -1482,7 +1482,7 @@ function tls_parse_client_certificates(body: Bytes) -> Result<TlsCertificateMess
     if bytes.length(body) < 4 then {
         return Result.error(problem: tls_protocol_error("tls: truncated client Certificate message"))
     }
-    let context_length = _runtime_bytes_get(body, 0) & 255
+    let context_length = bytes.at(body, 0) & 255
     if context_length != 0 then {
         return Result.error(problem: tls_protocol_error("tls: client Certificate message context mismatch"))
     }
@@ -1790,13 +1790,13 @@ function tls_certificate_time_check(leaf: X509Certificate, config: TlsConfig) ->
     if has_fixed then {
         now_sec = tls_config_now(config)
     } else {
-        let wall = _runtime_time_wall_ns() as integer
+        let wall = time.wall_ns() as integer
         now_sec = wall / 1000000000
     }
     if now_sec == 0 then {
         return Result.ok(value: ())
     }
-    let (year, month, day, hour, minute, second, offset) = _runtime_time_utc_parts(now_sec)
+    let (year, month, day, hour, minute, second, offset) = time.utc_parts(now_sec)
     let now_text = tls_format_utc_seconds(year, month, day, hour, minute, second)
     if now_text < leaf.not_before or now_text > leaf.not_after then {
         return Result.error(problem: tls_error("x509: certificate has expired or is not yet valid"))
@@ -2008,7 +2008,7 @@ function tls_client_handshake(stream: TcpStream, config: TlsConfig) -> Result<Tl
                                                         let modified = bytes.copy(message)
                                                         let mutable zi = 30
                                                         while zi < 38 {
-                                                            _runtime_bytes_set(modified, zi, 0)
+                                                            bytes.set(modified, zi, 0)
                                                             zi += 1
                                                         }
                                                         let conf_input = bytes.new()
@@ -2105,7 +2105,7 @@ function tls_client_handshake(stream: TcpStream, config: TlsConfig) -> Result<Tl
                                 when header is {
                                     Result.error(problem: e) => { return Result.error(problem: e) }
                                     Result.ok(value: h) => {
-                                        let record_type = _runtime_bytes_get(h, 0) & 255
+                                        let record_type = bytes.at(h, 0) & 255
                                         let length = tls_u16(h, 3)
                                         let body = tls_read_exact(stream, length)
                                         when body is {
@@ -2156,7 +2156,7 @@ function tls_client_handshake(stream: TcpStream, config: TlsConfig) -> Result<Tl
                                                         ep += 4
                                                         if ep + elen <= ee_end then {
                                                             if etype == 16 and elen >= 3 then {
-                                                                let nl = _runtime_bytes_get(ee_body, ep + 2) & 255
+                                                                let nl = bytes.at(ee_body, ep + 2) & 255
                                                                 if nl + 3 <= elen then {
                                                                     when bytes.to_string(bytes.slice(ee_body, ep + 3, ep + 3 + nl)) is {
                                                                         Result.ok(value: text) => { negotiated_protocol = text }
@@ -2187,7 +2187,7 @@ function tls_client_handshake(stream: TcpStream, config: TlsConfig) -> Result<Tl
                                                 when parsed is {
                                                     Result.error(problem: e) => { return Result.error(problem: e) }
                                                     Result.ok(value: info) => {
-                                                        let ctx_len = _runtime_bytes_get(body_bytes, 0) & 255
+                                                        let ctx_len = bytes.at(body_bytes, 0) & 255
                                                         if 1 + ctx_len > bytes.length(body_bytes) then {
                                                             return Result.error(problem: tls_protocol_error("tls: truncated CertificateRequest context"))
                                                         }
@@ -2616,7 +2616,7 @@ function tls_conn_read(mutable conn: TlsConn, max_bytes: integer) -> Result<Byte
                 return Result.error(problem: e)
             }
             Result.ok(value: header) => {
-                let record_type = _runtime_bytes_get(header, 0) & 255
+                let record_type = bytes.at(header, 0) & 255
                 let length = tls_u16(header, 3)
                 let body_result = tls_read_exact(conn.stream, length)
                 when body_result is {
@@ -2645,7 +2645,7 @@ function tls_conn_read(mutable conn: TlsConn, max_bytes: integer) -> Result<Byte
                                             return Result.ok(value: out)
                                         } else {
                                             if inner.content_type == TLS_RECORD_ALERT then {
-                                                if bytes.length(inner.data) >= 2 and (_runtime_bytes_get(inner.data, 1) & 255) == 0 then {
+                                                if bytes.length(inner.data) >= 2 and (bytes.at(inner.data, 1) & 255) == 0 then {
                                                     return Result.ok(value: bytes.new())
                                                 }
                                                 return Result.error(problem: tls_protocol_error("tls: remote alert"))
@@ -2714,7 +2714,7 @@ function tls_parse_client_hello(body: Bytes) -> Result<TlsClientHello, Error> {
     let legacy_version = tls_u16(body, 0)
     let random = bytes.slice(body, 2, 34)
     let mutable pos = 34
-    let session_id_length = _runtime_bytes_get(body, pos) & 255
+    let session_id_length = bytes.at(body, pos) & 255
     pos += 1
     if session_id_length > 32 then {
         return Result.error(problem: tls_protocol_error("tls: ClientHello session id too long"))
@@ -2739,7 +2739,7 @@ function tls_parse_client_hello(body: Bytes) -> Result<TlsClientHello, Error> {
     if pos + 1 > total then {
         return Result.error(problem: tls_protocol_error("tls: truncated ClientHello compression"))
     }
-    let compression_length = _runtime_bytes_get(body, pos) & 255
+    let compression_length = bytes.at(body, pos) & 255
     if compression_length == 0 then {
         return Result.error(problem: tls_protocol_error("tls: ClientHello has empty compression methods"))
     }
@@ -2791,7 +2791,7 @@ function tls_parse_client_hello(body: Bytes) -> Result<TlsClientHello, Error> {
             let mutable p = 2
             let list_end = 2 + list_length
             while p + 3 <= list_end {
-                let name_type = _runtime_bytes_get(ext_data, p) & 255
+                let name_type = bytes.at(ext_data, p) & 255
                 let name_length = tls_u16(ext_data, p + 1)
                 p += 3
                 if name_length == 0 or p + name_length > list_end then {
@@ -2835,7 +2835,7 @@ function tls_parse_client_hello(body: Bytes) -> Result<TlsClientHello, Error> {
             let mutable p = 2
             let list_end = 2 + list_length
             while p + 1 <= list_end {
-                let proto_len = _runtime_bytes_get(ext_data, p) & 255
+                let proto_len = bytes.at(ext_data, p) & 255
                 p += 1
                 if proto_len == 0 or p + proto_len > list_end then {
                     return Result.error(problem: tls_protocol_error("tls: malformed ALPN entry"))
@@ -2853,7 +2853,7 @@ function tls_parse_client_hello(body: Bytes) -> Result<TlsClientHello, Error> {
             if ext_length < 1 then {
                 return Result.error(problem: tls_protocol_error("tls: malformed supported_versions extension"))
             }
-            let versions_length = _runtime_bytes_get(ext_data, 0) & 255
+            let versions_length = bytes.at(ext_data, 0) & 255
             if versions_length == 0 or versions_length % 2 != 0 or 1 + versions_length != ext_length then {
                 return Result.error(problem: tls_protocol_error("tls: malformed supported_versions extension"))
             }
@@ -2883,14 +2883,14 @@ function tls_parse_client_hello(body: Bytes) -> Result<TlsClientHello, Error> {
             if ext_length < 1 then {
                 return Result.error(problem: tls_protocol_error("tls: malformed ec_point_formats extension"))
             }
-            let points_length = _runtime_bytes_get(ext_data, 0) & 255
+            let points_length = bytes.at(ext_data, 0) & 255
             if 1 + points_length != ext_length then {
                 return Result.error(problem: tls_protocol_error("tls: malformed ec_point_formats extension"))
             }
             let mutable p = 1
             let points_end = 1 + points_length
             while p < points_end {
-                supported_points.push(_runtime_bytes_get(ext_data, p) & 255)
+                supported_points.push(bytes.at(ext_data, p) & 255)
                 p += 1
             }
         } else if ext_type == 57 then {
@@ -3696,7 +3696,7 @@ function tls_server_handshake(stream: TcpStream, config: TlsConfig) -> Result<Tl
         let zero_random = bytes.copy(server_random)
         let mutable zi = 24
         while zi < 32 {
-            _runtime_bytes_set(zero_random, zi, 0)
+            bytes.set(zero_random, zi, 0)
             zi += 1
         }
         let zero_hello = tls_build_server_hello(client_hello, cipher_suite, zero_random, server_public)
@@ -3715,7 +3715,7 @@ function tls_server_handshake(stream: TcpStream, config: TlsConfig) -> Result<Tl
         }
         let mutable ci = 0
         while ci < 8 {
-            _runtime_bytes_set(actual_server_random, 24 + ci, _runtime_bytes_get(confirmation, ci))
+            bytes.set(actual_server_random, 24 + ci, bytes.at(confirmation, ci))
             ci += 1
         }
     }
@@ -3881,7 +3881,7 @@ Result.ok(value: u) => { } }
         when header is {
             Result.error(problem: e) => { return Result.error(problem: e) }
             Result.ok(value: h) => {
-                let record_type = _runtime_bytes_get(h, 0) & 255
+                let record_type = bytes.at(h, 0) & 255
                 let length = tls_u16(h, 3)
                 let body_result = tls_read_exact(stream, length)
                 when body_result is {

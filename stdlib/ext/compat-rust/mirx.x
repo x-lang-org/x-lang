@@ -8,6 +8,8 @@
 
 module mirx
 
+import errors
+
 choice BasicBlock {
     normal_block(value: integer),
     cleanup_block(value: integer),
@@ -34,7 +36,7 @@ function mirx_op(opcode: string, target: integer, value: integer) -> MirOp {
 }
 
 function mirx_assume(condition: boolean) -> MirOp {
-    if not condition then { _runtime_fail("mirx: assumption failed") }
+    if not condition then { errors.panic("mirx: assumption failed") }
     return MirOp(opcode: "assume", target: 0, value: 1)
 }
 
@@ -131,7 +133,7 @@ function mirx_tail_call(target: integer, function_index: integer) -> MirOp {
 }
 
 function mirx_unreachable() -> MirOp {
-    _runtime_fail("mirx: unreachable")
+    errors.panic("mirx: unreachable")
 }
 
 function mirx_unwind_action_arg(target: integer, value: integer) -> MirOp {
@@ -162,7 +164,7 @@ function mirx_unwind_terminate_reason(reason: UnwindTerminateReason) -> MirOp {
 }
 
 function mirx_unwind_unreachable() -> MirOp {
-    _runtime_fail("mirx: unwind unreachable")
+    errors.panic("mirx: unwind unreachable")
 }
 
 function mirx_variant(target: integer, value: integer) -> MirOp {

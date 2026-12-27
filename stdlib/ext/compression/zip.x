@@ -83,7 +83,7 @@ function zip_checksum_error(message: string) -> Error {
 
 function zip_u8(data: Bytes, offset: integer) -> integer {
     if offset < 0 or offset >= bytes.length(data) then { return 0 }
-    return _runtime_bytes_get(data, offset) & 255
+    return bytes.at(data, offset) & 255
 }
 
 function zip_u16(data: Bytes, offset: integer) -> integer {
@@ -464,8 +464,10 @@ function zip_writer_create_header(mutable writer: ZipWriter, header: ZipFileHead
     if writer.closed then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_state, message: "zip: writer is closed"))
     }
-    let mutable method = header.method
-    if method != 0 and method != 8 then { method = 8 }
+    let method = header.method
+    if method != 0 and method != 8 then {
+        return Result.error(problem: zip_algorithm_error("zip: unsupported compression method"))
+    }
     writer.entries.push(ZipWriteEntry(name: header.name, data: bytes.copy(data), method: method, comment: header.comment, modified_time: header.modified_time, modified_date: header.modified_date))
     return Result.ok(value: bytes.new())
 }

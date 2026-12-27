@@ -59,14 +59,14 @@ function gzip_empty_header() -> GzipHeader {
 }
 
 function gzip_u16_le(data: Bytes, offset: integer) -> integer {
-    return (_runtime_bytes_get(data, offset) & 255) | ((_runtime_bytes_get(data, offset + 1) & 255) << 8)
+    return (bytes.at(data, offset) & 255) | ((bytes.at(data, offset + 1) & 255) << 8)
 }
 
 function gzip_u32_le(data: Bytes, offset: integer) -> integer {
-    let b0 = _runtime_bytes_get(data, offset) & 255
-    let b1 = _runtime_bytes_get(data, offset + 1) & 255
-    let b2 = _runtime_bytes_get(data, offset + 2) & 255
-    let b3 = _runtime_bytes_get(data, offset + 3) & 255
+    let b0 = bytes.at(data, offset) & 255
+    let b1 = bytes.at(data, offset + 1) & 255
+    let b2 = bytes.at(data, offset + 2) & 255
+    let b3 = bytes.at(data, offset + 3) & 255
     return b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)
 }
 
@@ -74,7 +74,7 @@ function gzip_u32_le(data: Bytes, offset: integer) -> integer {
 // text and the offset just past the terminator.
 function gzip_read_cstring(data: Bytes, position: integer, limit: integer) -> (string, integer) {
     let mutable pos = position
-    while pos < limit and _runtime_bytes_get(data, pos) != 0 {
+    while pos < limit and bytes.at(data, pos) != 0 {
         pos += 1
     }
     let raw = bytes.slice(data, position, pos)
@@ -94,18 +94,18 @@ function gzip_parse_header(data: Bytes) -> Result<(GzipHeader, integer), Error> 
     if total < 18 then {
         return Result.error(problem: gzip_err_header())
     }
-    if _runtime_bytes_get(data, 0) != 31 or _runtime_bytes_get(data, 1) != 139 then {
+    if bytes.at(data, 0) != 31 or bytes.at(data, 1) != 139 then {
         return Result.error(problem: gzip_err_header())
     }
-    if _runtime_bytes_get(data, 2) != 8 then {
+    if bytes.at(data, 2) != 8 then {
         return Result.error(problem: gzip_err_header())
     }
-    let flags = _runtime_bytes_get(data, 3)
+    let flags = bytes.at(data, 3)
     if (flags & 224) != 0 then {
         return Result.error(problem: gzip_err_header())
     }
     let mtime = gzip_u32_le(data, 4)
-    let os = _runtime_bytes_get(data, 9) & 255
+    let os = bytes.at(data, 9) & 255
     let trailer_start = total - 8
     let mutable pos = 10
     let mutable extra = bytes.new()

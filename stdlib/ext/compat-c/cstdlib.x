@@ -18,6 +18,7 @@ import errors
 import limits
 import strings
 import sort
+import os
 
 alias ConstraintHandler = function(string) -> unit
 alias DivResult = CDivResult
@@ -128,7 +129,7 @@ function cstdlib_memalignment(size: integer) -> integer {
 
 function cstdlib_div(numer: integer, denom: integer) -> CDivResult {
     if denom == 0 then {
-        _runtime_fail("cstdlib.div: division by zero")
+        errors.panic("cstdlib.div: division by zero")
     }
     if numer == limits.INTEGER_MIN and denom == -1 then {
         return CDivResult(quot: limits.INTEGER_MIN, rem: 0)
@@ -174,14 +175,14 @@ function cstdlib_run_quick_exit_handlers() {
 // C exit: runs registered handlers and terminates the process with status.
 function cstdlib_exit(status: integer) {
     cstdlib_run_exit_handlers()
-    _runtime_os_exit(status)
+    os.exit(status)
 }
 
 // C quick_exit: runs only at_quick_exit handlers (no atexit handlers) and
 // terminates the process.
 function cstdlib_quick_exit(status: integer) {
     cstdlib_run_quick_exit_handlers()
-    _runtime_os_exit(status)
+    os.exit(status)
 }
 
 // C abort: raises SIGABRT.  The runtime signal layer maps signal code 2 to
@@ -189,7 +190,7 @@ function cstdlib_quick_exit(status: integer) {
 // terminates the process abnormally as abort is required to do.
 function cstdlib_abort() {
     let (status, payload) = _runtime_signal_raise(2)
-    _runtime_fail("cstdlib.abort: program aborted")
+    errors.panic("cstdlib.abort: program aborted")
 }
 
 // ---- bounds-checked search and sort (Annex K *_s) -------------------------
@@ -276,7 +277,7 @@ function cstdlib_ignore_handler_s(message: string) -> unit {
 }
 
 function cstdlib_abort_handler_s(message: string) -> unit {
-    _runtime_fail("cstdlib constraint violation: " + message)
+    errors.panic("cstdlib constraint violation: " + message)
     return
 }
 
@@ -302,11 +303,7 @@ function cstdlib_getenv_s(dest_size: integer, name: string) -> Result<string, Er
 }
 
 function cstdlib_environment_lookup(name: string) -> Option<string> {
-    let (found, value) = _runtime_os_environment(name)
-    if found then {
-        return Option.some(value: value)
-    }
-    return Option.none
+    return os.environment(name)
 }
 
 // wctomb_s / mbstowcs_s / wcstombs_s: bounded scalar conversions using the

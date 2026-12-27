@@ -22,7 +22,7 @@ function gifcodec_lzw_encode(data: Bytes, min_code: integer) -> Bytes {
     let total = bytes.length(data)
     let mutable i = 0
     while i < total {
-        let value = _runtime_bytes_get(data, i) & 255
+        let value = bytes.at(data, i) & 255
         let mask = (1 << width) - 1
         bit_buffer = bit_buffer | ((clear_code & mask) << bit_count)
         bit_count += width

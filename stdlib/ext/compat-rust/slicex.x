@@ -79,7 +79,7 @@ function slicex_assume_init<T>(slots: [Option<T>]) -> [T] {
     while i < slots.length() {
         when slots[i] is {
             Option.some(value: v) => { out.push(v) }
-            Option.none => { _runtime_fail("slicex: assume_init on uninitialized slot") }
+            Option.none => { errors.panic("slicex: assume_init on uninitialized slot") }
         }
         i += 1
     }

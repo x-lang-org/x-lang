@@ -9,7 +9,7 @@ import floattext
 
 function parse_integer(text: string, base: integer = 10, allow_whitespace: boolean = false) -> Result<integer, Error> {
     if base != 0 and (base < 2 or base > 36) then {
-        _runtime_fail("parse.integer: base must be 0 or between 2 and 36")
+        errors.panic("parse.integer: base must be 0 or between 2 and 36")
     }
     let mutable source = text
     if allow_whitespace then {

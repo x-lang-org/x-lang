@@ -40,7 +40,7 @@ function sha3_absorb(data: Bytes, rate: integer, domain: integer) -> [integer] {
     let remaining = count - offset
     let mutable position = 0
     while position < remaining {
-        bytes.append(block, _runtime_bytes_get(data, offset + position) & 255)
+        bytes.append(block, bytes.at(data, offset + position) & 255)
         position += 1
     }
     while position < rate {
@@ -48,7 +48,7 @@ function sha3_absorb(data: Bytes, rate: integer, domain: integer) -> [integer] {
         position += 1
     }
     bytes.set(block, remaining, domain)
-    bytes.set(block, rate - 1, (_runtime_bytes_get(block, rate - 1) & 255) ^ 128)
+    bytes.set(block, rate - 1, (bytes.at(block, rate - 1) & 255) ^ 128)
     let mutable lane = 0
     while lane < lanes {
         state[lane] = state[lane] ^ crypto.read_u64_le(block, lane * 8)
@@ -302,16 +302,16 @@ function sha3_hash_unmarshal_binary(mutable h: Sha3Hash, data: Bytes) -> Result<
     if bytes.length(data) < 7 then {
         return Result.error(problem: sha3_error("sha3: invalid marshaled state"))
     }
-    if (_runtime_bytes_get(data, 6) & 255) != 0 then {
+    if (bytes.at(data, 6) & 255) != 0 then {
         return Result.error(problem: sha3_error("sha3: invalid marshaled state"))
     }
-    let kind = ((_runtime_bytes_get(data, 0) & 255) << 8) | (_runtime_bytes_get(data, 1) & 255)
+    let kind = ((bytes.at(data, 0) & 255) << 8) | (bytes.at(data, 1) & 255)
     let rate = sha3_hash_kind_rate(kind)
     let size = sha3_hash_kind_size(kind)
     if rate == 0 then {
         return Result.error(problem: sha3_error("sha3: invalid marshaled state"))
     }
-    let n = ((_runtime_bytes_get(data, 2) & 255) << 24) | ((_runtime_bytes_get(data, 3) & 255) << 16) | ((_runtime_bytes_get(data, 4) & 255) << 8) | (_runtime_bytes_get(data, 5) & 255)
+    let n = ((bytes.at(data, 2) & 255) << 24) | ((bytes.at(data, 3) & 255) << 16) | ((bytes.at(data, 4) & 255) << 8) | (bytes.at(data, 5) & 255)
     if n + 7 != bytes.length(data) then {
         return Result.error(problem: sha3_error("sha3: invalid marshaled state"))
     }
@@ -390,20 +390,20 @@ function sha3_shake_unmarshal_binary(mutable h: ShakeHash, data: Bytes) -> Resul
     if bytes.length(data) < 7 then {
         return Result.error(problem: sha3_error("sha3: invalid marshaled state"))
     }
-    let kind = ((_runtime_bytes_get(data, 0) & 255) << 8) | (_runtime_bytes_get(data, 1) & 255)
+    let kind = ((bytes.at(data, 0) & 255) << 8) | (bytes.at(data, 1) & 255)
     let mutable rate = 0
     if kind == 128 then { rate = 168 }
     if kind == 256 then { rate = 136 }
     if rate == 0 then {
         return Result.error(problem: sha3_error("sha3: invalid marshaled state"))
     }
-    let n = ((_runtime_bytes_get(data, 2) & 255) << 24) | ((_runtime_bytes_get(data, 3) & 255) << 16) | ((_runtime_bytes_get(data, 4) & 255) << 8) | (_runtime_bytes_get(data, 5) & 255)
+    let n = ((bytes.at(data, 2) & 255) << 24) | ((bytes.at(data, 3) & 255) << 16) | ((bytes.at(data, 4) & 255) << 8) | (bytes.at(data, 5) & 255)
     if n + 7 != bytes.length(data) then {
         return Result.error(problem: sha3_error("sha3: invalid marshaled state"))
     }
     h.kind = kind
     h.rate = rate
-    h.read_offset = _runtime_bytes_get(data, 6) & 255
+    h.read_offset = bytes.at(data, 6) & 255
     h.data = bytes.slice(data, 7, bytes.length(data))
     return Result.ok(value: ())
 }

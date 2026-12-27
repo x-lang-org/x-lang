@@ -32,7 +32,7 @@ function main() {
 - [能力覆盖矩阵](../doc/x-standard-library-coverage.md)：C23、Go 1.27、Zig 0.17、Rust 1.99 标准库能力与 X 模块的定性对应。
 - [逐项 API 对应表](../doc/api-coverage/README.md)：每个语言一张完整表，逐项列出每个来源 API 并仅在 X 有对应时勾选（[C23](../doc/api-coverage/c23.md)、[Go 1.27](../doc/api-coverage/go.md)、[Zig 0.17](../doc/api-coverage/zig.md)、[Rust 1.99](../doc/api-coverage/rust.md)）。
 
-本目录分层组织，共 **455 个标准库模块**（基础可移植层 90 个、平台基础层 54 个、扩展层 311 个），并在 `test/stdlib/` 提供 **433 个标准库测试文件**（`*_test.x`，通过 `python -I test/stdlib/run.py` 或 `X_BIN=... python -I test/stdlib/run.py` 运行）。全部模块为自包含标准库实现，零第三方依赖；编译器可以 `import` 下列任意模块。
+本目录分层组织，共 **457 个标准库模块**（基础可移植层 92 个、平台基础层 54 个、扩展层 311 个），并在 `test/stdlib/` 提供 **437 个标准库测试文件**（`*_test.x`，通过 `python -I test/stdlib/run.py` 或 `X_BIN=... python -I test/stdlib/run.py` 运行）。全部模块为自包含标准库实现，零第三方依赖；编译器可以 `import` 下列任意模块。
 
 ## 语言与运行时能力
 
@@ -47,7 +47,7 @@ function main() {
 
 ## 模块清单
 
-### 基础可移植层（`stdlib/core/`，90 个模块）
+### 基础可移植层（`stdlib/core/`，92 个模块）
 
 #### core/algorithms — 排序、堆、后缀数组与 SIMD 辅助（5 个模块）
 
@@ -55,11 +55,11 @@ function main() {
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | `heapx` | `stdlib/core/algorithms/heapx.x` | 12 | 1 | 0 | 0 | container/heap capability |
 | `simdx` | `stdlib/core/algorithms/simdx.x` | 25 | 0 | 0 | 0 | lane-wise SIMD helper operations |
-| `sort` | `stdlib/core/algorithms/sort.x` | 14 | 0 | 0 | 0 | sorting and searching |
+| `sort` | `stdlib/core/algorithms/sort.x` | 16 | 0 | 0 | 0 | stable merge sort and binary-search helpers |
 | `sortx` | `stdlib/core/algorithms/sortx.x` | 5 | 0 | 0 | 0 | indexed sorting queries |
 | `suffixarray` | `stdlib/core/algorithms/suffixarray.x` | 9 | 1 | 0 | 0 | suffix array |
 
-#### core/data — 字节、JSON/XML/CSV、校验散列与集合（26 个模块）
+#### core/data — 字节、JSON/XML/CSV、校验散列与集合（27 个模块）
 
 | 模块 | 文件 | 函数 | 记录 | choice | 常量 | 说明 |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
@@ -79,7 +79,7 @@ function main() {
 | `jsoncompat` | `stdlib/core/data/jsoncompat.x` | 27 | 5 | 0 | 13 | Go encoding/json v1 compatibility options |
 | `jsoncore` | `stdlib/core/data/jsoncore.x` | 23 | 8 | 0 | 0 | Go encoding/json error and option types |
 | `jsonio` | `stdlib/core/data/jsonio.x` | 18 | 3 | 0 | 6 | Go encoding/json helper surface |
-| `jsontext` | `stdlib/core/data/jsontext.x` | 84 | 7 | 0 | 30 | Go encoding/json/jsontext primitives |
+| `jsontext` | `stdlib/core/data/jsontext.x` | 121 | 7 | 0 | 30 | Go encoding/json/jsontext primitives (raw-preserving options, exact float32, streaming decoder stack) |
 | `jsonv2` | `stdlib/core/data/jsonv2.x` | 27 | 4 | 0 | 7 | Go encoding/json/v2 options and helpers |
 | `jsonx` | `stdlib/core/data/jsonx.x` | 2 | 0 | 0 | 0 | JSON lexical helpers |
 | `list` | `stdlib/core/data/list.x` | 16 | 2 | 0 | 0 | Doubly-linked list helpers (container/list) backed by index arrays. |
@@ -87,7 +87,8 @@ function main() {
 | `maphash` | `stdlib/core/data/maphash.x` | 28 | 4 | 0 | 0 | Seeded hash helpers in the spirit of Go hash/maphash: deterministic mixing of byte slices, strings and integer values with a per-hasher seed. |
 | `maps` | `stdlib/core/data/maps.x` | 24 | 1 | 0 | 0 | map helpers. Maps are unordered; keys and values returned by helpers are snapshots. |
 | `ring` | `stdlib/core/data/ring.x` | 11 | 1 | 0 | 0 | circular linked lists |
-| `xml` | `stdlib/core/data/xml.x` | 53 | 12 | 1 | 0 | restricted XML 1.0 parser and serializer |
+| `sha256` | `stdlib/core/data/sha256.x` | 24 | 1 | 0 | 3 | Pure X SHA-256 message digest (FIPS 180-4): one-shot digest/hex plus incremental init/update/final with 64-bit length encoding. |
+| `xml` | `stdlib/core/data/xml.x` | 60 | 12 | 1 | 0 | restricted XML 1.0 parser, streaming decoder and serializer |
 | `xmltok` | `stdlib/core/data/xmltok.x` | 22 | 11 | 0 | 1 | Go encoding/xml token model and escaping |
 
 #### core/encoding — Base64/32/85、Hex、二进制、PEM 与序列化（8 个模块）
@@ -134,13 +135,13 @@ function main() {
 | `bigrat` | `stdlib/core/math/bigrat.x` | 32 | 1 | 0 | 0 | arbitrary-precision rational numbers |
 | `bigx` | `stdlib/core/math/bigx.x` | 4 | 0 | 0 | 0 | additional math/big compatibility helpers |
 | `bits` | `stdlib/core/math/bits.x` | 165 | 0 | 0 | 0 | portable 64-bit bit operations |
-| `cdecimal` | `stdlib/core/math/cdecimal.x` | 71 | 1 | 0 | 19 | C23 decimal floating-point arithmetic |
+| `cdecimal` | `stdlib/core/math/cdecimal.x` | 74 | 1 | 0 | 19 | C23 decimal floating-point arithmetic |
 | `complex` | `stdlib/core/math/complex.x` | 63 | 1 | 0 | 0 | complex numbers |
 | `crand` | `stdlib/core/math/crand.x` | 8 | 1 | 0 | 0 | cryptographically secure random utilities |
-| `math` | `stdlib/core/math/math.x` | 229 | 0 | 0 | 39 | mathematical functions and integer arithmetic helpers |
+| `math` | `stdlib/core/math/math.x` | 234 | 0 | 0 | 39 | mathematical functions and integer arithmetic helpers |
 | `random` | `stdlib/core/math/random.x` | 24 | 1 | 0 | 0 | deterministic pseudo-random numbers |
 
-#### core/text — 字符串、Unicode、格式化、正则、文本模板（24 个模块）
+#### core/text — 字符串、Unicode、格式化、正则、文本模板（25 个模块）
 
 | 模块 | 文件 | 函数 | 记录 | choice | 常量 | 说明 |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
@@ -152,11 +153,12 @@ function main() {
 | `format` | `stdlib/core/text/format.x` | 5 | 0 | 0 | 0 | locale-independent numeric formatting |
 | `goutf16` | `stdlib/core/text/goutf16.x` | 7 | 1 | 0 | 6 | Go unicode/utf16 compatibility |
 | `goutf8` | `stdlib/core/text/goutf8.x` | 20 | 1 | 0 | 4 | Go unicode/utf8 compatibility |
+| `htmlentities` | `stdlib/core/text/htmlentities.x` | 9 | 1 | 0 | 2 | Complete HTML5 named character reference table (2,231 entries, lazy-loaded) |
 | `htmlescape` | `stdlib/core/text/htmlescape.x` | 7 | 1 | 0 | 0 | HTML escaping helpers |
 | `htmltmpl` | `stdlib/core/text/htmltmpl.x` | 13 | 1 | 0 | 13 | Go html/template compatibility helpers |
 | `regex` | `stdlib/core/text/regex.x` | 44 | 12 | 1 | 9 | regular expressions |
 | `regexcap` | `stdlib/core/text/regexcap.x` | 32 | 8 | 0 | 20 | capture-group capable regular expression matcher |
-| `regexprog` | `stdlib/core/text/regexprog.x` | 31 | 3 | 0 | 3 | regexp/syntax parser and RE2 bytecode compiler |
+| `regexprog` | `stdlib/core/text/regexprog.x` | 53 | 3 | 0 | 3 | regexp/syntax parser and RE2 bytecode compiler |
 | `regsyntax` | `stdlib/core/text/regsyntax.x` | 20 | 3 | 0 | 65 | regular expression syntax tree and program helpers |
 | `rsub` | `stdlib/core/text/rsub.x` | 19 | 4 | 1 | 9 | capture-group regular expression matcher |
 | `rsyn` | `stdlib/core/text/rsyn.x` | 35 | 4 | 0 | 0 | regexp/syntax parser and compiler |

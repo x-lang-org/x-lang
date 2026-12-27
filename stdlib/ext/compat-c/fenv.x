@@ -5,6 +5,7 @@
 module fenv
 
 import errors
+import os
 
 record Fenv {
     handle: integer,
@@ -41,11 +42,11 @@ constant FENV_SNANS_ALWAYS_SIGNAL = 1
 // 0xc00000).  The wrappers below translate the X-facing values to and from
 // the platform values before calling the _runtime_fenv_* primitives.
 function fenv_platform_kind() -> string {
-    let (name, arch, bits, endian, family) = _runtime_os_platform_info()
-    if family == "windows" then {
+    let platform = os.platform()
+    if platform.family == "windows" then {
         return "windows"
     }
-    if arch == "arm64" or arch == "aarch64" then {
+    if platform.architecture == "arm64" or platform.architecture == "aarch64" then {
         return "unix_arm64"
     }
     return "unix_x86"

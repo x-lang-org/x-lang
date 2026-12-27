@@ -241,7 +241,7 @@ function mlkem_comp_decode(data: Bytes, offset: integer, d: integer) -> Result<[
             if b_index >= total then {
                 return Result.error(problem: mlkem_error("mlkem: truncated encoding"))
             }
-            let byte_val = _runtime_bytes_get(data, b_index) & 255
+            let byte_val = bytes.at(data, b_index) & 255
             c = c | ((byte_val >> b_idx) << c_idx)
             c = c & ((1 << d) - 1)
             let mutable bits = 8 - b_idx
@@ -281,7 +281,7 @@ function mlkem_poly_decode12(data: Bytes, offset: integer) -> Result<[integer], 
     let mutable pos = offset
     let mutable i = 0
     while i < MLKEM_N {
-        let d = (_runtime_bytes_get(data, pos) & 255) | ((_runtime_bytes_get(data, pos + 1) & 255) << 8) | ((_runtime_bytes_get(data, pos + 2) & 255) << 16)
+        let d = (bytes.at(data, pos) & 255) | ((bytes.at(data, pos + 1) & 255) << 8) | ((bytes.at(data, pos + 2) & 255) << 16)
         let c0 = d & 4095
         let c1 = d >> 12
         if c0 >= MLKEM_Q or c1 >= MLKEM_Q then {
@@ -314,9 +314,9 @@ function mlkem_sample_ntt(rho: Bytes, ii: integer, jj: integer) -> Result<[integ
         if off + 2 >= total then {
             return Result.error(problem: mlkem_error("mlkem: XOF stream exhausted"))
         }
-        let b0 = _runtime_bytes_get(stream, off) & 255
-        let b1 = _runtime_bytes_get(stream, off + 1) & 255
-        let b2 = _runtime_bytes_get(stream, off + 2) & 255
+        let b0 = bytes.at(stream, off) & 255
+        let b1 = bytes.at(stream, off + 1) & 255
+        let b2 = bytes.at(stream, off + 2) & 255
         off += 3
         let d1 = b0 | ((b1 & 15) << 8)
         let d2 = (b1 >> 4) | (b2 << 4)
@@ -345,7 +345,7 @@ function mlkem_sample_cbd(sigma: Bytes, nonce: integer) -> Result<[integer], Err
     let mutable out = mlkem_zero_poly()
     let mutable i = 0
     while i < MLKEM_N {
-        let b = _runtime_bytes_get(stream, i / 2) & 255
+        let b = bytes.at(stream, i / 2) & 255
         let b0 = b & 1
         let b1 = (b >> 1) & 1
         let b2 = (b >> 2) & 1
@@ -484,7 +484,7 @@ function mlkem_message_to_poly(m: Bytes) -> [integer] {
     let half_q = 1665
     let mutable i = 0
     while i < MLKEM_N {
-        let byte_val = _runtime_bytes_get(m, i / 8) & 255
+        let byte_val = bytes.at(m, i / 8) & 255
         let bit = (byte_val >> (i % 8)) & 1
         if bit != 0 then { out[i] = half_q }
         i += 1

@@ -4,10 +4,11 @@ module format
 
 import strings
 import floattext
+import errors
 
 function format_integer(value: integer, base: integer = 10) -> string {
     if base < 2 or base > 36 then {
-        _runtime_fail("format.integer: base must be between 2 and 36")
+        errors.panic("format.integer: base must be between 2 and 36")
     }
     if value == 0 then {
         return "0"
@@ -39,14 +40,14 @@ function format_integer(value: integer, base: integer = 10) -> string {
 
 function format_fixed<T>(value: T, digits: integer) -> string {
     if digits < 0 or digits > 1000 then {
-        _runtime_fail("format.fixed: digit count must be between 0 and 1000")
+        errors.panic("format.fixed: digit count must be between 0 and 1000")
     }
     return floattext.fixed(value, digits)
 }
 
 function format_scientific<T>(value: T, digits: integer) -> string {
     if digits < 0 or digits > 1000 then {
-        _runtime_fail("format.scientific: digit count must be between 0 and 1000")
+        errors.panic("format.scientific: digit count must be between 0 and 1000")
     }
     return floattext.scientific(value, digits)
 }

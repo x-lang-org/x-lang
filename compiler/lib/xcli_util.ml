@@ -21,6 +21,26 @@ let is_dir path =
 let is_file path =
   try Sys.file_exists path && not (Sys.is_directory path) with Sys_error _ -> false
 
+(* First byte offset of [sub] inside [s], or None when [sub] is absent or
+   empty.  Used by the diagnostic registry and tools that classify messages
+   without external regex dependencies. *)
+let find_substring ~sub s =
+  let n = String.length s and m = String.length sub in
+  if m = 0 || m > n then None
+  else
+    let rec loop i =
+      if i + m > n then None
+      else
+        let rec same j =
+          j >= m || (s.[i + j] = sub.[j] && same (j + 1))
+        in
+        if same 0 then Some i else loop (i + 1)
+    in
+    loop 0
+
+let contains_substring ~sub s =
+  match find_substring ~sub s with Some _ -> true | None -> false
+
 let has_prefix ~prefix s =
   let n = String.length prefix in
   String.length s >= n && String.sub s 0 n = prefix

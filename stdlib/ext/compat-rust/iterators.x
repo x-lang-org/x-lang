@@ -8,6 +8,8 @@
 
 module iterators
 
+import errors
+
 record Iterator<T> {
     items: [T],
     index: integer,
@@ -64,7 +66,7 @@ function iterators_next<T>(mutable it: Iterator<T>) -> Option<T> {
 
 function iterators_take<T>(it: Iterator<T>, count: integer) -> Iterator<T> {
     if count < 0 then {
-        _runtime_fail("iterators.take: count must not be negative")
+        errors.panic("iterators.take: count must not be negative")
     }
     let available = it.end - it.index
     let taken = iterators_min_integer(count, available)
@@ -73,7 +75,7 @@ function iterators_take<T>(it: Iterator<T>, count: integer) -> Iterator<T> {
 
 function iterators_skip<T>(it: Iterator<T>, count: integer) -> Iterator<T> {
     if count < 0 then {
-        _runtime_fail("iterators.skip: count must not be negative")
+        errors.panic("iterators.skip: count must not be negative")
     }
     let available = it.end - it.index
     let skipped = iterators_min_integer(count, available)
@@ -233,7 +235,7 @@ function iterators_collect_zipped<A, B>(mutable it: ZipIterator<A, B>) -> [(A, B
 
 function iterators_from_range(start: integer, stop: integer, step: integer = 1) -> RangeIterator {
     if step == 0 then {
-        _runtime_fail("iterators.from_range: step must not be zero")
+        errors.panic("iterators.from_range: step must not be zero")
     }
     return RangeIterator(
         current: start,
@@ -245,7 +247,7 @@ function iterators_from_range(start: integer, stop: integer, step: integer = 1) 
 
 function iterators_take_range(it: RangeIterator, count: integer) -> RangeIterator {
     if count < 0 then {
-        _runtime_fail("iterators.take_range: count must not be negative")
+        errors.panic("iterators.take_range: count must not be negative")
     }
     let mutable limit = count
     if it.limited and it.remaining < limit then {
@@ -438,7 +440,7 @@ function iterators_rev_from_list<T>(items: [T]) -> Iterator<T> {
 }
 
 function iterators_step_by<T>(it: Iterator<T>, step: integer) -> Iterator<T> {
-    if step <= 0 then { _runtime_fail("iterators.step_by: step must be positive") }
+    if step <= 0 then { errors.panic("iterators.step_by: step must be positive") }
     let mutable out: [T] = []
     let mutable current = it
     let mutable index = 0

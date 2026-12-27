@@ -103,7 +103,7 @@ function mldsa_shake128_bytes(data: Bytes, count: integer) -> Bytes {
     let result = sha3.shake128(data, count)
     when result is {
         Result.ok(value: out) => { return out }
-        Result.error(problem: e) => { _runtime_fail("mldsa: shake128 failed") }
+        Result.error(problem: e) => { errors.panic("mldsa: shake128 failed") }
     }
     return bytes.new()
 }
@@ -112,7 +112,7 @@ function mldsa_shake256_bytes(data: Bytes, count: integer) -> Bytes {
     let result = sha3.shake256(data, count)
     when result is {
         Result.ok(value: out) => { return out }
-        Result.error(problem: e) => { _runtime_fail("mldsa: shake256 failed") }
+        Result.error(problem: e) => { errors.panic("mldsa: shake256 failed") }
     }
     return bytes.new()
 }
@@ -351,7 +351,7 @@ function mldsa_bit_unpack_values(data: Bytes, offset: integer, bits: integer) ->
             let remaining = bits - filled
             let mutable take = avail
             if remaining < take then { take = remaining }
-            let byte_val = _runtime_bytes_get(data, byte_index) & 255
+            let byte_val = bytes.at(data, byte_index) & 255
             let part = (byte_val >> shift) & ((1 << take) - 1)
             w = w | (part << filled)
             bitpos += take
@@ -450,9 +450,9 @@ function mldsa_sample_ntt(rho: Bytes, s: integer, r: integer) -> [integer] {
         let mutable off = 0
         let total = bytes.length(stream)
         while j < MLDSA_N and off + 2 < total {
-            let b0 = _runtime_bytes_get(stream, off) & 255
-            let b1 = _runtime_bytes_get(stream, off + 1) & 255
-            let b2 = _runtime_bytes_get(stream, off + 2) & 255
+            let b0 = bytes.at(stream, off) & 255
+            let b1 = bytes.at(stream, off + 1) & 255
+            let b2 = bytes.at(stream, off + 2) & 255
             off += 3
             let z = b0 | (b1 << 8) | ((b2 & 127) << 16)
             if z < MLDSA_Q then {
@@ -488,7 +488,7 @@ function mldsa_sample_bounded_poly(rho: Bytes, nonce: integer, eta: integer) -> 
         let mutable off = 0
         let total = bytes.length(stream)
         while j < MLDSA_N and off < total {
-            let byte_val = _runtime_bytes_get(stream, off) & 255
+            let byte_val = bytes.at(stream, off) & 255
             off += 1
             let z0 = byte_val & 15
             let c0 = mldsa_coeff_from_half_byte(z0, eta)
@@ -557,16 +557,16 @@ function mldsa_sample_in_ball(ch: Bytes, tau: integer) -> [integer] {
     let mutable pos = 8
     let mutable i = MLDSA_N - tau
     while i < MLDSA_N {
-        let mut_j = _runtime_bytes_get(stream, pos) & 255
+        let mut_j = bytes.at(stream, pos) & 255
         let mutable j = mut_j
         pos += 1
         while j > i {
-            j = _runtime_bytes_get(stream, pos) & 255
+            j = bytes.at(stream, pos) & 255
             pos += 1
         }
         out[i] = out[j]
         let bit_idx = i + tau - MLDSA_N
-        let bit_byte = _runtime_bytes_get(stream, bit_idx / 8) & 255
+        let bit_byte = bytes.at(stream, bit_idx / 8) & 255
         let bit = (bit_byte >> (bit_idx % 8)) & 1
         if bit == 0 then {
             out[j] = 1
@@ -591,20 +591,20 @@ function mldsa_hint_decode(data: Bytes, offset: integer, k: integer, omega: inte
     let mutable idx = 0
     row = 0
     while row < k {
-        let limit = _runtime_bytes_get(data, offset + omega + row) & 255
+        let limit = bytes.at(data, offset + omega + row) & 255
         if limit < idx or limit > omega then {
             return Result.error(problem: mldsa_error("mldsa: invalid signature encoding"))
         }
         let first = idx
         while idx < limit {
             if idx > first then {
-                let prev = _runtime_bytes_get(data, offset + idx - 1) & 255
-                let curr = _runtime_bytes_get(data, offset + idx) & 255
+                let prev = bytes.at(data, offset + idx - 1) & 255
+                let curr = bytes.at(data, offset + idx) & 255
                 if prev >= curr then {
                     return Result.error(problem: mldsa_error("mldsa: invalid signature encoding"))
                 }
             }
-            let hint_pos = _runtime_bytes_get(data, offset + idx) & 255
+            let hint_pos = bytes.at(data, offset + idx) & 255
             h[row][hint_pos] = 1
             idx += 1
         }
@@ -612,7 +612,7 @@ function mldsa_hint_decode(data: Bytes, offset: integer, k: integer, omega: inte
     }
     let mutable i = idx
     while i < omega {
-        if (_runtime_bytes_get(data, offset + i) & 255) != 0 then {
+        if (bytes.at(data, offset + i) & 255) != 0 then {
             return Result.error(problem: mldsa_error("mldsa: invalid signature encoding"))
         }
         i += 1
@@ -633,12 +633,12 @@ function mldsa_hint_encode_to(mutable out: Bytes, h: [[integer]], k: integer, om
         let mutable col = 0
         while col < MLDSA_N {
             if h[row][col] != 0 then {
-                _runtime_bytes_set(out, start + idx, col)
+                bytes.set(out, start + idx, col)
                 idx += 1
             }
             col += 1
         }
-        _runtime_bytes_set(out, start + omega + row, idx)
+        bytes.set(out, start + omega + row, idx)
         row += 1
     }
 }

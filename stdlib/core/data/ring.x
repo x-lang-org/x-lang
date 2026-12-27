@@ -91,7 +91,7 @@ function ring_move<T>(r: Ring<T>, n: integer) -> Ring<T> {
 // formerly at r.Next().  Both rings must be non-empty.
 function ring_link<T>(mutable r: Ring<T>, mutable s: Ring<T>) -> Ring<T> {
     if r.length == 0 or s.length == 0 then {
-        _runtime_fail("ring.link: rings must not be empty")
+        errors.panic("ring.link: rings must not be empty")
     }
     let mutable r_next = ring_next(r)
     let mutable s_prev = ring_prev(s)

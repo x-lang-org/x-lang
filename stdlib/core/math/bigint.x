@@ -803,7 +803,7 @@ function bigint_is_odd(value: BigInt) -> boolean {
 
 function bigint_pow(base: BigInt, exponent: integer) -> BigInt {
     if exponent < 0 then {
-        _runtime_fail("bigint.pow: exponent must not be negative")
+        errors.panic("bigint.pow: exponent must not be negative")
     }
     let mutable result = bigint_from_integer(1)
     let mutable factor = bigint_copy(base)
@@ -830,13 +830,13 @@ function bigint_nonnegative_remainder(value: BigInt, modulus: BigInt) -> BigInt 
 
 function bigint_pow_mod(base: BigInt, exponent: BigInt, modulus: BigInt) -> BigInt {
     if bigint_is_zero(modulus) then {
-        _runtime_fail("bigint.pow_mod: modulus must not be zero")
+        errors.panic("bigint.pow_mod: modulus must not be zero")
     }
     if bigint_is_negative(modulus) then {
-        _runtime_fail("bigint.pow_mod: modulus must not be negative")
+        errors.panic("bigint.pow_mod: modulus must not be negative")
     }
     if bigint_is_negative(exponent) then {
-        _runtime_fail("bigint.pow_mod: exponent must not be negative")
+        errors.panic("bigint.pow_mod: exponent must not be negative")
     }
     if bigint_compare(modulus, bigint_from_integer(1)) == 0 then {
         return bigint_from_integer(0)
@@ -878,7 +878,7 @@ function bigint_lcm(a: BigInt, b: BigInt) -> BigInt {
 
 function bigint_shift_left(value: BigInt, count: integer) -> BigInt {
     if count < 0 then {
-        _runtime_fail("bigint.shift_left: count must not be negative")
+        errors.panic("bigint.shift_left: count must not be negative")
     }
     if count == 0 or bigint_is_zero(value) then {
         return bigint_copy(value)
@@ -889,7 +889,7 @@ function bigint_shift_left(value: BigInt, count: integer) -> BigInt {
 
 function bigint_shift_right(value: BigInt, count: integer) -> BigInt {
     if count < 0 then {
-        _runtime_fail("bigint.shift_right: count must not be negative")
+        errors.panic("bigint.shift_right: count must not be negative")
     }
     if count == 0 or bigint_is_zero(value) then {
         return bigint_copy(value)
@@ -901,7 +901,7 @@ function bigint_shift_right(value: BigInt, count: integer) -> BigInt {
 // Floor square root for non-negative values (Newton iteration).
 function bigint_sqrt(value: BigInt) -> BigInt {
     if bigint_is_negative(value) then {
-        _runtime_fail("bigint.sqrt: value must not be negative")
+        errors.panic("bigint.sqrt: value must not be negative")
     }
     if bigint_is_zero(value) then {
         return bigint_from_integer(0)
@@ -1105,7 +1105,7 @@ function bigint_trailing_zero_bits(value: BigInt) -> integer {
 
 function bigint_bit(value: BigInt, index: integer) -> integer {
     if index < 0 then {
-        _runtime_fail("bigint.bit: index must not be negative")
+        errors.panic("bigint.bit: index must not be negative")
     }
     if bigint_is_zero(value) then {
         return 0

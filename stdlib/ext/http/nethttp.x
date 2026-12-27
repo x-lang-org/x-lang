@@ -3400,7 +3400,7 @@ function nethttp_detect_content_type(data: Bytes) -> string {
     // HTML signatures (leading whitespace allowed).
     let mutable i = 0
     while i < n {
-        let b = _runtime_bytes_get(data, i)
+        let b = bytes.at(data, i)
         if b == 9 or b == 10 or b == 12 or b == 13 or b == 32 then {
             i += 1
         } else {
@@ -3448,7 +3448,7 @@ function nethttp_detect_content_type(data: Bytes) -> string {
     if n > 512 then { limit = 512 }
     let mutable j = 0
     while j < limit {
-        let b = _runtime_bytes_get(data, j)
+        let b = bytes.at(data, j)
         let binary = (b < 32 and b != 9 and b != 10 and b != 12 and b != 13) or b == 127
         if binary then {
             text_like = false
@@ -3468,7 +3468,7 @@ function nethttp_detect_content_type(data: Bytes) -> string {
             let mutable k = 1
             while k < seq {
                 if j + k >= n then { break }
-                let c = _runtime_bytes_get(data, j + k)
+                let c = bytes.at(data, j + k)
                 if c < 128 or c > 191 then {
                     text_like = false
                     break
@@ -4197,7 +4197,7 @@ function nethttp_response_reader_read_chunk_line(mutable reader: NethttpResponse
         let mutable i = 0
         let total = bytes.length(reader.buffer)
         while i < total {
-            if _runtime_bytes_get(reader.buffer, i) == 10 then {
+            if bytes.at(reader.buffer, i) == 10 then {
                 line_end = i
                 break
             }
@@ -4307,9 +4307,9 @@ function nethttp_response_reader_read(mutable reader: NethttpResponseReader, max
                 }
             }
             if bytes.length(reader.buffer) >= 2 then {
-                if _runtime_bytes_get(reader.buffer, 0) == 13 and _runtime_bytes_get(reader.buffer, 1) == 10 then {
+                if bytes.at(reader.buffer, 0) == 13 and bytes.at(reader.buffer, 1) == 10 then {
                     reader.buffer = bytes.slice(reader.buffer, 2, bytes.length(reader.buffer))
-                } else if _runtime_bytes_get(reader.buffer, 0) == 10 then {
+                } else if bytes.at(reader.buffer, 0) == 10 then {
                     reader.buffer = bytes.slice(reader.buffer, 1, bytes.length(reader.buffer))
                 }
             }
@@ -4439,7 +4439,7 @@ function nethttp_sse_line(mutable sse: NethttpSseReader) -> Result<Option<string
         let total = bytes.length(sse.pending)
         let mutable i = 0
         while i < total {
-            if _runtime_bytes_get(sse.pending, i) == 10 then {
+            if bytes.at(sse.pending, i) == 10 then {
                 line_end = i
                 break
             }
@@ -4817,7 +4817,7 @@ function nethttp_transport_close_idle_connections(transport: NethttpTransport) {
 function nethttp_idle_pool_take(scheme: string, host: string, port: integer, is_tls: boolean, protocol: string, idle_timeout_ns: integer) -> Option<NethttpIdleConn> {
     nethttp_idle_pool_ensure(NETHTTP_IDLE_POOL)
     nethttp_idle_pool_lock(NETHTTP_IDLE_POOL)
-    let now_ns = _runtime_time_monotonic_ns()
+    let now_ns = time.monotonic_ns()
     let mutable best = -1
     let mutable i = 0
     while i < NETHTTP_IDLE_POOL.entries.length() {
@@ -4860,7 +4860,7 @@ function nethttp_idle_pool_take(scheme: string, host: string, port: integer, is_
 function nethttp_idle_pool_put(entry: NethttpIdleConn, max_idle_conns: integer, max_idle_per_host: integer, idle_timeout_ns: integer) -> boolean {
     nethttp_idle_pool_ensure(NETHTTP_IDLE_POOL)
     nethttp_idle_pool_lock(NETHTTP_IDLE_POOL)
-    let now_ns = _runtime_time_monotonic_ns()
+    let now_ns = time.monotonic_ns()
     let mutable kept: [NethttpIdleConn] = []
     let mutable close_list: [NethttpIdleConn] = []
     let mutable per_host = 0
@@ -5318,7 +5318,7 @@ function nethttp_find_header_end(data: Bytes) -> integer {
     let total = bytes.length(data)
     let mutable i = 0
     while i + 3 < total {
-        if _runtime_bytes_get(data, i) == 13 and _runtime_bytes_get(data, i + 1) == 10 and _runtime_bytes_get(data, i + 2) == 13 and _runtime_bytes_get(data, i + 3) == 10 then {
+        if bytes.at(data, i) == 13 and bytes.at(data, i + 1) == 10 and bytes.at(data, i + 2) == 13 and bytes.at(data, i + 3) == 10 then {
             return i
         }
         i += 1
@@ -5456,7 +5456,7 @@ function nethttp_find_crlf_from(data: Bytes, position: integer) -> integer {
     let total = bytes.length(data)
     let mutable index = position
     while index + 1 < total {
-        if _runtime_bytes_get(data, index) == 13 and _runtime_bytes_get(data, index + 1) == 10 then {
+        if bytes.at(data, index) == 13 and bytes.at(data, index + 1) == 10 then {
             return index
         }
         index += 1
@@ -5502,7 +5502,7 @@ function nethttp_scan_chunked_end(data: Bytes, start: integer) -> Result<integer
         if position + chunk_size + 2 > total then {
             return Result.ok(value: -1)
         }
-        if _runtime_bytes_get(data, position + chunk_size) != 13 or _runtime_bytes_get(data, position + chunk_size + 1) != 10 then {
+        if bytes.at(data, position + chunk_size) != 13 or bytes.at(data, position + chunk_size + 1) != 10 then {
             return Result.error(problem: nethttp_kind_error(ErrorKind.invalid_data, "http: chunk data is not followed by CRLF"))
         }
         position += chunk_size + 2
@@ -5846,7 +5846,7 @@ function nethttp_transport_acquire_conn(transport: NethttpTransport, req: Nethtt
         let taken = nethttp_idle_pool_take(scheme, host, port, is_tls, "http/1.1", transport.idle_conn_timeout.nanoseconds)
         when taken is {
             Option.some(value: entry) => {
-                let now_ns = _runtime_time_monotonic_ns()
+                let now_ns = time.monotonic_ns()
                 let mutable idle_ms = (now_ns - entry.idle_since_ns) / 1000000
                 if idle_ms < 0 then { idle_ms = 0 }
                 let stream = TcpStream(handle: entry.stream_handle)
@@ -6025,7 +6025,7 @@ function nethttp_transport_http1_exchange(transport: NethttpTransport, req: Neth
             let can_reuse = nethttp_response_can_reuse(req, resp, request_keep_alive) and not use_proxy and not transport.disable_keep_alives
             if can_reuse then {
                 let leftover = bytes.slice(buffer, consume_end, bytes.length(buffer))
-                let now_ns = _runtime_time_monotonic_ns()
+                let now_ns = time.monotonic_ns()
                 let key = scheme + "://" + host + ":" + string(port) + "|http/1.1"
                 let entry = NethttpIdleConn(
                     key: key,
@@ -6329,7 +6329,7 @@ function nethttp_h2_static_exact_index(name_lower: string, value: string) -> int
 
 function nethttp_h2_goaway_last_stream_id(payload: Bytes) -> integer {
     if bytes.length(payload) < 8 then { return 0 }
-    let last = ((_runtime_bytes_get(payload, 0) << 24) | (_runtime_bytes_get(payload, 1) << 16) | (_runtime_bytes_get(payload, 2) << 8) | _runtime_bytes_get(payload, 3)) & 2147483647
+    let last = ((bytes.at(payload, 0) << 24) | (bytes.at(payload, 1) << 16) | (bytes.at(payload, 2) << 8) | bytes.at(payload, 3)) & 2147483647
     return last
 }
 
@@ -6427,14 +6427,14 @@ function nethttp_h2_session_key(scheme: string, host: string, port: integer, is_
 function nethttp_h2_lock_mutex(mutex: SyncMutex) {
     when sync.mutex_lock(mutex) is {
         Result.ok(value: _) => { }
-        Result.error(problem: e) => { _runtime_fail("nethttp: mutex lock failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("nethttp: mutex lock failed: " + e.message) }
     }
 }
 
 function nethttp_h2_unlock_mutex(mutex: SyncMutex) {
     when sync.mutex_unlock(mutex) is {
         Result.ok(value: _) => { }
-        Result.error(problem: e) => { _runtime_fail("nethttp: mutex unlock failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("nethttp: mutex unlock failed: " + e.message) }
     }
 }
 
@@ -6450,16 +6450,16 @@ function nethttp_h2_session_wait(mutable session: NethttpH2Session, deadline_ns:
     if deadline_ns <= 0 then {
         when threadx.condvar_wait(session.state_cond, session.state_mutex) is {
             Result.ok(value: _) => { return true }
-            Result.error(problem: e) => { _runtime_fail("nethttp: condvar wait failed: " + e.message) }
+            Result.error(problem: e) => { errors.panic("nethttp: condvar wait failed: " + e.message) }
         }
         return true
     }
-    let now_ns = _runtime_time_monotonic_ns()
+    let now_ns = time.monotonic_ns()
     if now_ns >= deadline_ns then { return false }
     let remaining = deadline_ns - now_ns
     when threadx.condvar_wait_timeout(session.state_cond, session.state_mutex, time.nanoseconds(remaining)) is {
         Result.ok(value: woken) => { return woken }
-        Result.error(problem: e) => { _runtime_fail("nethttp: condvar wait failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("nethttp: condvar wait failed: " + e.message) }
     }
     return false
 }
@@ -6530,7 +6530,7 @@ function nethttp_h2_session_shutdown(mutable session: NethttpH2Session) {
     }
     let _ = sync.mutex_destroy(session.state_mutex)
     let _ = sync.mutex_destroy(session.write_mutex)
-    let _ = _runtime_sync_destroy(session.state_cond.handle)
+    let _ = threadx.condvar_destroy(session.state_cond)
 }
 
 function nethttp_h2_pool_close_session(mutable session: NethttpH2Session) {
@@ -6558,7 +6558,7 @@ function nethttp_h2_pool_add(session: NethttpH2Session) -> boolean {
     nethttp_h2_pool_lock(pool)
     let mutable entry = session
     entry.leases = 1
-    entry.idle_since_ns = _runtime_time_monotonic_ns()
+    entry.idle_since_ns = time.monotonic_ns()
     let mutable updated: [NethttpH2Session] = []
     let mutable i = 0
     while i < pool.entries.length() {
@@ -6611,7 +6611,7 @@ function nethttp_h2_pool_take(key: string, idle_timeout_ns: integer) -> Option<N
     nethttp_h2_pool_ensure(NETHTTP_H2_POOL)
     let mutable pool = NETHTTP_H2_POOL
     nethttp_h2_pool_lock(pool)
-    let now_ns = _runtime_time_monotonic_ns()
+    let now_ns = time.monotonic_ns()
     let mutable best = -1
     let mutable best_idle = false
     let mutable i = 0
@@ -6669,7 +6669,7 @@ function nethttp_h2_pool_take(key: string, idle_timeout_ns: integer) -> Option<N
 
 function nethttp_h2_pool_put(mutable session: NethttpH2Session, max_idle_conns: integer, max_idle_per_host: integer, idle_timeout_ns: integer) -> boolean {
     nethttp_h2_pool_ensure(NETHTTP_H2_POOL)
-    let now_ns = _runtime_time_monotonic_ns()
+    let now_ns = time.monotonic_ns()
     let handle = session.conn.stream.handle
     let mutable pool = NETHTTP_H2_POOL
     nethttp_h2_pool_lock(pool)
@@ -6770,7 +6770,7 @@ function nethttp_hpack_decode_int(data: Bytes, start: integer, prefix_bits: inte
         return Result.error(problem: nethttp_kind_error(ErrorKind.invalid_data, "hpack: truncated integer"))
     }
     let mask = (1 << prefix_bits) - 1
-    let first = _runtime_bytes_get(data, start) & mask
+    let first = bytes.at(data, start) & mask
     if first < mask then {
         return Result.ok(value: (first, start + 1))
     }
@@ -6781,7 +6781,7 @@ function nethttp_hpack_decode_int(data: Bytes, start: integer, prefix_bits: inte
         if pos >= total then {
             return Result.error(problem: nethttp_kind_error(ErrorKind.invalid_data, "hpack: truncated integer"))
         }
-        let b = _runtime_bytes_get(data, pos)
+        let b = bytes.at(data, pos)
         pos += 1
         value = value + ((b & 127) << shift)
         if (b & 128) == 0 then {
@@ -6801,7 +6801,7 @@ function nethttp_h2_huffman_decode(data: Bytes, start: integer, end: integer) ->
     let mutable nbits = 0
     let mutable pos = start
     while pos < end {
-        let b = _runtime_bytes_get(data, pos)
+        let b = bytes.at(data, pos)
         pos += 1
         let mutable bit_index = 7
         while bit_index >= 0 {
@@ -6850,7 +6850,7 @@ function nethttp_hpack_decode_string(data: Bytes, start: integer) -> Result<(str
     if start < 0 or start >= bytes.length(data) then {
         return Result.error(problem: nethttp_kind_error(ErrorKind.invalid_data, "hpack: truncated string"))
     }
-    let first = _runtime_bytes_get(data, start)
+    let first = bytes.at(data, start)
     let huffman = (first & 128) != 0
     let len_result = nethttp_hpack_decode_int(data, start, 7)
     let mutable length = 0
@@ -6937,7 +6937,7 @@ function nethttp_hpack_decode_headers(mutable ctx: NethttpHpackContext, data: By
     let mutable saw_header_field = false
     let total = bytes.length(data)
     while pos < total {
-        let b = _runtime_bytes_get(data, pos)
+        let b = bytes.at(data, pos)
         if (b & 128) != 0 then {
             saw_header_field = true
             let idx_result = nethttp_hpack_decode_int(data, pos, 7)
@@ -7088,7 +7088,7 @@ function nethttp_h2_huffman_encoded_length(data: Bytes) -> integer {
     let mutable i = 0
     let n = bytes.length(data)
     while i < n {
-        total += NETHTTP_H2_HUFF_LENS[_runtime_bytes_get(data, i)]
+        total += NETHTTP_H2_HUFF_LENS[bytes.at(data, i)]
         i += 1
     }
     return total
@@ -7101,7 +7101,7 @@ function nethttp_h2_huffman_encode(data: Bytes) -> Bytes {
     let mutable i = 0
     let n = bytes.length(data)
     while i < n {
-        let b = _runtime_bytes_get(data, i)
+        let b = bytes.at(data, i)
         let l = NETHTTP_H2_HUFF_LENS[b]
         acc = (acc << l) | NETHTTP_H2_HUFF_CODES[b]
         nbits += l
@@ -7344,10 +7344,10 @@ function nethttp_h2_read_frame(mutable conn: NethttpH2Conn) -> Result<NethttpH2F
             return Result.error(problem: nethttp_kind_error(ErrorKind.out_of_range, "http2: frame buffer too large"))
         }
     }
-    let length = (_runtime_bytes_get(conn.buffer, 0) << 16) | (_runtime_bytes_get(conn.buffer, 1) << 8) | _runtime_bytes_get(conn.buffer, 2)
-    let frame_type = _runtime_bytes_get(conn.buffer, 3)
-    let flags = _runtime_bytes_get(conn.buffer, 4)
-    let stream_id = ((_runtime_bytes_get(conn.buffer, 5) << 24) | (_runtime_bytes_get(conn.buffer, 6) << 16) | (_runtime_bytes_get(conn.buffer, 7) << 8) | _runtime_bytes_get(conn.buffer, 8)) & 2147483647
+    let length = (bytes.at(conn.buffer, 0) << 16) | (bytes.at(conn.buffer, 1) << 8) | bytes.at(conn.buffer, 2)
+    let frame_type = bytes.at(conn.buffer, 3)
+    let flags = bytes.at(conn.buffer, 4)
+    let stream_id = ((bytes.at(conn.buffer, 5) << 24) | (bytes.at(conn.buffer, 6) << 16) | (bytes.at(conn.buffer, 7) << 8) | bytes.at(conn.buffer, 8)) & 2147483647
     if length > 16777215 then {
         return Result.error(problem: nethttp_kind_error(ErrorKind.invalid_data, "http2: invalid frame length"))
     }
@@ -7427,8 +7427,8 @@ function nethttp_h2_parse_settings(mutable conn: NethttpH2Conn, payload: Bytes) 
     let mutable pos = 0
     let total = bytes.length(payload)
     while pos + 6 <= total {
-        let key = (_runtime_bytes_get(payload, pos) << 8) | _runtime_bytes_get(payload, pos + 1)
-        let value = (_runtime_bytes_get(payload, pos + 2) << 24) | (_runtime_bytes_get(payload, pos + 3) << 16) | (_runtime_bytes_get(payload, pos + 4) << 8) | _runtime_bytes_get(payload, pos + 5)
+        let key = (bytes.at(payload, pos) << 8) | bytes.at(payload, pos + 1)
+        let value = (bytes.at(payload, pos + 2) << 24) | (bytes.at(payload, pos + 3) << 16) | (bytes.at(payload, pos + 4) << 8) | bytes.at(payload, pos + 5)
         if key == NETHTTP_H2_SETTINGS_MAX_FRAME_SIZE and value >= 16384 and value <= 16777215 then {
             conn.peer_max_frame_size = value
         }
@@ -7541,7 +7541,7 @@ function nethttp_h2_client_send_body(mutable conn: NethttpH2Conn, body: Bytes, s
             }
             if frame.frame_type == NETHTTP_H2_FRAME_WINDOW_UPDATE then {
                 if bytes.length(frame.payload) >= 4 then {
-                    let inc = ((_runtime_bytes_get(frame.payload, 0) << 24) | (_runtime_bytes_get(frame.payload, 1) << 16) | (_runtime_bytes_get(frame.payload, 2) << 8) | _runtime_bytes_get(frame.payload, 3)) & 2147483647
+                    let inc = ((bytes.at(frame.payload, 0) << 24) | (bytes.at(frame.payload, 1) << 16) | (bytes.at(frame.payload, 2) << 8) | bytes.at(frame.payload, 3)) & 2147483647
                     if inc == 0 then {
                         nethttp_h2_prepend_frames(conn, deferred)
                         return Result.error(problem: nethttp_kind_error(ErrorKind.invalid_data, "http2: zero window update"))
@@ -7706,7 +7706,7 @@ function nethttp_h2_new_client_session(transport: NethttpTransport, ctx: Context
             nethttp_conn_close(opened.stream, opened.tls_conn)
             let _ = sync.mutex_destroy(state_mutex)
             let _ = sync.mutex_destroy(write_mutex)
-            let _ = _runtime_sync_destroy(state_cond.handle)
+            let _ = threadx.condvar_destroy(state_cond)
             return Result.error(problem: e)
         }
         Result.ok(value: handle) => {
@@ -7855,7 +7855,7 @@ function nethttp_h2_client_exchange_on_conn(transport: NethttpTransport, req: Ne
             }
         } else if frame.frame_type == NETHTTP_H2_FRAME_WINDOW_UPDATE then {
             if frame.stream_id == 0 and bytes.length(frame.payload) >= 4 then {
-                let inc = ((_runtime_bytes_get(frame.payload, 0) << 24) | (_runtime_bytes_get(frame.payload, 1) << 16) | (_runtime_bytes_get(frame.payload, 2) << 8) | _runtime_bytes_get(frame.payload, 3)) & 2147483647
+                let inc = ((bytes.at(frame.payload, 0) << 24) | (bytes.at(frame.payload, 1) << 16) | (bytes.at(frame.payload, 2) << 8) | bytes.at(frame.payload, 3)) & 2147483647
                 if inc == 0 then {
                     conn.hpack_context = hpack_ctx
                     nethttp_h2_prepend_frames(conn, deferred)
@@ -7891,7 +7891,7 @@ function nethttp_h2_client_exchange_on_conn(transport: NethttpTransport, req: Ne
                         nethttp_h2_prepend_frames(conn, deferred)
                         return nethttp_h2_stream_error(conn, nethttp_kind_error(ErrorKind.invalid_data, "http2: malformed padded HEADERS"), saw_byte)
                     }
-                    let pad = _runtime_bytes_get(frame.payload, 0)
+                    let pad = bytes.at(frame.payload, 0)
                     start = 1
                     end = end - pad
                 }
@@ -7966,7 +7966,7 @@ function nethttp_h2_client_exchange_on_conn(transport: NethttpTransport, req: Ne
                         nethttp_h2_prepend_frames(conn, deferred)
                         return nethttp_h2_stream_error(conn, nethttp_kind_error(ErrorKind.invalid_data, "http2: malformed padded DATA"), saw_byte)
                     }
-                    let pad = _runtime_bytes_get(frame.payload, 0)
+                    let pad = bytes.at(frame.payload, 0)
                     start = 1
                     end = end - pad
                 }
@@ -8144,8 +8144,8 @@ function nethttp_h2_apply_client_settings_locked(mutable conn: NethttpH2Conn, mu
     let mutable pos = 0
     let total = bytes.length(payload)
     while pos + 6 <= total {
-        let key = (_runtime_bytes_get(payload, pos) << 8) | _runtime_bytes_get(payload, pos + 1)
-        let value = (_runtime_bytes_get(payload, pos + 2) << 24) | (_runtime_bytes_get(payload, pos + 3) << 16) | (_runtime_bytes_get(payload, pos + 4) << 8) | _runtime_bytes_get(payload, pos + 5)
+        let key = (bytes.at(payload, pos) << 8) | bytes.at(payload, pos + 1)
+        let value = (bytes.at(payload, pos + 2) << 24) | (bytes.at(payload, pos + 3) << 16) | (bytes.at(payload, pos + 4) << 8) | bytes.at(payload, pos + 5)
         if key == NETHTTP_H2_SETTINGS_MAX_FRAME_SIZE and value >= 16384 and value <= 16777215 then {
             conn.peer_max_frame_size = value
         }
@@ -8345,7 +8345,7 @@ function nethttp_h2_reader_main(mutable session: NethttpH2Session) {
                     }
                 } else if ftype == NETHTTP_H2_FRAME_WINDOW_UPDATE then {
                     if bytes.length(frame.payload) >= 4 then {
-                        let inc = ((_runtime_bytes_get(frame.payload, 0) << 24) | (_runtime_bytes_get(frame.payload, 1) << 16) | (_runtime_bytes_get(frame.payload, 2) << 8) | _runtime_bytes_get(frame.payload, 3)) & 2147483647
+                        let inc = ((bytes.at(frame.payload, 0) << 24) | (bytes.at(frame.payload, 1) << 16) | (bytes.at(frame.payload, 2) << 8) | bytes.at(frame.payload, 3)) & 2147483647
                         if inc == 0 then {
                             fail_error = Option.some(value: nethttp_kind_error(ErrorKind.invalid_data, "http2: zero window update"))
                         } else if sid == 0 then {
@@ -8379,7 +8379,7 @@ function nethttp_h2_reader_main(mutable session: NethttpH2Session) {
                             if end < 1 then {
                                 malformed = true
                             } else {
-                                let pad = _runtime_bytes_get(frame.payload, 0)
+                                let pad = bytes.at(frame.payload, 0)
                                 start = 1
                                 end = end - pad
                             }
@@ -8433,7 +8433,7 @@ function nethttp_h2_reader_main(mutable session: NethttpH2Session) {
                             if end < 1 then {
                                 malformed = true
                             } else {
-                                let pad = _runtime_bytes_get(frame.payload, 0)
+                                let pad = bytes.at(frame.payload, 0)
                                 start = 1
                                 end = end - pad
                             }
@@ -8513,7 +8513,7 @@ function nethttp_h2_request_deadline_ns(req: NethttpRequest, transport: NethttpT
         if timeout_ms == 0 or header_ms < timeout_ms then { timeout_ms = header_ms }
     }
     if timeout_ms <= 0 then { return 0 }
-    return _runtime_time_monotonic_ns() + timeout_ms * 1000000
+    return time.monotonic_ns() + timeout_ms * 1000000
 }
 
 function nethttp_h2_mux_discard_stream(mutable session: NethttpH2Session, stream_id: integer) {
@@ -8689,7 +8689,7 @@ function nethttp_h2_mux_send_body(mutable session: NethttpH2Session, stream_id: 
                     session.conn = conn
                     proceed = true
                 } else {
-                    let now_ns = _runtime_time_monotonic_ns()
+                    let now_ns = time.monotonic_ns()
                     if deadline_ns > 0 and now_ns >= deadline_ns then {
                         let te = nethttp_h2_timeout_error()
                         error_opt = Option.some(value: te)
@@ -8699,7 +8699,7 @@ function nethttp_h2_mux_send_body(mutable session: NethttpH2Session, stream_id: 
                     } else {
                         let woke = nethttp_h2_session_wait(session, deadline_ns)
                         if not woke then {
-                            let after_ns = _runtime_time_monotonic_ns()
+                            let after_ns = time.monotonic_ns()
                             if deadline_ns > 0 and after_ns >= deadline_ns then {
                                 let te = nethttp_h2_timeout_error()
                                 error_opt = Option.some(value: te)
@@ -8779,7 +8779,7 @@ function nethttp_h2_apply_stashed_frames_locked(mutable conn: NethttpH2Conn, mut
                 if end < 1 then {
                     malformed = true
                 } else {
-                    let pad = _runtime_bytes_get(frame.payload, 0)
+                    let pad = bytes.at(frame.payload, 0)
                     start = 1
                     end = end - pad
                 }
@@ -8825,7 +8825,7 @@ function nethttp_h2_apply_stashed_frames_locked(mutable conn: NethttpH2Conn, mut
                 if end < 1 then {
                     malformed = true
                 } else {
-                    let pad = _runtime_bytes_get(frame.payload, 0)
+                    let pad = bytes.at(frame.payload, 0)
                     start = 1
                     end = end - pad
                 }
@@ -8999,7 +8999,7 @@ function nethttp_h2_mux_wait_response(mutable session: NethttpH2Session, transpo
             nethttp_h2_session_unlock(session)
             return nethttp_h2_mux_take_outcome(session, transport, req, stream_id, nethttp_io_error("http2: request failed"), trace)
         }
-        let now_ns = _runtime_time_monotonic_ns()
+        let now_ns = time.monotonic_ns()
         if deadline_ns > 0 and now_ns >= deadline_ns then {
             let mutable conn = session.conn
             let te = nethttp_h2_timeout_error()
@@ -9105,7 +9105,7 @@ function nethttp_h2_try_pooled_session(transport: NethttpTransport, req: Nethttp
     when taken is {
         Option.none => { return Option.none }
         Option.some(value: session_value) => {
-            let now_ns = _runtime_time_monotonic_ns()
+            let now_ns = time.monotonic_ns()
             let mutable idle_ms = (now_ns - session_value.idle_since_ns) / 1000000
             if idle_ms < 0 then { idle_ms = 0 }
             let stream_handle = session_value.conn.stream.handle
@@ -9203,7 +9203,7 @@ function nethttp_h2_transport_round_trip(transport: NethttpTransport, req: Netht
             Option.some(value: session_value) => {
                 let mutable session = session_value
                 if not was_fresh then {
-                    let now_ns = _runtime_time_monotonic_ns()
+                    let now_ns = time.monotonic_ns()
                     let mutable idle_ms = (now_ns - session.idle_since_ns) / 1000000
                     if idle_ms < 0 then { idle_ms = 0 }
                     let stream_handle = session.conn.stream.handle
@@ -9909,7 +9909,7 @@ function nethttp_h2_server_send_body(mutable conn: NethttpH2Conn, mutable ss: Ne
             }
             if frame.frame_type == NETHTTP_H2_FRAME_WINDOW_UPDATE then {
                 if bytes.length(frame.payload) >= 4 then {
-                    let inc = ((_runtime_bytes_get(frame.payload, 0) << 24) | (_runtime_bytes_get(frame.payload, 1) << 16) | (_runtime_bytes_get(frame.payload, 2) << 8) | _runtime_bytes_get(frame.payload, 3)) & 2147483647
+                    let inc = ((bytes.at(frame.payload, 0) << 24) | (bytes.at(frame.payload, 1) << 16) | (bytes.at(frame.payload, 2) << 8) | bytes.at(frame.payload, 3)) & 2147483647
                     if inc == 0 then {
                         nethttp_h2_prepend_frames(conn, deferred)
                         return Result.error(problem: nethttp_kind_error(ErrorKind.invalid_data, "http2: zero window update"))
@@ -10165,7 +10165,7 @@ function nethttp_h2_server_serve_legacy(mutable server: NethttpServer, stream: T
                 }
             } else if frame.frame_type == NETHTTP_H2_FRAME_WINDOW_UPDATE then {
                 if bytes.length(frame.payload) >= 4 then {
-                    let inc = ((_runtime_bytes_get(frame.payload, 0) << 24) | (_runtime_bytes_get(frame.payload, 1) << 16) | (_runtime_bytes_get(frame.payload, 2) << 8) | _runtime_bytes_get(frame.payload, 3)) & 2147483647
+                    let inc = ((bytes.at(frame.payload, 0) << 24) | (bytes.at(frame.payload, 1) << 16) | (bytes.at(frame.payload, 2) << 8) | bytes.at(frame.payload, 3)) & 2147483647
                     if inc == 0 then {
                         running = false
                     } else if frame.stream_id == 0 then {
@@ -10217,7 +10217,7 @@ function nethttp_h2_server_serve_legacy(mutable server: NethttpServer, stream: T
                             if end < 1 then {
                                 malformed = true
                             } else {
-                                let pad = _runtime_bytes_get(frame.payload, 0)
+                                let pad = bytes.at(frame.payload, 0)
                                 start = 1
                                 end = end - pad
                             }
@@ -10306,7 +10306,7 @@ function nethttp_h2_server_serve_legacy(mutable server: NethttpServer, stream: T
                                 if end < 1 then {
                                     malformed = true
                                 } else {
-                                    let pad = _runtime_bytes_get(frame.payload, 0)
+                                    let pad = bytes.at(frame.payload, 0)
                                     start = 1
                                     end = end - pad
                                 }
@@ -10378,8 +10378,8 @@ function nethttp_h2_server_apply_settings_locked(mutable conn: NethttpH2Conn, mu
     let mutable pos = 0
     let total = bytes.length(payload)
     while pos + 6 <= total {
-        let key = (_runtime_bytes_get(payload, pos) << 8) | _runtime_bytes_get(payload, pos + 1)
-        let value = (_runtime_bytes_get(payload, pos + 2) << 24) | (_runtime_bytes_get(payload, pos + 3) << 16) | (_runtime_bytes_get(payload, pos + 4) << 8) | _runtime_bytes_get(payload, pos + 5)
+        let key = (bytes.at(payload, pos) << 8) | bytes.at(payload, pos + 1)
+        let value = (bytes.at(payload, pos + 2) << 24) | (bytes.at(payload, pos + 3) << 16) | (bytes.at(payload, pos + 4) << 8) | bytes.at(payload, pos + 5)
         if key == NETHTTP_H2_SETTINGS_MAX_FRAME_SIZE and value >= 16384 and value <= 16777215 then {
             conn.peer_max_frame_size = value
         }
@@ -10844,7 +10844,7 @@ function nethttp_h2_server_serve(mutable server: NethttpServer, stream: TcpStrea
                 }
             } else if ftype == NETHTTP_H2_FRAME_WINDOW_UPDATE then {
                 if bytes.length(frame.payload) >= 4 then {
-                    let inc = ((_runtime_bytes_get(frame.payload, 0) << 24) | (_runtime_bytes_get(frame.payload, 1) << 16) | (_runtime_bytes_get(frame.payload, 2) << 8) | _runtime_bytes_get(frame.payload, 3)) & 2147483647
+                    let inc = ((bytes.at(frame.payload, 0) << 24) | (bytes.at(frame.payload, 1) << 16) | (bytes.at(frame.payload, 2) << 8) | bytes.at(frame.payload, 3)) & 2147483647
                     if inc == 0 then {
                         protocol_fail = true
                     } else if sid == 0 then {
@@ -10899,7 +10899,7 @@ function nethttp_h2_server_serve(mutable server: NethttpServer, stream: TcpStrea
                             if end < 1 then {
                                 malformed = true
                             } else {
-                                let pad = _runtime_bytes_get(frame.payload, 0)
+                                let pad = bytes.at(frame.payload, 0)
                                 start = 1
                                 end = end - pad
                             }
@@ -10988,7 +10988,7 @@ function nethttp_h2_server_serve(mutable server: NethttpServer, stream: TcpStrea
                                 if end < 1 then {
                                     malformed = true
                                 } else {
-                                    let pad = _runtime_bytes_get(frame.payload, 0)
+                                    let pad = bytes.at(frame.payload, 0)
                                     start = 1
                                     end = end - pad
                                 }
@@ -11088,7 +11088,7 @@ function nethttp_h2_server_serve(mutable server: NethttpServer, stream: TcpStrea
     }
     let _ = sync.mutex_destroy(state_mutex)
     let _ = sync.mutex_destroy(write_mutex)
-    let _ = _runtime_sync_destroy(state_cond.handle)
+    let _ = threadx.condvar_destroy(state_cond)
     nethttp_server_call_state_hook(server, stream.handle, NETHTTP_STATE_CLOSED)
 }
 

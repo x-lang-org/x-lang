@@ -13,28 +13,29 @@ module intrinsics
 import bits
 import errors
 import math
+import thread
 
 function intrinsics_abort() {
-    _runtime_fail("intrinsics: abort")
+    errors.panic("intrinsics: abort")
 }
 
 function intrinsics_unreachable() {
-    _runtime_fail("entered unreachable code")
+    errors.panic("entered unreachable code")
 }
 
 function intrinsics_panic() {
-    _runtime_fail("intrinsics: panic")
+    errors.panic("intrinsics: panic")
 }
 
 function intrinsics_assume(condition: boolean) {
     if not condition then {
-        _runtime_fail("intrinsics: assumption failed")
+        errors.panic("intrinsics: assumption failed")
     }
 }
 
 function intrinsics_assert_unchecked(condition: boolean) {
     if not condition then {
-        _runtime_fail("intrinsics: unchecked assertion failed")
+        errors.panic("intrinsics: unchecked assertion failed")
     }
 }
 
@@ -53,7 +54,7 @@ function intrinsics_black_box<T>(value: T) -> T {
 function intrinsics_breakpoint() {
     // X has no debugger break instruction; yield cooperatively so a host
     // debugger can inspect the thread.
-    _runtime_thread_yield()
+    thread.yield()
 }
 
 function intrinsics_cold_path() -> boolean {

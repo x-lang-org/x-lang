@@ -390,10 +390,10 @@ function gotoken_file_add_line(mutable file: GoFile, offset: integer) {
 
 function gotoken_file_merge_line(mutable file: GoFile, line: integer) {
     if line < 1 then {
-        _runtime_fail("gotoken: invalid line number (should be >= 1)")
+        errors.panic("gotoken: invalid line number (should be >= 1)")
     }
     if line >= file.lines.length() then {
-        _runtime_fail("gotoken: invalid line number (should be < line count)")
+        errors.panic("gotoken: invalid line number (should be < line count)")
     }
     let mutable index = line
     while index < file.lines.length() - 1 {
@@ -425,12 +425,12 @@ function gotoken_file_set_lines_for_content(mutable file: GoFile, content: Bytes
     let mutable lines: [integer] = []
     let mutable line = 0
     let mutable offset = 0
-    while offset < _runtime_bytes_length(content) {
+    while offset < bytes.length(content) {
         if line >= 0 then {
             lines.push(line)
         }
         line = -1
-        if _runtime_bytes_get(content, offset) == 10 then {
+        if bytes.at(content, offset) == 10 then {
             line = offset + 1
         }
         offset += 1
@@ -440,10 +440,10 @@ function gotoken_file_set_lines_for_content(mutable file: GoFile, content: Bytes
 
 function gotoken_file_line_start(file: GoFile, line: integer) -> GoPos {
     if line < 1 then {
-        _runtime_fail("gotoken: invalid line number (should be >= 1)")
+        errors.panic("gotoken: invalid line number (should be >= 1)")
     }
     if line > file.lines.length() then {
-        _runtime_fail("gotoken: invalid line number (should be < line count)")
+        errors.panic("gotoken: invalid line number (should be < line count)")
     }
     return file.base + file.lines[line - 1]
 }
@@ -475,10 +475,10 @@ function gotoken_fileset_add_file(mutable fileset: GoFileSet, filename: string, 
         actual_base = fileset.base
     }
     if actual_base < fileset.base then {
-        _runtime_fail("gotoken: invalid base (should be >= file set base)")
+        errors.panic("gotoken: invalid base (should be >= file set base)")
     }
     if size < 0 then {
-        _runtime_fail("gotoken: invalid size (should be >= 0)")
+        errors.panic("gotoken: invalid size (should be >= 0)")
     }
     let file = GoFile(name: filename, base: actual_base, size: size, lines: [0], infos: [])
     fileset.files.push(file)
@@ -590,7 +590,7 @@ function gotoken_append_u32_be(out: Bytes, value: integer) {
 }
 
 function gotoken_read_u32_be(data: Bytes, offset: integer) -> integer {
-    return ((_runtime_bytes_get(data, offset) & 255) << 24) | ((_runtime_bytes_get(data, offset + 1) & 255) << 16) | ((_runtime_bytes_get(data, offset + 2) & 255) << 8) | (_runtime_bytes_get(data, offset + 3) & 255)
+    return ((bytes.at(data, offset) & 255) << 24) | ((bytes.at(data, offset + 1) & 255) << 16) | ((bytes.at(data, offset + 2) & 255) << 8) | (bytes.at(data, offset + 3) & 255)
 }
 
 // FileSet.Write encodes the file set as big-endian fields into a Bytes buffer:
@@ -633,7 +633,7 @@ function gotoken_fileset_write(fileset: GoFileSet) -> Bytes {
 }
 
 function gotoken_fileset_read(data: Bytes) -> Result<GoFileSet, Error> {
-    if bytes.length(data) < 9 or (_runtime_bytes_get(data, 0) & 255) != 1 then {
+    if bytes.length(data) < 9 or (bytes.at(data, 0) & 255) != 1 then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "token: invalid FileSet encoding"))
     }
     let mutable pos = 1

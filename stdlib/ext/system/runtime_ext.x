@@ -8,6 +8,7 @@ module runtime_ext
 
 import errors
 import os
+import thread
 
 // ---- runtime identity ----
 
@@ -281,6 +282,7 @@ record Cleanup {
     argument: any,
     stopped: boolean,
     ran: boolean,
+    callback: Option<function(any) -> unit>,
 }
 
 record RuntimeExtCleanupState {
@@ -300,7 +302,7 @@ function runtime_ext_add_cleanup(argument: any, cleanup: any) -> Cleanup {
     let _ = cleanup
     let state = RUNTIME_EXT_CLEANUP_STATE
     let mutable pending = state.pending
-    let cleanup_record = Cleanup(id: state.next_id, argument: argument, stopped: false, ran: false)
+    let cleanup_record = Cleanup(id: state.next_id, argument: argument, stopped: false, ran: false, callback: Option.none)
     pending.push(cleanup_record)
     runtime_ext_cleanup_state_store(RUNTIME_EXT_CLEANUP_STATE, state.next_id + 1, pending)
     return cleanup_record
@@ -316,11 +318,13 @@ function runtime_ext_cleanup_stop(mutable item: Cleanup) -> boolean {
     return was_pending
 }
 
+function runtime_ext_cleanup_set_callback(mutable item: Cleanup, callback: function(any) -> unit) {
+    item.callback = Option.some(value: callback)
+}
+
 function runtime_ext_set_finalizer(obj: any, finalizer: function(any) -> unit) -> Result<unit, Error> {
-    let _ = obj
-    let _ = finalizer
     let item = runtime_ext_add_cleanup(obj, finalizer)
-    let _ = item
+    runtime_ext_cleanup_set_callback(item, finalizer)
     return Result.ok(value: ())
 }
 
@@ -337,10 +341,16 @@ function runtime_ext_run_cleanups() -> integer {
     let pending = state.pending
     let mutable ran = 0
     let mutable i = 0
+    // Run in registration order (list) while invoking any registered finalizer
+    // callback with its associated object.
     while i < pending.length() {
         let item = pending[i]
         if not item.stopped and not item.ran then {
             runtime_ext_cleanup_mark_ran(item)
+            when item.callback is {
+                Option.some(value: callback) => { callback(item.argument) }
+                Option.none => { }
+            }
             ran += 1
         }
         i += 1
@@ -364,7 +374,7 @@ function runtime_ext_thread_lock_store(mutable state: RuntimeExtThreadLockState,
 }
 
 function runtime_ext_lock_os_thread() {
-    let tid = _runtime_thread_current_id()
+    let tid = thread.current_id()
     let state = RUNTIME_EXT_THREAD_LOCK_STATE
     let mutable depth = state.depth
     if state.locked_thread_id == tid then {
@@ -376,7 +386,7 @@ function runtime_ext_lock_os_thread() {
 }
 
 function runtime_ext_unlock_os_thread() {
-    let tid = _runtime_thread_current_id()
+    let tid = thread.current_id()
     let state = RUNTIME_EXT_THREAD_LOCK_STATE
     let mutable depth = state.depth
     if state.locked_thread_id == tid and depth > 0 then {
@@ -390,7 +400,7 @@ function runtime_ext_unlock_os_thread() {
 }
 
 function runtime_ext_thread_locked() -> boolean {
-    return RUNTIME_EXT_THREAD_LOCK_STATE.locked_thread_id == _runtime_thread_current_id() and RUNTIME_EXT_THREAD_LOCK_STATE.depth > 0
+    return RUNTIME_EXT_THREAD_LOCK_STATE.locked_thread_id == thread.current_id() and RUNTIME_EXT_THREAD_LOCK_STATE.depth > 0
 }
 
 function runtime_ext_goexit() {
@@ -398,7 +408,7 @@ function runtime_ext_goexit() {
 }
 
 function runtime_ext_breakpoint() {
-    _runtime_thread_yield()
+    thread.yield()
 }
 
 function runtime_ext_set_cgo_traceback(pc: integer, fn: integer, args: integer, ctxt: integer) {
@@ -465,15 +475,29 @@ function runtime_ext_set_cpu_profile_rate(rate: integer) {
     runtime_ext_profile_settings_set_cpu(RUNTIME_EXT_PROFILE_SETTINGS, rate)
 }
 
+function runtime_ext_profile_settings_append_event(mutable state: RuntimeExtProfileSettings, event: string) {
+    state.trace_events.push(event)
+}
+
 function runtime_ext_start_trace() -> Result<unit, Error> {
     let mutable events: [string] = []
     runtime_ext_profile_settings_set_events(RUNTIME_EXT_PROFILE_SETTINGS, events)
     runtime_ext_profile_settings_set_trace(RUNTIME_EXT_PROFILE_SETTINGS, true)
+    runtime_ext_profile_settings_append_event(RUNTIME_EXT_PROFILE_SETTINGS, "trace-start")
     return Result.ok(value: ())
 }
 
 function runtime_ext_stop_trace() {
+    if RUNTIME_EXT_PROFILE_SETTINGS.trace_active then {
+        runtime_ext_profile_settings_append_event(RUNTIME_EXT_PROFILE_SETTINGS, "trace-stop")
+    }
     runtime_ext_profile_settings_set_trace(RUNTIME_EXT_PROFILE_SETTINGS, false)
+}
+
+function runtime_ext_trace_emit(event: string) {
+    if RUNTIME_EXT_PROFILE_SETTINGS.trace_active then {
+        runtime_ext_profile_settings_append_event(RUNTIME_EXT_PROFILE_SETTINGS, event)
+    }
 }
 
 function runtime_ext_read_trace() -> ([string], integer) {
@@ -520,13 +544,13 @@ function runtime_ext_mem_profile_record_stack(mem_item: MemProfileRecord) -> [in
 }
 
 function runtime_ext_current_thread_stack() -> [integer] {
-    let tid = _runtime_thread_current_id()
+    let tid = thread.current_id()
     let snapshot = _runtime_gc_stats()
     return [tid, snapshot[6], snapshot[3]]
 }
 
 function runtime_ext_gomaxprocs_value() -> [integer] {
-    return [_runtime_thread_current_id(), os.available_parallelism()]
+    return [thread.current_id(), os.available_parallelism()]
 }
 
 function runtime_ext_mem_profile() -> [MemProfileRecord] {
@@ -555,7 +579,7 @@ function runtime_ext_mutex_profile() -> [BlockProfileRecord] {
 function runtime_ext_thread_create_profile() -> [StackRecord] {
     let mutable out: [StackRecord] = []
     let snapshot = _runtime_gc_stats()
-    out.push(StackRecord(stack0: [snapshot[9], _runtime_thread_current_id()]))
+    out.push(StackRecord(stack0: [snapshot[9], thread.current_id()]))
     return out
 }
 
@@ -566,7 +590,7 @@ function runtime_ext_goroutine_profile() -> [StackRecord] {
 }
 
 function runtime_ext_stack() -> [string] {
-    let frame = "goroutine " + string(_runtime_thread_current_id()) + " [running]"
+    let frame = "goroutine " + string(thread.current_id()) + " [running]"
     let mutable out: [string] = []
     out.push(frame)
     return out

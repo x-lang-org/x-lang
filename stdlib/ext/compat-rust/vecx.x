@@ -24,7 +24,7 @@ function vecx_new<T>() -> VecEx<T> {
 }
 
 function vecx_with_capacity<T>(cap: integer) -> VecEx<T> {
-    if cap < 0 then { _runtime_fail("vecx: negative capacity") }
+    if cap < 0 then { errors.panic("vecx: negative capacity") }
     let mutable items: [T] = []
     let mutable capacity: [integer] = [cap]
     return VecEx(items: items, capacity: capacity)
@@ -179,7 +179,7 @@ function vecx_try_shrink_to<T>(v: VecEx<T>, min_capacity: integer) -> Result<uni
 function vecx_set_len<T>(v: VecEx<T>, new_len: integer) {
     let n = v.items.length()
     if new_len < 0 or new_len > n then {
-        _runtime_fail("vecx: set_len beyond initialized length")
+        errors.panic("vecx: set_len beyond initialized length")
     }
     vecx_truncate(v, new_len)
 }

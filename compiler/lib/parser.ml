@@ -214,16 +214,21 @@ and parse_type_params p =
 
 and parse_where_clause p =
   if accept_kw p "where" then begin
+    let constraints = ref [] in
     let loop = ref true in
     while !loop do
-      ignore (expect_ident p);
+      let cpos = pos_of p in
+      let param = expect_ident p in
       expect_op p ":";
-      ignore (parse_type p);
+      let bound = parse_type p in
+      constraints := { wc_param = param; wc_bound = bound; wc_pos = cpos } :: !constraints;
       if accept_op p "," then begin
-        if is_kw p "{" || is_kw p "where" then loop := false
+        if is_kw p "{" || is_kw p "where" || is_kw p "function" || is_op p "}" then
+          loop := false
       end else loop := false
-    done
-  end
+    done;
+    List.rev !constraints
+  end else []
 
 and parse_string_frags p raw_frags =
   List.map (function
@@ -1027,9 +1032,9 @@ and parse_param_list p =
 and parse_function_tail p ~name ~type_params ~export ~method_ ?(naked = false) ~start_pos () =
   let params = parse_param_list p in
   let ret = if accept_op p "->" then Some (parse_type p) else None in
-  parse_where_clause p;
+  let where_ = parse_where_clause p in
   let body = parse_block p in
-  { fname = name; ftype_params = type_params; fparams = params; fret = ret;
+  { fname = name; ftype_params = type_params; fwhere = where_; fparams = params; fret = ret;
     fbody = body; fmethod = method_; fexport = export; fnaked = naked; fpos = start_pos;
     fmodule = None }
 
@@ -1045,7 +1050,7 @@ and parse_record_decl p ~export =
   expect_kw p "record";
   let name = expect_ident p in
   let type_params = parse_type_params p in
-  parse_where_clause p;
+  let where_ = parse_where_clause p in
   expect_op p "{";
   ignore (skip_seps_and_commas p);
   let fields = ref [] and methods = ref [] in
@@ -1067,7 +1072,8 @@ and parse_record_decl p ~export =
       ignore (skip_seps_and_commas p)
     end
   done;
-  { rec_name = name; rec_type_params = type_params; rec_fields = List.rev !fields;
+  { rec_name = name; rec_type_params = type_params; rec_where = where_;
+    rec_fields = List.rev !fields;
     rec_methods = List.rev !methods; rec_pos = t.pos; rec_export = export }
 
 and parse_choice_decl p ~export =
@@ -1075,7 +1081,7 @@ and parse_choice_decl p ~export =
   expect_kw p "choice";
   let name = expect_ident p in
   let type_params = parse_type_params p in
-  parse_where_clause p;
+  let where_ = parse_where_clause p in
   expect_op p "{";
   ignore (skip_seps_and_commas p);
   let variants = ref [] in
@@ -1110,6 +1116,7 @@ and parse_choice_decl p ~export =
     end
   done;
   { choice_name = name; choice_type_params = type_params;
+    choice_where = where_;
     choice_variants = List.rev !variants; choice_pos = t.pos; choice_export = export }
 
 and parse_interface_decl p ~export =
@@ -1117,7 +1124,7 @@ and parse_interface_decl p ~export =
   expect_kw p "interface";
   let name = expect_ident p in
   let type_params = parse_type_params p in
-  parse_where_clause p;
+  let where_ = parse_where_clause p in
   expect_op p "{";
   ignore (skip_seps_and_commas p);
   let methods = ref [] in
@@ -1130,8 +1137,9 @@ and parse_interface_decl p ~export =
     let mtype_params = parse_type_params p in
     let params = parse_param_list p in
     let ret = if accept_op p "->" then Some (parse_type p) else None in
-    parse_where_clause p;
-    let m = { fname = mname; ftype_params = mtype_params; fparams = params;
+    let mwhere = parse_where_clause p in
+    let m = { fname = mname; ftype_params = mtype_params; fwhere = mwhere;
+              fparams = params;
               fret = ret; fbody = []; fmethod = true; fexport = false; fnaked = false; fpos = mpos;
               fmodule = None } in
     methods := (m, mpos) :: !methods;
@@ -1139,6 +1147,7 @@ and parse_interface_decl p ~export =
   done;
   expect_op p "}";
   { iface_name = name; iface_type_params = type_params;
+    iface_where = where_;
     iface_methods = List.rev !methods; iface_pos = t.pos; iface_export = export }
 
 and parse_top_level_decl p =

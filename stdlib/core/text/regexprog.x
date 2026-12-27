@@ -2,20 +2,24 @@
 // (module regexprog)
 //
 // Implements regexp/syntax.Parse, Compile, Prog (Prefix, StartCond, String)
-// and Inst.String.  Patterns are parsed into the RegSyntaxRegexp AST via the
-// capture-aware parser in regexcap, converted into RE2-style syntax nodes
-// (Literal, CharClass, AnyCharNotNL, Capture, Star/Plus/Quest/Repeat,
-// Concat, Alternate, anchors and word-boundary/empty-width assertions), and
-// compiled to RE2 instructions with patch-list continuations, matching Go's
-// compiler layout: Fail at index 0, Capture instructions for submatches,
-// Rune1/RuneAny/RuneAnyNotNL specializations, Alt/Capture/Nop/EmptyWidth.
+// and Inst.String.  Patterns are parsed directly into the RegSyntaxRegexp AST
+// (Literal, CharClass, AnyChar/AnyCharNotNL, Capture, Star/Plus/Quest/Repeat,
+// Concat, Alternate, anchors and word-boundary/empty-width assertions) with
+// Go-compatible validation for the supported subset: Go escapes, character
+// classes and ranges, groups (capturing, non-capturing, named), alternation,
+// repetition and inline i/m/s/U flags.  Unsupported constructs (look-around,
+// backreferences, Unicode and POSIX classes, Q-quoting) are rejected with
+// explicit RegSyntaxError codes.  The AST is compiled to RE2 instructions
+// with patch-list continuations, matching Go's compiler layout: Fail at
+// index 0, Capture instructions for submatches, Rune1/RuneAny/RuneAnyNotNL
+// specializations, Alt/Capture/Nop/EmptyWidth.
 
 module regexprog
 
 import regex
-import regexcap
 import regsyntax
 import strings
+import unicode
 
 constant REGEXPROG_MAX_RUNE = 1114111
 constant REGEXPROG_FLAG_NON_GREEDY = 32
@@ -302,218 +306,1053 @@ function regexprog_compile(re: RegSyntaxRegexp) -> Result<GoRegexpProg, RegSynta
 }
 
 // --- pattern parsing to RegSyntaxRegexp ---
+//
+// The parser mirrors Go's regexp/syntax for the syntax supported by this
+// engine: literals and Go escapes, '.', character classes (including ranges,
+// shorthand classes and negation), anchors, word boundaries, capturing,
+// non-capturing and named groups, alternation, greedy/lazy repetition, and
+// inline i/m/s/U flags.  Unsupported constructs (Unicode classes, POSIX
+// classes, Q-escaped quoting, look-around and backreferences) are rejected
+// with explicit syntax errors instead of being silently treated as literals.
 
-function regexprog_set_is_single_char(set: RegexSet) -> integer {
-    if set.negated then { return -1 }
-    if set.specials.length() > 0 then { return -1 }
-    let mutable found = -1
-    let mutable count = 0
-    let mutable code = 0
-    while code < 256 {
-        if set.table[code] then {
-            count += 1
-            found = code
-        }
-        code += 1
-    }
-    if count == 1 then { return found }
-    return -1
+record RegexProgParser {
+    pattern: string,
+    pos: integer,
+    flags: integer,
+    cap: integer,
+    depth: integer,
+    err_code: string,
+    err_expr: string,
 }
 
-function regexprog_set_is_dot(set: RegexSet) -> boolean {
-    if not set.negated then { return false }
-    if set.specials.length() > 0 then { return false }
-    let mutable code = 0
-    while code < 256 {
-        let expected = code != 10
-        let actual = set.table[code]
-        if expected != actual then { return false }
-        code += 1
-    }
-    return true
+record RegexProgBrace {
+    kind: integer,
+    minimum: integer,
+    maximum: integer,
+    next_pos: integer,
+    err_code: string,
 }
 
-function regexprog_set_ranges(set: RegexSet) -> [integer] {
-    let mutable out: [integer] = []
-    let mutable code = 0
-    let mutable in_run = false
-    let mutable run_start = 0
-    while code < 256 {
-        let matched = regex.set_matches(set, code)
-        if matched and not in_run then {
-            in_run = true
-            run_start = code
-        } else if not matched and in_run then {
-            in_run = false
-            out.push(run_start)
-            out.push(code - 1)
-        }
-        code += 1
-    }
-    if in_run then {
-        out.push(run_start)
-        out.push(255)
-    }
-    if not set.negated then {
-        let mutable i = 0
-        while i + 1 < set.specials.length() {
-            out.push(set.specials[i])
-            out.push(set.specials[i + 1])
-            i += 2
-        }
-    }
-    return out
+record RegexProgClassItem {
+    is_set: boolean,
+    code: integer,
+    set: RegexSet,
+    next_pos: integer,
+    err_code: string,
+}
+
+record RegexProgEscape {
+    code: integer,
+    next_pos: integer,
+    err_code: string,
+}
+
+record RegexProgParseOutput {
+    node: RegSyntaxRegexp,
+    err_code: string,
 }
 
 function regexprog_make_re(op: integer, flags: integer, sub: [RegSyntaxRegexp], rune: [integer], minimum: integer, maximum: integer, cap: integer, name: string) -> RegSyntaxRegexp {
     return RegSyntaxRegexp(op: op, flags: flags, sub: sub, rune: rune, min: minimum, max: maximum, cap: cap, name: name)
 }
 
-function regexprog_from_cap(node: CapNode, flags: integer) -> RegSyntaxRegexp {
-    let kind = node.kind
-    if kind == regexcap.EMPTY then {
-        return regexprog_make_re(regsyntax.OP_EMPTY_MATCH, flags, [], [], 0, 0, 0, "")
+function regexprog_fold_rune(code: integer) -> integer {
+    let ch = code as character
+    let mutable best = code
+    let lower = unicode.to_lower(ch) as integer
+    if lower < best then { best = lower }
+    let upper = unicode.to_upper(ch) as integer
+    if upper < best then { best = upper }
+    let folded = unicode.simple_fold(ch) as integer
+    if folded < best then { best = folded }
+    return best
+}
+
+function regexprog_parser_error(mutable p: RegexProgParser, code: string) {
+    if p.err_code.length() == 0 then {
+        p.err_code = code
+        p.err_expr = p.pattern
     }
-    if kind == regexcap.SET then {
-        if regexprog_set_is_dot(node.set) then {
-            return regexprog_make_re(regsyntax.OP_ANY_CHAR_NOT_NL, flags, [], [], 0, 0, 0, "")
+}
+
+function regexprog_blank_flags() -> [boolean] {
+    let mutable flags: [boolean] = []
+    let mutable i = 0
+    while i < 256 {
+        flags.push(false)
+        i += 1
+    }
+    return flags
+}
+
+function regexprog_hex_value(ch: character) -> integer {
+    let code = ch as integer
+    if code >= 48 and code <= 57 then { return code - 48 }
+    if code >= 65 and code <= 70 then { return code - 55 }
+    if code >= 97 and code <= 102 then { return code - 87 }
+    return -1
+}
+
+function regexprog_is_ascii_alnum(code: integer) -> boolean {
+    if code >= 48 and code <= 57 then { return true }
+    if code >= 65 and code <= 90 then { return true }
+    if code >= 97 and code <= 122 then { return true }
+    return false
+}
+
+function regexprog_is_word_code(code: integer) -> boolean {
+    return regexprog_is_ascii_alnum(code) or code == 95
+}
+
+function regexprog_is_digit(ch: character) -> boolean {
+    let code = ch as integer
+    return code >= 48 and code <= 57
+}
+
+function regexprog_merge_ranges(ranges: [integer]) -> [integer] {
+    let count = ranges.length() / 2
+    let mutable work: [integer] = []
+    let mutable i = 0
+    while i < ranges.length() {
+        work.push(ranges[i])
+        i += 1
+    }
+    let mutable a = 0
+    while a < count {
+        let mutable best = a
+        let mutable b = a + 1
+        while b < count {
+            if work[b * 2] < work[best * 2] then { best = b }
+            b += 1
         }
-        let single = regexprog_set_is_single_char(node.set)
-        if single >= 0 then {
-            let mutable mut_runes: [integer] = []
-            mut_runes.push(single)
-            return regexprog_make_re(regsyntax.OP_LITERAL, flags, [], mut_runes, 0, 0, 0, "")
+        if best != a then {
+            let lo = work[a * 2]
+            let hi = work[a * 2 + 1]
+            work[a * 2] = work[best * 2]
+            work[a * 2 + 1] = work[best * 2 + 1]
+            work[best * 2] = lo
+            work[best * 2 + 1] = hi
         }
-        let ranges = regexprog_set_ranges(node.set)
-        return regexprog_make_re(regsyntax.OP_CHAR_CLASS, flags, [], ranges, 0, 0, 0, "")
+        a += 1
     }
-    if kind == regexcap.BOL then {
-        if (flags & REGEXPROG_FLAG_ONE_LINE) != 0 then {
-            return regexprog_make_re(regsyntax.OP_BEGIN_TEXT, flags, [], [], 0, 0, 0, "")
-        }
-        return regexprog_make_re(regsyntax.OP_BEGIN_LINE, flags, [], [], 0, 0, 0, "")
-    }
-    if kind == regexcap.EOL then {
-        if (flags & REGEXPROG_FLAG_ONE_LINE) != 0 then {
-            return regexprog_make_re(regsyntax.OP_END_TEXT, flags, [], [], 0, 0, 0, "")
-        }
-        return regexprog_make_re(regsyntax.OP_END_LINE, flags, [], [], 0, 0, 0, "")
-    }
-    if kind == regexcap.WORD_BOUNDARY then {
-        return regexprog_make_re(regsyntax.OP_WORD_BOUNDARY, flags, [], [], 0, 0, 0, "")
-    }
-    if kind == regexcap.NO_WORD_BOUNDARY then {
-        return regexprog_make_re(regsyntax.OP_NO_WORD_BOUNDARY, flags, [], [], 0, 0, 0, "")
-    }
-    if kind == regexcap.GROUP then {
-        let mutable subs: [RegSyntaxRegexp] = []
-        subs.push(regexprog_from_cap(node.children[0], flags))
-        return regexprog_make_re(regsyntax.OP_CAPTURE, flags, subs, [], 0, 0, node.group, "")
-    }
-    if kind == regexcap.REPEAT then {
-        let child = regexprog_from_cap(node.children[0], flags)
-        let mutable subs: [RegSyntaxRegexp] = []
-        subs.push(child)
-        let mutable mut_flags = flags
-        if not node.greedy then { mut_flags = mut_flags | REGEXPROG_FLAG_NON_GREEDY }
-        if (flags & REGEXPROG_FLAG_NON_GREEDY) != 0 and node.greedy then { mut_flags = mut_flags | REGEXPROG_FLAG_NON_GREEDY }
-        if node.minimum == 0 and node.maximum < 0 then {
-            let mutable mut_flags2 = flags
-            if not node.greedy then { mut_flags2 = mut_flags2 | REGEXPROG_FLAG_NON_GREEDY }
-            return regexprog_make_re(regsyntax.OP_STAR, mut_flags2, subs, [], 0, -1, 0, "")
-        }
-        if node.minimum == 1 and node.maximum < 0 then {
-            let mutable mut_flags2 = flags
-            if not node.greedy then { mut_flags2 = mut_flags2 | REGEXPROG_FLAG_NON_GREEDY }
-            return regexprog_make_re(regsyntax.OP_PLUS, mut_flags2, subs, [], 0, -1, 0, "")
-        }
-        if node.minimum == 0 and node.maximum == 1 then {
-            let mutable mut_flags2 = flags
-            if not node.greedy then { mut_flags2 = mut_flags2 | REGEXPROG_FLAG_NON_GREEDY }
-            return regexprog_make_re(regsyntax.OP_QUEST, mut_flags2, subs, [], 0, 0, 0, "")
-        }
-        return regexprog_make_re(regsyntax.OP_REPEAT, mut_flags, subs, [], node.minimum, node.maximum, 0, "")
-    }
-    if kind == regexcap.CONCAT then {
-        let mutable converted: [RegSyntaxRegexp] = []
-        let mutable literal_runes: [integer] = []
-        let mutable i = 0
-        while i < node.children.length() {
-            let child = regexprog_from_cap(node.children[i], flags)
-            if child.op == regsyntax.OP_LITERAL then {
-                let mutable k = 0
-                while k < child.rune.length() {
-                    literal_runes.push(child.rune[k])
-                    k += 1
-                }
+    let mutable out: [integer] = []
+    let mutable k = 0
+    while k < count {
+        let lo = work[k * 2]
+        let hi = work[k * 2 + 1]
+        if lo <= hi then {
+            if out.length() == 0 then {
+                out.push(lo)
+                out.push(hi)
             } else {
-                if literal_runes.length() > 0 then {
-                    let lit = regexprog_make_re(regsyntax.OP_LITERAL, flags, [], literal_runes, 0, 0, 0, "")
-                    converted.push(lit)
-                    let mutable fresh: [integer] = []
-                    literal_runes = fresh
+                let last = out.length() - 1
+                if lo <= out[last] + 1 then {
+                    if hi > out[last] then { out[last] = hi }
+                } else {
+                    out.push(lo)
+                    out.push(hi)
                 }
-                converted.push(child)
             }
-            i += 1
         }
-        if literal_runes.length() > 0 then {
-            let lit = regexprog_make_re(regsyntax.OP_LITERAL, flags, [], literal_runes, 0, 0, 0, "")
-            converted.push(lit)
-        }
-        if converted.length() == 0 then {
-            return regexprog_make_re(regsyntax.OP_EMPTY_MATCH, flags, [], [], 0, 0, 0, "")
-        }
-        if converted.length() == 1 then { return converted[0] }
-        return regexprog_make_re(regsyntax.OP_CONCAT, flags, converted, [], 0, 0, 0, "")
+        k += 1
     }
-    if kind == regexcap.ALT then {
-        let mutable converted: [RegSyntaxRegexp] = []
+    return out
+}
+
+function regexprog_parse_brace_at(pattern: string, start: integer) -> RegexProgBrace {
+    let plen = pattern.length()
+    let mutable pos = start + 1
+    let mutable minimum = 0
+    let mutable min_digits = 0
+    let mutable min_overflow = false
+    while pos < plen and regexprog_is_digit(pattern[pos]) {
+        if minimum <= 1000 then {
+            minimum = minimum * 10 + ((pattern[pos] as integer) - 48)
+            if minimum > 1000 then { min_overflow = true }
+        }
+        min_digits += 1
+        pos += 1
+    }
+    if min_digits == 0 then {
+        return RegexProgBrace(kind: 0, minimum: 0, maximum: 0, next_pos: start, err_code: "")
+    }
+    // Go rejects leading zeros in repeat counts by treating the brace literally.
+    if (pattern[start + 1] as integer) == 48 and min_digits > 1 then {
+        return RegexProgBrace(kind: 0, minimum: 0, maximum: 0, next_pos: start, err_code: "")
+    }
+    if pos < plen and pattern[pos] == '}' then {
+        if min_overflow or minimum > 1000 then {
+            return RegexProgBrace(kind: 2, minimum: minimum, maximum: minimum, next_pos: pos + 1, err_code: regsyntax.ERR_INVALID_REPEAT_SIZE)
+        }
+        return RegexProgBrace(kind: 1, minimum: minimum, maximum: minimum, next_pos: pos + 1, err_code: "")
+    }
+    if pos >= plen or pattern[pos] != ',' then {
+        return RegexProgBrace(kind: 0, minimum: 0, maximum: 0, next_pos: start, err_code: "")
+    }
+    pos += 1
+    if pos < plen and pattern[pos] == '}' then {
+        if min_overflow or minimum > 1000 then {
+            return RegexProgBrace(kind: 2, minimum: minimum, maximum: -1, next_pos: pos + 1, err_code: regsyntax.ERR_INVALID_REPEAT_SIZE)
+        }
+        return RegexProgBrace(kind: 1, minimum: minimum, maximum: -1, next_pos: pos + 1, err_code: "")
+    }
+    let max_start = pos
+    let mutable maximum = 0
+    let mutable max_digits = 0
+    let mutable max_overflow = false
+    while pos < plen and regexprog_is_digit(pattern[pos]) {
+        if maximum <= 1000 then {
+            maximum = maximum * 10 + ((pattern[pos] as integer) - 48)
+            if maximum > 1000 then { max_overflow = true }
+        }
+        max_digits += 1
+        pos += 1
+    }
+    if max_digits == 0 then {
+        return RegexProgBrace(kind: 0, minimum: 0, maximum: 0, next_pos: start, err_code: "")
+    }
+    if (pattern[max_start] as integer) == 48 and max_digits > 1 then {
+        return RegexProgBrace(kind: 0, minimum: 0, maximum: 0, next_pos: start, err_code: "")
+    }
+    if pos >= plen or pattern[pos] != '}' then {
+        return RegexProgBrace(kind: 0, minimum: 0, maximum: 0, next_pos: start, err_code: "")
+    }
+    if min_overflow or max_overflow or minimum > 1000 or maximum > 1000 or maximum < minimum then {
+        return RegexProgBrace(kind: 2, minimum: minimum, maximum: maximum, next_pos: pos + 1, err_code: regsyntax.ERR_INVALID_REPEAT_SIZE)
+    }
+    return RegexProgBrace(kind: 1, minimum: minimum, maximum: maximum, next_pos: pos + 1, err_code: "")
+}
+
+function regexprog_parse_escape_code(pattern: string, start: integer) -> RegexProgEscape {
+    let plen = pattern.length()
+    if start >= plen then {
+        return RegexProgEscape(code: 0, next_pos: start, err_code: regsyntax.ERR_TRAILING_BACKSLASH)
+    }
+    let ch = pattern[start]
+    let code = ch as integer
+    if code == 110 then { return RegexProgEscape(code: 10, next_pos: start + 1, err_code: "") }
+    if code == 114 then { return RegexProgEscape(code: 13, next_pos: start + 1, err_code: "") }
+    if code == 116 then { return RegexProgEscape(code: 9, next_pos: start + 1, err_code: "") }
+    if code == 97 then { return RegexProgEscape(code: 7, next_pos: start + 1, err_code: "") }
+    if code == 102 then { return RegexProgEscape(code: 12, next_pos: start + 1, err_code: "") }
+    if code == 118 then { return RegexProgEscape(code: 11, next_pos: start + 1, err_code: "") }
+    if code == 120 then {
+        if start + 1 < plen and pattern[start + 1] == '{' then {
+            let mutable pos = start + 2
+            let mutable value = 0
+            let mutable digits = 0
+            let mutable overflow = false
+            while pos < plen and pattern[pos] != '}' {
+                let digit = regexprog_hex_value(pattern[pos])
+                if digit < 0 then {
+                    return RegexProgEscape(code: 0, next_pos: pos, err_code: regsyntax.ERR_INVALID_ESCAPE)
+                }
+                if value <= REGEXPROG_MAX_RUNE then {
+                    value = value * 16 + digit
+                    if value > REGEXPROG_MAX_RUNE then { overflow = true }
+                }
+                digits += 1
+                pos += 1
+            }
+            if pos >= plen or digits == 0 or overflow or value > REGEXPROG_MAX_RUNE then {
+                return RegexProgEscape(code: 0, next_pos: pos, err_code: regsyntax.ERR_INVALID_ESCAPE)
+            }
+            return RegexProgEscape(code: value, next_pos: pos + 1, err_code: "")
+        }
+        if start + 2 < plen then {
+            let hi = regexprog_hex_value(pattern[start + 1])
+            let lo = regexprog_hex_value(pattern[start + 2])
+            if hi >= 0 and lo >= 0 then {
+                return RegexProgEscape(code: hi * 16 + lo, next_pos: start + 3, err_code: "")
+            }
+        }
+        return RegexProgEscape(code: 0, next_pos: start + 1, err_code: regsyntax.ERR_INVALID_ESCAPE)
+    }
+    if code >= 48 and code <= 57 then {
+        if code == 48 then {
+            let mutable value = 0
+            let mutable pos = start
+            let mutable count = 0
+            let mutable scanning = true
+            while scanning and count < 3 and pos < plen {
+                let digit = pattern[pos] as integer
+                if digit >= 48 and digit <= 55 then {
+                    value = value * 8 + (digit - 48)
+                    pos += 1
+                    count += 1
+                } else {
+                    scanning = false
+                }
+            }
+            return RegexProgEscape(code: value, next_pos: pos, err_code: "")
+        }
+        if code >= 49 and code <= 55 then {
+            if start + 1 >= plen then {
+                return RegexProgEscape(code: 0, next_pos: start + 1, err_code: regsyntax.ERR_INVALID_ESCAPE)
+            }
+            let second = pattern[start + 1] as integer
+            if second < 48 or second > 55 then {
+                return RegexProgEscape(code: 0, next_pos: start + 1, err_code: regsyntax.ERR_INVALID_ESCAPE)
+            }
+            let mutable value = code - 48
+            let mutable pos = start + 1
+            let mutable count = 1
+            let mutable scanning = true
+            while scanning and count < 3 and pos < plen {
+                let digit = pattern[pos] as integer
+                if digit >= 48 and digit <= 55 then {
+                    value = value * 8 + (digit - 48)
+                    pos += 1
+                    count += 1
+                } else {
+                    scanning = false
+                }
+            }
+            return RegexProgEscape(code: value, next_pos: pos, err_code: "")
+        }
+        return RegexProgEscape(code: 0, next_pos: start + 1, err_code: regsyntax.ERR_INVALID_ESCAPE)
+    }
+    let is_letter = (code >= 65 and code <= 90) or (code >= 97 and code <= 122)
+    if code < 128 and not is_letter and not regexprog_is_ascii_alnum(code) then {
+        return RegexProgEscape(code: code, next_pos: start + 1, err_code: "")
+    }
+    return RegexProgEscape(code: 0, next_pos: start + 1, err_code: regsyntax.ERR_INVALID_ESCAPE)
+}
+
+function regexprog_shorthand_set(ch: character) -> RegexSet {
+    let code = ch as integer
+    let mutable flags = regexprog_blank_flags()
+    if code == 100 or code == 68 then {
+        let mutable d = 48
+        while d <= 57 {
+            flags[d] = true
+            d += 1
+        }
+    } else if code == 119 or code == 87 then {
+        let mutable d = 48
+        while d <= 57 {
+            flags[d] = true
+            d += 1
+        }
+        d = 65
+        while d <= 90 {
+            flags[d] = true
+            d += 1
+        }
+        flags[95] = true
+        d = 97
+        while d <= 122 {
+            flags[d] = true
+            d += 1
+        }
+    } else {
+        flags[9] = true
+        flags[10] = true
+        flags[12] = true
+        flags[13] = true
+        flags[32] = true
+    }
+    let negated = code == 68 or code == 87 or code == 83
+    return regex.build_set(flags, [], negated, negated)
+}
+
+function regexprog_add_high_range(mutable specials: [integer], lo: integer, hi: integer) {
+    if hi < 256 then { return }
+    let mutable low = lo
+    if low < 256 then { low = 256 }
+    specials.push(low)
+    specials.push(hi)
+}
+
+function regexprog_class_add_range(mutable flags: [boolean], mutable specials: [integer], lo: integer, hi: integer) {
+    let mutable code = lo
+    if code < 0 then { code = 0 }
+    while code <= hi and code < 256 {
+        flags[code] = true
+        code += 1
+    }
+    regexprog_add_high_range(specials, lo, hi)
+}
+
+function regexprog_parse_class_item(pattern: string, start: integer) -> RegexProgClassItem {
+    let plen = pattern.length()
+    if start >= plen then {
+        return RegexProgClassItem(is_set: false, code: 0, set: regex.set_single(0), next_pos: start, err_code: regsyntax.ERR_MISSING_BRACKET)
+    }
+    let ch = pattern[start]
+    if ch == '\\' then {
+        if start + 1 >= plen then {
+            return RegexProgClassItem(is_set: false, code: 0, set: regex.set_single(0), next_pos: start + 1, err_code: regsyntax.ERR_TRAILING_BACKSLASH)
+        }
+        let esc = pattern[start + 1]
+        let ecode = esc as integer
+        if ecode == 100 or ecode == 68 or ecode == 119 or ecode == 87 or ecode == 115 or ecode == 83 then {
+            return RegexProgClassItem(is_set: true, code: 0, set: regexprog_shorthand_set(esc), next_pos: start + 2, err_code: "")
+        }
+        if ecode == 98 or ecode == 66 or ecode == 65 or ecode == 122 then {
+            return RegexProgClassItem(is_set: false, code: 0, set: regex.set_single(0), next_pos: start + 2, err_code: regsyntax.ERR_INVALID_ESCAPE)
+        }
+        if ecode == 112 or ecode == 80 then {
+            return RegexProgClassItem(is_set: false, code: 0, set: regex.set_single(0), next_pos: start + 2, err_code: regsyntax.ERR_INVALID_PERL_OP)
+        }
+        if ecode == 81 or ecode == 69 then {
+            return RegexProgClassItem(is_set: false, code: 0, set: regex.set_single(0), next_pos: start + 2, err_code: regsyntax.ERR_INVALID_ESCAPE)
+        }
+        let parsed = regexprog_parse_escape_code(pattern, start + 1)
+        if parsed.err_code.length() > 0 then {
+            return RegexProgClassItem(is_set: false, code: 0, set: regex.set_single(0), next_pos: parsed.next_pos, err_code: parsed.err_code)
+        }
+        return RegexProgClassItem(is_set: false, code: parsed.code, set: regex.set_single(parsed.code), next_pos: parsed.next_pos, err_code: "")
+    }
+    if ch == '[' and start + 1 < plen and pattern[start + 1] == ':' then {
+        return RegexProgClassItem(is_set: false, code: 0, set: regex.set_single(0), next_pos: start + 2, err_code: regsyntax.ERR_INVALID_CHAR_CLASS)
+    }
+    return RegexProgClassItem(is_set: false, code: ch as integer, set: regex.set_single(ch as integer), next_pos: start + 1, err_code: "")
+}
+
+function regexprog_set_intervals(set: RegexSet) -> [integer] {
+    let mutable intervals: [integer] = []
+    let mutable code = 0
+    let mutable in_run = false
+    let mutable run_start = 0
+    while code < 256 {
+        let matched = set.table[code]
+        if matched and not in_run then {
+            in_run = true
+            run_start = code
+        } else if not matched and in_run then {
+            in_run = false
+            intervals.push(run_start)
+            intervals.push(code - 1)
+        }
+        code += 1
+    }
+    if in_run then {
+        intervals.push(run_start)
+        intervals.push(255)
+    }
+    let merged = regexprog_merge_ranges(set.specials)
+    if set.negated then {
+        let mutable cursor = 256
         let mutable i = 0
-        while i < node.children.length() {
-            converted.push(regexprog_from_cap(node.children[i], flags))
-            i += 1
+        while i + 1 < merged.length() {
+            let lo = merged[i]
+            let hi = merged[i + 1]
+            if hi >= 256 then {
+                let mutable low = lo
+                if low < 256 then { low = 256 }
+                if low > cursor then {
+                    intervals.push(cursor)
+                    intervals.push(low - 1)
+                }
+                if hi + 1 > cursor then { cursor = hi + 1 }
+            }
+            i += 2
         }
-        if converted.length() == 1 then { return converted[0] }
-        return regexprog_make_re(regsyntax.OP_ALTERNATE, flags, converted, [], 0, 0, 0, "")
+        if cursor <= REGEXPROG_MAX_RUNE then {
+            intervals.push(cursor)
+            intervals.push(REGEXPROG_MAX_RUNE)
+        }
+    } else {
+        let mutable i = 0
+        while i + 1 < merged.length() {
+            let lo = merged[i]
+            let hi = merged[i + 1]
+            if hi >= 256 then {
+                let mutable low = lo
+                if low < 256 then { low = 256 }
+                intervals.push(low)
+                intervals.push(hi)
+            }
+            i += 2
+        }
     }
-    return regexprog_make_re(regsyntax.OP_EMPTY_MATCH, flags, [], [], 0, 0, 0, "")
+    return regexprog_merge_ranges(intervals)
+}
+
+function regexprog_class_node(set: RegexSet, flags: integer) -> RegSyntaxRegexp {
+    let ranges = regexprog_set_intervals(set)
+    if ranges.length() == 0 then {
+        return regexprog_make_re(regsyntax.OP_NOMATCH, flags, [], [], 0, 0, 0, "")
+    }
+    if ranges.length() == 2 and ranges[0] == ranges[1] then {
+        let mutable single = ranges[0]
+        if (flags & regsyntax.FLAG_FOLD_CASE) != 0 then { single = regexprog_fold_rune(single) }
+        let mutable runes: [integer] = []
+        runes.push(single)
+        return regexprog_make_re(regsyntax.OP_LITERAL, flags, [], runes, 0, 0, 0, "")
+    }
+    if ranges.length() == 4 and ranges[0] == 0 and ranges[1] == 9 and ranges[2] == 11 and ranges[3] == REGEXPROG_MAX_RUNE then {
+        return regexprog_make_re(regsyntax.OP_ANY_CHAR_NOT_NL, flags, [], [], 0, 0, 0, "")
+    }
+    if ranges.length() == 2 and ranges[0] == 0 and ranges[1] == REGEXPROG_MAX_RUNE then {
+        return regexprog_make_re(regsyntax.OP_ANY_CHAR, flags, [], [], 0, 0, 0, "")
+    }
+    return regexprog_make_re(regsyntax.OP_CHAR_CLASS, flags, [], ranges, 0, 0, 0, "")
+}
+
+function regexprog_parse_class(mutable p: RegexProgParser) -> RegSyntaxRegexp {
+    let pattern = p.pattern
+    let plen = pattern.length()
+    let mutable pos = p.pos + 1
+    let mutable negated = false
+    if pos < plen and pattern[pos] == '^' then {
+        negated = true
+        pos += 1
+    }
+    let mutable flags = regexprog_blank_flags()
+    let mutable specials: [integer] = []
+    let mutable high_all: [boolean] = [false]
+    let mutable first = true
+    let mutable closed = false
+    while pos < plen and p.err_code.length() == 0 {
+        if pattern[pos] == ']' and not first then {
+            pos += 1
+            closed = true
+            break
+        }
+        let item = regexprog_parse_class_item(pattern, pos)
+        if item.err_code.length() > 0 then {
+            regexprog_parser_error(p, item.err_code)
+            break
+        }
+        pos = item.next_pos
+        first = false
+        if item.is_set then {
+            let mutable code = 0
+            while code < 256 {
+                if regex.set_matches(item.set, code) then { flags[code] = true }
+                code += 1
+            }
+            if item.set.negated then {
+                high_all[0] = true
+            } else {
+                let mutable si = 0
+                while si + 1 < item.set.specials.length() {
+                    regexprog_add_high_range(specials, item.set.specials[si], item.set.specials[si + 1])
+                    si += 2
+                }
+            }
+        } else {
+            let mutable is_range = false
+            if pos < plen and pattern[pos] == '-' and not (pos + 1 < plen and pattern[pos + 1] == ']') then {
+                is_range = true
+            }
+            if is_range then {
+                if pos + 1 >= plen then {
+                    regexprog_parser_error(p, regsyntax.ERR_MISSING_BRACKET)
+                    break
+                }
+                if pattern[pos + 1] == '[' and pos + 2 < plen and pattern[pos + 2] == ':' then {
+                    regexprog_parser_error(p, regsyntax.ERR_INVALID_CHAR_RANGE)
+                    break
+                }
+                pos += 1
+                let end_item = regexprog_parse_class_item(pattern, pos)
+                if end_item.err_code.length() > 0 then {
+                    regexprog_parser_error(p, end_item.err_code)
+                    break
+                }
+                pos = end_item.next_pos
+                if end_item.is_set then {
+                    regexprog_parser_error(p, regsyntax.ERR_INVALID_ESCAPE)
+                    break
+                }
+                if end_item.code < item.code then {
+                    regexprog_parser_error(p, regsyntax.ERR_INVALID_CHAR_RANGE)
+                    break
+                }
+                regexprog_class_add_range(flags, specials, item.code, end_item.code)
+            } else {
+                if item.code >= 0 and item.code < 256 then {
+                    flags[item.code] = true
+                } else if item.code >= 256 then {
+                    specials.push(item.code)
+                    specials.push(item.code)
+                }
+            }
+        }
+    }
+    if p.err_code.length() > 0 then {
+        return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+    }
+    if not closed then {
+        regexprog_parser_error(p, regsyntax.ERR_MISSING_BRACKET)
+        return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+    }
+    p.pos = pos
+    if negated and (p.flags & regsyntax.FLAG_CLASS_NL) == 0 then {
+        // Without ClassNL, negated classes do not match newline.
+        flags[10] = true
+    }
+    if (p.flags & regsyntax.FLAG_FOLD_CASE) != 0 then {
+        let mutable code = 65
+        while code <= 90 {
+            if flags[code] or flags[code + 32] then {
+                flags[code] = true
+                flags[code + 32] = true
+            }
+            code += 1
+        }
+    }
+    let mutable merged: [integer] = []
+    if not high_all[0] then {
+        merged = regexprog_merge_ranges(specials)
+    }
+    let mutable high_negated = negated
+    if high_all[0] then { high_negated = not negated }
+    let set = regex.build_set(flags, merged, negated, high_negated)
+    return regexprog_class_node(set, p.flags)
+}
+
+function regexprog_parse_escape_atom(mutable p: RegexProgParser) -> RegSyntaxRegexp {
+    let pattern = p.pattern
+    let plen = pattern.length()
+    if p.pos + 1 >= plen then {
+        regexprog_parser_error(p, regsyntax.ERR_TRAILING_BACKSLASH)
+        return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+    }
+    let esc = pattern[p.pos + 1]
+    let code = esc as integer
+    if code == 98 then {
+        p.pos += 2
+        return regexprog_make_re(regsyntax.OP_WORD_BOUNDARY, p.flags, [], [], 0, 0, 0, "")
+    }
+    if code == 66 then {
+        p.pos += 2
+        return regexprog_make_re(regsyntax.OP_NO_WORD_BOUNDARY, p.flags, [], [], 0, 0, 0, "")
+    }
+    if code == 65 then {
+        p.pos += 2
+        return regexprog_make_re(regsyntax.OP_BEGIN_TEXT, p.flags, [], [], 0, 0, 0, "")
+    }
+    if code == 122 then {
+        p.pos += 2
+        return regexprog_make_re(regsyntax.OP_END_TEXT, p.flags, [], [], 0, 0, 0, "")
+    }
+    if code == 100 or code == 68 or code == 119 or code == 87 or code == 115 or code == 83 then {
+        p.pos += 2
+        return regexprog_class_node(regexprog_shorthand_set(esc), p.flags)
+    }
+    if code == 112 or code == 80 or code == 81 or code == 69 then {
+        regexprog_parser_error(p, regsyntax.ERR_INVALID_PERL_OP)
+        return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+    }
+    let parsed = regexprog_parse_escape_code(pattern, p.pos + 1)
+    if parsed.err_code.length() > 0 then {
+        regexprog_parser_error(p, parsed.err_code)
+        return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+    }
+    p.pos = parsed.next_pos
+    let mutable code_value = parsed.code
+    if (p.flags & regsyntax.FLAG_FOLD_CASE) != 0 then { code_value = regexprog_fold_rune(code_value) }
+    let mutable runes: [integer] = []
+    runes.push(code_value)
+    return regexprog_make_re(regsyntax.OP_LITERAL, p.flags, [], runes, 0, 0, 0, "")
+}
+
+function regexprog_parse_capture_name(mutable p: RegexProgParser) -> string {
+    let pattern = p.pattern
+    let plen = pattern.length()
+    let start = p.pos
+    let mutable pos = p.pos
+    while pos < plen and pattern[pos] != '>' {
+        let code = pattern[pos] as integer
+        if not regexprog_is_word_code(code) then {
+            regexprog_parser_error(p, regsyntax.ERR_INVALID_NAMED_CAPTURE)
+            return ""
+        }
+        pos += 1
+    }
+    if pos >= plen or pos == start then {
+        regexprog_parser_error(p, regsyntax.ERR_INVALID_NAMED_CAPTURE)
+        return ""
+    }
+    p.pos = pos + 1
+    return pattern[from start until pos]
+}
+
+function regexprog_parse_group(mutable p: RegexProgParser) -> RegSyntaxRegexp {
+    let pattern = p.pattern
+    let plen = pattern.length()
+    p.pos += 1
+    p.depth += 1
+    if p.depth > 1000 then {
+        regexprog_parser_error(p, regsyntax.ERR_NESTING_DEPTH)
+        return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+    }
+    let old_flags = p.flags
+    let mutable capture = true
+    let mutable capture_name = ""
+    if p.pos < plen and pattern[p.pos] == '?' then {
+        p.pos += 1
+        if p.pos >= plen then {
+            regexprog_parser_error(p, regsyntax.ERR_INVALID_PERL_OP)
+            return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+        }
+        let kind = pattern[p.pos]
+        let kind_code = kind as integer
+        if kind_code == 58 then {
+            p.pos += 1
+            capture = false
+        } else if kind_code == 80 then {
+            p.pos += 1
+            if p.pos < plen and pattern[p.pos] == '<' then {
+                p.pos += 1
+                capture_name = regexprog_parse_capture_name(p)
+                if p.err_code.length() > 0 then {
+                    return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+                }
+            } else if p.pos < plen and pattern[p.pos] == '=' then {
+                regexprog_parser_error(p, regsyntax.ERR_INVALID_PERL_OP)
+                return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+            } else {
+                regexprog_parser_error(p, regsyntax.ERR_INVALID_PERL_OP)
+                return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+            }
+        } else if kind_code == 60 then {
+            p.pos += 1
+            capture_name = regexprog_parse_capture_name(p)
+            if p.err_code.length() > 0 then {
+                return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+            }
+        } else if kind_code == 61 or kind_code == 33 or kind_code == 62 or kind_code == 35 then {
+            regexprog_parser_error(p, regsyntax.ERR_INVALID_PERL_OP)
+            return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+        } else {
+            let mutable local = p.flags
+            let mutable clearing = false
+            let mutable after_dash = false
+            let mutable done = false
+            let mutable flags_only = false
+            while p.pos < plen and not done and p.err_code.length() == 0 {
+                let flag_ch = pattern[p.pos]
+                let flag_code = flag_ch as integer
+                if flag_code == 58 then {
+                    p.pos += 1
+                    if clearing and not after_dash then {
+                        regexprog_parser_error(p, regsyntax.ERR_INVALID_PERL_OP)
+                        return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+                    }
+                    done = true
+                } else if flag_code == 41 then {
+                    p.pos += 1
+                    if clearing and not after_dash then {
+                        regexprog_parser_error(p, regsyntax.ERR_INVALID_PERL_OP)
+                        return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+                    }
+                    flags_only = true
+                    done = true
+                } else if flag_code == 45 then {
+                    if clearing then {
+                        regexprog_parser_error(p, regsyntax.ERR_INVALID_PERL_OP)
+                        return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+                    }
+                    clearing = true
+                    after_dash = false
+                    p.pos += 1
+                } else if flag_code == 105 or flag_code == 109 or flag_code == 115 or flag_code == 85 then {
+                    if clearing then {
+                        after_dash = true
+                        if flag_code == 105 then { local = local & 65534 }
+                        else if flag_code == 109 then { local = local | regsyntax.FLAG_ONE_LINE }
+                        else if flag_code == 115 then { local = local & 65527 }
+                        else { local = local & 65503 }
+                    } else {
+                        if flag_code == 105 then { local = local | regsyntax.FLAG_FOLD_CASE }
+                        else if flag_code == 109 then { local = local & 65519 }
+                        else if flag_code == 115 then { local = local | regsyntax.FLAG_DOT_NL }
+                        else { local = local | regsyntax.FLAG_NON_GREEDY }
+                    }
+                    p.pos += 1
+                } else {
+                    regexprog_parser_error(p, regsyntax.ERR_INVALID_PERL_OP)
+                    return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+                }
+            }
+            if p.err_code.length() > 0 then {
+                return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+            }
+            if not done then {
+                regexprog_parser_error(p, regsyntax.ERR_INVALID_PERL_OP)
+                return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+            }
+            if flags_only then {
+                p.flags = local
+                p.depth -= 1
+                return regexprog_make_re(-1, 0, [], [], 0, 0, 0, "")
+            }
+            p.flags = local
+            capture = false
+        }
+    }
+    let mutable capture_index = 0
+    if capture then {
+        capture_index = p.cap
+        p.cap += 1
+    }
+    let body = regexprog_parse_alt(p)
+    if p.err_code.length() > 0 then {
+        return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+    }
+    if p.pos < plen and pattern[p.pos] == ')' then {
+        p.pos += 1
+    } else {
+        regexprog_parser_error(p, regsyntax.ERR_MISSING_PAREN)
+        return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+    }
+    let end_flags = p.flags
+    p.flags = old_flags
+    p.depth -= 1
+    if capture then {
+        let mutable subs: [RegSyntaxRegexp] = []
+        subs.push(body)
+        return regexprog_make_re(regsyntax.OP_CAPTURE, end_flags, subs, [], 0, 0, capture_index, capture_name)
+    }
+    return body
+}
+
+function regexprog_parse_atom(mutable p: RegexProgParser) -> RegSyntaxRegexp {
+    if p.err_code.length() > 0 then {
+        return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+    }
+    let pattern = p.pattern
+    let plen = pattern.length()
+    if p.pos >= plen then {
+        return regexprog_make_re(regsyntax.OP_EMPTY_MATCH, 0, [], [], 0, 0, 0, "")
+    }
+    let ch = pattern[p.pos]
+    let code = ch as integer
+    if ch == '(' then { return regexprog_parse_group(p) }
+    if ch == '[' then { return regexprog_parse_class(p) }
+    if ch == '.' then {
+        p.pos += 1
+        if (p.flags & regsyntax.FLAG_DOT_NL) != 0 then {
+            return regexprog_make_re(regsyntax.OP_ANY_CHAR, p.flags, [], [], 0, 0, 0, "")
+        }
+        return regexprog_make_re(regsyntax.OP_ANY_CHAR_NOT_NL, p.flags, [], [], 0, 0, 0, "")
+    }
+    if ch == '^' then {
+        p.pos += 1
+        if (p.flags & regsyntax.FLAG_ONE_LINE) != 0 then {
+            return regexprog_make_re(regsyntax.OP_BEGIN_TEXT, p.flags, [], [], 0, 0, 0, "")
+        }
+        return regexprog_make_re(regsyntax.OP_BEGIN_LINE, p.flags, [], [], 0, 0, 0, "")
+    }
+    if ch == '$' then {
+        p.pos += 1
+        if (p.flags & regsyntax.FLAG_ONE_LINE) != 0 then {
+            return regexprog_make_re(regsyntax.OP_END_TEXT, p.flags | regsyntax.FLAG_WAS_DOLLAR, [], [], 0, 0, 0, "")
+        }
+        return regexprog_make_re(regsyntax.OP_END_LINE, p.flags, [], [], 0, 0, 0, "")
+    }
+    if ch == '\\' then { return regexprog_parse_escape_atom(p) }
+    if code == 42 or code == 43 or code == 63 then {
+        regexprog_parser_error(p, regsyntax.ERR_MISSING_REPEAT_ARGUMENT)
+        return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+    }
+    if code == 123 then {
+        let brace = regexprog_parse_brace_at(pattern, p.pos)
+        if brace.kind == 2 then {
+            regexprog_parser_error(p, brace.err_code)
+            return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+        }
+        if brace.kind == 1 then {
+            regexprog_parser_error(p, regsyntax.ERR_MISSING_REPEAT_ARGUMENT)
+            return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+        }
+    }
+    p.pos += 1
+    let mutable literal_code = code
+    if (p.flags & regsyntax.FLAG_FOLD_CASE) != 0 then { literal_code = regexprog_fold_rune(literal_code) }
+    let mutable runes: [integer] = []
+    runes.push(literal_code)
+    return regexprog_make_re(regsyntax.OP_LITERAL, p.flags, [], runes, 0, 0, 0, "")
+}
+
+function regexprog_parse_quantified(mutable p: RegexProgParser) -> RegSyntaxRegexp {
+    let atom = regexprog_parse_atom(p)
+    if p.err_code.length() > 0 then { return atom }
+    let pattern = p.pattern
+    let plen = pattern.length()
+    if atom.op == -1 then {
+        if p.pos < plen then {
+            let ch = pattern[p.pos]
+            let code = ch as integer
+            if code == 42 or code == 43 or code == 63 then {
+                regexprog_parser_error(p, regsyntax.ERR_MISSING_REPEAT_ARGUMENT)
+            } else if code == 123 then {
+                let brace = regexprog_parse_brace_at(pattern, p.pos)
+                if brace.kind == 2 then {
+                    regexprog_parser_error(p, brace.err_code)
+                } else if brace.kind == 1 then {
+                    regexprog_parser_error(p, regsyntax.ERR_MISSING_REPEAT_ARGUMENT)
+                }
+            }
+        }
+        return atom
+    }
+    if p.pos >= plen then { return atom }
+    let ch = pattern[p.pos]
+    let code = ch as integer
+    let mutable kind = 0
+    let mutable minimum = 0
+    let mutable maximum = 0
+    if code == 42 then {
+        kind = 1
+        p.pos += 1
+    } else if code == 43 then {
+        kind = 2
+        p.pos += 1
+    } else if code == 63 then {
+        kind = 3
+        p.pos += 1
+    } else if code == 123 then {
+        let brace = regexprog_parse_brace_at(pattern, p.pos)
+        if brace.kind == 2 then {
+            regexprog_parser_error(p, brace.err_code)
+            return atom
+        }
+        if brace.kind == 0 then { return atom }
+        kind = 4
+        minimum = brace.minimum
+        maximum = brace.maximum
+        p.pos = brace.next_pos
+    } else {
+        return atom
+    }
+    let mutable lazy = false
+    if p.pos < plen and pattern[p.pos] == '?' then {
+        lazy = true
+        p.pos += 1
+    }
+    if p.pos < plen then {
+        let next_ch = pattern[p.pos]
+        let next_code = next_ch as integer
+        if next_code == 42 or next_code == 43 or next_code == 63 then {
+            regexprog_parser_error(p, regsyntax.ERR_INVALID_REPEAT_OP)
+            return atom
+        }
+        if next_code == 123 then {
+            let brace = regexprog_parse_brace_at(pattern, p.pos)
+            if brace.kind == 2 then {
+                regexprog_parser_error(p, brace.err_code)
+                return atom
+            }
+            if brace.kind == 1 then {
+                regexprog_parser_error(p, regsyntax.ERR_INVALID_REPEAT_OP)
+                return atom
+            }
+        }
+    }
+    let base = p.flags
+    let mutable node_flags = base
+    if lazy then {
+        if (base & regsyntax.FLAG_NON_GREEDY) != 0 then {
+            node_flags = base - regsyntax.FLAG_NON_GREEDY
+        } else {
+            node_flags = base | regsyntax.FLAG_NON_GREEDY
+        }
+    }
+    let mutable subs: [RegSyntaxRegexp] = []
+    subs.push(atom)
+    if kind == 1 then {
+        return regexprog_make_re(regsyntax.OP_STAR, node_flags, subs, [], 0, 0, 0, "")
+    }
+    if kind == 2 then {
+        return regexprog_make_re(regsyntax.OP_PLUS, node_flags, subs, [], 0, 0, 0, "")
+    }
+    if kind == 3 then {
+        return regexprog_make_re(regsyntax.OP_QUEST, node_flags, subs, [], 0, 0, 0, "")
+    }
+    return regexprog_make_re(regsyntax.OP_REPEAT, node_flags, subs, [], minimum, maximum, 0, "")
+}
+
+function regexprog_append_part(mutable parts: [RegSyntaxRegexp], node: RegSyntaxRegexp) {
+    if node.op == regsyntax.OP_LITERAL and parts.length() > 0 then {
+        let index = parts.length() - 1
+        let mutable prev = parts[index]
+        if prev.op == regsyntax.OP_LITERAL and prev.flags == node.flags then {
+            let mutable runes: [integer] = prev.rune
+            let mutable i = 0
+            while i < node.rune.length() {
+                runes.push(node.rune[i])
+                i += 1
+            }
+            prev.rune = runes
+            parts[index] = prev
+            return
+        }
+    }
+    parts.push(node)
+}
+
+function regexprog_parse_sequence(mutable p: RegexProgParser) -> RegSyntaxRegexp {
+    let pattern = p.pattern
+    let plen = pattern.length()
+    let mutable parts: [RegSyntaxRegexp] = []
+    while p.pos < plen and p.err_code.length() == 0 {
+        let ch = pattern[p.pos]
+        if ch == '|' or ch == ')' then { break }
+        let part = regexprog_parse_quantified(p)
+        if p.err_code.length() > 0 then { break }
+        if part.op != -1 then {
+            regexprog_append_part(parts, part)
+        }
+    }
+    if parts.length() == 0 then {
+        return regexprog_make_re(regsyntax.OP_EMPTY_MATCH, 0, [], [], 0, 0, 0, "")
+    }
+    if parts.length() == 1 then { return parts[0] }
+    return regexprog_make_re(regsyntax.OP_CONCAT, 0, parts, [], 0, 0, 0, "")
+}
+
+function regexprog_parse_alt(mutable p: RegexProgParser) -> RegSyntaxRegexp {
+    let pattern = p.pattern
+    let mutable branches: [RegSyntaxRegexp] = []
+    branches.push(regexprog_parse_sequence(p))
+    while p.err_code.length() == 0 and p.pos < pattern.length() and pattern[p.pos] == '|' {
+        p.pos += 1
+        branches.push(regexprog_parse_sequence(p))
+    }
+    if p.err_code.length() > 0 then {
+        return regexprog_make_re(regsyntax.OP_NOMATCH, p.flags, [], [], 0, 0, 0, "")
+    }
+    if branches.length() == 1 then { return branches[0] }
+    let mutable all_empty = true
+    let mutable i = 0
+    while i < branches.length() {
+        if branches[i].op != regsyntax.OP_EMPTY_MATCH then { all_empty = false }
+        i += 1
+    }
+    if all_empty then {
+        return regexprog_make_re(regsyntax.OP_EMPTY_MATCH, 0, [], [], 0, 0, 0, "")
+    }
+    return regexprog_make_re(regsyntax.OP_ALTERNATE, 0, branches, [], 0, 0, 0, "")
+}
+
+function regexprog_parse_internal(pattern: string, flags: integer) -> RegexProgParseOutput {
+    let mutable p = RegexProgParser(pattern: pattern, pos: 0, flags: flags, cap: 1, depth: 0, err_code: "", err_expr: "")
+    let node = regexprog_parse_alt(p)
+    if p.err_code.length() == 0 and p.pos < pattern.length() then {
+        if pattern[p.pos] == ')' then {
+            regexprog_parser_error(p, regsyntax.ERR_UNEXPECTED_PAREN)
+        } else {
+            regexprog_parser_error(p, regsyntax.ERR_INTERNAL_ERROR)
+        }
+    }
+    if p.err_code.length() > 0 then {
+        return RegexProgParseOutput(node: regexprog_make_re(regsyntax.OP_NOMATCH, flags, [], [], 0, 0, 0, ""), err_code: p.err_code)
+    }
+    return RegexProgParseOutput(node: node, err_code: "")
 }
 
 function regexprog_validate(pattern: string) -> string {
-    let mutable i = 0
-    let mutable parens = 0
-    let mutable in_class = false
-    let mutable escaped = false
-    while i < pattern.length() {
-        let ch = pattern[i]
-        if escaped then {
-            escaped = false
-        } else if ch == '\\' then {
-            escaped = true
-        } else if in_class then {
-            if ch == ']' then { in_class = false }
-        } else if ch == '[' then {
-            in_class = true
-        } else if ch == '(' then {
-            parens += 1
-        } else if ch == ')' then {
-            if parens == 0 then { return regsyntax.ERR_UNEXPECTED_PAREN }
-            parens -= 1
-        }
-        i += 1
-    }
-    if escaped then { return regsyntax.ERR_TRAILING_BACKSLASH }
-    if in_class then { return regsyntax.ERR_MISSING_BRACKET }
-    if parens > 0 then { return regsyntax.ERR_MISSING_PAREN }
-    return ""
+    let parsed = regexprog_parse_internal(pattern, regsyntax.FLAG_PERL)
+    return parsed.err_code
 }
 
 function regexprog_parse(s: string, flags: integer) -> Result<RegSyntaxRegexp, RegSyntaxError> {
-    let err = regexprog_validate(s)
-    if err.length() > 0 then {
-        return Result.error(problem: RegSyntaxError(code: err, expr: s))
-    }
     if (flags & regsyntax.FLAG_LITERAL) != 0 then {
         let mutable runes: [integer] = []
         let mutable i = 0
@@ -523,9 +1362,11 @@ function regexprog_parse(s: string, flags: integer) -> Result<RegSyntaxRegexp, R
         }
         return Result.ok(value: regexprog_make_re(regsyntax.OP_LITERAL, flags, [], runes, 0, 0, 0, ""))
     }
-    let node = regexcap.parse(s)
-    let ast = regexprog_from_cap(node, flags)
-    return Result.ok(value: ast)
+    let parsed = regexprog_parse_internal(s, flags)
+    if parsed.err_code.length() > 0 then {
+        return Result.error(problem: RegSyntaxError(code: parsed.err_code, expr: s))
+    }
+    return Result.ok(value: parsed.node)
 }
 
 // --- Prog helpers ---

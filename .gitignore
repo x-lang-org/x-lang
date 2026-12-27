@@ -1,9 +1,18 @@
 # Compiler build outputs
 compiler/_build/
 compiler/_build_agent/
+**/*.objs/
+**/*.eobjs/
+**/.merlin-conf/
+compiler/bin/x.mli
+compiler/bin/xfmt.mli
 
 # Lean / Lake build outputs
 formal/.lake/
+
+# Local scratch / snapshot state
+.alma-snapshots/
+.scratch-echo/
 
 # Python caches
 __pycache__/

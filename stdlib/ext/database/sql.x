@@ -14,6 +14,7 @@ import errors
 import math
 import parse
 import strings
+import time
 
 constant SQL_ERR_NO_ROWS = "sql: no rows in result set"
 constant SQL_ERR_TX_DONE = "sql: transaction has already been committed or rolled back"
@@ -1218,7 +1219,7 @@ function sql_open(driver_name: string, dsn: string) -> Result<SqlDB, Error> {
         return Result.error(problem: sql_error("sql: unknown driver " + driver_name))
     }
     let mutable tables: [SqlTable] = []
-    let now = _runtime_time_monotonic_ns()
+    let now = time.monotonic_ns()
     return Result.ok(value: SqlDB(tables: tables, closed: false, last_insert_id: 0, max_open_conns: 1, max_idle_conns: 1, driver_name: lower, conn_max_lifetime_ns: 0, conn_max_idle_time_ns: 0, opened_at_ns: now, last_used_at_ns: now))
 }
 
@@ -1250,7 +1251,7 @@ function sql_parse_bool_text(text: string) -> Option<boolean> {
 }
 
 function sql_db_touch(mutable db: SqlDB) {
-    db.last_used_at_ns = _runtime_time_monotonic_ns()
+    db.last_used_at_ns = time.monotonic_ns()
 }
 
 function sql_scanner_scan(mutable target: SqlScannerTarget, src: SqlValue) -> Result<unit, Error> {
@@ -1430,7 +1431,7 @@ function sql_db_set_conn_max_lifetime(mutable db: SqlDB, duration_ns: integer) {
 }
 
 function sql_db_connection_expired(db: SqlDB) -> boolean {
-    let now = _runtime_time_monotonic_ns()
+    let now = time.monotonic_ns()
     if db.conn_max_lifetime_ns > 0 and db.opened_at_ns > 0 then {
         if now - db.opened_at_ns >= db.conn_max_lifetime_ns then { return true }
     }
@@ -1445,7 +1446,7 @@ function sql_db_connection_expired(db: SqlDB) -> boolean {
 function sql_db_expire_if_needed(mutable db: SqlDB) {
     if sql_db_connection_expired(db) then {
         // Replacement connection: both creation and last-use times reset.
-        let now = _runtime_time_monotonic_ns()
+        let now = time.monotonic_ns()
         db.opened_at_ns = now
         db.last_used_at_ns = now
     }

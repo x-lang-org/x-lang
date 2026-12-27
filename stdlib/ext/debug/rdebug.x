@@ -37,6 +37,7 @@ import filesystem
 import io
 import os
 import time
+import thread
 
 record GoDebugBuildSetting {
     key: string,
@@ -344,7 +345,7 @@ function rdebug_config_set_crash_output(mutable config: GoDebugConfig, value: in
 
 function rdebug_set_max_stack(bytes_limit: integer) -> integer {
     if bytes_limit < 0 then {
-        _runtime_fail("rdebug.set_max_stack: negative limit")
+        errors.panic("rdebug.set_max_stack: negative limit")
     }
     let old = RDEBUG_CONFIG.max_stack
     rdebug_config_set_stack(RDEBUG_CONFIG, bytes_limit)
@@ -353,7 +354,7 @@ function rdebug_set_max_stack(bytes_limit: integer) -> integer {
 
 function rdebug_set_max_threads(count: integer) -> integer {
     if count < 1 then {
-        _runtime_fail("rdebug.set_max_threads: count must be positive")
+        errors.panic("rdebug.set_max_threads: count must be positive")
     }
     let old = RDEBUG_CONFIG.max_threads
     rdebug_config_set_threads(RDEBUG_CONFIG, count)
@@ -383,7 +384,7 @@ function rdebug_set_crash_output(file: File) -> Result<unit, Error> {
 // ---- stacks and heap dump ----
 
 function rdebug_stack() -> Bytes {
-    let tid = _runtime_thread_current_id()
+    let tid = thread.current_id()
     let snapshot = _runtime_gc_stats()
     let mutable exe = ""
     let found = os.executable_path()
@@ -422,7 +423,7 @@ function rdebug_write_heap_dump(fd: integer) {
     when result is {
         Result.ok(value: ok) => {}
         Result.error(problem: e) => {
-            _runtime_fail("rdebug.write_heap_dump: {e.message}")
+            errors.panic("rdebug.write_heap_dump: {e.message}")
         }
     }
 }

@@ -186,7 +186,7 @@ function rtrace_task_from_context(ctx: Context) -> integer {
 }
 
 function rtrace_emit(kind: string, category: string, message: string, task_id: integer) {
-    let now = _runtime_time_monotonic_ns()
+    let now = time.monotonic_ns()
     if RTRACE_STATE.enabled then {
         rtrace_state_append(RTRACE_STATE, GoTraceEvent(
             offset_ns: now - RTRACE_STATE.start_ns,
@@ -295,8 +295,8 @@ function rtrace_start(handle: integer) -> Result<unit, Error> {
             kind: ErrorKind.already_exists,
             message: "trace: tracing already enabled"))
     }
-    let start_ns = _runtime_time_monotonic_ns()
-    let wall_ns = _runtime_time_wall_ns()
+    let start_ns = time.monotonic_ns()
+    let wall_ns = time.wall_ns()
     rtrace_state_start(RTRACE_STATE, handle, start_ns, wall_ns)
     return Result.ok(value: ())
 }
@@ -305,7 +305,7 @@ function rtrace_stop() {
     if not RTRACE_STATE.enabled then {
         return
     }
-    let now = _runtime_time_monotonic_ns()
+    let now = time.monotonic_ns()
     let mutable duration = now - RTRACE_STATE.start_ns
     if duration < 0 then {
         duration = 0
@@ -348,7 +348,7 @@ function rtrace_logf(ctx: Context, category: string, format: string, args: [any]
 
 function rtrace_new_task(ctx: Context, task_type: string) -> (Context, GoTraceTask) {
     let id = rtrace_next_id(RTRACE_STATE)
-    let start_ns = _runtime_time_monotonic_ns()
+    let start_ns = time.monotonic_ns()
     rtrace_emit("task_begin", task_type, "", id)
     let task_ctx = context.with_value(ctx, RTRACE_TASK_KEY, context.integer_value(id))
     return (task_ctx, GoTraceTask(id: id, task_type: task_type, start_ns: start_ns, ended: false))
@@ -359,7 +359,7 @@ function rtrace_task_end(mutable task: GoTraceTask) {
         return
     }
     task.ended = true
-    let now = _runtime_time_monotonic_ns()
+    let now = time.monotonic_ns()
     let mutable duration = now - task.start_ns
     if duration < 0 then {
         duration = 0
@@ -373,7 +373,7 @@ function rtrace_start_region(ctx: Context, region_type: string) -> GoTraceRegion
         return GoTraceRegion(id: 0, region_type: region_type, start_ns: 0, ended: true, task_id: task_id)
     }
     let id = rtrace_next_id(RTRACE_STATE)
-    let start_ns = _runtime_time_monotonic_ns()
+    let start_ns = time.monotonic_ns()
     rtrace_emit("region_begin", region_type, "", task_id)
     return GoTraceRegion(id: id, region_type: region_type, start_ns: start_ns, ended: false, task_id: task_id)
 }
@@ -383,7 +383,7 @@ function rtrace_region_end(mutable region: GoTraceRegion) {
         return
     }
     region.ended = true
-    let now = _runtime_time_monotonic_ns()
+    let now = time.monotonic_ns()
     let mutable duration = now - region.start_ns
     if duration < 0 then {
         duration = 0
@@ -431,8 +431,8 @@ function rtrace_flight_recorder_start(mutable recorder: GoTraceFlightRecorder) -
             kind: ErrorKind.already_exists,
             message: "cannot enable a enabled flight recorder"))
     }
-    let start_ns = _runtime_time_monotonic_ns()
-    let wall_ns = _runtime_time_wall_ns()
+    let start_ns = time.monotonic_ns()
+    let wall_ns = time.wall_ns()
     rtrace_recorder_set_started(recorder, start_ns, wall_ns)
     rtrace_state_add_recorder(RTRACE_STATE, recorder)
     return Result.ok(value: ())
@@ -456,7 +456,7 @@ function rtrace_flight_recorder_write_to(recorder: GoTraceFlightRecorder, handle
             kind: ErrorKind.invalid_state,
             message: "cannot snapshot a disabled flight recorder"))
     }
-    let now = _runtime_time_monotonic_ns()
+    let now = time.monotonic_ns()
     let mutable duration = now - recorder.start_ns
     if duration < 0 then {
         duration = 0

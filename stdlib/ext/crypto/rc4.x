@@ -35,7 +35,7 @@ function rc4_init_state(mutable cipher: Cipher) {
     let mutable j = 0
     index = 0
     while index < 256 {
-        j = (j + cipher.s[index] + (_runtime_bytes_get(cipher.key, index % key_len) & 255)) & 255
+        j = (j + cipher.s[index] + (bytes.at(cipher.key, index % key_len) & 255)) & 255
         let temp = cipher.s[index]
         cipher.s[index] = cipher.s[j]
         cipher.s[j] = temp
@@ -80,7 +80,7 @@ function rc4_xor_key_stream(mutable cipher: Cipher, input: Bytes) -> Bytes {
         cipher.s[i] = cipher.s[j]
         cipher.s[j] = temp
         let k = cipher.s[(cipher.s[i] + cipher.s[j]) & 255]
-        bytes.append(out, ((_runtime_bytes_get(input, offset) & 255) ^ k) & 255)
+        bytes.append(out, ((bytes.at(input, offset) & 255) ^ k) & 255)
         offset += 1
     }
     cipher.i = i

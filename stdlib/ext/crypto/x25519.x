@@ -105,8 +105,8 @@ function x25519_fe_from_le(data: Bytes, offset: integer) -> [integer] {
     let mutable out: [integer] = []
     let mutable i = 0
     while i < 16 {
-        let lo = _runtime_bytes_get(data, offset + i * 2) & 255
-        let hi = _runtime_bytes_get(data, offset + i * 2 + 1) & 255
+        let lo = bytes.at(data, offset + i * 2) & 255
+        let hi = bytes.at(data, offset + i * 2 + 1) & 255
         out.push(lo | (hi << 8))
         i += 1
     }
@@ -235,8 +235,8 @@ function x25519_fe_is_zero(a: [integer]) -> boolean {
 
 function x25519_clamp(scalar: Bytes) -> Bytes {
     let clamped = bytes.copy(scalar)
-    bytes.set(clamped, 0, (_runtime_bytes_get(clamped, 0) & 255) & 248)
-    bytes.set(clamped, 31, ((_runtime_bytes_get(clamped, 31) & 255) & 127) | 64)
+    bytes.set(clamped, 0, (bytes.at(clamped, 0) & 255) & 248)
+    bytes.set(clamped, 31, ((bytes.at(clamped, 31) & 255) & 127) | 64)
     return clamped
 }
 
@@ -260,7 +260,7 @@ function x25519_scalarmult(scalar: Bytes, point: Bytes) -> Result<Bytes, Error> 
     }
     let clamped = x25519_clamp(scalar)
     let u_bytes = bytes.copy(point)
-    bytes.set(u_bytes, 31, (_runtime_bytes_get(u_bytes, 31) & 255) & 127)
+    bytes.set(u_bytes, 31, (bytes.at(u_bytes, 31) & 255) & 127)
     let x1 = x25519_fe_normalize(x25519_fe_from_le(u_bytes, 0))
     let a24 = 121665
     let mutable x2 = x25519_fe_one()
@@ -270,7 +270,7 @@ function x25519_scalarmult(scalar: Bytes, point: Bytes) -> Result<Bytes, Error> 
     let mutable swap = 0
     let mutable t = 254
     while t >= 0 {
-        let bit = (_runtime_bytes_get(clamped, t / 8) >> (t % 8)) & 1
+        let bit = (bytes.at(clamped, t / 8) >> (t % 8)) & 1
         swap = swap ^ bit
         if swap != 0 then {
             let tx = x2
@@ -312,7 +312,7 @@ function x25519_scalarmult(scalar: Bytes, point: Bytes) -> Result<Bytes, Error> 
     let mutable all_zero = true
     let mutable i = 0
     while i < 32 {
-        if (_runtime_bytes_get(encoded, i) & 255) != 0 then {
+        if (bytes.at(encoded, i) & 255) != 0 then {
             all_zero = false
         }
         i += 1

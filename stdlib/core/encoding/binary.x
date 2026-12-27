@@ -55,13 +55,13 @@ function binary_read_unsigned(data: Bytes, offset: integer, width: integer, big_
     if big_endian then {
         let mutable index = 0
         while index < width {
-            value = (value << 8) | (_runtime_bytes_get(data, offset + index) & 255)
+            value = (value << 8) | (bytes.at(data, offset + index) & 255)
             index += 1
         }
     } else {
         let mutable index = width - 1
         while index >= 0 {
-            value = (value << 8) | (_runtime_bytes_get(data, offset + index) & 255)
+            value = (value << 8) | (bytes.at(data, offset + index) & 255)
             index -= 1
         }
     }
@@ -268,7 +268,7 @@ function binary_decode_varint(data: Bytes, offset: integer = 0) -> Result<Varint
         if position >= count then {
             return Result.error(problem: binary_range_error("binary.decode_varint: unexpected end of input"))
         }
-        let byte = _runtime_bytes_get(data, position)
+        let byte = bytes.at(data, position)
         position += 1
         if shift == 63 then {
             if (byte & 254) != 0 then {
