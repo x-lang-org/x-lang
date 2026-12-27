@@ -1,5 +1,10 @@
 (* Command-line interface for the X compiler. *)
 
+(* Diagnostics and JSON must be byte-identical on every platform: keep
+   stdout/stderr in binary mode on Windows (OCaml text mode turns LF into
+   CRLF, which breaks LF-normalised goldens and JSON line framing). *)
+let () = if Sys.win32 then (set_binary_mode_out stdout true; set_binary_mode_out stderr true)
+
 let read_file path =
   let ic = open_in_bin path in
   Fun.protect
@@ -13,8 +18,15 @@ let write_file path content =
     (fun () -> output_string oc content)
 
 let report_error file src (pos : Ast.pos) msg =
+  (* Strip a trailing CR from the echoed source line and write diagnostics
+     with explicit LF on Windows so human-readable errors match the JSON
+     diagnostics (which are always LF) and the stage1 frontend. *)
+  let strip_cr line =
+    let n = String.length line in
+    if n > 0 && line.[n - 1] = '\r' then String.sub line 0 (n - 1) else line
+  in
   Printf.eprintf "%s:%d:%d: error: %s\n" file pos.Ast.line pos.Ast.col msg;
-  let lines = String.split_on_char '\n' src in
+  let lines = String.split_on_char '\n' src |> List.map strip_cr in
   if pos.line >= 1 && pos.line <= List.length lines then begin
     let line = List.nth lines (pos.line - 1) in
     Printf.eprintf "  %s\n" line;
