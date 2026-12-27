@@ -32,7 +32,7 @@ function main() {
 - [能力覆盖矩阵](../doc/x-standard-library-coverage.md)：C23、Go 1.27、Zig 0.17、Rust 1.99 标准库能力与 X 模块的定性对应。
 - [逐项 API 对应表](../doc/api-coverage/README.md)：每个语言一张完整表，逐项列出每个来源 API 并仅在 X 有对应时勾选（[C23](../doc/api-coverage/c23.md)、[Go 1.27](../doc/api-coverage/go.md)、[Zig 0.17](../doc/api-coverage/zig.md)、[Rust 1.99](../doc/api-coverage/rust.md)）。
 
-本目录分层组织，共 **457 个标准库模块**（基础可移植层 92 个、平台基础层 54 个、扩展层 311 个），并在 `test/stdlib/` 提供 **437 个标准库测试文件**（`*_test.x`，通过 `python -I test/stdlib/run.py` 或 `X_BIN=... python -I test/stdlib/run.py` 运行）。全部模块为自包含标准库实现，零第三方依赖；编译器可以 `import` 下列任意模块。
+本目录分层组织，共 **457 个标准库模块**（基础可移植层 92 个、平台基础层 54 个、扩展层 311 个），并在 `test/stdlib/` 提供 **434 个标准库测试文件**（`*_test.x`，通过 `python -I test/stdlib/run.py` 或 `X_BIN=... python -I test/stdlib/run.py` 运行）。全部模块为自包含标准库实现，零第三方依赖；编译器可以 `import` 下列任意模块。
 
 ## 语言与运行时能力
 

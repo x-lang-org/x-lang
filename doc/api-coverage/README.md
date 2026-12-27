@@ -15,7 +15,7 @@
 
 ## 口径
 
-- **✅**：在 X 当前已实现的 455 个标准库模块（按目录树 `stdlib/core/` 90 个、`stdlib/platform/` 54 个、`stdlib/ext/` 311 个，模块按 C/Go/Zig/Rust 领域层级组织在 `lang/math/text/data/encoding/algorithms` 等子目录）、核心类型方法、语言构造或运行时原语中，存在经核对的对应 API。
+- **✅**：在 X 当前已实现的 457 个标准库模块（按目录树 `stdlib/core/` 92 个、`stdlib/platform/` 54 个、`stdlib/ext/` 311 个，模块按 C/Go/Zig/Rust 领域层级组织在 `lang/math/text/data/encoding/algorithms` 等子目录）、核心类型方法、语言构造或运行时原语中，存在经核对的对应 API。
 - **☐**：本次逐项审计未找到可核对的对应 API；当前四张表已无未勾选条目（0 条）。
 - **X 对应 API** 使用实际的 X 名称（模块函数、内建函数、choice 分支、records、核心方法或语言构造，例如 `asm(...)`）；一个条目有多个可替代对应时以 ` / ` 分隔。对应以能力核对为主，签名、错误返回方式与边界语义可能不同；跨平台或硬件相关条目在宿主平台上可能采用软件模型、条件降级或显式错误返回，具体限制以 `stdlib/README.md` 与 `doc/x-standard-library-design.md` 为准。
 - 完整表保留所有来源 API 行，不删除、不合并计数；`有对应的分组分布` 与完整 API 表的分组、行数完全一致。
