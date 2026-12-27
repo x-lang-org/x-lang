@@ -2537,9 +2537,193 @@ function stage1_hir_check_unique_type_params(context: string, names: [string], p
     }
 }
 
+// A `where` bound must name a type, an interface, or a declared type
+// parameter: list/map/tuple/union/function/channel forms are rejected.
+function stage1_hir_valid_where_bound(ty: Stage1AstTyp) -> boolean {
+    when ty is {
+        Stage1AstTyp.basic(name: _n) => { return true }
+        Stage1AstTyp.named(name: _n, args: _a) => { return true }
+        _ => { return false }
+    }
+    return false
+}
+
+// Conservative structural compatibility for repeated `where` bounds on an
+// outer type parameter (mirrors compiler/lib/interface_check.ml
+// `types_compatible`): type variables, `any`/`Self` and `_` are compatible
+// with anything; otherwise the bounds must have the same shape.
+function stage1_hir_where_bound_compatible(vars: [string], a: Stage1AstTyp, b: Stage1AstTyp) -> boolean {
+    when a is {
+        Stage1AstTyp.infer => { return true }
+        Stage1AstTyp.named(name: an, args: aargs) => {
+            if stage1_hir_list_contains_string(vars, an) or an == "any" or an == "Self" then {
+                return true
+            }
+            when b is {
+                Stage1AstTyp.named(name: bn, args: bargs) => {
+                    if stage1_hir_list_contains_string(vars, bn) or bn == "any" or bn == "Self" then {
+                        return true
+                    }
+                    if an != bn or aargs.length() != bargs.length() then {
+                        return false
+                    }
+                    let mutable i = 0
+                    while i < aargs.length() {
+                        if not stage1_hir_where_bound_compatible(vars, aargs[i], bargs[i]) then {
+                            return false
+                        }
+                        i += 1
+                    }
+                    return true
+                }
+                _ => { return false }
+            }
+        }
+        Stage1AstTyp.basic(name: an) => {
+            when b is {
+                Stage1AstTyp.basic(name: bn) => { return an == bn }
+                _ => { return false }
+            }
+        }
+        Stage1AstTyp.list_of(elem: ae) => {
+            when b is {
+                Stage1AstTyp.list_of(elem: be) => {
+                    return stage1_hir_where_bound_compatible(vars, ae, be)
+                }
+                _ => { return false }
+            }
+        }
+        Stage1AstTyp.array_of(elem: ae, length: an) => {
+            when b is {
+                Stage1AstTyp.array_of(elem: be, length: bn) => {
+                    return an == bn and stage1_hir_where_bound_compatible(vars, ae, be)
+                }
+                _ => { return false }
+            }
+        }
+        Stage1AstTyp.map_of(key: ak, value: av) => {
+            when b is {
+                Stage1AstTyp.map_of(key: bk, value: bv) => {
+                    let mutable ok = stage1_hir_where_bound_compatible(vars, ak, bk)
+                    if ok then {
+                        ok = stage1_hir_where_bound_compatible(vars, av, bv)
+                    }
+                    return ok
+                }
+                _ => { return false }
+            }
+        }
+        Stage1AstTyp.tuple_of(items: ai) => {
+            when b is {
+                Stage1AstTyp.tuple_of(items: bi) => {
+                    if ai.length() != bi.length() then { return false }
+                    let mutable i = 0
+                    while i < ai.length() {
+                        if not stage1_hir_where_bound_compatible(vars, ai[i], bi[i]) then {
+                            return false
+                        }
+                        i += 1
+                    }
+                    return true
+                }
+                _ => { return false }
+            }
+        }
+        Stage1AstTyp.union_of(items: ai) => {
+            when b is {
+                Stage1AstTyp.union_of(items: bi) => {
+                    if ai.length() != bi.length() then { return false }
+                    let mutable i = 0
+                    while i < ai.length() {
+                        if not stage1_hir_where_bound_compatible(vars, ai[i], bi[i]) then {
+                            return false
+                        }
+                        i += 1
+                    }
+                    return true
+                }
+                _ => { return false }
+            }
+        }
+        Stage1AstTyp.func_of(args: aa, ret: ar) => {
+            when b is {
+                Stage1AstTyp.func_of(args: ba, ret: br) => {
+                    if aa.length() != ba.length() then { return false }
+                    let mutable i = 0
+                    while i < aa.length() {
+                        if not stage1_hir_where_bound_compatible(vars, aa[i], ba[i]) then {
+                            return false
+                        }
+                        i += 1
+                    }
+                    return stage1_hir_where_bound_compatible(vars, ar, br)
+                }
+                _ => { return false }
+            }
+        }
+        Stage1AstTyp.channel_of(elem: ae, direction: ad) => {
+            when b is {
+                Stage1AstTyp.channel_of(elem: be, direction: bd) => {
+                    let mutable same_dir = false
+                    when ad is {
+                        Option.some(value: a1) => {
+                            when bd is {
+                                Option.some(value: b1) => { same_dir = a1 == b1 }
+                                Option.none => { }
+                            }
+                        }
+                        Option.none => {
+                            when bd is {
+                                Option.none => { same_dir = true }
+                                Option.some(value: _b1) => { }
+                            }
+                        }
+                    }
+                    let mutable ok = same_dir
+                    if ok then {
+                        ok = stage1_hir_where_bound_compatible(vars, ae, be)
+                    }
+                    return ok
+                }
+                _ => { return false }
+            }
+        }
+        _ => { return true }
+    }
+    return true
+}
+
+function stage1_hir_find_outer_where(
+    constraints: [Stage1AstWhereConstraint],
+    param: string) -> Option<Stage1AstWhereConstraint> {
+    let mutable i = 0
+    while i < constraints.length() {
+        if constraints[i].wc_param == param then {
+            return Option.some(value: constraints[i])
+        }
+        i += 1
+    }
+    return Option.none
+}
+
 function stage1_hir_validate_where(
     scope: [string],
     constraints: [Stage1AstWhereConstraint],
+    arities: {string: integer},
+    context: string) {
+    let mutable no_outer: [Stage1AstWhereConstraint] = []
+    stage1_hir_validate_where_with_outer(scope, constraints, no_outer, "", arities, context)
+}
+
+// Validate `where` constraints.  `outer_where`/`outer_context` describe the
+// enclosing record/interface when validating a method: a constraint on an
+// outer type parameter may repeat the outer bound but may not narrow it to an
+// incompatible bound (mirrors compiler/lib/interface_check.ml).
+function stage1_hir_validate_where_with_outer(
+    scope: [string],
+    constraints: [Stage1AstWhereConstraint],
+    outer_where: [Stage1AstWhereConstraint],
+    outer_context: string,
     arities: {string: integer},
     context: string) {
     let mutable seen: {string: boolean} = {}
@@ -2559,11 +2743,32 @@ function stage1_hir_validate_where(
             }
             _ => { }
         }
+        if not stage1_hir_valid_where_bound(wc.wc_bound) then {
+            stage1_hir_fail(wc.wc_pos,
+                context + " has a `where " + wc.wc_param + ":` constraint with bound `"
+                + stage1_ast.type_text(wc.wc_bound)
+                + "`; a constraint bound must be a basic type, an interface, a declared type, or a type parameter")
+        }
         if wc.wc_param in seen then {
             stage1_hir_fail(wc.wc_pos,
                 context + " has more than one `where` constraint for `" + wc.wc_param + "`")
         }
         seen[wc.wc_param] = true
+        if outer_context != "" then {
+            when stage1_hir_find_outer_where(outer_where, wc.wc_param) is {
+                Option.some(value: outer_wc) => {
+                    if not stage1_hir_where_bound_compatible(scope, outer_wc.wc_bound, wc.wc_bound) then {
+                        stage1_hir_fail(wc.wc_pos,
+                            context + " has a `where` constraint for `" + wc.wc_param
+                            + "` with bound `" + stage1_ast.type_text(wc.wc_bound)
+                            + "`, conflicting with the `where " + wc.wc_param + ": "
+                            + stage1_ast.type_text(outer_wc.wc_bound)
+                            + "` constraint on " + outer_context)
+                    }
+                }
+                Option.none => { }
+            }
+        }
         stage1_hir_validate_type(wc.wc_bound, scope, arities,
             context + " `where " + wc.wc_param + "`", wc.wc_pos)
         i += 1
@@ -2737,7 +2942,8 @@ function stage1_hir_validate_interface(iface: Stage1HirInterface, arities: {stri
         let mcontext = context + " method `" + method.him_name + "`"
         stage1_hir_check_unique_type_params(mcontext, method.him_type_params, method.him_pos)
         let scope = stage1_hir_concat_strings(method.him_type_params, iface.hi_type_params)
-        stage1_hir_validate_where(scope, method.him_where, arities, mcontext)
+        stage1_hir_validate_where_with_outer(scope, method.him_where,
+            iface.hi_where, context, arities, mcontext)
         stage1_hir_validate_param_list(mcontext, method.him_params, scope, arities, true)
         when method.him_ret is {
             Option.some(value: t) => {
@@ -2949,7 +3155,22 @@ function stage1_hir_validate_function(
     let context = "function `" + fn.hf_name + "`"
     stage1_hir_check_unique_type_params(context, fn.hf_type_params, fn.hf_pos)
     let scope = stage1_hir_concat_strings(fn.hf_type_params, outer_params)
-    stage1_hir_validate_where(scope, fn.hf_where, arities, context)
+    let mutable outer_where: [Stage1AstWhereConstraint] = []
+    let mutable outer_context = ""
+    when fn.hf_owner_record is {
+        Option.some(value: rec_name) => {
+            when stage1_hir_find_record(program, rec_name) is {
+                Option.some(value: rec) => {
+                    outer_where = rec.hr_where
+                    outer_context = "record `" + rec_name + "`"
+                }
+                Option.none => { }
+            }
+        }
+        Option.none => { }
+    }
+    stage1_hir_validate_where_with_outer(scope, fn.hf_where, outer_where,
+        outer_context, arities, context)
     stage1_hir_validate_param_list(context, fn.hf_params, scope, arities, false)
     when fn.hf_ret is {
         Option.some(value: t) => {

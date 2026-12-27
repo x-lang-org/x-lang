@@ -6,6 +6,8 @@ open Xir
 type record_entry = {
   re_name : string;
   re_id : int;
+  re_type_params : string list;
+  re_where : where_constraint list;
   re_fields : field_decl list;
   re_methods : (string, func_decl) Hashtbl.t;
 }
@@ -19,6 +21,8 @@ type choice_variant = {
 type choice_entry = {
   ce_name : string;
   ce_id : int;
+  ce_type_params : string list;
+  ce_where : where_constraint list;
   ce_variants : (string, choice_variant) Hashtbl.t;
   ce_list : choice_variant list;
 }
@@ -42,6 +46,7 @@ type info = {
   mutable choices_meta : choice_meta list;
   mutable extra_functions : (func_decl * int * bool list) list;
   mutable lambda_counter : int;
+  interfaces : (string, bool) Hashtbl.t;
 }
 
 type binding = { b_slot : int; b_mutable : bool; b_boxed : bool }
@@ -68,6 +73,8 @@ type ctx = {
   ret_type : typ option;
   fname : string;
   type_params : string list;
+  where_bounds : (string * typ) list;
+  interfaces : (string, bool) Hashtbl.t;
   module_name : string option;
   mutable handlers : int list;
   mutable try_cleanups : try_cleanup list;
@@ -926,6 +933,101 @@ let set_slot_type ctx s ty =
     | Some old when old = ty -> ()
     | Some _ -> Hashtbl.remove ctx.slot_types s
 
+(* ------------------------------------------------------------------------- *)
+(* `where` generic constraint solving                                         *)
+(*                                                                           *)
+(* X generics are erased at runtime, so a `where T: Bound` constraint is      *)
+(* checked statically wherever the source gives concrete evidence:            *)
+(*                                                                           *)
+(*   - a type parameter with a `where T: Bound` constraint is bound to that   *)
+(*     bound inside the declaration's body: a value of type `T` (parameter,   *)
+(*     local, or expression result) is checked and inferred as the bound type *)
+(*     (so `a >= b` on `T where T: integer` infers a boolean comparison and   *)
+(*     `return a` matches the bound); an unconstrained `T` keeps the dynamic  *)
+(*     fallback;                                                              *)
+(*   - a call to a generic function `f<T>(...) where T: Bound` with a         *)
+(*     concrete argument type `A` solves `T := A` and requires `A` to satisfy *)
+(*     the bound: a basic bound (`integer`, `float`, `boolean`, `character`,  *)
+(*     `string`) must equal `A`; a declared interface bound requires `A` to   *)
+(*     be a record named `<Interface>Impl` that implements it; a bound that   *)
+(*     names another type parameter is satisfied by the same rule; unknown    *)
+(*     named bounds stay conservative;                                        *)
+(*   - a call whose type argument cannot be inferred (no argument mentions    *)
+(*     `T`) is rejected only when the constraint is concrete and unsolvable.  *)
+(*                                                                           *)
+(* The solver is conservative: any type that mentions a type parameter, an    *)
+(* alias, `Self`, `any` or `_` is accepted, so generic bodies keep the        *)
+(* dynamic fallback.                                                          *)
+(* ------------------------------------------------------------------------- *)
+
+let rec type_mentions_var vars = function
+  | TInfer -> true
+  | TBasic _ -> false
+  | TNamed (name, args) ->
+      List.mem name vars || List.exists (type_mentions_var vars) args
+  | TList t | TArray (t, _) | TChannel (t, _) -> type_mentions_var vars t
+  | TMap (k, v) -> type_mentions_var vars k || type_mentions_var vars v
+  | TTuple ts | TUnion ts -> List.exists (type_mentions_var vars) ts
+  | TFunc (args, ret) ->
+      List.exists (type_mentions_var vars) args || type_mentions_var vars ret
+
+let rec substitute_type_vars bindings ty =
+  match ty with
+  | TBasic _ | TInfer -> ty
+  | TNamed (name, args) ->
+      (match List.assoc_opt name bindings with
+       | Some bound -> bound
+       | None -> TNamed (name, List.map (substitute_type_vars bindings) args))
+  | TList t -> TList (substitute_type_vars bindings t)
+  | TArray (t, n) -> TArray (substitute_type_vars bindings t, n)
+  | TMap (k, v) ->
+      TMap (substitute_type_vars bindings k, substitute_type_vars bindings v)
+  | TTuple ts -> TTuple (List.map (substitute_type_vars bindings) ts)
+  | TUnion ts -> TUnion (List.map (substitute_type_vars bindings) ts)
+  | TFunc (args, ret) ->
+      TFunc (List.map (substitute_type_vars bindings) args,
+             substitute_type_vars bindings ret)
+  | TChannel (t, d) -> TChannel (substitute_type_vars bindings t, d)
+
+(* Does concrete type `actual` satisfy `where param: bound`?  `interfaces`
+   maps declared interface names to `true` for marker interfaces (no methods).
+   `vars` are the in-scope type parameters (a bound naming one of them is
+   satisfied by the same rule). *)
+let rec satisfies_where_bound interfaces vars param bound actual =
+  if type_mentions_var (param :: vars) actual then true
+  else
+    match bound with
+    | TInfer -> true
+    | TBasic b ->
+        (match actual with
+         | TBasic a -> String.equal a b
+         | _ -> false)
+    | TNamed (iname, []) when Hashtbl.mem interfaces iname ->
+        (* `<Interface>Impl` naming convention from interface_check.ml.  A
+           marker interface (no methods, e.g. `Ordered`) is also satisfied by
+           the ordered basic types. *)
+        let marker = Hashtbl.find interfaces iname in
+        (match actual with
+         | TNamed (aname, _) ->
+             String.equal aname (iname ^ "Impl") || String.equal aname iname
+         | TBasic b ->
+             marker
+             && (String.equal b "integer" || String.equal b "float"
+                 || String.equal b "string" || String.equal b "character")
+         | _ -> false)
+    | TNamed (bname, []) when List.mem bname vars ->
+        (* Bound names another type parameter: treat as a type variable. *)
+        true
+    | TNamed _ ->
+        (* Unknown named bound: conservative. *)
+        true
+    | _ -> true
+
+let where_bound_of params where_list name =
+  if List.mem name params then
+    List.find_opt (fun wc -> String.equal wc.wc_param name) where_list
+  else None
+
 let check_basic_types pos ~what ~expected ~actual =
   match expected, actual with
   | TBasic e, TBasic a when e <> a ->
@@ -935,12 +1037,61 @@ let check_basic_types pos ~what ~expected ~actual =
            what e a e)
   | _ -> ()
 
+(* Resolve a type parameter to its `where` bound, if any.  A constrained
+   parameter behaves as its bound inside the declaration body; an
+   unconstrained parameter stays dynamic (`TInfer`). *)
+let resolve_where_type ctx ty =
+  match ty with
+  | TNamed (name, []) ->
+      (match List.assoc_opt name ctx.where_bounds with
+       | Some bound -> bound
+       | None -> ty)
+  | _ -> ty
+
 let check_slot_expected ctx pos ~what ~expected slot =
+  let expected = resolve_where_type ctx expected in
   match expected, slot_type ctx slot with
   | TInfer, _ -> ()
   | _, None -> ()
   | expected, Some actual ->
-      check_basic_types pos ~what ~expected ~actual
+      check_basic_types pos ~what ~expected ~actual:(resolve_where_type ctx actual)
+
+(* Solve `where T: Bound` constraints at a call/construction site.  For each
+   constraint on a type parameter `T`, the first parameter whose declared type
+   is exactly `T` supplies the concrete type argument; when that argument is
+   concrete (mentions no type parameter) it must satisfy the bound.  Arguments
+   that mention a type parameter stay conservative. *)
+let check_where_constraints ctx pos ~what ~type_params ~where_list ~params slots =
+  if where_list = [] then ()
+  else
+    let param_arr = Array.of_list params in
+    let slot_arr = Array.of_list slots in
+    let vars = ctx.type_params @ type_params in
+    List.iter
+      (fun wc ->
+         let rec find i =
+           if i >= Array.length param_arr then None
+           else
+             let (_, ptype, _) = param_arr.(i) in
+             match ptype with
+             | TNamed (n, []) when String.equal n wc.wc_param ->
+                 (if i < Array.length slot_arr then Some slot_arr.(i)
+                  else find (i + 1))
+             | _ -> find (i + 1)
+         in
+         match find 0 with
+         | None -> ()
+         | Some s ->
+             (match slot_type ctx s with
+              | Some actual when not (type_mentions_var (wc.wc_param :: vars) actual) ->
+                  if not (satisfies_where_bound ctx.interfaces vars wc.wc_param wc.wc_bound actual) then
+                    error pos
+                      (Printf.sprintf
+                         "%s: type argument `%s` = `%s` does not satisfy `where %s: %s`"
+                         what wc.wc_param (string_of_type actual) wc.wc_param
+                         (string_of_type wc.wc_bound))
+              | _ -> ()))
+      where_list
 
 let infer_instr ctx i =
   let get s = Hashtbl.find_opt ctx.slot_types s in
@@ -970,16 +1121,29 @@ let infer_instr ctx i =
        | "~" -> set d (basic "integer")
        | _ -> ())
   | Binary (d, op, a, b) ->
+      let get_eff s =
+        match get s with
+        | Some (TNamed (n, []) as t) ->
+            (match List.assoc_opt n ctx.where_bounds with
+             | Some bound -> Some bound
+             | None -> Some t)
+        | other -> other
+      in
+      let both_eff a b name =
+        match get_eff a, get_eff b with
+        | Some (TBasic x), Some (TBasic y) when x = name && y = name -> true
+        | _ -> false
+      in
       (match op with
        | "==" | "!=" | "<" | "<=" | ">" | ">=" | "in" | "and" | "or" ->
            set d (basic "boolean")
        | "+" ->
-           if both a b "float" then set d (basic "float")
-           else if both a b "integer" then set d (basic "integer")
-           else if both a b "string" then set d (basic "string")
+           if both_eff a b "float" then set d (basic "float")
+           else if both_eff a b "integer" then set d (basic "integer")
+           else if both_eff a b "string" then set d (basic "string")
        | "-" | "*" | "/" | "%" ->
-           if both a b "float" then set d (basic "float")
-           else if both a b "integer" then set d (basic "integer")
+           if both_eff a b "float" then set d (basic "float")
+           else if both_eff a b "integer" then set d (basic "integer")
        | "&" | "|" | "^" | "<<" | ">>" -> set d (basic "integer")
        | _ -> ())
   | MakeList (d, xs) ->
@@ -1793,6 +1957,8 @@ and lower_expr ctx e =
                List.map (fun p -> (p.pname, p.ptype, p.pdefault)) fd.fparams
              in
              let slots = resolve_call_args ctx e.epos ("function `" ^ name ^ "`") params args in
+             check_where_constraints ctx e.epos ~what:("function `" ^ name ^ "`")
+               ~type_params:fd.ftype_params ~where_list:fd.fwhere ~params slots;
              let d = new_slot ctx in
              emit ctx (Call (d, name, slots));
              emit_check_throw ctx;
@@ -1801,6 +1967,8 @@ and lower_expr ctx e =
              let re = Hashtbl.find ctx.info.records name in
              let params = List.map (fun f -> (f.fld_name, f.fld_type, None)) re.re_fields in
              let slots = resolve_call_args ctx e.epos ("record `" ^ name ^ "`") params args in
+             check_where_constraints ctx e.epos ~what:("record `" ^ name ^ "`")
+               ~type_params:re.re_type_params ~where_list:re.re_where ~params slots;
              let d = new_slot ctx in
              emit ctx (RecordNew (d, re.re_id, slots));
              d
@@ -1853,6 +2021,9 @@ and lower_expr ctx e =
                   resolve_call_args ctx e.epos
                     (Printf.sprintf "variant `%s.%s`" ce.ce_name name) params args
                 in
+                check_where_constraints ctx e.epos
+                  ~what:(Printf.sprintf "variant `%s.%s`" ce.ce_name name)
+                  ~type_params:ce.ce_type_params ~where_list:ce.ce_where ~params slots;
                 let d = new_slot ctx in
                 emit ctx (ChoiceNew (d, ce.ce_id, cv.cv_id, slots));
                 d)
@@ -1870,6 +2041,9 @@ and lower_expr ctx e =
                   resolve_call_args ctx e.epos
                     (Printf.sprintf "variant `%s.%s`" tname name) params args
                 in
+                check_where_constraints ctx e.epos
+                  ~what:(Printf.sprintf "variant `%s.%s`" tname name)
+                  ~type_params:ce.ce_type_params ~where_list:ce.ce_where ~params slots;
                 let d = new_slot ctx in
                 emit ctx (ChoiceNew (d, ce.ce_id, cv.cv_id, slots));
                 d)
@@ -1881,6 +2055,8 @@ and lower_expr ctx e =
                 let fd = Hashtbl.find ctx.info.funcs fname in
                 let params = List.map (fun p -> (p.pname, p.ptype, p.pdefault)) fd.fparams in
                 let slots = resolve_call_args ctx e.epos ("function `" ^ fname ^ "`") params args in
+                check_where_constraints ctx e.epos ~what:("function `" ^ fname ^ "`")
+                  ~type_params:fd.ftype_params ~where_list:fd.fwhere ~params slots;
                 let d = new_slot ctx in
                 emit ctx (Call (d, fname, slots));
                 emit_check_throw ctx;
@@ -1893,6 +2069,8 @@ and lower_expr ctx e =
                      check_ctx_type_symbol_visible ctx module_name rec_sym e.epos;
                      let params = List.map (fun f -> (f.fld_name, f.fld_type, None)) re.re_fields in
                      let slots = resolve_call_args ctx e.epos ("record `" ^ name ^ "`") params args in
+                     check_where_constraints ctx e.epos ~what:("record `" ^ name ^ "`")
+                       ~type_params:re.re_type_params ~where_list:re.re_where ~params slots;
                      let d = new_slot ctx in
                      emit ctx (RecordNew (d, re.re_id, slots));
                      d
@@ -1982,6 +2160,10 @@ and lower_expr ctx e =
                           (Printf.sprintf "method `%s` of record `%s`" name re.re_name)
                           ~scope_prefix params args
                       in
+                      check_where_constraints ctx e.epos
+                        ~what:(Printf.sprintf "method `%s` of record `%s`" name re.re_name)
+                        ~type_params:(mfd.ftype_params @ re.re_type_params)
+                        ~where_list:(mfd.fwhere @ re.re_where) ~params resolved;
                       let resolved_ref = ref resolved in
                       let full_slots =
                         List.map
@@ -3090,7 +3272,7 @@ let imports_for_module info module_name =
        | None -> info.imports)
   | None -> info.imports
 
-let make_ctx info ?module_name ?ret_type ?(box_mutable_locals = false) ?(in_naked = false) ~fname ~type_params () =
+let make_ctx info ?module_name ?ret_type ?(box_mutable_locals = false) ?(in_naked = false) ?(where_bounds = []) ?(interfaces = Hashtbl.create 1) ~fname ~type_params () =
   let imports = Hashtbl.copy (imports_for_module info module_name) in
   (match module_name with
    | Some m when not (Hashtbl.mem imports m) -> Hashtbl.add imports m m
@@ -3108,6 +3290,8 @@ let make_ctx info ?module_name ?ret_type ?(box_mutable_locals = false) ?(in_nake
     ret_type;
     fname;
     type_params;
+    where_bounds;
+    interfaces;
     module_name;
     handlers = [];
     try_cleanups = [];
@@ -3152,6 +3336,7 @@ let collect_info (prog : Ast.program) =
       choices_meta = [];
       extra_functions = [];
       lambda_counter = 0;
+      interfaces = Hashtbl.create 17;
     }
   in
   List.iter
@@ -3207,8 +3392,9 @@ let collect_info (prog : Ast.program) =
                Hashtbl.add methods m.fname mfd;
                Hashtbl.add info.funcs internal mfd)
             rd.rec_methods;
-          let re = { re_name = rd.rec_name; re_id = id; re_fields = rd.rec_fields;
-                     re_methods = methods } in
+          let re = { re_name = rd.rec_name; re_id = id;
+                     re_type_params = rd.rec_type_params; re_where = rd.rec_where;
+                     re_fields = rd.rec_fields; re_methods = methods } in
           Hashtbl.add info.records rd.rec_name re;
           record_order := re :: !record_order
       | DChoice cd ->
@@ -3236,7 +3422,9 @@ let collect_info (prog : Ast.program) =
                Hashtbl.add vt vd.var_name cv;
                variants := cv :: !variants)
             cd.choice_variants;
-          let ce = { ce_name = cd.choice_name; ce_id = id; ce_variants = vt; ce_list = List.rev !variants } in
+          let ce = { ce_name = cd.choice_name; ce_id = id;
+                     ce_type_params = cd.choice_type_params; ce_where = cd.choice_where;
+                     ce_variants = vt; ce_list = List.rev !variants } in
           Hashtbl.add info.choices cd.choice_name ce;
           let metas =
             List.map
@@ -3247,7 +3435,9 @@ let collect_info (prog : Ast.program) =
           in
           info.choices_meta <- { cm_name = cd.choice_name; cm_id = id; cm_variants = metas } :: info.choices_meta
       | DInterface idf ->
-          check_decl_name info idf.iface_pos idf.iface_name
+          check_decl_name info idf.iface_pos idf.iface_name;
+          (* true = marker interface (no methods), used by the where solver *)
+          Hashtbl.replace info.interfaces idf.iface_name (idf.iface_methods = [])
       | DNewtype (name, _, ty, pos) ->
           check_decl_name info pos name;
           Hashtbl.add info.newtypes name ty
@@ -3588,9 +3778,18 @@ let lower_function (info : info) ?self_record ?(capture_count = 0) ?(capture_box
       fret = Option.map nty fd.fret }
   in
   let box_mutable_locals = block_has_anon fd.fbody || block_has_concurrently fd.fbody in
+  let where_bounds =
+    List.filter_map
+      (fun wc ->
+         match wc.wc_bound with
+         | TInfer -> None
+         | bound -> Some (wc.wc_param, bound))
+      fd.fwhere
+  in
   let ctx =
     make_ctx info ?module_name:fd.fmodule ?ret_type:fd.fret
-      ~box_mutable_locals ~in_naked:fd.fnaked ~fname:fd.fname ~type_params:fd.ftype_params ()
+      ~box_mutable_locals ~in_naked:fd.fnaked ~where_bounds
+      ~interfaces:info.interfaces ~fname:fd.fname ~type_params:fd.ftype_params ()
   in
   if fd.fnaked then begin
     if fd.fbody = [] then error fd.fpos "a naked function needs at least one asm statement";

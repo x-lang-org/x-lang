@@ -13,7 +13,14 @@
 //     convention: a record named `<I>Impl` claims to implement an interface
 //     `<I>` declared in the same program.  Records ending in `Impl` with no
 //     matching interface are ignored so legacy modules such as `TraitImpl`
-//     remain unaffected.
+//     remain unaffected;
+//   - generic declaration checks mirroring compiler/lib/interface_check.ml
+//     `check_decl_type_params`: unique type parameters per declaration; every
+//     `where T: Bound` constraint must name a declared type parameter (or an
+//     enclosing record/interface type parameter for methods), must have a
+//     non-`_` bound that names a type/interface/type parameter, may appear at
+//     most once per parameter, and a method constraint on an outer type
+//     parameter may not narrow it to an incompatible bound.
 //
 // Type comparisons use the AST type structure.  Signatures that mention
 // generic type parameters (`<T>` / method `<U>`), aliases, `Self`, `any` or
@@ -664,12 +671,174 @@ function stage1_interface_check_record_impl(
     }
 }
 
+// ---------------------------------------------------------------- generic declaration and where checks
+
+// A `where` bound must name a type, an interface, or a declared type
+// parameter: list/map/tuple/union/function/channel forms are rejected.  Unknown
+// named bounds stay conservative (they may be interfaces or imported types).
+function stage1_interface_check_valid_where_bound(ty: Stage1AstTyp) -> boolean {
+    when ty is {
+        Stage1AstTyp.basic(name: _n) => { return true }
+        Stage1AstTyp.named(name: _n, args: _a) => { return true }
+        _ => { return false }
+    }
+    return false
+}
+
+function stage1_interface_check_find_outer_where(
+    items: [Stage1AstWhereConstraint],
+    param: string) -> Option<Stage1AstWhereConstraint> {
+    let mutable i = 0
+    while i < items.length() {
+        if items[i].wc_param == param then {
+            return Option.some(value: items[i])
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+// Mirrors OCaml interface_check.ml `check_type_params_and_where`.
+function stage1_interface_check_check_type_params_and_where(
+    aliases: {string: boolean},
+    outer_params: [string],
+    outer_where: [Stage1AstWhereConstraint],
+    outer_context: string,
+    context: string,
+    params: [string],
+    where_list: [Stage1AstWhereConstraint],
+    pos: Stage1AstPos) {
+    stage1_interface_check_unique_type_params(context, params, pos)
+    let mutable allowed: [string] = []
+    let mutable ai = 0
+    while ai < params.length() {
+        allowed.push(params[ai])
+        ai += 1
+    }
+    ai = 0
+    while ai < outer_params.length() {
+        allowed.push(outer_params[ai])
+        ai += 1
+    }
+    let mutable seen: {string: boolean} = {}
+    let mutable i = 0
+    while i < where_list.length() {
+        let wc = where_list[i]
+        if not stage1_interface_check_list_contains(allowed, wc.wc_param) then {
+            stage1_interface_check_fail(wc.wc_pos,
+                context + " has a `where` constraint for `" + wc.wc_param
+                + "`, but `" + wc.wc_param + "` is not one of its type parameters")
+            return
+        }
+        when wc.wc_bound is {
+            Stage1AstTyp.infer => {
+                stage1_interface_check_fail(wc.wc_pos,
+                    context + " has a `where " + wc.wc_param
+                    + ":` constraint with no bound type; name a type, an interface, or a declared type parameter")
+                return
+            }
+            _ => { }
+        }
+        if not stage1_interface_check_valid_where_bound(wc.wc_bound) then {
+            stage1_interface_check_fail(wc.wc_pos,
+                context + " has a `where " + wc.wc_param + ":` constraint with bound `"
+                + stage1_interface_check_type_text(wc.wc_bound)
+                + "`; a constraint bound must be a basic type, an interface, a declared type, or a type parameter")
+            return
+        }
+        if wc.wc_param in seen then {
+            stage1_interface_check_fail(wc.wc_pos,
+                context + " has more than one `where` constraint for `" + wc.wc_param + "`")
+            return
+        }
+        seen[wc.wc_param] = true
+        // Method-local type parameters shadow same-named outer parameters, so
+        // only constraints on an outer parameter can conflict with it.
+        if outer_context != "" and not stage1_interface_check_list_contains(params, wc.wc_param) then {
+            when stage1_interface_check_find_outer_where(outer_where, wc.wc_param) is {
+                Option.some(value: outer_wc) => {
+                    if not stage1_interface_check_types_compatible(aliases, allowed,
+                            outer_wc.wc_bound, wc.wc_bound) then {
+                        stage1_interface_check_fail(wc.wc_pos,
+                            context + " has a `where` constraint for `" + wc.wc_param
+                            + "` with bound `" + stage1_interface_check_type_text(wc.wc_bound)
+                            + "`, conflicting with the `where " + wc.wc_param + ": "
+                            + stage1_interface_check_type_text(outer_wc.wc_bound)
+                            + "` constraint on " + outer_context)
+                        return
+                    }
+                }
+                Option.none => { }
+            }
+        }
+        i += 1
+    }
+}
+
+function stage1_interface_check_decl_where(
+    aliases: {string: boolean},
+    decl: Stage1AstDecl) {
+    let mutable no_constraints: [Stage1AstWhereConstraint] = []
+    let mutable no_params: [string] = []
+    when decl is {
+        Stage1AstDecl.d_function(value: fd) => {
+            stage1_interface_check_check_type_params_and_where(
+                aliases, no_params, no_constraints, "",
+                "function `" + fd.fname + "`",
+                fd.ftype_params, fd.fwhere, fd.fpos)
+        }
+        Stage1AstDecl.d_record(value: rd) => {
+            let rctx = "record `" + rd.rec_name + "`"
+            stage1_interface_check_check_type_params_and_where(
+                aliases, no_params, no_constraints, "",
+                rctx, rd.rec_type_params, rd.rec_where, rd.rec_pos)
+            let mutable i = 0
+            while i < rd.rec_methods.length() {
+                let m = rd.rec_methods[i]
+                stage1_interface_check_check_type_params_and_where(
+                    aliases, rd.rec_type_params, rd.rec_where, rctx,
+                    rctx + " method `" + m.fname + "`",
+                    m.ftype_params, m.fwhere, m.fpos)
+                i += 1
+            }
+        }
+        Stage1AstDecl.d_choice(value: cd) => {
+            stage1_interface_check_check_type_params_and_where(
+                aliases, no_params, no_constraints, "",
+                "choice `" + cd.choice_name + "`",
+                cd.choice_type_params, cd.choice_where, cd.choice_pos)
+        }
+        Stage1AstDecl.d_interface(value: idf) => {
+            let ictx = "interface `" + idf.iface_name + "`"
+            stage1_interface_check_check_type_params_and_where(
+                aliases, no_params, no_constraints, "",
+                ictx, idf.iface_type_params, idf.iface_where, idf.iface_pos)
+            let mutable i = 0
+            while i < idf.iface_methods.length() {
+                let entry = idf.iface_methods[i]
+                let (m, mpos) = entry
+                stage1_interface_check_check_type_params_and_where(
+                    aliases, idf.iface_type_params, idf.iface_where, ictx,
+                    ictx + " method `" + m.fname + "`",
+                    m.ftype_params, m.fwhere, mpos)
+                i += 1
+            }
+        }
+        _ => { }
+    }
+}
+
 // ---------------------------------------------------------------- program entry
 
 // Throwing checker: raises Stage1InterfaceError on the first problem found.
 function stage1_interface_check_program_or_throw(program: Stage1AstProgram) {
     let decls = program.declarations
     let aliases = stage1_interface_check_collect_aliases(decls)
+    let mutable wi = 0
+    while wi < decls.length() {
+        stage1_interface_check_decl_where(aliases, decls[wi])
+        wi += 1
+    }
     let mutable interfaces: {string: Stage1AstInterfaceDecl} = {}
     let mutable seen_interfaces: {string: Stage1AstPos} = {}
     let mutable i = 0

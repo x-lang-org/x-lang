@@ -188,9 +188,20 @@ record Stage1AstParam {
     ppos: Stage1AstPos,
 }
 
+// A `where` constraint: `where T: Bound`.  Mirrors OCaml ast.ml
+// `where_constraint`; the parser records every constraint so the interface
+// checker and lowerer can validate it (declared type parameter, non-infer
+// bound, no duplicates, no conflicting narrowing of an outer bound).
+record Stage1AstWhereConstraint {
+    wc_param: string,
+    wc_bound: Stage1AstTyp,
+    wc_pos: Stage1AstPos,
+}
+
 record Stage1AstFuncDecl {
     fname: string,
     ftype_params: [string],
+    fwhere: [Stage1AstWhereConstraint],
     fparams: [Stage1AstParam],
     fret: Option<Stage1AstTyp>,
     fbody: [Stage1AstStmt],
@@ -216,6 +227,7 @@ record Stage1AstVariantDecl {
 record Stage1AstRecordDecl {
     rec_name: string,
     rec_type_params: [string],
+    rec_where: [Stage1AstWhereConstraint],
     rec_fields: [Stage1AstFieldDecl],
     rec_methods: [Stage1AstFuncDecl],
     rec_pos: Stage1AstPos,
@@ -225,6 +237,7 @@ record Stage1AstRecordDecl {
 record Stage1AstChoiceDecl {
     choice_name: string,
     choice_type_params: [string],
+    choice_where: [Stage1AstWhereConstraint],
     choice_variants: [Stage1AstVariantDecl],
     choice_pos: Stage1AstPos,
     choice_export: boolean,
@@ -233,6 +246,7 @@ record Stage1AstChoiceDecl {
 record Stage1AstInterfaceDecl {
     iface_name: string,
     iface_type_params: [string],
+    iface_where: [Stage1AstWhereConstraint],
     iface_methods: [(Stage1AstFuncDecl, Stage1AstPos)],
     iface_pos: Stage1AstPos,
     iface_export: boolean,
