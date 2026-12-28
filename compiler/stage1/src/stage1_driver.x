@@ -31,6 +31,32 @@
 // Every stage returns or throws its own error record; the driver folds them
 // into Stage1DriverError(message, line, column).  Parser/loader/lower errors
 // carry 1-based line and column; codegen errors have no source position.
+//
+// FTLC middle-end pipeline API (see the "FTLC pipeline driver API" section):
+//   stage1_driver_pipeline_resolve(spec) -> Result<string, string>
+//   stage1_driver_pipeline_compile(source, extra_dirs, pipeline, profile)
+//       -> Result<Stage1DriverPipelineResult, Stage1DriverError>
+//   stage1_driver_pipeline_compile_ast(program, pipeline, profile)
+//   stage1_driver_lower_source_with_pipeline(source, extra_dirs, pipeline, profile)
+//   stage1_driver_compile_source_with_pipeline(source, extra_dirs, pipeline, profile)
+//   stage1_driver_facts_json(source, source_label, extra_dirs, pipeline, profile)
+//   stage1_driver_cache_compile(source, extra_dirs, pipeline, profile,
+//       cache_root, cache_kind, use_cache)
+//       -> Result<Stage1DriverCacheCompileResult, Stage1DriverError>
+//   stage1_driver_diff_opt_source(source, source_label, extra_dirs, pipeline,
+//       cc, cflags, target, prog_args) -> Result<Stage1DriverDiffOptResult, ...>
+//   stage1_driver_parse_diff_opt_args(args) -> Stage1DriverDiffOptArgs
+//   stage1_driver_diff_opt_run(args) -> Stage1DriverDiffOptOutput
+//   stage1_driver_diff_opt_render_human(result) / _render_json(result)
+//   stage1_driver_load_program(source, extra_dirs)
+// The `--pipeline` spec accepts legacy/none/off, debug, release/xir-opt/
+// default/gated/all, opt, mir, mir-opt, ssa, hir, hir-release, or a
+// comma-separated pass list (stage0 names local_const_fold/dead_pure map to
+// const_fold/dce).  `profile` is "", "debug" or "release"; "debug" keeps
+// unoptimized XIR, "release" forces release optimization, "" follows the
+// pipeline spec.  `Stage1DriverBuildArgs` / `Stage1DriverRunArgs` carry the
+// parsed `--pipeline`, `--facts`, `--cache`/`--no-cache`, `-j/--jobs`,
+// `--debug`/`--release` fields for the CLI in stage1_main.x.
 
 module stage1_driver
 
