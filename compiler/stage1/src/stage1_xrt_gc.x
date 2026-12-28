@@ -23,10 +23,10 @@
 //                                           adaptation, dynamic heap count
 //
 // Default policy:
-//   `default_kind()` returns `gck_greentea` (the initial selectable default;
-//   change it here or per `Stage1XrtGcSelection`).  The names "default" and
-//   the empty string resolve to the active default in `resolve` /
-//   `selection_resolve`; every other kind can be requested explicitly by
+//   `default_kind()` returns `gck_lxr` (the operation objective requires LXR
+//   as the default collector; every other kind stays selectable).  The names
+//   "default" and the empty string resolve to the active default in `resolve`
+//   / `selection_resolve`; every other kind can be requested explicitly by
 //   name or by alias (case-insensitive, spaces/hyphens/underscores ignored).
 //
 // Public API (qualified as stage1_xrt_gc.<name>):
@@ -113,7 +113,7 @@ function stage1_xrt_gc_internal_normalize(name: string) -> string {
 // ---------------------------------------------------------------- kinds
 
 function default_kind() -> Stage1XrtGcKind {
-    return Stage1XrtGcKind.gck_greentea
+    return Stage1XrtGcKind.gck_lxr
 }
 
 function available_kinds() -> [Stage1XrtGcKind] {

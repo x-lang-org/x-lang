@@ -194,7 +194,7 @@ function stage1_main_build_help() -> string {
         "  --gc <name>             Select the GC: lxr (default), zgc, greentea, or\n" +
         "                          datas (also --gc=<name>)\n" +
         "  --cache                 Enable the content-addressed build cache under\n" +
-        "                          <X_CACHE>/stage0 (also X_BUILD_CACHE=1)\n" +
+        "                          <X_CACHE>/stage1 (also X_BUILD_CACHE=1)\n" +
         "  --no-cache              Disable build cache lookup/store (overrides env)\n" +
         "  --pipeline <spec>       XIR pass pipeline: legacy/none (default),\n" +
         "                          xir-opt/default/gated/release/all, or a comma-\n" +
@@ -211,8 +211,8 @@ function stage1_main_build_help() -> string {
         "  -n, --dry-run           Run frontend and codegen, print the C compiler\n" +
         "                          command(s), and do not execute them or write outputs\n" +
         "  -x                      Print each C compiler command as it is executed\n" +
-        "  -a                      Force rebuild (X has no build cache: every build\n" +
-        "                          already recompiles; accepted for compatibility)\n" +
+        "  -a                      Force rebuild (bypass cache lookup, recompile and\n" +
+        "                          refresh the cached artifact)\n" +
         "  -I <dir>                Add <dir> to the X module import search path\n" +
         "                          (searched before the standard library roots;\n" +
         "                          repeatable)\n" +
@@ -309,10 +309,14 @@ function stage1_main_run_help() -> string {
         "                          Optimization level: 0, 1, 2, 3, or s (default: 3)\n" +
         "  -g, --debug             Add -g to the C compiler command\n" +
         "  --release               Use the default release optimization level (3)\n" +
+        "  --native                Run the program through the in-process native backend\n" +
+        "  --legacy-c              Run the program through the C23 backend (default)\n" +
         "  --jit                   Run the program through the JIT backend\n" +
         "  --interp                Run the program through the pure-X interpreter\n" +
         "  --gc <name>             Select the GC: lxr (default), zgc, greentea, or\n" +
         "                          datas (also --gc=<name>)\n" +
+        "  --cache                 Reuse cached compiled artifacts under <X_CACHE>/stage1\n" +
+        "  --no-cache              Disable cache lookup/store\n" +
         "  --pipeline <spec>       XIR pass pipeline (legacy default or xir-opt)\n" +
         "  --facts <file.json>     Write per-function pipeline facts JSON\n" +
         "  -I <dir>                Add <dir> to the X module import search path\n" +
@@ -1069,6 +1073,9 @@ function stage1_main_help_for(command: string) -> Option<string> {
     if command == "env" then {
         return Option.some(value: stage1_main_env_help())
     }
+    if command == "diff-opt" then {
+        return Option.some(value: stage1_driver_diff_opt_help())
+    }
     if command == "list" then {
         return Option.some(value: stage1_main_list_help())
     }
@@ -1379,8 +1386,54 @@ function stage1_main_handle_env(rest: [string]) {
     }
 }
 
+// Strips `-j`/`--jobs <n>` / `--jobs=<n>` from xir/emit-c arguments (the
+// stage1 pipeline is single-threaded, the limit is accepted for stage0 CLI
+// parity and validated as a positive integer).
+function stage1_main_extract_jobs(command: string, args: [string]) -> Result<[string], string> {
+    let mutable out: [string] = []
+    let mutable i = 0
+    while i < args.length() {
+        let a = args[i]
+        if a == "-j" or a == "--jobs" then {
+            if i + 1 >= args.length() then {
+                return Result.error(problem: "option `-j`/`--jobs` requires a value")
+            }
+            when stage1_driver_parse_positive_int(args[i + 1]) is {
+                Option.some(value: _n) => { }
+                Option.none => {
+                    return Result.error(problem: "invalid job count `" + args[i + 1] + "` (expected a positive integer)")
+                }
+            }
+            i += 2
+        } else if strings.starts_with(a, "--jobs=") then {
+            let v = a[from 7 until a.length()]
+            when stage1_driver_parse_positive_int(v) is {
+                Option.some(value: _n) => { }
+                Option.none => {
+                    return Result.error(problem: "invalid job count `" + v + "` (expected a positive integer)")
+                }
+            }
+            i += 1
+        } else {
+            out.push(a)
+            i += 1
+        }
+    }
+    return Result.ok(value: out)
+}
+
 function stage1_main_handle_emit(command: string, rest: [string]) {
-    let parsed = stage1_driver.parse_emit_args(rest)
+    let hooks = stage1_cli_hooks.parse_args(rest)
+    if hooks.error != "" then {
+        stage1_main_fail_cmd(command, hooks.error)
+    }
+    let no_jobs = stage1_main_extract_jobs(command, hooks.remaining)
+    let mutable emit_args: [string] = []
+    when no_jobs is {
+        Result.ok(value: vals) => { emit_args = vals }
+        Result.error(problem: message) => { stage1_main_fail_cmd(command, message) }
+    }
+    let parsed = stage1_driver.parse_emit_args(emit_args)
     if parsed.error != "" then {
         stage1_main_fail_cmd(command, parsed.error)
     }
@@ -1392,27 +1445,40 @@ function stage1_main_handle_emit(command: string, rest: [string]) {
         }
         return
     }
+    let pipeline_error = stage1_cli_hooks.pipeline_validate(hooks.pipeline)
+    if pipeline_error != "" then {
+        stage1_main_fail_cmd(command, pipeline_error)
+    }
     if not parsed.has_input then {
         stage1_main_fail_cmd(command, "missing input file")
     }
     let source = stage1_main_read_source(parsed.input)
-    if command == "emit-c" then {
-        when stage1_driver.compile_source(source) is {
-            Result.ok(value: c) => {
-                if parsed.has_output then {
-                    stage1_main_write_file(parsed.output, c)
-                } else {
-                    stage1_main_write_stdout(c)
+    when stage1_cli_hooks.pipeline_lower(source, [], hooks.pipeline, "") is {
+        Result.ok(value: xir) => {
+            if hooks.has_facts then {
+                when stage1_cli_hooks.facts_write(source, parsed.input, [], hooks.facts, hooks.pipeline, "") is {
+                    Result.ok(value: _) => { }
+                    Result.error(problem: message) => {
+                        stage1_main_write_stderr("x: " + message + "\n")
+                        os.exit(2)
+                    }
                 }
             }
-            Result.error(problem: e) => {
-                stage1_main_write_stderr(stage1_driver.format_error(parsed.input, source, e))
-                os.exit(2)
-            }
-        }
-    } else {
-        when stage1_driver.lower_source(source) is {
-            Result.ok(value: xir) => {
+            if command == "emit-c" then {
+                when stage1_driver.codegen(xir) is {
+                    Result.ok(value: c) => {
+                        if parsed.has_output then {
+                            stage1_main_write_file(parsed.output, c)
+                        } else {
+                            stage1_main_write_stdout(c)
+                        }
+                    }
+                    Result.error(problem: e) => {
+                        stage1_main_write_stderr(stage1_driver.format_error(parsed.input, source, e))
+                        os.exit(2)
+                    }
+                }
+            } else {
                 let text = stage1_xir.dump_program(xir)
                 if parsed.has_output then {
                     stage1_main_write_file(parsed.output, text)
@@ -1420,10 +1486,10 @@ function stage1_main_handle_emit(command: string, rest: [string]) {
                     stage1_main_write_stdout(text)
                 }
             }
-            Result.error(problem: e) => {
-                stage1_main_write_stderr(stage1_driver.format_error(parsed.input, source, e))
-                os.exit(2)
-            }
+        }
+        Result.error(problem: e) => {
+            stage1_main_write_stderr(stage1_driver.format_error(parsed.input, source, e))
+            os.exit(2)
         }
     }
 }
@@ -2301,6 +2367,73 @@ function stage1_main_build_emit_exe(file: string, base: string, out_opt: Option<
     return cmdline
 }
 
+// XIR pipeline profile.  Stage0 parity: --debug/--release tune the C compiler
+// or backend codegen mode but never force the XIR pipeline; only --pipeline
+// selects passes.  Passing "" makes stage1_driver_pipeline_compile follow
+// the canonical pipeline spec (canonical "release"/"xir-opt" optimizes,
+// "legacy"/"debug" does not).
+function stage1_main_pipeline_profile(parsed: Stage1DriverBuildArgs) -> string {
+    return ""
+}
+
+function stage1_main_run_profile(parsed: Stage1DriverRunArgs) -> string {
+    return ""
+}
+
+// Backend is_release option (compile_xir_to_llvm / compile_xir_to_native /
+// jit_run_xir): true for --release (or an explicit release profile), false
+// for --debug/default.
+function stage1_main_build_is_release(parsed: Stage1DriverBuildArgs) -> boolean {
+    return parsed.release or parsed.profile == "release"
+}
+
+function stage1_main_run_is_release(parsed: Stage1DriverRunArgs) -> boolean {
+    return parsed.release or parsed.profile == "release"
+}
+
+// Emits the driver error for a failed build/run frontend or pipeline and
+// exits 1 (human formatted diagnostic or JSON diagnostic).
+function stage1_main_backend_report_error(file: string, source: string, e: Stage1DriverError, json: boolean) {
+    if json then {
+        let mutable line = e.line
+        let mutable column = e.column
+        if line < 1 then {
+            line = 0
+            column = 0
+        }
+        stage1_main_json_fail(file, line, column, e.message)
+    } else {
+        stage1_main_write_stderr(stage1_driver_format_error(file, source, e))
+    }
+    os.exit(1)
+}
+
+function stage1_main_key_prefix(key: string) -> string {
+    if key.length() > 16 then {
+        return key[from 0 until 16]
+    }
+    return key
+}
+
+// Cache enablement mirrors stage0 bin/x.ml default_cache_enabled: --cache /
+// --no-cache (hooks.has_cache) win; otherwise X_BUILD_CACHE=1/on/true/yes.
+function stage1_main_cache_enabled(hooks: Stage1CliHooksOpts) -> boolean {
+    if hooks.has_cache then {
+        return hooks.cache
+    }
+    when os.environment("X_BUILD_CACHE") is {
+        Option.some(value: raw) => {
+            let lower = strings.to_ascii_lower(strings.trim(raw))
+            if lower == "1" or lower == "on" or lower == "true" or lower == "yes" then {
+                return true
+            }
+            return false
+        }
+        Option.none => { return false }
+    }
+    return false
+}
+
 function stage1_main_build_compile_one(file: string, parsed: Stage1DriverBuildArgs, hooks: Stage1CliHooksOpts) -> string {
     let mutable source = ""
     when stage1_main_read_file_checked(file) is {
@@ -2314,92 +2447,102 @@ function stage1_main_build_compile_one(file: string, parsed: Stage1DriverBuildAr
     }
     let base = stage1_driver_source_base(file)
     let out_opt = stage1_driver_output_arg(parsed.has_output, parsed.output)
+    let profile = stage1_main_pipeline_profile(parsed)
     let mutable cmdline = ""
-    when stage1_driver_lower_source_with_dirs(source, parsed.includes) is {
-        Result.ok(value: lowered) => {
-            let mutable xir = lowered
-            when stage1_cli_hooks.pipeline_apply(xir, hooks.pipeline) is {
-                Result.ok(value: piped) => {
-                    xir = piped
-                }
-                Result.error(problem: message) => {
-                    stage1_main_fail_cmd("build", message)
-                }
-            }
-            if hooks.has_facts then {
-                when stage1_cli_hooks.facts_write(xir, hooks.facts, file, hooks.pipeline) is {
-                    Result.ok(value: _) => { }
-                    Result.error(problem: message) => {
-                        stage1_main_build_fail_io(file, message, parsed.json)
-                    }
-                }
-            }
-            let mutable xir_text = ""
-            if parsed.has_emit_xir or parsed.emit_kind == "xir" then {
-                xir_text = stage1_xir.dump_program(xir)
-            }
-            if parsed.has_emit_xir and not parsed.dry_run then {
-                when stage1_main_write_file_checked(parsed.emit_xir, xir_text) is {
-                    Result.ok(value: _) => { }
-                    Result.error(problem: message) => {
-                        stage1_main_build_fail_io(file, message, parsed.json)
-                        return ""
-                    }
-                }
-            }
-            if parsed.emit_kind == "xir" then {
-                when stage1_driver_resolve_output(out_opt, base, ".xir") is {
-                    Result.ok(value: p) => {
-                        when stage1_main_write_file_checked(p, xir_text) is {
-                            Result.ok(value: _) => { }
-                            Result.error(problem: message) => {
-                                stage1_main_build_fail_io(file, message, parsed.json)
-                            }
+    let mutable c_text = ""
+    let mutable have_c = false
+    let need_xir = parsed.has_emit_xir or parsed.emit_kind == "xir"
+    let use_cache = stage1_main_cache_enabled(hooks) and not parsed.dry_run and not need_xir
+    if use_cache then {
+        let cache_root = stage1_driver_env_cache(stage1_driver_env_find_root())
+        when stage1_cli_hooks.cache_compile(source, parsed.includes, hooks.pipeline, profile, cache_root, "stage1", true) is {
+            Result.ok(value: res) => {
+                c_text = res.c_text
+                have_c = true
+                if parsed.verbose then {
+                    let key_prefix = stage1_main_key_prefix(res.key)
+                    if res.status == "hit" then {
+                        stage1_main_write_stdout("cache: hit " + key_prefix + "\n")
+                    } else {
+                        stage1_main_write_stdout("cache: miss " + key_prefix + "\n")
+                        if res.status == "stored" or res.status == "stored-after-corrupt" then {
+                            stage1_main_write_stdout("cache: store " + key_prefix + "\n")
                         }
                     }
-                    Result.error(problem: message) => {
-                        stage1_main_fail_cmd("build", message)
-                    }
                 }
-                return ""
             }
-            when stage1_driver.codegen(xir) is {
-                Result.ok(value: c_text) => {
-                    if parsed.emit_kind == "c" then {
-                        stage1_main_build_emit_c(file, base, out_opt, parsed, c_text)
-                    } else {
-                        cmdline = stage1_main_build_emit_exe(file, base, out_opt, parsed, c_text)
-                    }
-                }
-                Result.error(problem: e) => {
-                    if parsed.json then {
-                        let mutable line = e.line
-                        let mutable column = e.column
-                        if line < 1 then {
-                            line = 0
-                            column = 0
-                        }
-                        stage1_main_json_fail(file, line, column, e.message)
-                    } else {
-                        stage1_main_write_stderr(stage1_driver_format_error(file, source, e))
-                    }
-                    os.exit(1)
-                }
+            Result.error(problem: e) => {
+                stage1_main_backend_report_error(file, source, e, parsed.json)
             }
         }
-        Result.error(problem: e) => {
-            if parsed.json then {
-                let mutable line = e.line
-                let mutable column = e.column
-                if line < 1 then {
-                    line = 0
-                    column = 0
+    }
+    if not have_c then {
+        when stage1_cli_hooks.pipeline_lower(source, parsed.includes, hooks.pipeline, profile) is {
+            Result.ok(value: xir) => {
+                if hooks.has_facts then {
+                    when stage1_cli_hooks.facts_write(source, file, parsed.includes, hooks.facts, hooks.pipeline, profile) is {
+                        Result.ok(value: _) => { }
+                        Result.error(problem: message) => {
+                            stage1_main_build_fail_io(file, message, parsed.json)
+                        }
+                    }
                 }
-                stage1_main_json_fail(file, line, column, e.message)
-            } else {
-                stage1_main_write_stderr(stage1_driver_format_error(file, source, e))
+                let mutable xir_text = ""
+                if parsed.has_emit_xir or parsed.emit_kind == "xir" then {
+                    xir_text = stage1_xir.dump_program(xir)
+                }
+                if parsed.has_emit_xir and not parsed.dry_run then {
+                    when stage1_main_write_file_checked(parsed.emit_xir, xir_text) is {
+                        Result.ok(value: _) => { }
+                        Result.error(problem: message) => {
+                            stage1_main_build_fail_io(file, message, parsed.json)
+                            return ""
+                        }
+                    }
+                }
+                if parsed.emit_kind == "xir" then {
+                    when stage1_driver_resolve_output(out_opt, base, ".xir") is {
+                        Result.ok(value: p) => {
+                            when stage1_main_write_file_checked(p, xir_text) is {
+                                Result.ok(value: _) => { }
+                                Result.error(problem: message) => {
+                                    stage1_main_build_fail_io(file, message, parsed.json)
+                                }
+                            }
+                        }
+                        Result.error(problem: message) => {
+                            stage1_main_fail_cmd("build", message)
+                        }
+                    }
+                    return ""
+                }
+                when stage1_driver.codegen(xir) is {
+                    Result.ok(value: c) => {
+                        c_text = c
+                        have_c = true
+                    }
+                    Result.error(problem: e) => {
+                        stage1_main_backend_report_error(file, source, e, parsed.json)
+                    }
+                }
             }
-            os.exit(1)
+            Result.error(problem: e) => {
+                stage1_main_backend_report_error(file, source, e, parsed.json)
+            }
+        }
+    } else if hooks.has_facts then {
+        when stage1_cli_hooks.facts_write(source, file, parsed.includes, hooks.facts, hooks.pipeline, profile) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: message) => {
+                stage1_main_build_fail_io(file, message, parsed.json)
+            }
+        }
+    }
+    if have_c then {
+        if parsed.emit_kind == "c" then {
+            stage1_main_build_emit_c(file, base, out_opt, parsed, c_text)
+        } else {
+            cmdline = stage1_main_build_emit_exe(file, base, out_opt, parsed, c_text)
         }
     }
     return cmdline
@@ -2499,9 +2642,10 @@ function stage1_main_handle_build(rest: [string], initial_verbose: boolean) {
     }
 }
 
-// Handles the Round 4 backend hooks (--emit-llvm, --jit, --interp) for
-// `x build`.  The hooks live in stage1_cli_hooks.x; in Round 3 they report
-// that the backend is not wired yet and exit 1.
+// Handles the wired Round 4 backend hooks (--emit-llvm, --native, --jit and
+// the still-reserved --interp) for `x build`.  The hooks live in
+// stage1_cli_hooks.x and dispatch to stage1_backend_api.x with the shared
+// backend options is_release and gc_kind (default GC = lxr).
 function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildArgs, hooks: Stage1CliHooksOpts) {
     let mutable source = ""
     when stage1_main_read_file_checked(file) is {
@@ -2512,36 +2656,28 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
             stage1_main_build_fail_io(file, message, parsed.json)
         }
     }
-    let mutable xir: Stage1XirProgram = Stage1XirProgram(functions: [], globals: [], global_kinds: [], init_slots: 0, init_body: [], records: [], choices: [], global_asm: [], main_name: "")
-    when stage1_driver_lower_source_with_dirs(source, parsed.includes) is {
+    let profile = stage1_main_pipeline_profile(parsed)
+    let is_release = stage1_main_build_is_release(parsed)
+    let gc_kind = hooks.gc_name
+    let mutable xir = Stage1XirProgram(functions: [], globals: [], global_kinds: [], init_slots: 0, init_body: [], records: [], choices: [], global_asm: [], main_name: "")
+    when stage1_cli_hooks.pipeline_lower(source, parsed.includes, hooks.pipeline, profile) is {
         Result.ok(value: lowered) => {
             xir = lowered
         }
         Result.error(problem: e) => {
-            if parsed.json then {
-                let mutable line = e.line
-                let mutable column = e.column
-                if line < 1 then {
-                    line = 0
-                    column = 0
-                }
-                stage1_main_json_fail(file, line, column, e.message)
-            } else {
-                stage1_main_write_stderr(stage1_driver_format_error(file, source, e))
-            }
-            os.exit(1)
+            stage1_main_backend_report_error(file, source, e, parsed.json)
         }
     }
-    when stage1_cli_hooks.pipeline_apply(xir, hooks.pipeline) is {
-        Result.ok(value: piped) => {
-            xir = piped
-        }
-        Result.error(problem: message) => {
-            stage1_main_fail_cmd("build", message)
+    if hooks.has_facts then {
+        when stage1_cli_hooks.facts_write(source, file, parsed.includes, hooks.facts, hooks.pipeline, profile) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: message) => {
+                stage1_main_build_fail_io(file, message, parsed.json)
+            }
         }
     }
     if hooks.has_emit_llvm then {
-        when stage1_cli_hooks.emit_llvm(xir) is {
+        when stage1_cli_hooks.emit_llvm_mode(xir, is_release, gc_kind) is {
             Result.ok(value: text) => {
                 if not parsed.dry_run then {
                     when stage1_main_write_file_checked(hooks.emit_llvm, text) is {
@@ -2575,8 +2711,28 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
                 stage1_main_fail_cmd("build", message)
             }
         }
-        when stage1_cli_hooks.native_build(xir, out_path) is {
+        if parsed.has_emit_c and not parsed.dry_run then {
+            when stage1_driver.codegen(xir) is {
+                Result.ok(value: c_text) => {
+                    when stage1_main_write_file_checked(parsed.emit_c, c_text) is {
+                        Result.ok(value: _) => { }
+                        Result.error(problem: message) => {
+                            stage1_main_build_fail_io(file, message, parsed.json)
+                        }
+                    }
+                }
+                Result.error(problem: _) => { }
+            }
+        }
+        let mutable write_path = out_path
+        if parsed.dry_run then {
+            write_path = ""
+        }
+        when stage1_cli_hooks.native_build_mode(xir, write_path, is_release, gc_kind) is {
             Result.ok(value: _) => {
+                if parsed.verbose and not parsed.dry_run then {
+                    stage1_main_write_stdout("native " + file + " -> " + out_path + "\n")
+                }
                 return
             }
             Result.error(problem: message) => {
@@ -2590,7 +2746,7 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
         }
     }
     if hooks.jit then {
-        when stage1_cli_hooks.jit_run(xir, []) is {
+        when stage1_cli_hooks.jit_run_mode(xir, [], is_release, gc_kind) is {
             Result.ok(value: code) => {
                 os.exit(code)
             }
@@ -2640,6 +2796,9 @@ function stage1_main_handle_run(rest: [string], initial_verbose: boolean) {
     if hooks.jit and hooks.interp then {
         stage1_main_fail_cmd("run", "cannot combine --jit with --interp")
     }
+    if hooks.native and (hooks.jit or hooks.interp) then {
+        stage1_main_fail_cmd("run", "cannot combine --native with --jit or --interp")
+    }
     if not parsed.has_input then {
         stage1_main_fail_cmd("run", "missing input file")
     }
@@ -2655,66 +2814,92 @@ function stage1_main_handle_run(rest: [string], initial_verbose: boolean) {
         }
     }
     let mutable c_text = ""
-    when stage1_driver_lower_source_with_dirs(source, parsed.includes) is {
+    let profile = stage1_main_run_profile(parsed)
+    let is_release = stage1_main_run_is_release(parsed)
+    let gc_kind = hooks.gc_name
+    let mutable xir = Stage1XirProgram(functions: [], globals: [], global_kinds: [], init_slots: 0, init_body: [], records: [], choices: [], global_asm: [], main_name: "")
+    let mutable have_xir = false
+    when stage1_cli_hooks.pipeline_lower(source, parsed.includes, hooks.pipeline, profile) is {
         Result.ok(value: lowered) => {
-            let mutable xir = lowered
-            when stage1_cli_hooks.pipeline_apply(xir, hooks.pipeline) is {
-                Result.ok(value: piped) => {
-                    xir = piped
-                }
-                Result.error(problem: message) => {
-                    stage1_main_fail_cmd("run", message)
-                }
+            xir = lowered
+            have_xir = true
+        }
+        Result.error(problem: e) => {
+            stage1_main_backend_report_error(file, source, e, false)
+        }
+    }
+    if hooks.has_facts then {
+        when stage1_cli_hooks.facts_write(source, file, parsed.includes, hooks.facts, hooks.pipeline, profile) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: message) => {
+                stage1_main_write_stderr("x: " + message + "\n")
+                os.exit(2)
             }
-            if hooks.has_facts then {
-                when stage1_cli_hooks.facts_write(xir, hooks.facts, file, hooks.pipeline) is {
-                    Result.ok(value: _) => { }
-                    Result.error(problem: message) => {
-                        stage1_main_write_stderr("x: " + message + "\n")
-                        os.exit(2)
-                    }
-                }
+        }
+    }
+    if hooks.jit then {
+        when stage1_cli_hooks.jit_run_mode(xir, parsed.extra, is_release, gc_kind) is {
+            Result.ok(value: code) => {
+                os.exit(code)
             }
-            if hooks.jit then {
-                when stage1_cli_hooks.jit_run(xir, parsed.extra) is {
-                    Result.ok(value: code) => {
-                        os.exit(code)
-                    }
-                    Result.error(problem: message) => {
-                        stage1_main_write_stderr(file + ": error: " + message + "\n")
-                        os.exit(1)
-                    }
-                }
+            Result.error(problem: message) => {
+                stage1_main_write_stderr(file + ": error: " + message + "\n")
+                os.exit(1)
             }
-            if hooks.interp then {
-                when stage1_cli_hooks.interp_run(xir, parsed.extra) is {
-                    Result.ok(value: code) => {
-                        os.exit(code)
-                    }
-                    Result.error(problem: message) => {
-                        stage1_main_write_stderr(file + ": error: " + message + "\n")
-                        os.exit(1)
-                    }
-                }
+        }
+    }
+    if hooks.interp then {
+        when stage1_cli_hooks.interp_run(xir, parsed.extra) is {
+            Result.ok(value: code) => {
+                os.exit(code)
             }
-            if hooks.native then {
-                when stage1_cli_hooks.native_build(xir, "") is {
-                    Result.ok(value: _) => { }
-                    Result.error(problem: message) => {
-                        stage1_main_write_stderr(file + ": error: " + message + "\n")
-                        os.exit(1)
-                    }
-                }
+            Result.error(problem: message) => {
+                stage1_main_write_stderr(file + ": error: " + message + "\n")
+                os.exit(1)
             }
-            when stage1_driver.codegen(xir) is {
-                Result.ok(value: c) => {
-                    c_text = c
-                }
-                Result.error(problem: e) => {
-                    stage1_main_write_stderr(stage1_driver_format_error(file, source, e))
-                    os.exit(1)
-                }
+        }
+    }
+    if hooks.native and have_xir then {
+        let mutable temp_dir = ""
+        when filesystem.temporary_directory() is {
+            Result.ok(value: dir) => {
+                temp_dir = dir
             }
+            Result.error(problem: e) => {
+                stage1_main_write_stderr("x: cannot create temporary directory: " + e.message + "\n")
+                os.exit(2)
+            }
+        }
+        let mutable exe_name = "xrun_native"
+        if os.is_windows() then {
+            exe_name = "xrun_native.exe"
+        }
+        let exe = path.join([temp_dir, exe_name])
+        when stage1_cli_hooks.native_build_mode(xir, exe, is_release, gc_kind) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: message) => {
+                stage1_main_remove_temp_dir(temp_dir)
+                stage1_main_write_stderr(file + ": error: " + message + "\n")
+                os.exit(1)
+            }
+        }
+        let mutable program_rc = 0
+        when stage1_main_run_and_forward(exe, parsed.extra) is {
+            Result.ok(value: code) => {
+                program_rc = code
+            }
+            Result.error(problem: message) => {
+                stage1_main_remove_temp_dir(temp_dir)
+                stage1_main_write_stderr("x: " + message + "\n")
+                os.exit(2)
+            }
+        }
+        stage1_main_remove_temp_dir(temp_dir)
+        os.exit(program_rc)
+    }
+    when stage1_driver.codegen(xir) is {
+        Result.ok(value: c) => {
+            c_text = c
         }
         Result.error(problem: e) => {
             stage1_main_write_stderr(stage1_driver_format_error(file, source, e))
@@ -2748,7 +2933,11 @@ function stage1_main_handle_run(rest: [string], initial_verbose: boolean) {
     let argv = stage1_driver_compile_argv_passthrough(parsed.cc, parsed.cflags, parsed.opt, parsed.debug, Option.none, c_file, exe, parsed.c_compile_args, parsed.c_link_args)
     let cmdline = stage1_main_compile_command_line(argv)
     if parsed.verbose then {
-        stage1_main_write_stdout("compile " + file + ": " + cmdline + "\n")
+        if hooks.has_cache or parsed.cache then {
+            stage1_main_write_stderr("compile " + file + ": " + cmdline + "\n")
+        } else {
+            stage1_main_write_stdout("compile " + file + ": " + cmdline + "\n")
+        }
     } else if parsed.xflag then {
         stage1_main_write_stdout(cmdline + "\n")
     }
@@ -4298,310 +4487,22 @@ function stage1_main_run_xfmt(args: [string]) {
 
 // ---------------------------------------------------------------- diff-opt
 
-function stage1_main_diff_opt_help() -> string {
-    return "\n" +
-        "Usage:\n" +
-        "  x diff-opt <file.x> [options] [-- args...]\n" +
-        "\n" +
-        "Compile the program twice through the C23 backend, once with -O0 and once\n" +
-        "with -O3, then run both executables with the same arguments in isolated\n" +
-        "directories.  Exit code, raw stdout bytes and raw stderr bytes must match;\n" +
-        "otherwise the differences are reported and the command exits 1.\n" +
-        "\n" +
-        "Options:\n" +
-        "  --cc <command>          C compiler command (default: X_CC, else \"zig cc\"/cc)\n" +
-        "  --cflags <flags>        Extra C compiler flags (default: X_CFLAGS)\n" +
-        "  -I <dir>                Add <dir> to the X module import search path\n" +
-        "  --json                  Print a machine-readable comparison object\n" +
-        "  -h, --help              Show this help\n" +
-        "\n" +
-        "Everything after `--` is passed to both compiled programs.  A frontend or\n" +
-        "build failure exits 1 (usage errors exit 2).\n"
-}
-
-function stage1_main_diff_opt_fail(message: string) {
-    stage1_main_write_stderr("x diff-opt: " + message + "\n" + stage1_main_diff_opt_help() + "\n")
-    os.exit(2)
-}
-
-function stage1_main_diff_opt_json(ok: boolean, file: string, stage: string, variant: string, code: integer, debug_code: integer, release_code: integer, debug_out: string, debug_err: string, release_out: string, release_err: string, match_exit: boolean, match_out: boolean, match_err: boolean, has_runs: boolean) -> string {
-    let mutable fields: [(string, string)] = [("ok", stage1_toolchain_util_json_bool(ok)), ("file", stage1_toolchain_util_json_string(file))]
-    if stage != "" then {
-        fields.push(("stage", stage1_toolchain_util_json_string(stage)))
-    }
-    if variant != "" then {
-        fields.push(("variant", stage1_toolchain_util_json_string(variant)))
-    }
-    if stage == "build" then {
-        fields.push(("compiler_exit_code", stage1_toolchain_util_json_int(code)))
-    }
-    let mutable build_debug = true
-    let mutable build_release = true
-    if stage == "build" and variant == "debug" then {
-        build_debug = false
-    }
-    if stage == "build" and variant == "release" then {
-        build_release = false
-    }
-    fields.push(("build", stage1_toolchain_util_json_object([("debug", stage1_toolchain_util_json_bool(build_debug)), ("release", stage1_toolchain_util_json_bool(build_release))])))
-    if has_runs then {
-        fields.push(("debug", stage1_toolchain_util_json_object([("exit_code", stage1_toolchain_util_json_int(debug_code)), ("stdout", stage1_toolchain_util_json_string(debug_out)), ("stderr", stage1_toolchain_util_json_string(debug_err))])))
-        fields.push(("release", stage1_toolchain_util_json_object([("exit_code", stage1_toolchain_util_json_int(release_code)), ("stdout", stage1_toolchain_util_json_string(release_out)), ("stderr", stage1_toolchain_util_json_string(release_err))])))
-        fields.push(("matches", stage1_toolchain_util_json_object([("exit_code", stage1_toolchain_util_json_bool(match_exit)), ("stdout", stage1_toolchain_util_json_bool(match_out)), ("stderr", stage1_toolchain_util_json_bool(match_err))])))
-    }
-    return stage1_toolchain_util_json_object(fields)
-}
-
-function stage1_main_diff_opt_build(file: string, source: string, cc: string, cflags: string, opt: string, work: string, includes: [string]) -> Result<string, string> {
-    let mutable xir: Stage1XirProgram = Stage1XirProgram(functions: [], globals: [], global_kinds: [], init_slots: 0, init_body: [], records: [], choices: [], global_asm: [], main_name: "")
-    when stage1_driver_lower_source_with_dirs(source, includes) is {
-        Result.ok(value: lowered) => {
-            xir = lowered
-        }
-        Result.error(problem: e) => {
-            return Result.error(problem: "frontend: " + stage1_driver_format_error(file, source, e))
-        }
-    }
-    let mutable c_text = ""
-    when stage1_driver.codegen(xir) is {
-        Result.ok(value: c) => {
-            c_text = c
-        }
-        Result.error(problem: e) => {
-            return Result.error(problem: "frontend: " + stage1_driver_format_error(file, source, e))
-        }
-    }
-    let c_file = path.join([work, "variant_O" + opt + ".c"])
-    when stage1_main_write_file_checked(c_file, c_text) is {
-        Result.ok(value: _) => { }
-        Result.error(problem: message) => {
-            return Result.error(problem: "io: " + message)
-        }
-    }
-    let mutable exe_name = "variant_O" + opt
-    if os.is_windows() then {
-        exe_name = exe_name + ".exe"
-    }
-    let exe = path.join([work, exe_name])
-    let argv = stage1_driver_compile_argv(cc, cflags, opt, false, Option.none, c_file, exe)
-    when stage1_main_run_capture(argv.program, argv.arguments, 600.0) is {
-        Result.ok(value: cres) => {
-            if cres.exit_code != 0 or cres.timed_out then {
-                return Result.error(problem: "build: C compiler exited with status " + string(cres.exit_code))
-            }
-            return Result.ok(value: exe)
-        }
-        Result.error(problem: message) => {
-            return Result.error(problem: "build: " + message)
-        }
-    }
-    return Result.error(problem: "build: unreachable")
-}
-
+// Delegates `x diff-opt` to 王贲's driver entry point
+// stage1_driver_diff_opt_run (debug -O0 vs release -O3 comparison; the
+// release pipeline defaults to "release" and can be selected with
+// --pipeline <spec>).
 function stage1_main_handle_diff_opt(rest: [string]) {
-    let mutable json = false
-    let mutable file = ""
-    let mutable has_file = false
-    let mutable cc = stage1_driver_env_cc()
-    let mutable cflags = stage1_driver_env_raw("X_CFLAGS")
-    let mutable includes: [string] = []
-    let mutable prog_args: [string] = []
-    let mutable i = 0
-    let mutable parsing = true
-    while i < rest.length() and parsing {
-        let a = rest[i]
-        if a == "--" then {
-            let mutable k = i + 1
-            while k < rest.length() {
-                prog_args.push(rest[k])
-                k += 1
-            }
-            parsing = false
-        } else if a == "-h" or a == "--help" then {
-            stage1_main_write_stdout(stage1_main_diff_opt_help())
-            os.exit(0)
-        } else if a == "--json" then {
-            json = true
-            i += 1
-        } else if a == "--cc" then {
-            if i + 1 >= rest.length() then {
-                stage1_main_diff_opt_fail("option `--cc` requires a value")
-            }
-            cc = rest[i + 1]
-            i += 2
-        } else if a == "--cflags" then {
-            if i + 1 >= rest.length() then {
-                stage1_main_diff_opt_fail("option `--cflags` requires a value")
-            }
-            cflags = rest[i + 1]
-            i += 2
-        } else if a == "-I" then {
-            if i + 1 >= rest.length() then {
-                stage1_main_diff_opt_fail("option `-I` requires a value")
-            }
-            let v = rest[i + 1]
-            if v == "" then {
-                stage1_main_diff_opt_fail("option `-I` requires a non-empty directory")
-            }
-            if not filesystem.is_directory(v) then {
-                stage1_main_diff_opt_fail("include directory `" + v + "` does not exist or is not a directory")
-            }
-            includes.push(v)
-            i += 2
-        } else if strings.starts_with(a, "-I") and a.length() > 2 then {
-            let v = a[from 2 until a.length()]
-            if not filesystem.is_directory(v) then {
-                stage1_main_diff_opt_fail("include directory `" + v + "` does not exist or is not a directory")
-            }
-            includes.push(v)
-            i += 1
-        } else if strings.starts_with(a, "-") then {
-            stage1_main_diff_opt_fail("unknown option `" + a + "`")
-        } else if not has_file then {
-            file = a
-            has_file = true
-            i += 1
-        } else {
-            stage1_main_diff_opt_fail("unexpected argument `" + a + "`")
+    let out = stage1_cli_hooks.diff_opt_run(rest)
+    if out.to_stderr then {
+        if out.text != "" then {
+            stage1_main_write_stderr(out.text)
         }
-    }
-    if not has_file then {
-        stage1_main_diff_opt_fail("missing input file")
-    }
-    let mutable source = ""
-    when stage1_main_read_file_checked(file) is {
-        Result.ok(value: text) => {
-            source = text
-        }
-        Result.error(problem: message) => {
-            if json then {
-                stage1_main_write_stdout(stage1_main_diff_opt_json(false, file, "io", "", 0, 0, 0, "", "", "", "", false, false, false, false))
-            } else {
-                stage1_main_write_stderr("x: " + message + "\n")
-            }
-            os.exit(2)
-        }
-    }
-    let mutable base = ""
-    when filesystem.temporary_directory() is {
-        Result.ok(value: dir) => {
-            base = dir
-        }
-        Result.error(problem: e) => {
-            stage1_main_diff_opt_fail("cannot create temporary directory: " + e.message)
-        }
-    }
-    let mutable dbg_exe = ""
-    when stage1_main_diff_opt_build(file, source, cc, cflags, "0", base, includes) is {
-        Result.ok(value: exe) => {
-            dbg_exe = exe
-        }
-        Result.error(problem: message) => {
-            stage1_main_remove_temp_dir(base)
-            if strings.starts_with(message, "frontend: ") then {
-                if json then {
-                    stage1_main_write_stdout(stage1_main_diff_opt_json(false, file, "frontend", "", 0, 0, 0, "", "", "", "", false, false, false, false))
-                } else {
-                    stage1_main_write_stderr(message[from 10 until message.length()])
-                }
-                os.exit(1)
-            }
-            if json then {
-                stage1_main_write_stdout(stage1_main_diff_opt_json(false, file, "build", "debug", 1, 0, 0, "", "", "", "", false, false, false, false))
-            } else {
-                stage1_main_write_stderr("x diff-opt: debug (-O0) build failed\n")
-            }
-            os.exit(1)
-        }
-    }
-    let mutable rel_exe = ""
-    when stage1_main_diff_opt_build(file, source, cc, cflags, "3", base, includes) is {
-        Result.ok(value: exe) => {
-            rel_exe = exe
-        }
-        Result.error(problem: message) => {
-            stage1_main_remove_temp_dir(base)
-            if strings.starts_with(message, "frontend: ") then {
-                if json then {
-                    stage1_main_write_stdout(stage1_main_diff_opt_json(false, file, "frontend", "", 0, 0, 0, "", "", "", "", false, false, false, false))
-                } else {
-                    stage1_main_write_stderr(message[from 10 until message.length()])
-                }
-                os.exit(1)
-            }
-            if json then {
-                stage1_main_write_stdout(stage1_main_diff_opt_json(false, file, "build", "release", 1, 0, 0, "", "", "", "", false, false, false, false))
-            } else {
-                stage1_main_write_stderr("x diff-opt: release (-O3) build failed\n")
-            }
-            os.exit(1)
-        }
-    }
-    let d_dir = path.join([base, "debug-run"])
-    let r_dir = path.join([base, "release-run"])
-    when filesystem.create_directory(d_dir) is {
-        Result.ok(value: _) => { }
-        Result.error(problem: _) => { }
-    }
-    when filesystem.create_directory(r_dir) is {
-        Result.ok(value: _) => { }
-        Result.error(problem: _) => { }
-    }
-    let mutable dcode = 0
-    let mutable dout = ""
-    let mutable derr = ""
-    let mutable rcode = 0
-    let mutable rout = ""
-    let mutable rerr = ""
-    when stage1_main_run_capture(dbg_exe, prog_args, 120.0) is {
-        Result.ok(value: r) => {
-            dcode = r.exit_code
-            dout = r.stdout
-            derr = r.stderr
-        }
-        Result.error(problem: _) => { }
-    }
-    when stage1_main_run_capture(rel_exe, prog_args, 120.0) is {
-        Result.ok(value: r) => {
-            rcode = r.exit_code
-            rout = r.stdout
-            rerr = r.stderr
-        }
-        Result.error(problem: _) => { }
-    }
-    stage1_main_remove_temp_dir(base)
-    let m_exit = dcode == rcode
-    let m_out = dout == rout
-    let m_err = derr == rerr
-    let ok = m_exit and m_out and m_err
-    if json then {
-        stage1_main_write_stdout(stage1_main_diff_opt_json(ok, file, "", "", 0, dcode, rcode, dout, derr, rout, rerr, m_exit, m_out, m_err, true))
     } else {
-        let mutable verdict = "MISMATCH"
-        if ok then {
-            verdict = "MATCH"
+        if out.text != "" then {
+            stage1_main_write_stdout(out.text)
         }
-        stage1_main_write_stdout("diff-opt " + file + ": " + verdict + "\n")
-        let mutable exit_flag = "DIFF"
-        if m_exit then {
-            exit_flag = "ok"
-        }
-        stage1_main_write_stdout("  exit_code: debug=" + string(dcode) + " release=" + string(rcode) + " " + exit_flag + "\n")
-        let mutable out_flag = "DIFF"
-        if m_out then {
-            out_flag = "ok"
-        }
-        stage1_main_write_stdout("  stdout: debug=" + string(dout.length()) + " bytes release=" + string(rout.length()) + " bytes " + out_flag + "\n")
-        let mutable err_flag = "DIFF"
-        if m_err then {
-            err_flag = "ok"
-        }
-        stage1_main_write_stdout("  stderr: debug=" + string(derr.length()) + " bytes release=" + string(rerr.length()) + " bytes " + err_flag + "\n")
     }
-    if ok then {
-        os.exit(0)
-    }
-    os.exit(1)
+    os.exit(out.exit_code)
 }
 
 function main() {

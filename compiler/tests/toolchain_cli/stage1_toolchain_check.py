@@ -21,11 +21,15 @@ script drives the pure-X stage1 binary built from
     ``new``/``clean``/``tree``/``metadata``/``pkg add/tree/search/update/remove/
     publish``; host forwarding ``build``/``run``/``fmt --check`` and
     ``--version`` probes)
-  * ``x diff-opt`` (``MATCH`` + ``--json``)
-  * CLI hooks: ``--emit-llvm``/``--jit``/``--interp``/``--native`` exit 1 with
-    the "not wired" diagnostic, ``--gc=lxr|zgc|greentea|datas`` builds,
-    ``--gc=bogus`` exits 2, ``--pipeline xir-opt --facts`` writes the facts
-    JSON, ``--legacy-c`` builds and runs.
+  * ``x diff-opt`` (``MATCH`` + ``--json``, delegated to ``stage1_driver``)
+  * CLI hooks (Round 4 phase 1 wiring): ``--emit-llvm <file.ll>`` writes LLVM
+    IR text, ``--native`` builds and runs a host executable, ``--jit`` runs
+    the scalar subset, ``--interp`` stays reserved for phase 2 (exit 1 with
+    the "not wired" diagnostic), ``--gc=lxr|zgc|greentea|datas`` builds,
+    ``--gc=bogus`` exits 2, ``--pipeline xir-opt --facts`` writes the
+    ``x-stage1-facts-v1`` facts JSON, ``--cache`` reports hit/store under
+    ``X_CACHE``, ``--legacy-c`` builds and runs, and ``x xir --pipeline``/
+    ``x emit-c --pipeline --facts`` use the pure-X driver.
 
 Usage (from anywhere, standard library only, run with ``python -I``):
 
@@ -411,6 +415,51 @@ def check_diff_opt(exe, work, env):
     expect_eq(missing.returncode, 2, "stage1 diff-opt missing input exit")
 
 
+def check_native_hooks(exe, work, env):
+    # LLVM IR emission hook (--emit-llvm <file.ll>): writes IR text through
+    # stage1_backend_api.compile_xir_to_llvm.
+    ll = work / "out.ll"
+    rl = run(exe, ["build", str(HELLO), "--emit-llvm", str(ll)], cwd=work, env=env)
+    expect_eq(rl.returncode, 0, f"stage1 build --emit-llvm exit ({rl.stderr[:200]!r})")
+    expect(ll.is_file(), "stage1 --emit-llvm output missing")
+    ll_text = ll.read_text(encoding="utf-8", errors="replace")
+    expect("define " in ll_text and "@" in ll_text, f"stage1 --emit-llvm IR content: {ll_text[:120]!r}")
+    rl_opt = run(exe, ["build", str(HELLO), "--emit-llvm", str(work / "out_opt.ll"), "--release"],
+                 cwd=work, env=env)
+    expect_eq(rl_opt.returncode, 0, f"stage1 build --emit-llvm --release exit ({rl_opt.stderr[:200]!r})")
+    # Native backend hook (--native): builds a standalone host executable.
+    native_exe = work / "hello_native"
+    rn = run(exe, ["build", str(HELLO), "--native", "-o", str(native_exe)], cwd=work, env=env)
+    expect_eq(rn.returncode, 0, f"stage1 build --native exit ({rn.stderr[:200]!r})")
+    real_native = native_exe.with_suffix(".exe") if os.name == "nt" else native_exe
+    expect(real_native.is_file(), "stage1 --native output executable missing")
+    pn = subprocess.run([str(real_native)], cwd=str(work), stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", timeout=120)
+    expect_eq(pn.returncode, 0, f"stage1 native exe exit ({pn.stderr[:200]!r})")
+    expect_eq(pn.stdout, "hello, X!\n", "stage1 native exe output")
+    rn_run = run(exe, ["run", str(HELLO), "--native"], cwd=work, env=env)
+    expect_eq(rn_run.returncode, 0, f"stage1 run --native exit ({rn_run.stderr[:200]!r})")
+    expect_eq(rn_run.stdout, "hello, X!\n", "stage1 run --native output")
+    # JIT hook (--jit): executes the scalar subset and returns its exit code.
+    scalar = work / "scalar.x"
+    scalar.write_text("function main() -> integer { return 40 + 2 }\n", encoding="utf-8", newline="\n")
+    rj = run(exe, ["run", str(scalar), "--jit"], cwd=work, env=env)
+    expect_eq(rj.returncode, 42, f"stage1 run --jit exit ({rj.stderr[:200]!r})")
+    rj_build = run(exe, ["build", str(scalar), "--jit"], cwd=work, env=env)
+    expect_eq(rj_build.returncode, 42, f"stage1 build --jit exit ({rj_build.stderr[:200]!r})")
+    # Interpreter hook stays reserved for Round 4 phase 2.
+    ri = run(exe, ["build", str(HELLO), "--interp"], cwd=work, env=env)
+    expect_eq(ri.returncode, 1, f"stage1 build --interp exit ({ri.stderr[:200]!r})")
+    expect("not wired" in ri.stderr, f"stage1 build --interp stderr: {ri.stderr[:200]!r}")
+    ri_run = run(exe, ["run", str(HELLO), "--interp"], cwd=work, env=env)
+    expect_eq(ri_run.returncode, 1, "stage1 run --interp exit")
+    expect("not wired" in ri_run.stderr, f"stage1 run --interp stderr: {ri_run.stderr[:200]!r}")
+    # --gc is threaded to the backend (valid names accepted, bogus exits 2).
+    rg = run(exe, ["build", str(HELLO), "--native", "--gc=zgc", "-o", str(work / "hello_native_zgc")],
+             cwd=work, env=env)
+    expect_eq(rg.returncode, 0, f"stage1 build --native --gc=zgc exit ({rg.stderr[:200]!r})")
+
+
 def check_hooks(exe, work, env):
     # default backend: build and run
     r = run(exe, ["build", str(HELLO), "-o", str(work / "hello_out")], cwd=work, env=env)
@@ -422,11 +471,9 @@ def check_hooks(exe, work, env):
     rl = run(exe, ["run", str(HELLO), "--legacy-c"], cwd=work, env=env)
     expect_eq(rl.returncode, 0, "stage1 run --legacy-c exit")
     expect_eq(rl.stdout, "hello, X!\n", "stage1 run --legacy-c output")
-    # Round 4 hooks: not wired yet in stage1 (exit 1 with diagnostic).
-    for opt in (["--emit-llvm", str(work / "out.ll")], ["--jit"], ["--interp"], ["--native"]):
-        res = run(exe, ["build", str(HELLO)] + opt, cwd=work, env=env)
-        expect_eq(res.returncode, 1, f"stage1 build {opt[0]} exit ({res.stderr[:200]!r})")
-        expect("not wired" in res.stderr, f"stage1 build {opt[0]} stderr: {res.stderr[:200]!r}")
+    # wired Round 4 phase 1 backend hooks (--emit-llvm / --native / --jit;
+    # --interp reserved for phase 2).
+    check_native_hooks(exe, work, env)
     # GC selection: all four names accepted, bogus exits 2.
     for gc_name in ("lxr", "zgc", "greentea", "datas"):
         rg = run(exe, ["build", str(HELLO), f"--gc={gc_name}", "-o", str(work / f"gc_{gc_name}")], cwd=work, env=env)
@@ -434,7 +481,7 @@ def check_hooks(exe, work, env):
     bad_gc = run(exe, ["build", str(HELLO), "--gc=bogus"], cwd=work, env=env)
     expect_eq(bad_gc.returncode, 2, "stage1 build --gc=bogus exit")
     expect("invalid --gc value `bogus`" in bad_gc.stderr, f"stage1 bad gc stderr: {bad_gc.stderr[:200]!r}")
-    # pipeline validation + facts
+    # pipeline validation + facts (x-stage1-facts-v1 from stage1_driver_facts_json)
     bad_pipe = run(exe, ["build", str(HELLO), "--pipeline", "bogus"], cwd=work, env=env)
     expect_eq(bad_pipe.returncode, 2, "stage1 build --pipeline bogus exit")
     facts = work / "facts.json"
@@ -443,17 +490,58 @@ def check_hooks(exe, work, env):
     expect_eq(rf.returncode, 0, f"stage1 build --pipeline/--facts exit ({rf.stderr[:200]!r})")
     expect(facts.is_file(), "stage1 --facts output missing")
     fdoc = json.loads(facts.read_text(encoding="utf-8"))
-    expect(fdoc.get("schema", "").startswith("x-stage1-facts"), f"stage1 facts schema: {fdoc.get('schema')!r}")
-    expect(fdoc.get("pipeline") == "xir-opt", f"stage1 facts pipeline: {fdoc.get('pipeline')!r}")
+    expect_eq(fdoc.get("schema"), "x-stage1-facts-v1", f"stage1 facts schema: {fdoc.get('schema')!r}")
+    pipeline_doc = fdoc.get("pipeline") or {}
+    expect_eq(pipeline_doc.get("name"), "release", f"stage1 facts pipeline name: {pipeline_doc!r}")
+    expect(isinstance(pipeline_doc.get("passes"), list) and len(pipeline_doc.get("passes", [])) > 0,
+           f"stage1 facts pipeline passes: {pipeline_doc!r}")
     expect(any(fn.get("name") == "main" for fn in fdoc.get("functions", [])), "stage1 facts missing main")
-    # help mentions the hooks
+    # xir --pipeline legacy is byte-identical to plain xir; xir-opt optimizes.
+    plain_xir = run(exe, ["xir", str(HELLO)], cwd=work, env=env)
+    expect_eq(plain_xir.returncode, 0, f"stage1 xir exit ({plain_xir.stderr[:200]!r})")
+    legacy_xir = run(exe, ["xir", str(HELLO), "--pipeline", "legacy"], cwd=work, env=env)
+    expect_eq(legacy_xir.returncode, 0, "stage1 xir --pipeline legacy exit")
+    expect_eq(legacy_xir.stdout, plain_xir.stdout, "stage1 xir --pipeline legacy output")
+    opt_xir = run(exe, ["xir", str(HELLO), "--pipeline", "xir-opt"], cwd=work, env=env)
+    expect_eq(opt_xir.returncode, 0, f"stage1 xir --pipeline xir-opt exit ({opt_xir.stderr[:200]!r})")
+    expect("function" in opt_xir.stdout, "stage1 xir --pipeline xir-opt output")
+    # emit-c with --facts writes facts and emits C
+    ec_facts = work / "emit_facts.json"
+    ec_out = work / "emit_out.c"
+    rec = run(exe, ["emit-c", str(HELLO), "-o", str(ec_out), "--facts", str(ec_facts),
+                    "--pipeline", "xir-opt"], cwd=work, env=env)
+    expect_eq(rec.returncode, 0, f"stage1 emit-c --facts exit ({rec.stderr[:200]!r})")
+    expect(ec_out.is_file() and ec_facts.is_file(), "stage1 emit-c --facts outputs missing")
+    expect(json.loads(ec_facts.read_text(encoding="utf-8")).get("schema") == "x-stage1-facts-v1",
+           "stage1 emit-c facts schema")
+    # cache hook: isolated X_CACHE reports miss/store then hit.
+    cache_env = dict(env)
+    cache_env["X_CACHE"] = str(work / "xcache")
+    cexe = work / "cached_out"
+    rc1 = run(exe, ["build", str(HELLO), "--cache", "-v", "-o", str(cexe)], cwd=work, env=cache_env)
+    expect_eq(rc1.returncode, 0, f"stage1 build --cache first exit ({rc1.stderr[:200]!r})")
+    expect("cache: miss" in rc1.stdout, f"stage1 build --cache first output: {rc1.stdout[:200]!r}")
+    rc2 = run(exe, ["build", str(HELLO), "--cache", "-v", "-o", str(cexe)], cwd=work, env=cache_env)
+    expect_eq(rc2.returncode, 0, f"stage1 build --cache second exit ({rc2.stderr[:200]!r})")
+    expect("cache: hit" in rc2.stdout, f"stage1 build --cache second output: {rc2.stdout[:200]!r}")
+    rc_run = run(exe, ["run", str(HELLO), "--cache", "-v"], cwd=work, env=cache_env)
+    expect_eq(rc_run.returncode, 0, f"stage1 run --cache exit ({rc_run.stderr[:200]!r})")
+    expect(rc_run.stdout.startswith("hello"), f"stage1 run --cache stdout: {rc_run.stdout[:120]!r}")
+    # help mentions the hooks (build, run and diff-opt help topics)
     h = run(exe, ["build", "--help"], cwd=work, env=env)
     for needle in ("--emit-llvm", "--jit", "--interp", "--gc", "--pipeline",
                    "--facts", "--cache", "--native", "--legacy-c"):
         expect(needle in h.stdout, f"stage1 build --help missing {needle!r}")
+    rh = run(exe, ["run", "--help"], cwd=work, env=env)
+    for needle in ("--native", "--jit", "--interp", "--gc", "--pipeline", "--facts", "--cache"):
+        expect(needle in rh.stdout, f"stage1 run --help missing {needle!r}")
+    dh = run(exe, ["help", "diff-opt"], cwd=work, env=env)
+    expect_eq(dh.returncode, 0, "stage1 help diff-opt exit")
+    expect("diff-opt" in dh.stdout and "Usage:" in dh.stdout, "stage1 help diff-opt text")
     # diff-opt uses the pure-X driver paths via stage1 driver
     dr = run(exe, ["diff-opt", str(HELLO)], cwd=work, env=env)
     expect_eq(dr.returncode, 0, f"stage1 diff-opt in hooks exit ({dr.stderr[:200]!r})")
+    expect("MATCH" in dr.stdout, "stage1 diff-opt in hooks MATCH")
 
 
 def check_c_cli(exe, work, env):
@@ -470,6 +558,11 @@ def check_hooks_wrap(exe, work, env):
     return "PASS"
 
 
+def check_backend_hooks_wrap(exe, work, env):
+    check_native_hooks(exe, work, env)
+    return "PASS"
+
+
 def check_diff_opt_wrap(exe, work, env):
     check_diff_opt(exe, work, env)
     return "PASS"
@@ -477,6 +570,7 @@ def check_diff_opt_wrap(exe, work, env):
 
 CHECKS = [
     ("hooks/backend_gc_pipeline", check_hooks_wrap),
+    ("hooks/backend_llvm_native_jit", check_backend_hooks_wrap),
     ("toolchain/c_cc_ar_nm_objdump_strip", check_c_cli),
     ("toolchain/go", check_go),
     ("toolchain/zig", check_zig),

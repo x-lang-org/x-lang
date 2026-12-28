@@ -249,6 +249,8 @@ Options (accepted before --):
                           Optimization level: 0, 1, 2, 3, or s (default: 3)
   -g, --debug             Add -g to the C compiler command
   --release               Use the default release optimization level (3)
+  --native                Run the program through the in-process native backend
+  --legacy-c              Run the program through the C23 backend (default)
   --jit                   Run the program through the JIT backend
   --interp                Run the program through the pure-X interpreter
   --gc <name>             Select the GC: lxr (default), zgc, greentea, or

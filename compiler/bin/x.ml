@@ -1401,6 +1401,7 @@ let handle_run g rest =
   let force_rebuild = ref false in
   let jit = ref false in
   let interp = ref false in
+  let native = ref false in
   let gc = ref Xcli_hooks.default_gc in
   let add_include v =
     if v = "" then fail_cmd "run" "option `-I` requires a non-empty directory";
@@ -1525,6 +1526,12 @@ let handle_run g rest =
                     | "--interp" :: tl ->
                         interp := true;
                         parse tl
+                    | "--native" :: tl ->
+                        native := true;
+                        parse tl
+                    | "--legacy-c" :: tl ->
+                        native := false;
+                        parse tl
                     | "--gc" :: v :: tl -> (
                         match Xcli_hooks.parse_gc v with
                         | Some g ->
@@ -1565,6 +1572,8 @@ let handle_run g rest =
   let _ = resolve_pipeline ~cmd:"run" !pipeline in
   Xcli_hooks.select_gc !gc;
   if !jit && !interp then fail_cmd "run" "cannot combine --jit with --interp";
+  if !native && (!jit || !interp) then
+    fail_cmd "run" "cannot combine --native with --jit or --interp";
   List.iter Stdlib_loader.add_search_dir !includes;
   let file =
     match !file with Some f -> f | None -> fail_cmd "run" "missing input file"
@@ -1598,6 +1607,22 @@ let handle_run g rest =
           Printf.eprintf "%s: error: %s\n" file
             (Xcli_hooks.unavailable_message ~backend ~stage:"stage0");
           exit 1
+    end;
+    if !native then begin
+      (* Native x86-64 backend: write the in-process PE image to a temporary
+         executable and run it. *)
+      let image, _entry_rva = Native_codegen.compile_program xir in
+      let exe = Filename.temp_file "xrun_native" (if Sys.win32 then ".exe" else "") in
+      write_file exe (Bytes.to_string image);
+      (try Unix.chmod exe 0o755 with _ -> ());
+      let argv = Array.of_list (exe :: extra_args) in
+      let pid = Unix.create_process exe argv Unix.stdin Unix.stdout Unix.stderr in
+      let _, status = Unix.waitpid [] pid in
+      (try Sys.remove exe with _ -> ());
+      match status with
+      | Unix.WEXITED c -> exit c
+      | Unix.WSIGNALED s -> exit (128 + s)
+      | Unix.WSTOPPED s -> exit (128 + s)
     end;
     let c = Codegen.emit_program xir in
     let exe = Filename.temp_file "xrun" (if Sys.win32 then ".exe" else "") in
@@ -1634,12 +1659,12 @@ let handle_run g rest =
              | Some h ->
                  Xcache.copy_hit_to h ~dst:exe ~mode:0o755;
                  if g.verbose then
-                   Printf.printf "cache: hit %s\n%!"
+                   Printf.eprintf "cache: hit %s\n%!"
                      (String.sub h.result_key 0 16);
                  Some h
              | None ->
                  if g.verbose then
-                   Printf.printf "cache: miss %s\n%!"
+                   Printf.eprintf "cache: miss %s\n%!"
                      (String.sub (Xcache.query_key query) 0 16);
                  None
            with _ -> None)
@@ -1656,8 +1681,10 @@ let handle_run g rest =
              ~c_compile_args:passthrough.c_compile_args
              ~c_link_args:passthrough.c_link_args ~c_file ~out_file:exe
          in
-         if g.verbose then Printf.printf "compile %s: %s\n%!" file cmdline
-         else if !xflag then Printf.printf "%s\n%!" cmdline;
+         if g.verbose then begin
+           if !cache_on then Printf.eprintf "compile %s: %s\n%!" file cmdline
+           else Printf.printf "compile %s: %s\n%!" file cmdline
+         end else if !xflag then Printf.printf "%s\n%!" cmdline;
          let rc = run_process prog args in
          (try Sys.remove c_file with _ -> ());
          if rc <> 0 then begin
@@ -1672,7 +1699,7 @@ let handle_run g rest =
                     ~artifact_path:exe ~artifact_name:"program.exe"
                 with
                 | Some h when g.verbose ->
-                    Printf.printf "cache: store %s\n%!"
+                    Printf.eprintf "cache: store %s\n%!"
                       (String.sub h.result_key 0 16)
                 | _ -> ()
               with _ -> ())
@@ -1690,6 +1717,9 @@ let handle_run g rest =
   | Xir_pipeline.Pipeline_error msg ->
       Printf.eprintf "%s: pipeline self-check failed: %s\n" file msg;
       exit 4
+  | Native_codegen.Native_error msg ->
+      Printf.eprintf "%s: error: %s\n" file msg;
+      exit 1
   | Frontend_error (phase, pos, msg) ->
       let _ = phase in
       report_error file src pos msg;

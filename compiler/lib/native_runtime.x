@@ -1000,10 +1000,15 @@ function __xrt_is_type(v: any, code: integer, tid: integer) -> boolean {
 function __xrt_as_type(v: any, code: integer) -> any {
     if code == 13 then { return v }
     if code == 1 then {
-        if __x_tag(v) < 65528 then {
+        let t: integer = __x_tag(v)
+        if t < 65528 then {
             let f: float = v
             let i: integer = f as integer
             return i
+        }
+        if t == 65530 then {
+            let cp: integer = __x_payload(v)
+            return cp
         }
         return v
     }
@@ -1013,6 +1018,29 @@ function __xrt_as_type(v: any, code: integer) -> any {
             let f2: float = i2 as float
             return f2
         }
+        return v
+    }
+    if code == 4 then {
+        let tc: integer = __x_tag(v)
+        if tc == 65530 then { return v }
+        if tc == 65529 then {
+            let ci: integer = __x_unbox_int(v)
+            if ci < 0 or ci > 1114111 or (ci >= 55296 and ci <= 57343) then {
+                __xrt_panic("integer is not a valid character code")
+            }
+            return __x_char_of_int(ci)
+        }
+        if tc == 65528 then {
+            let sa: integer = __x_addr_of(v)
+            if __xrt_kind_raw(sa) == 1 then {
+                if __xrt_str_len_raw(sa) == 0 then {
+                    __xrt_panic("empty string cannot be converted to character")
+                }
+                let cp2: integer = __xrt_str_get_cp(sa, 0)
+                return __x_char_of_int(cp2)
+            }
+        }
+        __xrt_panic("value cannot be converted to character")
         return v
     }
     return v

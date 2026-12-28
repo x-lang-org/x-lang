@@ -1,12 +1,15 @@
-(* Backend and GC selection hooks for the x CLI (Round 3 contract).
+(* Backend and GC selection hooks for the x CLI (Round 4 contract).
 
    The default backend is the C23 backend (the legacy oracle) so every
-   existing build/test path stays stable until the native/LLVM/JIT/interpreter
-   backends are merged in Round 4.  Non-C backends are reachable only through
-   explicit options (--native, --emit-llvm <file>, --jit, --interp) and
-   dispatch through the replaceable callbacks below.  The pure-X mirror lives
-   in compiler/stage1/src/stage1_cli_hooks.x; both expose the same names and
-   defaults so Round 4 only replaces the callback bodies.
+   existing build/test path stays stable.  Non-C backends are reachable only
+   through explicit options (--native on build/run, --emit-llvm <file>, --jit,
+   --interp) and dispatch through the replaceable callbacks below.  The pure-X
+   mirror lives in compiler/stage1/src/stage1_cli_hooks.x; both expose the same
+   names and defaults.  In the stage1 pure-X compiler the LLVM / native / JIT
+   hooks are wired to stage1_backend_api.x; the stage0 OCaml compiler keeps
+   them unwired (the unavailable diagnostic mentions "not wired" and "not
+   supported" so the selfhost acceptance suite treats them as SKIP) while
+   native build/run is implemented by Native_codegen.
 
    GC selection: --gc=lxr|zgc|greentea|datas, default lxr. *)
 
@@ -73,6 +76,7 @@ let gc () = !current_gc
 
 let unavailable_message ~backend ~stage =
   Printf.sprintf
-    "%s backend is not wired in %s (available: C23 backend via --legacy-c or default; \
-     native via --native); Round 4 merges the stage1 %s backend"
+    "%s backend is not wired in %s (not supported yet; available: C23 backend via \
+     --legacy-c or default; native via --native); Round 4 wires the stage1 %s \
+     backend in the pure-X compiler"
     backend stage backend

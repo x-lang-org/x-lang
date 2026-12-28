@@ -2,20 +2,19 @@
 // backends (module stage1_cli_hooks)
 //
 // This module is the single contract surface between `stage1_main.x` and the
-// backends that are merged in Round 4:
+// backends merged in Round 4:
 //
-//   * FTLC pipeline (王贲):  stage1_cli_hooks_pipeline_apply / _facts_write
-//   * LLVM / native / JIT (蒙武): stage1_cli_hooks_emit_llvm /
-//       stage1_cli_hooks_native_build / stage1_cli_hooks_jit_run
-//   * pure-X interpreter + 4 GCs (王翦): stage1_cli_hooks_interp_run /
-//       stage1_cli_hooks_gc_select
-//
-// In Round 3 every hook is a self-contained default so `stage1_main.x`
-// compiles and runs without importing the heavy backend modules.  Round 4
-// only replaces the bodies of these functions with calls into
-// `stage1_pipeline`, `stage1_emit_llvm`, `stage1_native*`, `stage1_xrt_gc*`
-// and the interpreter; the signatures and the CLI option parsing stay
-// unchanged.
+//   * FTLC pipeline / facts / cache (王贲): stage1_driver_pipeline_resolve,
+//       stage1_driver_pipeline_apply, stage1_driver_facts_json,
+//       stage1_driver_cache_compile (and stage1_driver_diff_opt_run is called
+//       directly by stage1_main)
+//   * LLVM / native / JIT (蒙武): stage1_backend_api compile_xir_to_llvm /
+//       compile_xir_to_native / jit_run_xir, called with the shared backend
+//       options `is_release` and `gc_kind` (default GC = lxr)
+//   * pure-X interpreter + GC selection hook (王翦): stage1_cli_hooks_interp_run
+//       / stage1_cli_hooks_gc_select stay reserved for Round 4 phase 2; the
+//       interpreter reports the "not wired" diagnostic and GC names are
+//       validated against the four pure-X collectors (default lxr).
 //
 // Defaults (mirrored by compiler/lib/xcli_hooks.ml):
 //   * backend: C23 (legacy oracle) — `--native`, `--emit-llvm`, `--jit`,
@@ -24,13 +23,11 @@
 
 module stage1_cli_hooks
 
-import bytes
 import filesystem
-import os
-import path
 import strings
+import stage1_backend_api
+import stage1_driver
 import stage1_xir
-import stage1_toolchain_util
 
 // ---------------------------------------------------------------- types
 
@@ -169,6 +166,7 @@ function stage1_cli_hooks_parse_args(args: [string]) -> Stage1CliHooksOpts {
             i += 1
         } else if a == "--legacy-c" then {
             legacy_c = true
+            native = false
             backend = Stage1CliBackend.cb_c
             i += 1
         } else if a == "--jit" then {
@@ -275,60 +273,40 @@ function stage1_cli_hooks_parse_args(args: [string]) -> Stage1CliHooksOpts {
 
 // ---------------------------------------------------------------- pipeline hooks (王贲)
 
-constant STAGE1_CLI_HOOKS_PIPELINE_PASSES: [string] = ["nop_elim", "unreachable_elim", "fallthrough_jump", "local_const_fold", "simplify_branches", "dead_pure"]
+// Known pass names for error messages (canonical XIR optimizer passes plus
+// the stage0-compatible aliases mapped by stage1_driver_pipeline_resolve).
+constant STAGE1_CLI_HOOKS_PIPELINE_PASSES: [string] = ["nop_elim", "unreachable_elim", "fallthrough_jump", "const_fold", "local_const_fold", "simplify_branches", "dce", "dead_pure", "copy_prop", "cse", "licm"]
 
 function stage1_cli_hooks_pipeline_known(spec: string) -> boolean {
-    let lower = strings.to_ascii_lower(strings.trim(spec))
-    if lower == "" or lower == "none" or lower == "legacy" or lower == "off" then {
-        return true
+    when stage1_driver.pipeline_resolve(spec) is {
+        Result.ok(value: _) => { return true }
+        Result.error(problem: _) => { return false }
     }
-    if lower == "default" or lower == "gated" or lower == "xir-opt" or lower == "xir" or lower == "release" or lower == "all" then {
-        return true
-    }
-    let parts = strings.split(lower, ",")
-    let mutable i = 0
-    while i < parts.length() {
-        let p = strings.trim(parts[i])
-        if p != "" and not stage1_toolchain_util_list_contains(STAGE1_CLI_HOOKS_PIPELINE_PASSES, p) then {
-            return false
-        }
-        i += 1
-    }
-    return true
+    return false
 }
 
 function stage1_cli_hooks_pipeline_validate(spec: string) -> string {
-    if stage1_cli_hooks_pipeline_known(spec) then {
-        return ""
+    when stage1_driver.pipeline_resolve(spec) is {
+        Result.ok(value: _) => { return "" }
+        Result.error(problem: message) => { return message }
     }
-    return "unknown pipeline pass `" + spec + "` (known: " + strings.join(STAGE1_CLI_HOOKS_PIPELINE_PASSES, ", ") + ")"
+    return ""
 }
 
-// FTLC pipeline hook.  Round 3 default: validate the spec and pass the XIR
-// through unchanged (legacy/none semantics).  Round 4 replaces the body with
-// `stage1_pipeline` (HIR/MIR/SSA/LIR) passes.
+// FTLC pipeline hook on already-lowered XIR.  Delegates to
+// stage1_driver_pipeline_resolve + stage1_driver_pipeline_apply with the
+// default (empty) profile so the canonical spec drives optimization.
 function stage1_cli_hooks_pipeline_apply(xir: Stage1XirProgram, spec: string) -> Result<Stage1XirProgram, string> {
-    let err = stage1_cli_hooks_pipeline_validate(spec)
-    if err != "" then {
-        return Result.error(problem: err)
-    }
-    return Result.ok(value: xir)
-}
-
-// Facts hook: writes a minimal per-function facts JSON document.  Round 4
-// replaces the body with the full stage1_pipeline facts report.
-function stage1_cli_hooks_facts_write(xir: Stage1XirProgram, path_text: string, source: string, pipeline: string) -> Result<unit, string> {
-    let mutable funcs: [string] = []
-    let mutable i = 0
-    while i < xir.functions.length() {
-        let f = xir.functions[i]
-        funcs.push(stage1_toolchain_util_json_object([("name", stage1_toolchain_util_json_string(f.xname)), ("params", stage1_toolchain_util_json_int(f.xparams.length())), ("slots", stage1_toolchain_util_json_int(f.xnslots)), ("instructions", stage1_toolchain_util_json_int(f.xbody.length()))]))
-        i += 1
-    }
-    let doc = stage1_toolchain_util_json_object([("schema", stage1_toolchain_util_json_string("x-stage1-facts-v1")), ("source", stage1_toolchain_util_json_string(source)), ("pipeline", stage1_toolchain_util_json_string(pipeline)), ("functions", stage1_toolchain_util_json_array(funcs))])
-    when stage1_toolchain_util_write_text(path_text, doc) is {
-        Result.ok(value: _) => {
-            return Result.ok(value: ())
+    when stage1_driver.pipeline_resolve(spec) is {
+        Result.ok(value: canonical) => {
+            when stage1_driver.pipeline_apply(xir, canonical, "") is {
+                Result.ok(value: res) => {
+                    return Result.ok(value: res.xir)
+                }
+                Result.error(problem: e) => {
+                    return Result.error(problem: e.message)
+                }
+            }
         }
         Result.error(problem: message) => {
             return Result.error(problem: message)
@@ -337,39 +315,157 @@ function stage1_cli_hooks_facts_write(xir: Stage1XirProgram, path_text: string, 
     return Result.error(problem: "unreachable")
 }
 
+// Full FTLC pipeline from source (frontend + middle end), used by
+// stage1_main for build/run and xir/emit-c so HIR pipelines work through the
+// AST frontend.
+function stage1_cli_hooks_pipeline_lower(
+    source: string,
+    extra_dirs: [string],
+    spec: string,
+    profile: string) -> Result<Stage1XirProgram, Stage1DriverError> {
+    when stage1_driver.pipeline_compile(source, extra_dirs, spec, profile) is {
+        Result.ok(value: res) => { return Result.ok(value: res.xir) }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    return Result.error(problem: Stage1DriverError(message: "unreachable", line: 0, column: 0))
+}
+
+// Facts hook: per-function pipeline facts JSON (`x-stage1-facts-v1`).
+function stage1_cli_hooks_facts_json(
+    source: string,
+    source_label: string,
+    extra_dirs: [string],
+    pipeline: string,
+    profile: string) -> Result<string, Stage1DriverError> {
+    return stage1_driver.facts_json(source, source_label, extra_dirs, pipeline, profile)
+}
+
+function stage1_cli_hooks_facts_write(
+    source: string,
+    source_label: string,
+    extra_dirs: [string],
+    path_text: string,
+    pipeline: string,
+    profile: string) -> Result<unit, string> {
+    when stage1_driver.facts_json(source, source_label, extra_dirs, pipeline, profile) is {
+        Result.ok(value: doc) => {
+            when filesystem.write_text(path_text, doc) is {
+                Result.ok(value: _) => {
+                    return Result.ok(value: ())
+                }
+                Result.error(problem: e) => {
+                    return Result.error(problem: path_text + ": " + e.message)
+                }
+            }
+        }
+        Result.error(problem: e) => {
+            return Result.error(problem: e.message)
+        }
+    }
+    return Result.error(problem: "unreachable")
+}
+
+// Content-addressed build cache hook (wraps stage1_driver_cache_compile).
+function stage1_cli_hooks_cache_compile(
+    source: string,
+    extra_dirs: [string],
+    pipeline: string,
+    profile: string,
+    cache_root: string,
+    cache_kind: string,
+    use_cache: boolean) -> Result<Stage1DriverCacheCompileResult, Stage1DriverError> {
+    return stage1_driver.cache_compile(source, extra_dirs, pipeline, profile, cache_root, cache_kind, use_cache)
+}
+
+// diff-opt hook (wraps stage1_driver_diff_opt_run): compares debug (-O0) and
+// release (-O3) execution results.
+function stage1_cli_hooks_diff_opt_run(args: [string]) -> Stage1DriverDiffOptOutput {
+    return stage1_driver.diff_opt_run(args)
+}
+
 // ---------------------------------------------------------------- LLVM / native / JIT hooks (蒙武)
 
 function stage1_cli_hooks_unavailable(backend: string) -> string {
-    return backend + " backend is not wired in stage1 yet (Round 4 merges the stage1 " + backend + " backend; use the default C23 backend or --legacy-c)"
+    return backend + " backend is not wired in stage1 yet (Round 4 phase 2 merges the pure-X interpreter; use the default C23 backend, --legacy-c, --native, --emit-llvm or --jit)"
 }
 
-// LLVM IR emission hook (--emit-llvm <file>).  Round 4 body:
-//   when stage1_emit_llvm.emit_program(xir) is { ... }
+// LLVM IR emission hook (--emit-llvm <file>), Threaded with is_release and
+// gc_kind through stage1_backend_api.
+function stage1_cli_hooks_emit_llvm_mode(
+    xir: Stage1XirProgram,
+    is_release: boolean,
+    gc_kind: string) -> Result<string, string> {
+    return stage1_backend_api.compile_xir_to_llvm(xir, is_release, gc_kind)
+}
+
 function stage1_cli_hooks_emit_llvm(xir: Stage1XirProgram) -> Result<string, string> {
-    return Result.error(problem: stage1_cli_hooks_unavailable("LLVM"))
+    return stage1_cli_hooks_emit_llvm_mode(xir, false, stage1_cli_hooks_default_gc_name())
 }
 
-// Native backend hook (--native).  Round 4 body: stage1_native +
-// stage1_native_link / stage1_native_link_elf.
+// Native backend hook (--native): emits a complete host executable image
+// (PE32+ on Windows, ELF on Linux) via stage1_backend_api.
+function stage1_cli_hooks_native_image(
+    xir: Stage1XirProgram,
+    is_release: boolean,
+    gc_kind: string) -> Result<Bytes, string> {
+    return stage1_backend_api.compile_xir_to_native(xir, is_release, gc_kind)
+}
+
+function stage1_cli_hooks_native_build_mode(
+    xir: Stage1XirProgram,
+    out_path: string,
+    is_release: boolean,
+    gc_kind: string) -> Result<unit, string> {
+    when stage1_cli_hooks_native_image(xir, is_release, gc_kind) is {
+        Result.ok(value: image) => {
+            if out_path == "" then {
+                return Result.ok(value: ())
+            }
+            when filesystem.write_bytes(out_path, image) is {
+                Result.ok(value: _) => {
+                    return Result.ok(value: ())
+                }
+                Result.error(problem: e) => {
+                    return Result.error(problem: out_path + ": " + e.message)
+                }
+            }
+        }
+        Result.error(problem: message) => {
+            return Result.error(problem: message)
+        }
+    }
+    return Result.error(problem: "unreachable")
+}
+
 function stage1_cli_hooks_native_build(xir: Stage1XirProgram, out_path: string) -> Result<unit, string> {
-    return Result.error(problem: stage1_cli_hooks_unavailable("native"))
+    return stage1_cli_hooks_native_build_mode(xir, out_path, false, stage1_cli_hooks_default_gc_name())
 }
 
-// JIT hook (--jit).  Round 4 body: stage1_native JIT entry.
+// JIT hook (--jit): runs the scalar XIR subset through stage1_jit.
+function stage1_cli_hooks_jit_run_mode(
+    xir: Stage1XirProgram,
+    args: [string],
+    is_release: boolean,
+    gc_kind: string) -> Result<integer, string> {
+    return stage1_backend_api.jit_run_xir(xir, is_release, gc_kind)
+}
+
 function stage1_cli_hooks_jit_run(xir: Stage1XirProgram, args: [string]) -> Result<integer, string> {
-    return Result.error(problem: stage1_cli_hooks_unavailable("JIT"))
+    return stage1_cli_hooks_jit_run_mode(xir, args, false, stage1_cli_hooks_default_gc_name())
 }
 
-// ---------------------------------------------------------------- interpreter / GC hooks (王翦)
+// ---------------------------------------------------------------- interpreter / GC hooks (王翦, phase 2)
 
-// Pure-X interpreter hook (--interp).  Round 4 body: the pure-X XIR
-// interpreter.
+// Pure-X interpreter hook (--interp).  Reserved for Round 4 phase 2 (王翦's
+// pure-X interpreter); reports the not-wired diagnostic until merged.
 function stage1_cli_hooks_interp_run(xir: Stage1XirProgram, args: [string]) -> Result<integer, string> {
     return Result.error(problem: stage1_cli_hooks_unavailable("interpreter"))
 }
 
-// GC selection hook (--gc=lxr|zgc|greentea|datas, default lxr).  Round 4
-// body: stage1_xrt_gc.selection_set_default_name / stage1_xrt_gc_facade.
+// GC selection hook (--gc=lxr|zgc|greentea|datas, default lxr).  Validates
+// the name against the pure-X GC selection layer (stage1_xrt_gc default is
+// now lxr) and returns the canonical name; the actual collector selection
+// stays reserved for phase 2 with the pure-X runtime GCs.
 function stage1_cli_hooks_gc_select(name: string) -> Result<string, string> {
     when stage1_cli_hooks_parse_gc(name) is {
         Option.some(value: g) => {
