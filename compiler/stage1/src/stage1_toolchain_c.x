@@ -844,7 +844,7 @@ function stage1_toolchain_c_nm_main(args: [string]) {
         } else if a == "-u" or a == "--undefined-only" then {
             undefined_only = true
             i += 1
-        } else if a == "--defined-only" then {
+        } else if a == "-U" or a == "--defined-only" then {
             defined_only = true
             i += 1
         } else if a == "-n" or a == "--numeric-sort" then {
@@ -861,6 +861,9 @@ function stage1_toolchain_c_nm_main(args: [string]) {
             i += 1
         } else if a == "-C" or a == "--demangle" then {
             demangle = true
+            i += 1
+        } else if a == "--no-demangle" then {
+            demangle = false
             i += 1
         } else if a == "-D" or a == "--dynamic" then {
             dynamic = true
@@ -1381,6 +1384,7 @@ function stage1_toolchain_c_strip_main(args: [string]) {
     let mutable out = ""
     let mutable has_out = false
     let mutable json = false
+    let mutable keep_sections: [string] = []
     let mutable files: [string] = []
     let mutable i = 0
     while i < args.length() {
@@ -1405,6 +1409,7 @@ function stage1_toolchain_c_strip_main(args: [string]) {
             has_out = true
             i += 2
         } else if strings.starts_with(a, "--keep-section=") then {
+            keep_sections.push(a[from 15 until a.length()])
             i += 1
         } else if a == "--json" then {
             json = true
@@ -1444,7 +1449,7 @@ function stage1_toolchain_c_strip_main(args: [string]) {
             if has_out then {
                 target = out
             }
-            when stage1_toolchain_obj.strip_object(data, strip_all) is {
+            when stage1_toolchain_obj.strip_object(data, strip_all, keep_sections) is {
                 Result.error(problem: message) => {
                     stage1_toolchain_util_write_stderr("x strip: " + file + ": " + message + "\n")
                     exit_code = 1

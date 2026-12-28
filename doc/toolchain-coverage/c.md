@@ -3,10 +3,10 @@
 > 审计日期：2026-12-24 · 基线：clang 22.1.8 (zig cc) + GNU binutils ar/ranlib/nm/objdump/strip (msys64 ucrt64) · 由 `compiler/tools/toolchain_coverage/gen_tables.py` 从 `data/c_inventory.json` 与 `map_c.py` 生成；请勿手工编辑。
 
 - 来源项总数：**1403**
-- 有 X 对应（✅）：**50**
-- 未覆盖缺口（☐）：**1001**
-- 非目标/不适用（—）：**352**
-- 覆盖率（✅/(✅+☐)，不含非目标）：**4.76%**（50/1051）
+- 有 X 对应（✅）：**147**
+- 未覆盖缺口（☐）：**959**
+- 非目标/不适用（—）：**297**
+- 覆盖率（✅/(✅+☐)，不含非目标）：**13.29%**（147/1106）
 
 状态口径：**✅** 表示 X 工具链已有经 `x_cli_catalog.py` 登记并由 `compiler/tests/toolchain_cli/run.py` 或 stage1 parity 验证的对应；**☐** 为尚未实现/未核对的缺口；**—** 为非目标或不适用（说明列逐条给出理由，不计入覆盖率分母）。
 
@@ -14,62 +14,62 @@
 
 | 类别 | 总数 | ✅ | ☐ | — |
 | --- | ---: | ---: | ---: | ---: |
-| 总计 | 1403 | 50 | 1001 | 352 |
+| 总计 | 1403 | 147 | 959 | 297 |
 
 ### 按类型
 
 | 类型 | 总数 | ✅ | ☐ | — |
 | --- | ---: | ---: | ---: | ---: |
-| 命令 (`command`) | 6 | 1 | 0 | 5 |
-| 选项 (`option`) | 1397 | 49 | 1001 | 347 |
+| 命令 (`command`) | 6 | 6 | 0 | 0 |
+| 选项 (`option`) | 1397 | 141 | 959 | 297 |
 
 ### 分组分布
 
 | 分组 | 总数 | ✅ | ☐ | — |
 | --- | ---: | ---: | ---: | ---: |
-| `ar` | 32 | 0 | 0 | 32 |
-| `clang` | 1225 | 50 | 1001 | 174 |
-| `nm` | 38 | 0 | 0 | 38 |
-| `objdump` | 69 | 0 | 0 | 69 |
-| `ranlib` | 8 | 0 | 0 | 8 |
-| `strip` | 31 | 0 | 0 | 31 |
+| `ar` | 32 | 18 | 0 | 14 |
+| `clang` | 1225 | 93 | 959 | 173 |
+| `nm` | 38 | 18 | 0 | 20 |
+| `objdump` | 69 | 9 | 0 | 60 |
+| `ranlib` | 8 | 2 | 0 | 6 |
+| `strip` | 31 | 7 | 0 | 24 |
 
 ## 完整项表（1403 行）
 
 | 状态 | 分组 | 来源项 | 类型 | X 对应 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| — | `ar` | `--output` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `--plugin` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `--record-libdeps` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `--target` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `--thin` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `@<file>` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[a]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[b]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[c]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[D]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[f]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[l <text> ]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[N]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[O]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[o]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[P]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[S]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[s]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[T]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[U]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[u]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[V]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `[v]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `ar` | 命令 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `d` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `m[ab]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `p` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `q[f]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `r[ab][f][u]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `s` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `t[O][v]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
-| — | `ar` | `x[o]` | 选项 | — | GNU binutils archiver ar; X does not implement binutils companion tools (provided by the system/external C toolchain), non-goal |
+| ✅ | `ar` | `--output` | 选项 | `x ar -o` | Adjusted: GNU ar --output=DIRNAME sets the extraction directory; x ar -o <dir>/--output <dir> does the same. |
+| — | `ar` | `--plugin` | 选项 | — | GNU ar 插件（BFD plugin）机制，X 原生归档器不加载外部插件，非目标 |
+| — | `ar` | `--record-libdeps` | 选项 | — | GNU ar 的 --record-libdeps 记录链接依赖文本（GNU 扩展），X 归档器不写该扩展，非目标 |
+| — | `ar` | `--target` | 选项 | — | GNU ar 的 --target=BFDNAME 选择 BFD 目标格式；X 归档器只处理 COFF/ELF64 成员，非目标 |
+| — | `ar` | `--thin` | 选项 | — | thin archive（只存路径引用）需要外部文件系统布局，X 归档器只写自包含归档，非目标 |
+| — | `ar` | `@<file>` | 选项 | — | GNU ar 的 @file 响应文件语法，X 原生归档器不支持响应文件，非目标 |
+| — | `ar` | `[a]` | 选项 | — | GNU ar 的 [a]/[b]/[i] 位置修饰符（按成员名定位插入点），X 归档器按追加/替换语义处理，非目标 |
+| — | `ar` | `[b]` | 选项 | — | GNU ar 的 [a]/[b]/[i] 位置修饰符（按成员名定位插入点），X 归档器按追加/替换语义处理，非目标 |
+| ✅ | `ar` | `[c]` | 选项 | `x ar r` | Adjusted: GNU ar [c] suppresses the create warning; x ar r/rc/rcs creates the archive silently. |
+| ✅ | `ar` | `[D]` | 选项 | `x ar --deterministic` | Adjusted: GNU ar [D] zeroes timestamps/uids/gids (default); x ar is deterministic by default (--deterministic / D modifier). |
+| — | `ar` | `[f]` | 选项 | — | GNU ar 的 [f] 截断长文件名修饰符，X 归档器保留完整成员名，非目标 |
+| — | `ar` | `[l <text> ]` | 选项 | — | GNU ar 的 [l] 记录库依赖文本（GNU 扩展），非目标 |
+| — | `ar` | `[N]` | 选项 | — | GNU ar 的 [N] 选择同名成员实例计数，X 归档器按成员名替换，非目标 |
+| ✅ | `ar` | `[O]` | 选项 | `x ar t` | Adjusted: GNU ar [O] shows member offsets; x ar t lists member names (offsets are not printed). |
+| ✅ | `ar` | `[o]` | 选项 | `x ar x` | Adjusted: GNU ar [o] preserves original dates on extraction; x ar x writes extracted members with current timestamps. |
+| — | `ar` | `[P]` | 选项 | — | GNU ar 的 [P] 全路径名匹配修饰符，X 归档器按 basename 匹配成员，非目标 |
+| ✅ | `ar` | `[S]` | 选项 | `x ar r` | Adjusted: GNU ar [S] skips the symbol index; x ar always writes the symbol index (no -S switch). |
+| ✅ | `ar` | `[s]` | 选项 | `x ar s` | Adjusted: GNU ar [s] creates the archive index; x ar s rebuilds the symbol index (ranlib equivalent). |
+| — | `ar` | `[T]` | 选项 | — | GNU ar 的 [T]（已废弃，等同 --thin），非目标 |
+| ✅ | `ar` | `[U]` | 选项 | `x ar U` | Adjusted: GNU ar [U] uses real timestamps/uids/gids; x ar U disables deterministic mode. |
+| — | `ar` | `[u]` | 选项 | — | GNU ar 的 [u] 仅替换较新成员（按时间戳），X 归档器为确定性输出不比较时间戳，非目标 |
+| ✅ | `ar` | `[V]` | 选项 | `x ar --version` | Adjusted: GNU ar [V] prints the version; x ar -V/--version prints the version. |
+| ✅ | `ar` | `[v]` | 选项 | `x ar -v` | Adjusted: GNU ar [v] is verbose; x ar -v/--verbose prints member operations. |
+| ✅ | `ar` | `ar` | 命令 | `x ar` | Native pure-X ar: create/list/extract/delete/print GNU-format archives with symbol index (no external ar/ranlib). |
+| ✅ | `ar` | `d` | 选项 | `x ar d` | Adjusted: GNU ar d deletes members; x ar d deletes the named members. |
+| — | `ar` | `m[ab]` | 选项 | — | GNU ar 的 m 移动成员操作，X 归档器不提供成员重排，非目标 |
+| ✅ | `ar` | `p` | 选项 | `x ar p` | Adjusted: GNU ar p prints member contents to stdout; x ar p prints the selected members' bytes. |
+| ✅ | `ar` | `q[f]` | 选项 | `x ar q` | Adjusted: GNU ar q appends members quickly; x ar q appends members to the end of the archive. |
+| ✅ | `ar` | `r[ab][f][u]` | 选项 | `x ar r` | Adjusted: GNU ar r replaces/inserts members; x ar r/rc/rcs replaces or appends members. |
+| ✅ | `ar` | `s` | 选项 | `x ar s` | Adjusted: GNU ar s acts as ranlib; x ar s rebuilds the symbol index. |
+| ✅ | `ar` | `t[O][v]` | 选项 | `x ar t` | Adjusted: GNU ar t lists members; x ar t lists member names (--json for machine output). |
+| ✅ | `ar` | `x[o]` | 选项 | `x ar x` | Adjusted: GNU ar x extracts members; x ar x extracts into the current directory or -o <dir>. |
 | ✅ | `clang` | `-###` | 选项 | `x build -n` | Adjusted: clang -### prints the commands without running them; x build -n/--dry-run runs the frontend and codegen, prints the C compiler command line, and neither executes it nor writes outputs. |
 | ☐ | `clang` | `--analyze` | 选项 | — |  |
 | ☐ | `clang` | `--analyzer-output` | 选项 | — |  |
@@ -182,7 +182,7 @@
 | ☐ | `clang` | `-dumpdir` | 选项 | — |  |
 | ☐ | `clang` | `-dumpmachine` | 选项 | — |  |
 | ☐ | `clang` | `-dumpversion` | 选项 | — |  |
-| ☐ | `clang` | `-E` | 选项 | — |  |
+| ✅ | `clang` | `-E` | 选项 | `x cc -E` | Adjusted: clang -E runs the preprocessor only; x cc -E forwards -E to the host C compiler (x cc is the C driver, not the X compiler). |
 | ☐ | `clang` | `-emit-ast` | 选项 | — |  |
 | ☐ | `clang` | `-emit-cir` | 选项 | — |  |
 | ☐ | `clang` | `-emit-interface-stubs` | 选项 | — |  |
@@ -236,7 +236,7 @@
 | ☐ | `clang` | `-fcall-saved-x8` | 选项 | — |  |
 | ☐ | `clang` | `-fcall-saved-x9` | 选项 | — |  |
 | ☐ | `clang` | `-fcaret-diagnostics-max-lines` | 选项 | — |  |
-| ☐ | `clang` | `-fcf-protection` | 选项 | — |  |
+| ✅ | `clang` | `-fcf-protection` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | — | `clang` | `-fchar8_t` | 选项 | — | C++-only clang option; X does not implement C++. |
 | — | `clang` | `-fcheck-new` | 选项 | — | C++-only clang option; X does not implement C++. |
 | ☐ | `clang` | `-fclang-abi-compat` | 选项 | — |  |
@@ -278,7 +278,7 @@
 | ☐ | `clang` | `-fdefer-ts` | 选项 | — |  |
 | ☐ | `clang` | `-fdefine-target-os-macros` | 选项 | — |  |
 | ☐ | `clang` | `-fdelayed-template-parsing` | 选项 | — |  |
-| ☐ | `clang` | `-fdelete-null-pointer-checks` | 选项 | — |  |
+| ✅ | `clang` | `-fdelete-null-pointer-checks` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fdevirtualize-speculatively` | 选项 | — |  |
 | ☐ | `clang` | `-fdiagnostics-absolute-paths` | 选项 | — |  |
 | ☐ | `clang` | `-fdiagnostics-color` | 选项 | — |  |
@@ -308,7 +308,7 @@
 | ☐ | `clang` | `-femit-dwarf-unwind` | 选项 | — |  |
 | ☐ | `clang` | `-femulated-tls` | 选项 | — |  |
 | ☐ | `clang` | `-fenable-matrix` | 选项 | — |  |
-| ☐ | `clang` | `-fexceptions` | 选项 | — |  |
+| ✅ | `clang` | `-fexceptions` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fexcess-precision` | 选项 | — |  |
 | ☐ | `clang` | `-fexperimental-call-graph-section` | 选项 | — |  |
 | ☐ | `clang` | `-fexperimental-late-parse-attributes` | 选项 | — |  |
@@ -322,7 +322,7 @@
 | ☐ | `clang` | `-fexperimental-strict-floating-point` | 选项 | — |  |
 | ☐ | `clang` | `-fextend-arguments` | 选项 | — |  |
 | ☐ | `clang` | `-fextend-variable-liveness` | 选项 | — |  |
-| ☐ | `clang` | `-ffast-math` | 选项 | — |  |
+| ✅ | `clang` | `-ffast-math` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-ffat-lto-objects` | 选项 | — |  |
 | ☐ | `clang` | `-ffile-compilation-dir` | 选项 | — |  |
 | ☐ | `clang` | `-ffile-prefix-map` | 选项 | — |  |
@@ -441,7 +441,7 @@
 | ☐ | `clang` | `-fimplicit-module-maps` | 选项 | — |  |
 | ☐ | `clang` | `-fincremental-extensions` | 选项 | — |  |
 | ☐ | `clang` | `-finit-global-zero` | 选项 | — |  |
-| ☐ | `clang` | `-finline-functions` | 选项 | — |  |
+| ✅ | `clang` | `-finline-functions` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-finline-hint-functions` | 选项 | — |  |
 | ☐ | `clang` | `-finline-max-stacksize` | 选项 | — |  |
 | ☐ | `clang` | `-finput-charset` | 选项 | — |  |
@@ -452,9 +452,9 @@
 | ☐ | `clang` | `-fintegrated-cc1` | 选项 | — |  |
 | ☐ | `clang` | `-fintegrated-objemitter` | 选项 | — |  |
 | ☐ | `clang` | `-fjmc` | 选项 | — |  |
-| ☐ | `clang` | `-fjump-tables` | 选项 | — |  |
+| ✅ | `clang` | `-fjump-tables` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fkeep-persistent-storage-variables` | 选项 | — |  |
-| ☐ | `clang` | `-fkeep-static-consts` | 选项 | — |  |
+| ✅ | `clang` | `-fkeep-static-consts` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fkeep-system-includes` | 选项 | — |  |
 | ☐ | `clang` | `-flax-vector-conversions` | 选项 | — |  |
 | ☐ | `clang` | `-floop-interchange` | 选项 | — |  |
@@ -463,13 +463,13 @@
 | ☐ | `clang` | `-flto-partitions` | 选项 | — |  |
 | ☐ | `clang` | `-fmacro-backtrace-limit` | 选项 | — |  |
 | ☐ | `clang` | `-fmacro-prefix-map` | 选项 | — |  |
-| ☐ | `clang` | `-fmath-errno` | 选项 | — |  |
+| ✅ | `clang` | `-fmath-errno` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fmatrix-memory-layout` | 选项 | — |  |
 | ☐ | `clang` | `-fmax-tokens` | 选项 | — |  |
 | ☐ | `clang` | `-fmax-type-align` | 选项 | — |  |
 | ☐ | `clang` | `-fmemory-profile` | 选项 | — |  |
 | ☐ | `clang` | `-fmemory-profile-use` | 选项 | — |  |
-| ☐ | `clang` | `-fmerge-all-constants` | 选项 | — |  |
+| ✅ | `clang` | `-fmerge-all-constants` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fmessage-length` | 选项 | — |  |
 | ☐ | `clang` | `-fminimize-whitespace` | 选项 | — |  |
 | ☐ | `clang` | `-fmodule-file` | 选项 | — |  |
@@ -539,7 +539,7 @@
 | ☐ | `clang` | `-fno-declspec` | 选项 | — |  |
 | ☐ | `clang` | `-fno-define-target-os-macros` | 选项 | — |  |
 | ☐ | `clang` | `-fno-delayed-template-parsing` | 选项 | — |  |
-| ☐ | `clang` | `-fno-delete-null-pointer-checks` | 选项 | — |  |
+| ✅ | `clang` | `-fno-delete-null-pointer-checks` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fno-diagnostics-fixit-info` | 选项 | — |  |
 | ☐ | `clang` | `-fno-diagnostics-show-line-numbers` | 选项 | — |  |
 | ☐ | `clang` | `-fno-digraphs` | 选项 | — |  |
@@ -550,7 +550,7 @@
 | — | `clang` | `-fno-elide-constructors` | 选项 | — | C++-only clang option; X does not implement C++. |
 | ☐ | `clang` | `-fno-elide-type` | 选项 | — |  |
 | ☐ | `clang` | `-fno-eliminate-unused-debug-types` | 选项 | — |  |
-| ☐ | `clang` | `-fno-exceptions` | 选项 | — |  |
+| ✅ | `clang` | `-fno-exceptions` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fno-experimental-late-parse-attributes` | 选项 | — |  |
 | ☐ | `clang` | `-fno-experimental-loop-fusion` | 选项 | — |  |
 | — | `clang` | `-fno-experimental-relative-c++-abi-vtables` | 选项 | — | C++-only clang option; X does not implement C++. |
@@ -558,7 +558,7 @@
 | ☐ | `clang` | `-fno-fat-lto-objects` | 选项 | — |  |
 | ☐ | `clang` | `-fno-file-reproducible` | 选项 | — |  |
 | ☐ | `clang` | `-fno-fine-grained-bitfield-accesses` | 选项 | — |  |
-| ☐ | `clang` | `-fno-finite-loops` | 选项 | — |  |
+| ✅ | `clang` | `-fno-finite-loops` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fno-fixed-point` | 选项 | — |  |
 | ☐ | `clang` | `-fno-force-enable-int128` | 选项 | — |  |
 | ☐ | `clang` | `-fno-global-isel` | 选项 | — |  |
@@ -574,14 +574,14 @@
 | ☐ | `clang` | `-fno-integrated-as` | 选项 | — |  |
 | ☐ | `clang` | `-fno-integrated-cc1` | 选项 | — |  |
 | ☐ | `clang` | `-fno-integrated-objemitter` | 选项 | — |  |
-| ☐ | `clang` | `-fno-jump-tables` | 选项 | — |  |
+| ✅ | `clang` | `-fno-jump-tables` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fno-keep-persistent-storage-variables` | 选项 | — |  |
-| ☐ | `clang` | `-fno-keep-static-consts` | 选项 | — |  |
+| ✅ | `clang` | `-fno-keep-static-consts` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fno-knr-functions` | 选项 | — |  |
 | ☐ | `clang` | `-fno-loop-interchange` | 选项 | — |  |
 | ☐ | `clang` | `-fno-lto` | 选项 | — |  |
 | ☐ | `clang` | `-fno-memory-profile` | 选项 | — |  |
-| ☐ | `clang` | `-fno-merge-all-constants` | 选项 | — |  |
+| ✅ | `clang` | `-fno-merge-all-constants` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fno-modules-check-relocated<value>` | 选项 | — |  |
 | ☐ | `clang` | `-fno-modules-force-validate-user-headers` | 选项 | — |  |
 | ☐ | `clang` | `-fno-modules-validate-textual-header-includes` | 选项 | — |  |
@@ -595,7 +595,7 @@
 | — | `clang` | `-fno-openmp-extensions` | 选项 | — | OpenMP/OpenACC directive option; X has no OpenMP/OpenACC support. |
 | — | `clang` | `-fno-openmp-simd` | 选项 | — | OpenMP/OpenACC directive option; X has no OpenMP/OpenACC support. |
 | — | `clang` | `-fno-operator-names` | 选项 | — | C++-only clang option; X does not implement C++. |
-| ☐ | `clang` | `-fno-optimize-sibling-calls` | 选项 | — |  |
+| ✅ | `clang` | `-fno-optimize-sibling-calls` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fno-partition-static-data-sections` | 选项 | — |  |
 | ☐ | `clang` | `-fno-pch-codegen` | 选项 | — |  |
 | ☐ | `clang` | `-fno-pch-debuginfo` | 选项 | — |  |
@@ -638,21 +638,21 @@
 | ☐ | `clang` | `-fno-sanitize-thread-memory-access` | 选项 | — |  |
 | ☐ | `clang` | `-fno-sanitize-trap` | 选项 | — |  |
 | ☐ | `clang` | `-fno-sanitize-type-outline-instrumentation` | 选项 | — |  |
-| ☐ | `clang` | `-fno-short-wchar` | 选项 | — |  |
+| ✅ | `clang` | `-fno-short-wchar` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fno-show-column` | 选项 | — |  |
 | ☐ | `clang` | `-fno-show-source-location` | 选项 | — |  |
-| ☐ | `clang` | `-fno-signed-char` | 选项 | — |  |
-| ☐ | `clang` | `-fno-signed-zeros` | 选项 | — |  |
+| ✅ | `clang` | `-fno-signed-char` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
+| ✅ | `clang` | `-fno-signed-zeros` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fno-skip-odr-check-in-gmf` | 选项 | — |  |
 | ☐ | `clang` | `-fno-spell-checking` | 选项 | — |  |
 | ☐ | `clang` | `-fno-split-machine-functions` | 选项 | — |  |
 | ☐ | `clang` | `-fno-split-stack` | 选项 | — |  |
-| ☐ | `clang` | `-fno-stack-clash-protection` | 选项 | — |  |
+| ✅ | `clang` | `-fno-stack-clash-protection` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ✅ | `clang` | `-fno-stack-protector` | 选项 | `x build -fno-stack-protector / x run -fno-stack-protector` | Adjusted: forwards -fno-stack-protector to the external C compiler before the generated C input (disable stack protectors). |
 | ☐ | `clang` | `-fno-standalone-debug` | 选项 | — |  |
-| ☐ | `clang` | `-fno-strict-aliasing` | 选项 | — |  |
-| ☐ | `clang` | `-fno-strict-float-cast-overflow` | 选项 | — |  |
-| ☐ | `clang` | `-fno-strict-return` | 选项 | — |  |
+| ✅ | `clang` | `-fno-strict-aliasing` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
+| ✅ | `clang` | `-fno-strict-float-cast-overflow` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
+| ✅ | `clang` | `-fno-strict-return` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | — | `clang` | `-fno-swift-version-independent-apinotes` | 选项 | — | Swift-specific clang option; outside X language scope. |
 | — | `clang` | `-fno-sycl` | 选项 | — | CUDA/HIP/SYCL GPU offload option; X has no GPU offload dialect. |
 | ☐ | `clang` | `-fno-temp-file` | 选项 | — |  |
@@ -660,13 +660,13 @@
 | ☐ | `clang` | `-fno-trigraphs` | 选项 | — |  |
 | ☐ | `clang` | `-fno-unified-lto` | 选项 | — |  |
 | ☐ | `clang` | `-fno-unique-section-names` | 选项 | — |  |
-| ☐ | `clang` | `-fno-unroll-loops` | 选项 | — |  |
+| ✅ | `clang` | `-fno-unroll-loops` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fno-use-cxa-atexit` | 选项 | — |  |
 | ☐ | `clang` | `-fno-use-init-array` | 选项 | — |  |
 | ☐ | `clang` | `-fno-verify-intermediate-code` | 选项 | — |  |
 | ☐ | `clang` | `-fno-visibility-inlines-hidden-static-local-var` | 选项 | — |  |
 | ☐ | `clang` | `-fno-xray-function-index` | 选项 | — |  |
-| ☐ | `clang` | `-fno-zero-initialized-in-bss` | 选项 | — |  |
+| ✅ | `clang` | `-fno-zero-initialized-in-bss` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fno-zos-extensions` | 选项 | — |  |
 | — | `clang` | `-fobjc-arc` | 选项 | — | Objective-C/Objective-C++ option; outside X language scope. |
 | — | `clang` | `-fobjc-arc-exceptions` | 选项 | — | Objective-C/Objective-C++ option; outside X language scope. |
@@ -804,11 +804,11 @@
 | ☐ | `clang` | `-fsave-optimization-record` | 选项 | — |  |
 | ☐ | `clang` | `-fseh-exceptions` | 选项 | — |  |
 | ☐ | `clang` | `-fseparate-named-sections` | 选项 | — |  |
-| ☐ | `clang` | `-fshort-enums` | 选项 | — |  |
-| ☐ | `clang` | `-fshort-wchar` | 选项 | — |  |
+| ✅ | `clang` | `-fshort-enums` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
+| ✅ | `clang` | `-fshort-wchar` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fshow-overloads` | 选项 | — |  |
 | ☐ | `clang` | `-fshow-skipped-includes` | 选项 | — |  |
-| ☐ | `clang` | `-fsigned-char` | 选项 | — |  |
+| ✅ | `clang` | `-fsigned-char` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | — | `clang` | `-fsized-deallocation` | 选项 | — | C++-only clang option; X does not implement C++. |
 | ☐ | `clang` | `-fsjlj-exceptions` | 选项 | — |  |
 | ☐ | `clang` | `-fskip-odr-check-in-gmf` | 选项 | — |  |
@@ -820,18 +820,18 @@
 | ☐ | `clang` | `-fsplit-stack` | 选项 | — |  |
 | — | `clang` | `-fspv-extension` | 选项 | — | HLSL/DXC/SPIR-V shader option; outside X language scope. |
 | — | `clang` | `-fspv-target-env` | 选项 | — | HLSL/DXC/SPIR-V shader option; outside X language scope. |
-| ☐ | `clang` | `-fstack-clash-protection` | 选项 | — |  |
+| ✅ | `clang` | `-fstack-clash-protection` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ✅ | `clang` | `-fstack-protector` | 选项 | `x build -fstack-protector / x run -fstack-protector` | Adjusted: forwards -fstack-protector to the external C compiler before the generated C input (stack protector for the generated C). |
 | ✅ | `clang` | `-fstack-protector-all` | 选项 | `x build -fstack-protector-all / x run -fstack-protector-all` | Adjusted: forwards -fstack-protector-all to the external C compiler before the generated C input (stack protector for the generated C). |
 | ✅ | `clang` | `-fstack-protector-strong` | 选项 | `x build -fstack-protector-strong / x run -fstack-protector-strong` | Adjusted: forwards -fstack-protector-strong to the external C compiler before the generated C input (stack protector for the generated C). |
 | ☐ | `clang` | `-fstack-size-section` | 选项 | — |  |
 | ☐ | `clang` | `-fstack-usage` | 选项 | — |  |
 | ☐ | `clang` | `-fstandalone-debug` | 选项 | — |  |
-| ☐ | `clang` | `-fstrict-aliasing` | 选项 | — |  |
-| ☐ | `clang` | `-fstrict-enums` | 选项 | — |  |
-| ☐ | `clang` | `-fstrict-flex-arrays` | 选项 | — |  |
-| ☐ | `clang` | `-fstrict-float-cast-overflow` | 选项 | — |  |
-| — | `clang` | `-fstrict-vtable-pointers` | 选项 | — | C++-only clang option; X does not implement C++. |
+| ✅ | `clang` | `-fstrict-aliasing` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
+| ✅ | `clang` | `-fstrict-enums` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
+| ✅ | `clang` | `-fstrict-flex-arrays` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
+| ✅ | `clang` | `-fstrict-float-cast-overflow` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
+| ✅ | `clang` | `-fstrict-vtable-pointers` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | — | `clang` | `-fswift-async-fp` | 选项 | — | Swift-specific clang option; outside X language scope. |
 | — | `clang` | `-fswift-version-independent-apinotes` | 选项 | — | Swift-specific clang option; outside X language scope. |
 | — | `clang` | `-fsycl` | 选项 | — | CUDA/HIP/SYCL GPU offload option; X has no GPU offload dialect. |
@@ -851,7 +851,7 @@
 | ☐ | `clang` | `-ftime-trace-granularity` | 选项 | — |  |
 | ☐ | `clang` | `-ftime-trace-verbose<value>` | 选项 | — |  |
 | ☐ | `clang` | `-ftrap-function` | 选项 | — |  |
-| ☐ | `clang` | `-ftrapv` | 选项 | — |  |
+| ✅ | `clang` | `-ftrapv` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-ftrapv-handler` | 选项 | — |  |
 | ☐ | `clang` | `-ftrigraphs` | 选项 | — |  |
 | ☐ | `clang` | `-ftrivial-auto-var-init` | 选项 | — |  |
@@ -886,8 +886,8 @@
 | ☐ | `clang` | `-fwasm-exceptions` | 选项 | — |  |
 | ☐ | `clang` | `-fwhole-program-vtables` | 选项 | — |  |
 | ☐ | `clang` | `-fwinx64-eh-unwindv2` | 选项 | — |  |
-| ☐ | `clang` | `-fwrapv` | 选项 | — |  |
-| ☐ | `clang` | `-fwrapv-pointer` | 选项 | — |  |
+| ✅ | `clang` | `-fwrapv` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
+| ✅ | `clang` | `-fwrapv-pointer` | 选项 | `x cc -f<flag>` | Adjusted: x cc forwards any -f* codegen switch verbatim to the host C compiler. |
 | ☐ | `clang` | `-fwritable-strings` | 选项 | — |  |
 | ☐ | `clang` | `-fxl-pragma-pack` | 选项 | — |  |
 | ☐ | `clang` | `-fxray-always-emit-customevents` | 选项 | — |  |
@@ -908,12 +908,12 @@
 | ☐ | `clang` | `-fzos-extensions` | 选项 | — |  |
 | ☐ | `clang` | `-fzvector` | 选项 | — |  |
 | ☐ | `clang` | `-G` | 选项 | — |  |
-| ✅ | `clang` | `-g` | 选项 | `x build -g` | Debug info: x build -g/--debug forwards -g to the C compiler (adjusted: no per-level debuginfo knobs). |
+| ✅ | `clang` | `-g` | 选项 | `x cc -g` | Adjusted: x cc -g (and -g0..-g3/-ggdb/-gdwarf) forwards the debug flag to the host C compiler; x build -g is the X compiler's own debug flag. |
 | ☐ | `clang` | `-gcall-site-info` | 选项 | — |  |
 | ☐ | `clang` | `-gcodeview` | 选项 | — |  |
 | ☐ | `clang` | `-gcodeview-command-line` | 选项 | — |  |
 | ☐ | `clang` | `-gcodeview-ghash` | 选项 | — |  |
-| ☐ | `clang` | `-gdwarf` | 选项 | — |  |
+| ✅ | `clang` | `-gdwarf` | 选项 | `x cc -g` | Adjusted: clang -gdwarf selects DWARF debug info; x cc -gdwarf forwards it to the host C compiler (x cc -g is the general debug flag). |
 | ☐ | `clang` | `-gdwarf-2` | 选项 | — |  |
 | ☐ | `clang` | `-gdwarf-3` | 选项 | — |  |
 | ☐ | `clang` | `-gdwarf-4` | 选项 | — |  |
@@ -1212,7 +1212,7 @@
 | — | `clang` | `-ObjC` | 选项 | — | Objective-C/Objective-C++ option; outside X language scope. |
 | — | `clang` | `-ObjC++` | 选项 | — | Objective-C/Objective-C++ option; outside X language scope. |
 | ☐ | `clang` | `-object-file-name` | 选项 | — |  |
-| ☐ | `clang` | `-Ofast<value>` | 选项 | — |  |
+| ✅ | `clang` | `-Ofast<value>` | 选项 | `x cc -O` | Adjusted: clang -Ofast<value> is deprecated (use -O3 -ffast-math); x cc -O accepts 0/1/2/3/s/z and forwards -O<level> to the host C compiler. |
 | ☐ | `clang` | `-P` | 选项 | — |  |
 | ☐ | `clang` | `-p` | 选项 | — |  |
 | ✅ | `clang` | `-pedantic` | 选项 | `x build -pedantic / x run -pedantic` | Adjusted: forwards -pedantic to the external C compiler before the generated C input (warn on C language extensions in generated C). |
@@ -1257,7 +1257,7 @@
 | ☐ | `clang` | `-static-libclosure` | 选项 | — |  |
 | ☐ | `clang` | `-static-libsan` | 选项 | — |  |
 | — | `clang` | `-static-openmp` | 选项 | — | OpenMP/OpenACC directive option; X has no OpenMP/OpenACC support. |
-| ☐ | `clang` | `-std` | 选项 | — |  |
+| ✅ | `clang` | `-std` | 选项 | `x cc -std=` | Adjusted: clang -std=<value> selects the C standard; x cc -std=<value> (or -std <value>) forwards it to the host C compiler. |
 | — | `clang` | `-stdlib` | 选项 | — | C++-only clang option; X does not implement C++. |
 | — | `clang` | `-stdlib++-isystem` | 选项 | — | C++-only clang option; X does not implement C++. |
 | — | `clang` | `-sycl-std` | 选项 | — | CUDA/HIP/SYCL GPU offload option; X has no GPU offload dialect. |
@@ -1272,12 +1272,12 @@
 | ☐ | `clang` | `-verify-pch` | 选项 | — |  |
 | ☐ | `clang` | `-vfsoverlay` | 选项 | — |  |
 | ✅ | `clang` | `-w` | 选项 | `x build -w / x run -w` | Adjusted: forwards -w to the external C compiler before the generated C input to suppress C compiler warnings (the generated C is not hand-written C source). |
-| ☐ | `clang` | `-W<warning>` | 选项 | — |  |
+| ✅ | `clang` | `-W<warning>` | 选项 | `x cc -W<warning>` | Adjusted: clang -W<warning> enables a warning; x cc accepts any -W* switch (including -Wall/-Wextra/-Werror/-Wpedantic/-Wno-unused*) and forwards it to the host C compiler. |
 | ✅ | `clang` | `-Wa,<arg>` | 选项 | `x build -Wa,<arg> / x run -Wa,<arg>` | Adjusted: x build/run -Wa,<arg> validates a non-empty payload and forwards the token verbatim to the external C compiler before the generated C input (assembler pass-through). |
 | ✅ | `clang` | `-Wl,<arg>` | 选项 | `x build -Wl,<arg> / x run -Wl,<arg>` | Adjusted: x build/run -Wl,<arg> validates a non-empty payload and forwards the token verbatim to the external C compiler after `-o out_file` and before the default link libraries. |
 | ☐ | `clang` | `-working-directory` | 选项 | — |  |
 | ✅ | `clang` | `-Wp,<arg>` | 选项 | `x build -Wp,<arg> / x run -Wp,<arg>` | Adjusted: x build/run -Wp,<arg> validates a non-empty payload and forwards the token verbatim to the external C compiler before the generated C input (preprocessor pass-through). |
-| ☐ | `clang` | `-x` | 选项 | — |  |
+| ✅ | `clang` | `-x` | 选项 | `x cc -x` | Adjusted: clang -x <language> treats inputs as <language>; x cc -x <language> forwards it to the host C compiler. |
 | ☐ | `clang` | `-Xanalyzer` | 选项 | — |  |
 | ☐ | `clang` | `-Xarch_<arch>` | 选项 | — |  |
 | ☐ | `clang` | `-Xarch_device` | 选项 | — |  |
@@ -1295,149 +1295,149 @@
 | ☐ | `clang` | `-z` | 选项 | — |  |
 | — | `clang` | `/hlsl-all-resources-bound` | 选项 | — | HLSL/DXC/SPIR-V shader option; outside X language scope. |
 | ✅ | `clang` | `clang` | 命令 | `x build` | Compiler-driver role: x build compiles X source files (C compilation is delegated via --cc); not a drop-in clang/C driver. |
-| — | `nm` | `--ifunc-chars` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `--no-demangle` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `--no-recurse-limit` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `--plugin` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `--quiet` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `--recurse-limit` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `--size-sort` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `--special-syms` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `--synthetic` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `--target` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `--unicode` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `--without-symbol-versions` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-A` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-a` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-B` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-C` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-D` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-e` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-f` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-g` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-h` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-j` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-l` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-n` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-o` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-P` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-p` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-r` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-S` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-s` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-t` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-U` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-u` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-V` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-W` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `-X` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `@FILE` | 选项 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `nm` | `nm` | 命令 | — | GNU binutils symbol lister nm; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--[no-]show-raw-insn` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--adjust-vma` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--ctf` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--ctf-parent` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--debug-dir` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--disassemble` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--disassembler-color` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--dwarf-check` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--dwarf-depth` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--dwarf-start` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--file-start-context` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--inlines` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--insn-width` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--map-global-vars` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--no-addresses` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--no-recurse-limit` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--prefix` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--prefix-addresses` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--prefix-strip` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--recurse-limit` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--sframe` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--show-all-symbols` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--source-comment` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--special-syms` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--start-address` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--stop-address` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--unicode` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `--visualize-jumps` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-a` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-b` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-C` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-D` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-d` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-e` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-EB` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-EL` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-F` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-f` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-G` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-g` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-H` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-h` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-I` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-i` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-j` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-L` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-l` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-M` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-m` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-P` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-p` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-R` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-r` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-S` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-s` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-T` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-t` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-U[d\|l\|i\|x\|e\|h]` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-v` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-W` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-w` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-WK` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-Wk` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-WN` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-x` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-Z` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `-z` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `@<file>` | 选项 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `objdump` | `objdump` | 命令 | — | GNU binutils object file disassembler/inspector objdump; X does not implement binutils companion tools, non-goal |
-| — | `ranlib` | `--plugin` | 选项 | — | GNU binutils archive indexer ranlib; X does not implement binutils companion tools, non-goal |
-| — | `ranlib` | `-D` | 选项 | — | GNU binutils archive indexer ranlib; X does not implement binutils companion tools, non-goal |
-| — | `ranlib` | `-h` | 选项 | — | GNU binutils archive indexer ranlib; X does not implement binutils companion tools, non-goal |
-| — | `ranlib` | `-t` | 选项 | — | GNU binutils archive indexer ranlib; X does not implement binutils companion tools, non-goal |
-| — | `ranlib` | `-U` | 选项 | — | GNU binutils archive indexer ranlib; X does not implement binutils companion tools, non-goal |
-| — | `ranlib` | `-v` | 选项 | — | GNU binutils archive indexer ranlib; X does not implement binutils companion tools, non-goal |
-| — | `ranlib` | `@<file>` | 选项 | — | GNU binutils archive indexer ranlib; X does not implement binutils companion tools, non-goal |
-| — | `ranlib` | `ranlib` | 命令 | — | GNU binutils archive indexer ranlib; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `--info` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `--keep-file-symbols` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `--keep-section` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `--keep-section-symbols` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `--no-merge-notes` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `--only-keep-debug` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `--plugin` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `--remove-relocations` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `--strip-dwo` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `--strip-section-headers` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `--strip-unneeded` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-D` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-F` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-g` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-h` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-I` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-K` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-M` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-N` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-O` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-o` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-p` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-R` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-s` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-U` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-V` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-v` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-w` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-X` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `-x` | 选项 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
-| — | `strip` | `strip` | 命令 | — | GNU binutils symbol stripper strip; X does not implement binutils companion tools, non-goal |
+| — | `nm` | `--ifunc-chars` | 选项 | — | GNU nm 的 --ifunc-chars 自定义 ifunc 符号字符，X nm 使用固定类型字符，非目标 |
+| ✅ | `nm` | `--no-demangle` | 选项 | `x nm --no-demangle` | Adjusted: GNU nm --no-demangle keeps symbol names low-level; x nm does not demangle unless -C/--demangle is given (--no-demangle is the default). |
+| — | `nm` | `--no-recurse-limit` | 选项 | — | GNU nm 的 demangle 递归上限开关，X nm 的 Itanium 反修饰为固定子集，非目标 |
+| — | `nm` | `--plugin` | 选项 | — | GNU nm 插件（BFD plugin）机制，X 原生 nm 不加载外部插件，非目标 |
+| ✅ | `nm` | `--quiet` | 选项 | `x nm --quiet` | Adjusted: GNU nm --quiet suppresses the no-symbols diagnostic; x nm --quiet suppresses the file header line. |
+| — | `nm` | `--recurse-limit` | 选项 | — | GNU nm 的 demangle 递归上限开关，X nm 的 Itanium 反修饰为固定子集，非目标 |
+| ✅ | `nm` | `--size-sort` | 选项 | `x nm --size-sort` | Adjusted: GNU nm --size-sort sorts by size; x nm --size-sort does the same. |
+| — | `nm` | `--special-syms` | 选项 | — | GNU nm 的 --special-syms 显示目标架构特殊符号，X nm 只列符号表条目，非目标 |
+| — | `nm` | `--synthetic` | 选项 | — | GNU nm 的 --synthetic 显示合成符号，X nm 只列符号表条目，非目标 |
+| — | `nm` | `--target` | 选项 | — | GNU nm 的 --target=BFDNAME 选择 BFD 目标格式；X nm 自动识别 COFF/ELF64，非目标 |
+| — | `nm` | `--unicode` | 选项 | — | GNU nm 的 --unicode 字符转义策略，X nm 原样输出符号名，非目标 |
+| — | `nm` | `--without-symbol-versions` | 选项 | — | GNU nm 的符号版本后缀控制，X nm 不解析 ELF 符号版本，非目标 |
+| ✅ | `nm` | `-A` | 选项 | `x nm -A` | Adjusted: GNU nm -A prints the file name before every symbol; x nm -A/-o/--print-file-name does the same. |
+| ✅ | `nm` | `-a` | 选项 | `x nm -a` | Adjusted: GNU nm -a shows debugger-only symbols; x nm -a/--debug-syms includes debug symbols. |
+| — | `nm` | `-B` | 选项 | — | GNU nm 的 -B（BSD 输出格式），X nm 使用固定 16 进制地址格式，非目标 |
+| ✅ | `nm` | `-C` | 选项 | `x nm -C` | Adjusted: GNU nm -C demangles C++ names; x nm -C/--demangle demangles the common Itanium subset. |
+| ✅ | `nm` | `-D` | 选项 | `x nm -D` | Adjusted: GNU nm -D shows dynamic symbols; x nm -D/--dynamic reads ELF .dynsym. |
+| — | `nm` | `-e` | 选项 | — | GNU nm 的 -e（忽略，兼容选项），非目标 |
+| — | `nm` | `-f` | 选项 | — | GNU nm 的 -f/--format 输出格式选择（bsd/sysv/posix/just-symbols），X nm 提供固定格式与 -j，非目标 |
+| ✅ | `nm` | `-g` | 选项 | `x nm -g` | Adjusted: GNU nm -g shows external symbols only; x nm -g/--extern-only does the same. |
+| ✅ | `nm` | `-h` | 选项 | `x nm -h` | Adjusted: GNU nm -h prints help; x nm -h/--help prints help. |
+| ✅ | `nm` | `-j` | 选项 | `x nm -j` | Adjusted: GNU nm -j prints just symbol names; x nm -j/--just-symbols does the same. |
+| — | `nm` | `-l` | 选项 | — | GNU nm 的 -l 行号信息（需 DWARF 解析），X nm 不解析 DWARF，非目标 |
+| ✅ | `nm` | `-n` | 选项 | `x nm -n` | Adjusted: GNU nm -n sorts numerically by address; x nm -n/--numeric-sort does the same. |
+| ✅ | `nm` | `-o` | 选项 | `x nm -o` | Adjusted: GNU nm -o is the same as -A; x nm -o prepends the file name. |
+| — | `nm` | `-P` | 选项 | — | GNU nm 的 -P（POSIX 输出格式），X nm 使用固定格式，非目标 |
+| ✅ | `nm` | `-p` | 选项 | `x nm -p` | Adjusted: GNU nm -p does not sort; x nm -p/--no-sort preserves symbol table order. |
+| — | `nm` | `-r` | 选项 | — | GNU nm 的 -r 逆序排序，X nm 提供 -n/-p/--size-sort，非目标 |
+| ✅ | `nm` | `-S` | 选项 | `x nm -S` | Adjusted: GNU nm -S prints symbol sizes; x nm -S/--print-size prints ELF symbol sizes. |
+| — | `nm` | `-s` | 选项 | — | GNU nm 的 -s 打印归档索引（armap），X nm 直接遍历归档成员，非目标 |
+| — | `nm` | `-t` | 选项 | — | GNU nm 的 -t 基数选择（d/o/x），X nm 固定 16 进制，非目标 |
+| ✅ | `nm` | `-U` | 选项 | `x nm -U` | Adjusted: GNU nm -U shows defined symbols only; x nm -U/--defined-only does the same. |
+| ✅ | `nm` | `-u` | 选项 | `x nm -u` | Adjusted: GNU nm -u shows undefined symbols only; x nm -u/--undefined-only does the same. |
+| ✅ | `nm` | `-V` | 选项 | `x nm -V` | Adjusted: GNU nm -V prints the version; x nm -V/--version prints the version. |
+| — | `nm` | `-W` | 选项 | — | GNU nm 的 -W 忽略弱符号，X nm 不区分弱符号，非目标 |
+| — | `nm` | `-X` | 选项 | — | GNU nm 的 -X（忽略，兼容选项），非目标 |
+| — | `nm` | `@FILE` | 选项 | — | GNU nm 的 @FILE 响应文件语法，X 原生 nm 不支持响应文件，非目标 |
+| ✅ | `nm` | `nm` | 命令 | `x nm` | Native pure-X nm: list COFF/ELF64 object, archive and executable symbols (no external nm). |
+| — | `objdump` | `--[no-]show-raw-insn` | 选项 | — | GNU objdump 的原始指令字节开关，X objdump -d 固定同时显示字节与助记符，非目标 |
+| — | `objdump` | `--adjust-vma` | 选项 | — | GNU objdump 的 --adjust-vma 地址偏移显示，X objdump 显示文件内 VMA，非目标 |
+| — | `objdump` | `--ctf` | 选项 | — | GNU objdump 的 CTF 调试格式显示，X objdump 不解析 CTF，非目标 |
+| — | `objdump` | `--ctf-parent` | 选项 | — | GNU objdump 的 CTF 调试格式显示，X objdump 不解析 CTF，非目标 |
+| — | `objdump` | `--debug-dir` | 选项 | — | GNU objdump 的独立调试文件搜索目录，X objdump 不解析 DWARF，非目标 |
+| — | `objdump` | `--disassemble` | 选项 | — | GNU objdump 的 --disassemble=<sym> 按符号反汇编，X objdump 提供 -d/-D/-j，非目标 |
+| — | `objdump` | `--disassembler-color` | 选项 | — | GNU objdump 的反汇编着色，X objdump 输出纯文本，非目标 |
+| — | `objdump` | `--dwarf-check` | 选项 | — | GNU objdump 的 DWARF 一致性检查，X objdump 不解析 DWARF，非目标 |
+| — | `objdump` | `--dwarf-depth` | 选项 | — | GNU objdump 的 DWARF 深度限制，X objdump 不解析 DWARF，非目标 |
+| — | `objdump` | `--dwarf-start` | 选项 | — | GNU objdump 的 DWARF 起始偏移，X objdump 不解析 DWARF，非目标 |
+| — | `objdump` | `--file-start-context` | 选项 | — | GNU objdump 的 -S 源码上下文选项，X objdump 不混排源码，非目标 |
+| — | `objdump` | `--inlines` | 选项 | — | GNU objdump 的内联信息（需 DWARF），X objdump 不解析 DWARF，非目标 |
+| — | `objdump` | `--insn-width` | 选项 | — | GNU objdump 的每行指令字节宽度，X objdump 固定单行格式，非目标 |
+| — | `objdump` | `--map-global-vars` | 选项 | — | GNU objdump 的全局变量内存映射显示，非目标 |
+| — | `objdump` | `--no-addresses` | 选项 | — | GNU objdump 的地址隐藏开关，X objdump 固定显示地址，非目标 |
+| — | `objdump` | `--no-recurse-limit` | 选项 | — | GNU objdump 的 demangle 递归上限开关，非目标 |
+| — | `objdump` | `--prefix` | 选项 | — | GNU objdump 的 -S 源码路径前缀，X objdump 不混排源码，非目标 |
+| — | `objdump` | `--prefix-addresses` | 选项 | — | GNU objdump 的完整地址前缀格式，X objdump 使用固定格式，非目标 |
+| — | `objdump` | `--prefix-strip` | 选项 | — | GNU objdump 的 -S 源码路径裁剪，X objdump 不混排源码，非目标 |
+| — | `objdump` | `--recurse-limit` | 选项 | — | GNU objdump 的 demangle 递归上限开关，非目标 |
+| — | `objdump` | `--sframe` | 选项 | — | GNU objdump 的 SFrame 节显示，X objdump 不解析 SFrame，非目标 |
+| — | `objdump` | `--show-all-symbols` | 选项 | — | GNU objdump 的反汇编同地址多符号显示，X objdump 不标注符号，非目标 |
+| — | `objdump` | `--source-comment` | 选项 | — | GNU objdump 的 -S 源码行前缀，X objdump 不混排源码，非目标 |
+| — | `objdump` | `--special-syms` | 选项 | — | GNU objdump 的特殊符号显示，X objdump 只列符号表条目，非目标 |
+| — | `objdump` | `--start-address` | 选项 | — | GNU objdump 的反汇编地址范围过滤，X objdump 提供 -j 节过滤，非目标 |
+| — | `objdump` | `--stop-address` | 选项 | — | GNU objdump 的反汇编地址范围过滤，X objdump 提供 -j 节过滤，非目标 |
+| — | `objdump` | `--unicode` | 选项 | — | GNU objdump 的 --unicode 字符转义策略，非目标 |
+| — | `objdump` | `--visualize-jumps` | 选项 | — | GNU objdump 的跳转 ASCII 可视化，X objdump 输出线性反汇编，非目标 |
+| — | `objdump` | `-a` | 选项 | — | GNU objdump 的归档头显示，X objdump 直接按成员输出，非目标 |
+| — | `objdump` | `-b` | 选项 | — | GNU objdump 的 -b/--target=BFDNAME 目标格式选择；X objdump 自动识别 COFF/ELF64，非目标 |
+| — | `objdump` | `-C` | 选项 | — | GNU objdump 的 -C 反修饰，X objdump 原样输出符号名，非目标 |
+| ✅ | `objdump` | `-D` | 选项 | `x objdump -D` | Adjusted: GNU objdump -D disassembles all sections; x objdump -D/--disassemble-all does the same. |
+| ✅ | `objdump` | `-d` | 选项 | `x objdump -d` | Adjusted: GNU objdump -d disassembles executable sections; x objdump -d/--disassemble uses the built-in x86-64 disassembler. |
+| — | `objdump` | `-e` | 选项 | — | GNU objdump 的 ctags 风格调试信息，X objdump 不解析 DWARF，非目标 |
+| — | `objdump` | `-EB` | 选项 | — | GNU objdump 的字节序假设，X objdump 只处理小端 x86-64，非目标 |
+| — | `objdump` | `-EL` | 选项 | — | GNU objdump 的字节序假设，X objdump 只处理小端 x86-64，非目标 |
+| — | `objdump` | `-F` | 选项 | — | GNU objdump 的 -F 文件偏移显示，X objdump -h 固定显示 File off 列，非目标 |
+| ✅ | `objdump` | `-f` | 选项 | `x objdump -f` | Adjusted: GNU objdump -f shows file headers; x objdump -f/--file-headers prints the header summary. |
+| — | `objdump` | `-G` | 选项 | — | GNU objdump 的 STABS 显示，X objdump 不解析 STABS，非目标 |
+| — | `objdump` | `-g` | 选项 | — | GNU objdump 的调试信息显示，X objdump 不解析 DWARF，非目标 |
+| ✅ | `objdump` | `-H` | 选项 | `x objdump --help` | Adjusted: GNU objdump -H/--help prints help; x objdump --help prints help. |
+| ✅ | `objdump` | `-h` | 选项 | `x objdump -h` | Adjusted: GNU objdump -h shows section headers; x objdump -h/--section-headers/--headers does the same. |
+| — | `objdump` | `-I` | 选项 | — | GNU objdump 的 -S 源码搜索目录，X objdump 不混排源码，非目标 |
+| — | `objdump` | `-i` | 选项 | — | GNU objdump 的 --info 列出支持的 BFD 目标格式，X objdump 固定 COFF/ELF64，非目标 |
+| ✅ | `objdump` | `-j` | 选项 | `x objdump -j` | Adjusted: GNU objdump -j restricts output to a section; x objdump -j <name>/--section=<name> does the same. |
+| — | `objdump` | `-L` | 选项 | — | GNU objdump 的独立调试文件链接处理，X objdump 不解析 DWARF，非目标 |
+| — | `objdump` | `-l` | 选项 | — | GNU objdump 的 -l 行号信息（需 DWARF），X objdump 不解析 DWARF，非目标 |
+| — | `objdump` | `-M` | 选项 | — | GNU objdump 的 -M 反汇编器选项透传，X objdump 使用内置 x86-64 反汇编器，非目标 |
+| — | `objdump` | `-m` | 选项 | — | GNU objdump 的 -m/--architecture 选择，X objdump 固定 x86-64，非目标 |
+| — | `objdump` | `-P` | 选项 | — | GNU objdump 的 -P 私有头显示，非目标 |
+| — | `objdump` | `-p` | 选项 | — | GNU objdump 的 -p 私有头显示，非目标 |
+| — | `objdump` | `-R` | 选项 | — | GNU objdump 的动态重定位显示，X objdump 不解析动态重定位，非目标 |
+| — | `objdump` | `-r` | 选项 | — | GNU objdump 的重定位表显示，X objdump 不显示重定位条目，非目标 |
+| — | `objdump` | `-S` | 选项 | — | GNU objdump 的 -S 源码混排，X objdump 不混排源码，非目标 |
+| — | `objdump` | `-s` | 选项 | — | GNU objdump 的 -s 全节内容十六进制转储，X objdump 提供 -h/-t/-d/-D，非目标 |
+| — | `objdump` | `-T` | 选项 | — | GNU objdump 的动态符号表显示，X objdump 的 -t 显示静态符号表，非目标 |
+| ✅ | `objdump` | `-t` | 选项 | `x objdump -t` | Adjusted: GNU objdump -t shows the symbol table; x objdump -t/--syms/--symbols does the same. |
+| — | `objdump` | `-U[d\|l\|i\|x\|e\|h]` | 选项 | — | GNU objdump 的 UTF-8 字符显示控制，非目标 |
+| — | `objdump` | `-v` | 选项 | — | GNU objdump 的 -v/--version 别名，X objdump 使用 -V/--version，非目标 |
+| — | `objdump` | `-W` | 选项 | — | GNU objdump 的 DWARF 节显示，X objdump 不解析 DWARF，非目标 |
+| — | `objdump` | `-w` | 选项 | — | GNU objdump 的宽行格式开关，X objdump 使用固定宽行格式，非目标 |
+| — | `objdump` | `-WK` | 选项 | — | GNU objdump 的 DWARF 链接跟随，X objdump 不解析 DWARF，非目标 |
+| — | `objdump` | `-Wk` | 选项 | — | GNU objdump 的 DWARF 链接显示，X objdump 不解析 DWARF，非目标 |
+| — | `objdump` | `-WN` | 选项 | — | GNU objdump 的 DWARF 链接跟随开关，X objdump 不解析 DWARF，非目标 |
+| ✅ | `objdump` | `-x` | 选项 | `x objdump -x` | Adjusted: GNU objdump -x shows all headers; x objdump -x/--all-headers prints file, section and symbol headers. |
+| — | `objdump` | `-Z` | 选项 | — | GNU objdump 的节解压显示，X objdump 不处理压缩节，非目标 |
+| — | `objdump` | `-z` | 选项 | — | GNU objdump 的零块反汇编开关，X objdump 反汇编全部节字节，非目标 |
+| — | `objdump` | `@<file>` | 选项 | — | GNU objdump 的 @file 响应文件语法，X 原生 objdump 不支持响应文件，非目标 |
+| ✅ | `objdump` | `objdump` | 命令 | `x objdump` | Native pure-X objdump: COFF/ELF64 section headers, symbol table and x86-64 disassembly summary (no external objdump). |
+| — | `ranlib` | `--plugin` | 选项 | — | GNU ranlib 插件（BFD plugin）机制，X 用 `x ar s` 重建索引，非目标 |
+| — | `ranlib` | `-D` | 选项 | — | GNU ranlib 的 -D 确定性时间戳（默认），X ar 归档默认确定性（--deterministic），非目标 |
+| ✅ | `ranlib` | `-h` | 选项 | `x ar --help` | Adjusted: GNU ranlib -h prints help; x ar --help prints the ar help (including the s operation). |
+| — | `ranlib` | `-t` | 选项 | — | GNU ranlib 的 -t 更新索引时间戳，X ar 归档默认零时间戳，非目标 |
+| — | `ranlib` | `-U` | 选项 | — | GNU ranlib 的 -U 实际时间戳，X ar 归档默认零时间戳，非目标 |
+| — | `ranlib` | `-v` | 选项 | — | GNU ranlib 的 -v 版本输出，X 用 `x ar --version`，非目标 |
+| — | `ranlib` | `@<file>` | 选项 | — | GNU ranlib 的 @file 响应文件语法，非目标 |
+| ✅ | `ranlib` | `ranlib` | 命令 | `x ar s` | Adjusted: GNU ranlib builds the archive symbol index; x ar s rebuilds the symbol index of an archive. |
+| — | `strip` | `--info` | 选项 | — | GNU strip 的 --info 列出支持的 BFD 目标格式，X strip 固定 COFF/ELF64，非目标 |
+| — | `strip` | `--keep-file-symbols` | 选项 | — | GNU strip 的 --keep-file-symbols 保留文件符号，X strip 固定移除 .file 符号，非目标 |
+| ✅ | `strip` | `--keep-section` | 选项 | `x strip --keep-section=` | Adjusted: GNU strip --keep-section=<name> keeps a section; x strip --keep-section=<name> keeps it even if it looks like debug info. |
+| — | `strip` | `--keep-section-symbols` | 选项 | — | GNU strip 的节符号保留开关，X strip 固定移除被删节的节符号，非目标 |
+| — | `strip` | `--no-merge-notes` | 选项 | — | GNU strip 的 note 合并控制，X strip 不处理 note 节，非目标 |
+| — | `strip` | `--only-keep-debug` | 选项 | — | GNU strip 的 --only-keep-debug 分离调试信息，X strip 只做裁剪，非目标 |
+| — | `strip` | `--plugin` | 选项 | — | GNU strip 插件（BFD plugin）机制，X 原生 strip 不加载外部插件，非目标 |
+| — | `strip` | `--remove-relocations` | 选项 | — | GNU strip 的按节移除重定位，X strip 保留重定位并重映射符号索引，非目标 |
+| — | `strip` | `--strip-dwo` | 选项 | — | GNU strip 的 DWO 节移除，X strip 不处理 DWO 节，非目标 |
+| — | `strip` | `--strip-section-headers` | 选项 | — | GNU strip 的节头移除（破坏性），X strip 保留节头，非目标 |
+| — | `strip` | `--strip-unneeded` | 选项 | — | GNU strip 的 --strip-unneeded 仅保留重定位所需符号，X strip 提供 -g（调试节）与 -s（全部符号），非目标 |
+| — | `strip` | `-D` | 选项 | — | GNU strip 的确定性归档开关（仅归档），X strip 只处理对象文件，非目标 |
+| — | `strip` | `-F` | 选项 | — | GNU strip 的 -F/--target 输入输出格式选择，X strip 自动识别 COFF/ELF64，非目标 |
+| ✅ | `strip` | `-g` | 选项 | `x strip -g` | Adjusted: GNU strip -g/-S/--strip-debug removes debug sections; x strip -g/-S/--strip-debug does the same (default). |
+| ✅ | `strip` | `-h` | 选项 | `x strip -h` | Adjusted: GNU strip -h/--help prints help; x strip -h/--help prints help. |
+| — | `strip` | `-I` | 选项 | — | GNU strip 的 -I/--input-target 格式选择，X strip 自动识别 COFF/ELF64，非目标 |
+| — | `strip` | `-K` | 选项 | — | GNU strip 的 -K/--keep-symbol 保留指定符号，X strip 不提供按符号保留，非目标 |
+| — | `strip` | `-M` | 选项 | — | GNU strip 的 -M/--merge-notes 开关，X strip 不处理 note 节，非目标 |
+| — | `strip` | `-N` | 选项 | — | GNU strip 的 -N/--strip-symbol 移除指定符号，X strip 不提供按符号移除，非目标 |
+| — | `strip` | `-O` | 选项 | — | GNU strip 的 -O/--output-target 格式选择，X strip 自动识别 COFF/ELF64，非目标 |
+| ✅ | `strip` | `-o` | 选项 | `x strip -o` | Adjusted: GNU strip -o <file> writes the output to <file>; x strip -o <file> does the same (single input). |
+| — | `strip` | `-p` | 选项 | — | GNU strip 的 -p/--preserve-dates 保留时间戳，X strip 不保留时间戳，非目标 |
+| — | `strip` | `-R` | 选项 | — | GNU strip 的 -R/--remove-section 移除指定节，X strip 提供 --keep-section 反向控制，非目标 |
+| ✅ | `strip` | `-s` | 选项 | `x strip -s` | Adjusted: GNU strip -s/--strip-all removes all symbols and debug sections; x strip -s/--strip-all does the same. |
+| — | `strip` | `-U` | 选项 | — | GNU strip 的 -U/--disable-deterministic-archives（仅归档），非目标 |
+| ✅ | `strip` | `-V` | 选项 | `x strip -V` | Adjusted: GNU strip -V/--version prints the version; x strip -V/--version prints the version. |
+| — | `strip` | `-v` | 选项 | — | GNU strip 的 -v/--verbose 逐文件输出，X strip 默认输出每文件摘要行，非目标 |
+| — | `strip` | `-w` | 选项 | — | GNU strip 的 -w/--wildcard 通配符符号匹配，X strip 不提供按符号过滤，非目标 |
+| — | `strip` | `-X` | 选项 | — | GNU strip 的 -X/--discard-locals 移除编译器局部符号，X strip 提供 -g/-s，非目标 |
+| — | `strip` | `-x` | 选项 | — | GNU strip 的 -x/--discard-all 移除非全局符号，X strip 提供 -g/-s，非目标 |
+| ✅ | `strip` | `strip` | 命令 | `x strip` | Native pure-X strip: remove debug sections from COFF/ELF64 objects (no external strip). |

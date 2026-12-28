@@ -628,11 +628,11 @@ let is_debug_section name =
   || name = ".llvm_addrsig" || starts ".rela.debug" || starts ".rel.debug"
   || starts ".gnu.debuglto_"
 
-let strip_coff ~strip_all data =
+let strip_coff ?(keep_sections = []) ~strip_all data =
   match parse_coff data with
   | None -> Error "not a COFF object"
   | Some co ->
-      let keep = List.filter (fun s -> not (is_debug_section s.cs_name)) co.co_sections in
+      let keep = List.filter (fun s -> List.mem s.cs_name keep_sections || not (is_debug_section s.cs_name)) co.co_sections in
       let old_to_new = Hashtbl.create 16 in
       List.iteri (fun i s -> Hashtbl.replace old_to_new s.cs_index (i + 1)) keep;
       let n = String.length data in
@@ -790,12 +790,12 @@ let strip_coff ~strip_all data =
         new_secs;
       Ok (Bytes.to_string result)
 
-let strip_elf ~strip_all data =
+let strip_elf ?(keep_sections = []) ~strip_all data =
   match parse_elf data with
   | None -> Error "not an ELF64 object"
   | Some eo ->
       let n = String.length data in
-      let keep = List.filter (fun s -> not (is_debug_section s.es_name)) eo.eo_sections in
+      let keep = List.filter (fun s -> List.mem s.es_name keep_sections || not (is_debug_section s.es_name)) eo.eo_sections in
       (* ELF section indices are 0-based (0 = SHN_UNDEF), so the new index of
          a kept section is its 0-based position in [keep]. *)
       let old_to_new = Hashtbl.create 32 in
@@ -973,10 +973,10 @@ let strip_elf ~strip_all data =
       set_u16 62 !shstrndx;
       Ok (Bytes.to_string result)
 
-let strip_object ~strip_all data =
+let strip_object ?(keep_sections = []) ~strip_all data =
   match detect_format data with
-  | Coff -> strip_coff ~strip_all data
-  | Elf64 -> strip_elf ~strip_all data
+  | Coff -> strip_coff ~keep_sections ~strip_all data
+  | Elf64 -> strip_elf ~keep_sections ~strip_all data
   | Unknown -> Error "unrecognized object format (expected COFF x86_64 or ELF64)"
 
 (* ---- x86-64 disassembler (compact subset) ------------------------------- *)

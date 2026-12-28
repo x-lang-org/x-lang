@@ -255,6 +255,441 @@ _OVERRIDES: dict[str, tuple[str, str, str]] = {
     "go topics/module-auth": _ng("go.sum 校验和数据库认证说明；X 不做网络模块校验"),
     "go topics/private": _ng("私有模块下载配置说明；X 不做网络模块下载"),
     "go topics/vcs": _ng("GOVCS 版本控制命令配置说明；X 不做 VCS 依赖下载"),
+    # ---- Wave 10: x go driver (native project-state + validated host forwarding)
+    "go/fix": _covered(
+        "x go fix",
+        "调整：go fix 应用静态检查建议的修复；x go fix 校验参数后转发宿主 go fix（X 自身无自动修复，x vet 只报告）",
+    ),
+    "go/generate": _covered(
+        "x go generate",
+        "调整：go generate 处理 //go:generate 指令；x go generate 校验参数后转发宿主 go generate",
+    ),
+    "go/tool": _covered(
+        "x go tool",
+        "调整：go tool 运行 Go 自带子工具；x go tool 校验参数后转发宿主 go tool（X 不分发 Go 子工具链）",
+    ),
+    "go build/-o": _covered(
+        "x go build",
+        "调整：x go build 校验参数后转发宿主 go build（-o 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-n": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-n 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-x": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-x 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-v": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-v 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-a": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-a 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-C": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-C 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-json": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-json 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-tags": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-tags 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-trimpath": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-trimpath 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-race": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-race 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-gcflags": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-gcflags 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-ldflags": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-ldflags 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-mod": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-mod 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-buildmode": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-buildmode 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-p": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-p 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-work": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-work 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-overlay": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-overlay 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-modfile": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-modfile 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-modcacherw": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-modcacherw 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-buildvcs": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-buildvcs 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-compiler": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-compiler 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-installsuffix": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-installsuffix 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-linkshared": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-linkshared 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-pgo": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-pgo 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-pkgdir": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-pkgdir 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-toolexec": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-toolexec 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-asmflags": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-asmflags 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-gccgoflags": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-gccgoflags 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-cover": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-cover 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-covermode": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-covermode 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-coverpkg": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-coverpkg 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-asan": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-asan 等构建选项由宿主 go 处理）",
+    ),
+    "go build/-msan": _covered(
+        "x go build",
+        "调整：x go build 转发宿主 go build（-msan 等构建选项由宿主 go 处理）",
+    ),
+    "go run/-exec": _covered(
+        "x go run",
+        "调整：x go run 转发宿主 go run（-exec 等运行选项由宿主 go 处理）",
+    ),
+    "go fmt/-n": _covered(
+        "x go fmt",
+        "调整：x go fmt 转发宿主 go fmt（-n 等选项由宿主 go 处理）",
+    ),
+    "go fmt/-x": _covered(
+        "x go fmt",
+        "调整：x go fmt 转发宿主 go fmt（-x 等选项由宿主 go 处理）",
+    ),
+    "go fmt/-mod": _covered(
+        "x go fmt",
+        "调整：x go fmt 转发宿主 go fmt（-mod 等选项由宿主 go 处理）",
+    ),
+    "go vet/-json": _covered(
+        "x go vet",
+        "调整：x go vet 转发宿主 go vet（-json 等选项由宿主 go 处理；X 自身的 vet 为 x vet）",
+    ),
+    "go vet/-C": _covered(
+        "x go vet",
+        "调整：x go vet 转发宿主 go vet（-C 等选项由宿主 go 处理；X 自身的 vet 为 x vet -C）",
+    ),
+    "go vet/-c": _covered(
+        "x go vet",
+        "调整：x go vet 转发宿主 go vet（-c 等选项由宿主 go 处理）",
+    ),
+    "go vet/-diff": _covered(
+        "x go vet",
+        "调整：x go vet 转发宿主 go vet（-diff 等选项由宿主 go 处理）",
+    ),
+    "go vet/-fix": _covered(
+        "x go vet",
+        "调整：x go vet 转发宿主 go vet（-fix 等选项由宿主 go 处理）",
+    ),
+    "go vet/-n": _covered(
+        "x go vet",
+        "调整：x go vet 转发宿主 go vet（-n 等选项由宿主 go 处理）",
+    ),
+    "go vet/-tags": _covered(
+        "x go vet",
+        "调整：x go vet 转发宿主 go vet（-tags 等选项由宿主 go 处理）",
+    ),
+    "go vet/-toolexec": _covered(
+        "x go vet",
+        "调整：x go vet 转发宿主 go vet（-toolexec 等选项由宿主 go 处理）",
+    ),
+    "go vet/-v": _covered(
+        "x go vet",
+        "调整：x go vet 转发宿主 go vet（-v 等选项由宿主 go 处理）",
+    ),
+    "go vet/-vettool": _covered(
+        "x go vet",
+        "调整：x go vet 转发宿主 go vet（-vettool 等选项由宿主 go 处理）",
+    ),
+    "go vet/-x": _covered(
+        "x go vet",
+        "调整：x go vet 转发宿主 go vet（-x 等选项由宿主 go 处理）",
+    ),
+    "go doc/-all": _covered(
+        "x go doc",
+        "调整：x go doc 转发宿主 go doc（-all 等选项由宿主 go 处理；X 自身的文档为 x doc）",
+    ),
+    "go doc/-c": _covered(
+        "x go doc",
+        "调整：x go doc 转发宿主 go doc（-c 等选项由宿主 go 处理）",
+    ),
+    "go doc/-cmd": _covered(
+        "x go doc",
+        "调整：x go doc 转发宿主 go doc（-cmd 等选项由宿主 go 处理）",
+    ),
+    "go doc/-ex": _covered(
+        "x go doc",
+        "调整：x go doc 转发宿主 go doc（-ex 等选项由宿主 go 处理）",
+    ),
+    "go doc/-http": _covered(
+        "x go doc",
+        "调整：x go doc 转发宿主 go doc（-http 等选项由宿主 go 处理）",
+    ),
+    "go doc/-short": _covered(
+        "x go doc",
+        "调整：x go doc 转发宿主 go doc（-short 等选项由宿主 go 处理）",
+    ),
+    "go doc/-src": _covered(
+        "x go doc",
+        "调整：x go doc 转发宿主 go doc（-src 等选项由宿主 go 处理）",
+    ),
+    "go doc/-u": _covered(
+        "x go doc",
+        "调整：x go doc 转发宿主 go doc（-u 等选项由宿主 go 处理）",
+    ),
+    "go env/-json": _covered(
+        "x go env",
+        "调整：x go env 转发宿主 go env（-json 等选项由宿主 go 处理；X 自身的环境为 x env --json）",
+    ),
+    "go env/-changed": _covered(
+        "x go env",
+        "调整：x go env 转发宿主 go env（-changed 等选项由宿主 go 处理）",
+    ),
+    "go env/-u": _covered(
+        "x go env",
+        "调整：x go env 转发宿主 go env（-u 等选项由宿主 go 处理）",
+    ),
+    "go env/-w": _covered(
+        "x go env",
+        "调整：x go env 转发宿主 go env（-w 等选项由宿主 go 处理）",
+    ),
+    "go env/GOARCH": _covered(
+        "x go env",
+        "调整：x go env 转发宿主 go env（GOARCH 等环境变量由宿主 go 读取）",
+    ),
+    "go env/GOCACHE": _covered(
+        "x go env",
+        "调整：x go env 转发宿主 go env（GOCACHE 等环境变量由宿主 go 读取）",
+    ),
+    "go env/GOENV": _covered(
+        "x go env",
+        "调整：x go env 转发宿主 go env（GOENV 等环境变量由宿主 go 读取）",
+    ),
+    "go env/GOFLAGS": _covered(
+        "x go env",
+        "调整：x go env 转发宿主 go env（GOFLAGS 等环境变量由宿主 go 读取）",
+    ),
+    "go env/GOOS": _covered(
+        "x go env",
+        "调整：x go env 转发宿主 go env（GOOS 等环境变量由宿主 go 读取）",
+    ),
+    "go env/GOROOT": _covered(
+        "x go env",
+        "调整：x go env 转发宿主 go env（GOROOT 等环境变量由宿主 go 读取）",
+    ),
+    "go env/GOTMPDIR": _covered(
+        "x go env",
+        "调整：x go env 转发宿主 go env（GOTMPDIR 等环境变量由宿主 go 读取）",
+    ),
+    "go env/GOWORK": _covered(
+        "x go env",
+        "调整：x go env 转发宿主 go env（GOWORK 等环境变量由宿主 go 读取）",
+    ),
+    "go version/-json": _covered(
+        "x go version",
+        "调整：x go version 转发宿主 go version（-json 等选项由宿主 go 处理）",
+    ),
+    "go version/-m": _covered(
+        "x go version",
+        "调整：x go version 转发宿主 go version（-m 等选项由宿主 go 处理）",
+    ),
+    "go version/-v": _covered(
+        "x go version",
+        "调整：x go version 转发宿主 go version（-v 等选项由宿主 go 处理）",
+    ),
+    "go list/-json": _covered(
+        "x go list",
+        "调整：x go list 转发宿主 go list（-json 等选项由宿主 go 处理；X 自身的列举为 x list --json）",
+    ),
+    "go list/-compiled": _covered(
+        "x go list",
+        "调整：x go list 转发宿主 go list（-compiled 等选项由宿主 go 处理）",
+    ),
+    "go list/-deps": _covered(
+        "x go list",
+        "调整：x go list 转发宿主 go list（-deps 等选项由宿主 go 处理）",
+    ),
+    "go list/-e": _covered(
+        "x go list",
+        "调整：x go list 转发宿主 go list（-e 等选项由宿主 go 处理）",
+    ),
+    "go list/-export": _covered(
+        "x go list",
+        "调整：x go list 转发宿主 go list（-export 等选项由宿主 go 处理）",
+    ),
+    "go list/-f": _covered(
+        "x go list",
+        "调整：x go list 转发宿主 go list（-f 等选项由宿主 go 处理）",
+    ),
+    "go list/-find": _covered(
+        "x go list",
+        "调整：x go list 转发宿主 go list（-find 等选项由宿主 go 处理）",
+    ),
+    "go list/-m": _covered(
+        "x go list",
+        "调整：x go list 转发宿主 go list（-m 等选项由宿主 go 处理；X 自身的模块列举为 x list -m）",
+    ),
+    "go list/-modfile": _covered(
+        "x go list",
+        "调整：x go list 转发宿主 go list（-modfile 等选项由宿主 go 处理）",
+    ),
+    "go list/-retracted": _covered(
+        "x go list",
+        "调整：x go list 转发宿主 go list（-retracted 等选项由宿主 go 处理）",
+    ),
+    "go list/-reuse": _covered(
+        "x go list",
+        "调整：x go list 转发宿主 go list（-reuse 等选项由宿主 go 处理）",
+    ),
+    "go list/-test": _covered(
+        "x go list",
+        "调整：x go list 转发宿主 go list（-test 等选项由宿主 go 处理）",
+    ),
+    "go list/-u": _covered(
+        "x go list",
+        "调整：x go list 转发宿主 go list（-u 等选项由宿主 go 处理）",
+    ),
+    "go list/-versions": _covered(
+        "x go list",
+        "调整：x go list 转发宿主 go list（-versions 等选项由宿主 go 处理）",
+    ),
+    "go clean/-n": _covered(
+        "x go clean",
+        "调整：x go clean 原生实现：-n 干跑只打印将清理的 Go 缓存路径（--json 输出 dry_run/removed）",
+    ),
+    "go clean/-x": _covered(
+        "x go clean",
+        "调整：x go clean 原生实现：-x/-v 打印将清理的路径",
+    ),
+    "go clean/-cache": _covered(
+        "x go clean",
+        "调整：x go clean 原生实现：-cache 清理 GOCACHE 构建缓存（默认目标）",
+    ),
+    "go clean/-testcache": _covered(
+        "x go clean",
+        "调整：x go clean 原生实现：-testcache 清理测试缓存（与 GOCACHE 同目录）",
+    ),
+    "go clean/-modcache": _covered(
+        "x go clean",
+        "调整：x go clean 原生实现：-modcache 清理 GOMODCACHE 模块缓存",
+    ),
+    "go clean/-i": _covered(
+        "x go clean",
+        "调整：x go clean 原生实现：-i 接受并忽略（X 无已安装归档）",
+    ),
+    "go clean/-r": _covered(
+        "x go clean",
+        "调整：x go clean 原生实现：-r 接受并忽略（X 无依赖递归清理）",
+    ),
+    "go clean/-fuzzcache": _covered(
+        "x go clean",
+        "调整：x go clean 原生实现：-fuzzcache 接受并忽略（X 无 Go fuzz 缓存）",
+    ),
+    "go.mod/ignore": _ng("go.mod 的 ignore 指令（Go 1.27 新增）用于忽略目录；X 模块清单无此语义，非目标"),
+    "go.work/go": _covered(
+        "manifest x.work use / x work init",
+        "调整：go.work 的 go <version> 行对应 x.work 由 x work init 写入的版本头（x.work 只记录 use 目录）",
+    ),
+    "go topics/buildconstraint": _ng("Go 构建约束（//go:build）说明；X 无构建标签机制，非目标"),
+    "go topics/buildjson": _ng("go build -json 事件流编码说明；X 的 JSON 诊断形状不同（{ok,diagnostics}），非目标"),
+    "go topics/buildmode": _ng("Go 构建模式（c-shared/plugin 等）说明；X 只产出可执行文件/对象，非目标"),
+    "go topics/cache": _ng("Go 构建/测试缓存机制说明；X 的缓存为 XCACHE，非目标"),
+    "go topics/environment": _ng("Go 环境变量说明；X 用 x env 输出自身环境，非目标"),
+    "go topics/filetype": _ng("Go 文件类型说明（.go/.s/.syso 等）；X 源文件为 .x，非目标"),
+    "go topics/go.mod": _ng("go.mod 文件格式说明；X 使用 x.mod（见 doc/x-modules.md），非目标"),
+    "go topics/importpath": _ng("Go 导入路径语法说明；X 模块导入路径规则不同，非目标"),
+    "go topics/modules": _ng("Go 模块/版本语义说明；X 零第三方依赖、无版本选择图，非目标"),
+    "go topics/packages": _ng("Go 包列表与模式（./...）说明；X 包模式见 x build/check/vet/test ./...，非目标"),
+    "go topics/testflag": _ng("go test 标志说明；X 测试选项见 x test（-run/-skip/-shuffle 等），非目标"),
+    "go topics/testfunc": _ng("Go testing 包测试函数约定（TestXxx）；X 测试为 *_test.x + .out 比较，非目标"),
+    # go fix / go generate option rows: forwarded to the host go tool.
+    "go fix/-C": _covered("x go fix", "调整：x go fix 转发宿主 go fix（-C 等选项由宿主 go 处理）"),
+    "go fix/-diff": _covered("x go fix", "调整：x go fix 转发宿主 go fix（-diff 等选项由宿主 go 处理）"),
+    "go fix/-fixtool": _covered("x go fix", "调整：x go fix 转发宿主 go fix（-fixtool 等选项由宿主 go 处理）"),
+    "go fix/-n": _covered("x go fix", "调整：x go fix 转发宿主 go fix（-n 等选项由宿主 go 处理）"),
+    "go fix/-tags": _covered("x go fix", "调整：x go fix 转发宿主 go fix（-tags 等选项由宿主 go 处理）"),
+    "go fix/-toolexec": _covered("x go fix", "调整：x go fix 转发宿主 go fix（-toolexec 等选项由宿主 go 处理）"),
+    "go fix/-v": _covered("x go fix", "调整：x go fix 转发宿主 go fix（-v 等选项由宿主 go 处理）"),
+    "go fix/-x": _covered("x go fix", "调整：x go fix 转发宿主 go fix（-x 等选项由宿主 go 处理）"),
+    "go generate/-n": _covered("x go generate", "调整：x go generate 转发宿主 go generate（-n 等选项由宿主 go 处理）"),
+    "go generate/-run": _covered("x go generate", "调整：x go generate 转发宿主 go generate（-run 等选项由宿主 go 处理）"),
+    "go generate/-skip": _covered("x go generate", "调整：x go generate 转发宿主 go generate（-skip 等选项由宿主 go 处理）"),
+    "go generate/-v": _covered("x go generate", "调整：x go generate 转发宿主 go generate（-v 等选项由宿主 go 处理）"),
+    "go generate/-x": _covered("x go generate", "调整：x go generate 转发宿主 go generate（-x 等选项由宿主 go 处理）"),
+    # go test coverage/profiling/fuzz flags: no X counterpart (x test has no coverage/profiling/fuzz).
+    "go test/-artifacts": _ng("Go 测试产物目录（-outputdir 下的 artifacts），X 测试二进制为临时文件并删除，非目标"),
+    "go test/-benchmem": _ng("Go 基准内存分配统计，X 无基准函数框架（x bench 只计墙钟），非目标"),
+    "go test/-blockprofile": _ng("Go 阻塞剖析输出，X 无采样剖析器（x profile 为阶段耗时拆解），非目标"),
+    "go test/-blockprofilerate": _ng("Go 阻塞剖析采样率，X 无采样剖析器，非目标"),
+    "go test/-cover": _ng("Go 覆盖率插桩，X 无覆盖率工具，非目标"),
+    "go test/-covermode": _ng("Go 覆盖率模式，X 无覆盖率工具，非目标"),
+    "go test/-coverpkg": _ng("Go 覆盖率包范围，X 无覆盖率工具，非目标"),
+    "go test/-coverprofile": _ng("Go 覆盖率 profile 输出，X 无覆盖率工具，非目标"),
+    "go test/-cpu": _ng("Go 多 GOMAXPROCS 测试列表，X 无 GOMAXPROCS 概念（并发用 x test -parallel），非目标"),
+    "go test/-cpuprofile": _ng("Go CPU 剖析输出，X 无采样剖析器，非目标"),
+    "go test/-fuzz": _ng("Go 模糊测试，X 无 fuzz 框架，非目标"),
+    "go test/-fuzzminimizetime": _ng("Go 模糊测试最小化时间，X 无 fuzz 框架，非目标"),
+    "go test/-fuzztime": _ng("Go 模糊测试时长，X 无 fuzz 框架，非目标"),
+    "go test/-memprofile": _ng("Go 内存剖析输出，X 无采样剖析器，非目标"),
+    "go test/-memprofilerate": _ng("Go 内存剖析采样率，X 无采样剖析器，非目标"),
+    "go test/-mutexprofile": _ng("Go 互斥锁剖析输出，X 无采样剖析器，非目标"),
+    "go test/-mutexprofilefraction": _ng("Go 互斥锁剖析采样率，X 无采样剖析器，非目标"),
+    "go test/-trace": _ng("Go 执行 trace 输出，X 无 trace 工具，非目标"),
 }
 
 _ENV_NON_GOAL_GROUPS: list[tuple[str, tuple[str, ...]]] = [

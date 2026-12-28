@@ -9,6 +9,7 @@ Steps (each as a separate ``python -I`` subprocess with a timeout):
   inventory_c.py, inventory_go.py, inventory_zig.py, inventory_rust.py
   gen_tables.py
   verify_tables.py
+  core_loop_audit.py
 Exit status 0 only when every step succeeds.
 """
 
@@ -28,6 +29,7 @@ STEPS = [
     ("inventory_rust.py", False),
     ("gen_tables.py", True),
     ("verify_tables.py", True),
+    ("core_loop_audit.py", True),
 ]
 
 

@@ -421,7 +421,7 @@ let nm_main args =
     | "-u" :: tl | "--undefined-only" :: tl ->
         undefined_only := true;
         parse tl
-    | "--defined-only" :: tl ->
+    | "-U" :: tl | "--defined-only" :: tl ->
         defined_only := true;
         parse tl
     | "-n" :: tl | "--numeric-sort" :: tl ->
@@ -438,6 +438,9 @@ let nm_main args =
         parse tl
     | "-C" :: tl | "--demangle" :: tl ->
         demangle := true;
+        parse tl
+    | "--no-demangle" :: tl ->
+        demangle := false;
         parse tl
     | "-D" :: tl | "--dynamic" :: tl ->
         dynamic := true;
@@ -879,7 +882,7 @@ let strip_main args =
        in
        if data <> "" then begin
          let target = match !out with Some o -> o | None -> file in
-         match strip_object ~strip_all:!strip_all data with
+         match strip_object ~keep_sections:!keep_sections ~strip_all:!strip_all data with
          | Error msg ->
              Printf.eprintf "x strip: %s: %s\n" file msg;
              exit_code := 1

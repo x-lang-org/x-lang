@@ -20,6 +20,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import common
+import core_loop_audit
 import x_cli_catalog
 
 LANGS = ("c", "go", "zig", "rust")
@@ -161,6 +162,16 @@ def render_cli_catalog() -> str:
     return "\n".join(lines)
 
 
+def core_loop_rows() -> list[str]:
+    rows: list[str] = []
+    for lang in LANGS:
+        r = core_loop_audit.audit(lang)
+        rows.append(
+            f"| {lang} | {r['total']} | {r['covered']} | {r['gap']} | {r['non_goal']} | {r['pct']:.2f}% |"
+        )
+    return rows
+
+
 def render_readme(summaries: dict[str, dict]) -> str:
     lines = [
         "# X 工具链覆盖对齐（C / Go / Zig / Rust）",
@@ -204,12 +215,34 @@ def render_readme(summaries: dict[str, dict]) -> str:
         "语法列保留全部拼写。清单来自本机基线工具的真实帮助输出，脚本在 `compiler/tools/toolchain_coverage/`，"
         "数据在 `data/*_inventory.json`。",
         "- 实现落点：stage0 OCaml `compiler/bin/x.ml` 先行，`compiler/stage1/src/stage1_main.x` / "
-        "`stage1_driver.x` 镜像；stage1 已镜像全部 stage0 CLI 命令与选项"
+        "`stage1_driver.x` 镜像；Round 3 新增 `x cc`/`x ar`/`x nm`/`x objdump`/`x strip`/`x go`/`x zig`/`x cargo`/`x rustc`/`x rustfmt`/`x clippy`/`x rustdoc` 与 `x diff-opt`、"
+        "`--pipeline`/`--facts`/`--cache`/`--native`/`--legacy-c`/`--emit-llvm`/`--jit`/`--interp`/`--gc`，并在纯 X stage1（`stage1_toolchain_*.x`、`stage1_cli_hooks.x`）逐项镜像；"
+        "stage1 已镜像全部 stage0 CLI 命令与选项"
         "（`help`/`version`/`env`/`check`/`emit-c`/`xir`/`build`/`run`/`test`/`list`/`clean`/`init`/`new`/`mod`/`work`/`bench`/`profile`/`vet`/`doc`/`fmt`，"
         "含 `-C`、`x vet -C`、两批 C 编译器透传选项、`x test` 全部选项（含 `-outputdir`）与顶层/内联汇编）；"
         "`bootstrap_check.py` 通过 + stage0/stage1 差分抽检（`fmt` 在 xfmt 32/32、差分 57/57 下验证；"
         "3 个依赖顶层 `asm` 的 stdlib 测试在 stage1 下复测通过且 emit-c 与 stage0 逐字节一致；"
         "完整 stage1 `test/stdlib` 已通过 **434/434**（2026-12-24，最新 stage1 构建 exe 5,156,864 字节，约 60 分钟；此前 431/434 的 3 项顶层 `asm` 限制已修复），其余限制见 stage1 README）。",
+        "",
+        "## 核心闭环口径（Round 3）",
+        "",
+        "- 实测（`python -I compiler/tools/toolchain_coverage/core_loop_audit.py`，固定核心子命令 + 高频选项集合，使用与四张表相同的映射与 `x_cli_catalog.py` 目录）：",
+        "",
+        "| 语言 | 核心项 | ✅ 覆盖 | ☐ 缺口 | — 非目标 | 核心闭环覆盖率 |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
+        *core_loop_rows(),
+        "",
+        "- 用户拍板口径：**核心子命令 / 高频选项 100% 覆盖** 指每个语言的日常开发闭环——"
+        "构建、运行、测试、格式化、检查、文档、模块/清单、清理、初始化——在纯 X 工具链（`x cc`/`x ar`/`x nm`/`x objdump`/`x strip`、`x go`、`x zig`、"
+        "`x cargo`/`x rustc`/`x rustfmt`/`x clippy`/`x rustdoc`）中有真实实现（原生或参数校验后转发宿主工具），逐项表用对应 token 打 ✅；"
+        "冷门、平台专有（Darwin/WebAssembly/GPU）、上游内部调试（LLVM/AIR/InternPool）与 registry/发布生态选项按核心闭环口径标 `—` 并在说明列给出理由。",
+        "- 本机可用的宿主基线工具（Go 1.27.5、Zig 0.17.1、Rust 1.99.1 的 rustc/cargo/rustfmt/clippy/rustdoc、`zig cc`）在 Round 3 被 `x go`/`x zig`/`x cargo` 等驱动"
+        "转发使用；X 自身仍是纯 X 实现（stage0 OCaml + stage1 纯 X 镜像），不依赖外部 Go/Zig/Rust 编译器来构建 X。",
+        "- 覆盖计数会随映射规则变化；任何 ✅ 都必须对应 `x_cli_catalog.py` 的 token 与 `compiler/tests/toolchain_cli/run.py` Wave 10 测试（86 项，含 `hooks/backend_gc_pipeline`、"
+        "`diff_opt/compare`、`toolchain/help_topics`、`toolchain/c_cc_ar_nm_objdump_strip`、`toolchain/go`、`toolchain/zig`、`toolchain/rust_cargo`）。",
+        "- C 侧 `clang` 行仍保留 959 个 ☐：这些是 X 不生成也不接受的 C 编译器/codegen/诊断/架构开关（例如 569 个 `-f*`、228 个 `-m*`、25 个 `-g*`），"
+        "core-loop 的 C 驱动能力由 `x cc` 覆盖（`-c`/`-S`/`-E`/`-o`/`-O*`/`-g*`/`-I`/`-D`/`-U`/`-L`/`-l`/`-W*`/`-std=`/`--target`/`-x` 与透传开关）；"
+        "全量 clang 选项不虚勾。",
         "",
         "## 复现与验证",
         "",

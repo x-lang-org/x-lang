@@ -896,6 +896,7 @@ function stage1_toolchain_rust_cargo_new(is_init: boolean, args: [string]) {
     let mutable bin = false
     let mutable vcs = "git"
     let mutable edition = "2024"
+    let mutable registry = ""
     let mutable json = false
     let mutable target_dir = ""
     let mutable has_dir = false
@@ -939,6 +940,15 @@ function stage1_toolchain_rust_cargo_new(is_init: boolean, args: [string]) {
             i += 2
         } else if strings.starts_with(a, "--edition=") then {
             edition = a[from 10 until a.length()]
+            i += 1
+        } else if a == "--registry" then {
+            if i + 1 >= args.length() then {
+                stage1_toolchain_rust_fail("option `--registry` requires a value")
+            }
+            registry = args[i + 1]
+            i += 2
+        } else if strings.starts_with(a, "--registry=") then {
+            registry = a[from 11 until a.length()]
             i += 1
         } else if a == "--json" then {
             json = true
@@ -1003,7 +1013,11 @@ function stage1_toolchain_rust_cargo_new(is_init: boolean, args: [string]) {
         }
         os.exit(1)
     }
-    let toml = "[package]\nname = \"" + name + "\"\nversion = \"0.1.0\"\nedition = \"" + edition + "\"\n\n[dependencies]\n"
+    let mutable toml = "[package]\nname = \"" + name + "\"\nversion = \"0.1.0\"\nedition = \"" + edition + "\"\n"
+    if registry != "" then {
+        toml = toml + "publish = [\"" + registry + "\"]\n"
+    }
+    toml = toml + "\n[dependencies]\n"
     let mutable src_file = "src/main.rs"
     let mutable src_text = "fn main() {{\n    println!(\"Hello, world!\");\n}}\n"
     if lib then {
@@ -1088,6 +1102,9 @@ function stage1_toolchain_rust_cargo_clean(args: [string]) {
     let mutable doc = false
     let mutable dry_run = false
     let mutable json = false
+    let mutable workspace = false
+    let mutable target_triple = ""
+    let mutable package = ""
     let mutable i = 0
     while i < args.length() {
         let a = args[i]
@@ -1116,7 +1133,7 @@ function stage1_toolchain_rust_cargo_clean(args: [string]) {
             manifest = a[from 16 until a.length()]
             has_manifest = true
             i += 1
-        } else if a == "--release" then {
+        } else if a == "--release" or a == "-r" then {
             release = true
             i += 1
         } else if a == "--profile" then {
@@ -1129,13 +1146,34 @@ function stage1_toolchain_rust_cargo_clean(args: [string]) {
         } else if a == "--doc" then {
             doc = true
             i += 1
-        } else if a == "--dry-run" then {
+        } else if a == "--dry-run" or a == "-n" then {
             dry_run = true
             i += 1
         } else if a == "--json" then {
             json = true
             i += 1
-        } else if a == "-q" or a == "--quiet" or a == "-v" or a == "--verbose" then {
+        } else if a == "--workspace" then {
+            workspace = true
+            i += 1
+        } else if a == "--target" then {
+            if i + 1 >= args.length() then {
+                stage1_toolchain_rust_fail("option `--target` requires a value")
+            }
+            target_triple = args[i + 1]
+            i += 2
+        } else if strings.starts_with(a, "--target=") then {
+            target_triple = a[from 9 until a.length()]
+            i += 1
+        } else if a == "-p" or a == "--package" then {
+            if i + 1 >= args.length() then {
+                stage1_toolchain_rust_fail("option `-p`/`--package` requires a value")
+            }
+            package = args[i + 1]
+            i += 2
+        } else if strings.starts_with(a, "--package=") then {
+            package = a[from 10 until a.length()]
+            i += 1
+        } else if a == "-q" or a == "--quiet" or a == "-v" or a == "--verbose" or a == "--offline" or a == "--locked" or a == "--frozen" then {
             i += 1
         } else if strings.starts_with(a, "-") then {
             stage1_toolchain_rust_fail("unknown option `" + a + "`")
@@ -1150,6 +1188,12 @@ function stage1_toolchain_rust_cargo_clean(args: [string]) {
     let mutable target = stage1_toolchain_util_join_path(base_dir, "target")
     if has_target_dir then {
         target = target_dir
+    }
+    if target_triple != "" then {
+        target = stage1_toolchain_util_join_path(target, target_triple)
+    }
+    if package != "" then {
+        target = stage1_toolchain_util_join_path(target, package)
     }
     let mutable targets: [string] = []
     if doc then {
@@ -1268,7 +1312,16 @@ function stage1_toolchain_rust_cargo_tree(args: [string]) {
         } else if a == "--json" then {
             json = true
             i += 1
-        } else if a == "-q" or a == "--quiet" or a == "-v" or a == "--verbose" or a == "--offline" or a == "--locked" or a == "--frozen" then {
+        } else if a == "--charset" or a == "--prefix" or a == "--format" or a == "-f" or a == "--edges" or a == "-e" or a == "--invert" or a == "-i" or a == "--prune" or a == "--target" or a == "--package" or a == "-p" or a == "--exclude" or a == "--features" or a == "-F" then {
+            if i + 1 >= args.length() then {
+                stage1_toolchain_rust_fail("option `" + a + "` requires a value")
+            }
+            i += 2
+        } else if strings.starts_with(a, "--charset=") or strings.starts_with(a, "--prefix=") or strings.starts_with(a, "--format=") or strings.starts_with(a, "--edges=") or strings.starts_with(a, "--invert=") or strings.starts_with(a, "--prune=") or strings.starts_with(a, "--target=") or strings.starts_with(a, "--package=") or strings.starts_with(a, "--exclude=") or strings.starts_with(a, "--features=") then {
+            i += 1
+        } else if a == "--workspace" or a == "--no-dedupe" or a == "--all-features" or a == "--no-default-features" or a == "-d" or a == "--duplicates" then {
+            i += 1
+        } else if a == "-q" or a == "--quiet" or a == "-v" or a == "--verbose" or a == "--offline" or a == "--locked" or a == "--frozen" or a == "--color" then {
             i += 1
         } else if strings.starts_with(a, "-") then {
             stage1_toolchain_rust_fail("unknown option `" + a + "`")
@@ -1381,6 +1434,15 @@ function stage1_toolchain_rust_cargo_metadata(args: [string]) {
             if v != "1" then {
                 stage1_toolchain_rust_fail("unsupported --format-version `" + v + "` (expected 1)")
             }
+            i += 1
+        } else if a == "--features" or a == "-F" or a == "--filter-platform" or a == "--color" then {
+            if i + 1 >= args.length() then {
+                stage1_toolchain_rust_fail("option `" + a + "` requires a value")
+            }
+            i += 2
+        } else if strings.starts_with(a, "--features=") or strings.starts_with(a, "--filter-platform=") or strings.starts_with(a, "--color=") then {
+            i += 1
+        } else if a == "--all-features" or a == "--no-default-features" then {
             i += 1
         } else if a == "-q" or a == "--quiet" or a == "-v" or a == "--verbose" or a == "--offline" or a == "--locked" or a == "--frozen" then {
             i += 1

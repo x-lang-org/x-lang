@@ -57,6 +57,15 @@ covers Wave 1 of the CLI plan:
     `x rustfmt`/`x clippy`/`x rustdoc` (new/init/clean/tree/metadata/pkg
     native + host forwarding).
 
+Round 3 Wave 10 additions: `x nm -U`/`--no-demangle`, `x strip
+--keep-section=<name>`（真正保留节）与 strip 后对象重链接（重定位符号索引
+重映射）, `x cargo new --registry`, `x cargo clean -n/-r/--target/-p/
+--workspace` 与 `x cargo tree`/`metadata` 的扩展选项解析, `x zig init
+-m/--minimal`, `x zig zen --list`, `x zig test-obj/objdump/objcopy/ranlib`.
+
+The pure-X stage1 mirror of every Round 3 subcommand is checked separately by
+`compiler/tests/toolchain_cli/stage1_toolchain_check.py`.
+
 Set X_BIN to point at another compiler binary.
 """
 
@@ -5635,6 +5644,19 @@ function main() {
         r4 = self.x(["cc", "m.c", "a_stripped.o", "-o", "m3.exe"], cwd=work,
                     env=self.base_env, timeout=300)
         expect_eq(r4.returncode, 0, f"x cc link stripped exit: {r4.stderr[:300]!r}")
+        # nm -U is the GNU alias for --defined-only.
+        nmu = self.x(["nm", "-U", "a.o"], cwd=work, env=self.base_env)
+        expect_eq(nmu.returncode, 0, "x nm -U exit")
+        require(" T add" in nmu.stdout, f"x nm -U missing add: {nmu.stdout[:200]!r}")
+        # --keep-section keeps a debug section that strip would otherwise drop.
+        ks = self.x(["strip", "--keep-section=.debug$T", "-o", "a_keep.o", "a.o"],
+                    cwd=work, env=self.base_env)
+        expect_eq(ks.returncode, 0, f"x strip --keep-section exit: {ks.stderr[:200]!r}")
+        oh_keep = self.x(["objdump", "-h", "a_keep.o"], cwd=work, env=self.base_env)
+        require(".debug$T" in oh_keep.stdout,
+                f"x strip --keep-section dropped .debug$T: {oh_keep.stdout[:300]!r}")
+        require((work / "a_keep.o").stat().st_size > (work / "a_stripped.o").stat().st_size,
+                "x strip --keep-section did not retain section data")
         # ELF64 object path (cross-compiled with zig cc)
         elf = self.x(["cc", "--target", "x86_64-linux-gnu", "-c", "a.c", "-o", "a_linux.o"],
                      cwd=work, env=self.base_env, timeout=300)
@@ -5741,6 +5763,15 @@ function main() {
                 f"build.zig.zon content: {zon[:200]!r}")
         again = self.x(["zig", "init"], cwd=work, env=self.base_env)
         expect_eq(again.returncode, 1, "x zig init existing exit")
+        # -m/--minimal writes only src/main.zig (no build.zig / build.zig.zon).
+        minw = tmp / "tc_zig_min"
+        minw.mkdir()
+        mini = self.x(["zig", "init", "-m", "--name", "mini", "--json"], cwd=minw, env=self.base_env)
+        expect_eq(mini.returncode, 0, f"x zig init -m exit: {mini.stderr[:200]!r}")
+        require((minw / "src" / "main.zig").is_file(), "x zig init -m missing src/main.zig")
+        require(not (minw / "build.zig").exists() and not (minw / "build.zig.zon").exists(),
+                "x zig init -m must not write build.zig/build.zig.zon")
+        require(json.loads(mini.stdout)["files"] == ["src/main.zig"], "x zig init -m json files")
         # targets / zen / version / env
         tg = self.x(["zig", "targets", "--json"], cwd=work, env=self.base_env)
         expect_eq(tg.returncode, 0, "x zig targets exit")
@@ -5750,6 +5781,9 @@ function main() {
         zen = self.x(["zig", "zen"], cwd=work, env=self.base_env)
         expect_eq(zen.returncode, 0, "x zig zen exit")
         require(zen.stdout.strip() != "", "x zig zen empty")
+        zenl = self.x(["zig", "zen", "--list"], cwd=work, env=self.base_env)
+        expect_eq(zenl.returncode, 0, "x zig zen --list exit")
+        require(len(zenl.stdout.splitlines()) >= 10, "x zig zen --list lines")
         ver = self.x(["zig", "version"], cwd=work, env=self.base_env)
         expect_eq(ver.returncode, 0, "x zig version exit")
         require(ver.stdout.strip() != "", "x zig version empty")
@@ -5776,6 +5810,10 @@ function main() {
         require("no build.zig" in nob.stderr, f"x zig build no build.zig stderr: {nob.stderr[:200]!r}")
         bad = self.x(["zig", "frobnicate"], env=self.base_env)
         expect_eq(bad.returncode, 2, "x zig unknown command exit")
+        # test-obj forwards to the host zig tool (help topic is served natively).
+        to_help = self.x(["zig", "test-obj", "--help"], env=self.base_env)
+        expect_eq(to_help.returncode, 0, "x zig test-obj --help exit")
+        require("x zig test-obj" in to_help.stdout, "x zig test-obj --help content")
 
     def check_toolchain_rust(self, tmp: pathlib.Path) -> None:
         work = tmp / "tc_rust"
@@ -5789,6 +5827,11 @@ function main() {
             require((pkg / f).is_file(), f"cargo new missing {f}")
         again = self.x(["cargo", "new", "demo"], cwd=work, env=self.base_env)
         expect_eq(again.returncode, 1, "cargo new existing exit")
+        reg = self.x(["cargo", "new", "regdemo", "--registry", "my-reg", "--json"], cwd=work,
+                     env=self.base_env)
+        expect_eq(reg.returncode, 0, f"cargo new --registry exit: {reg.stderr[:200]!r}")
+        reg_toml = (work / "regdemo" / "Cargo.toml").read_text(encoding="utf-8")
+        require('publish = ["my-reg"]' in reg_toml, f"cargo new --registry toml: {reg_toml!r}")
         # pkg add / tree / metadata / search / update / remove
         add = self.x(["cargo", "pkg", "add", "serde@1.0.200", "--features", "derive,std",
                       "--json"], cwd=pkg, env=self.base_env)
@@ -5844,6 +5887,37 @@ function main() {
         cl = self.x(["cargo", "clean", "--dry-run", "--json"], cwd=pkg, env=self.base_env)
         expect_eq(cl.returncode, 0, "cargo clean --dry-run exit")
         require(json.loads(cl.stdout)["dry_run"] is True, "cargo clean dry_run")
+        # -n alias, -r/--release, --target <triple>, -p/--package, --workspace
+        cln = self.x(["cargo", "clean", "-n", "--json"], cwd=pkg, env=self.base_env)
+        expect_eq(cln.returncode, 0, "cargo clean -n exit")
+        require(json.loads(cln.stdout)["dry_run"] is True, "cargo clean -n dry_run")
+        (pkg / "target" / "x86_64-unknown-linux-gnu" / "debug").mkdir(parents=True, exist_ok=True)
+        clt = self.x(["cargo", "clean", "-n", "--target", "x86_64-unknown-linux-gnu", "--json"],
+                     cwd=pkg, env=self.base_env)
+        expect_eq(clt.returncode, 0, "cargo clean --target exit")
+        require(any("x86_64-unknown-linux-gnu" in r
+                    for r in json.loads(clt.stdout)["removed"]), "cargo clean --target removed")
+        clr = self.x(["cargo", "clean", "-n", "-r", "--json"], cwd=pkg, env=self.base_env)
+        expect_eq(clr.returncode, 0, "cargo clean -r exit")
+        clp = self.x(["cargo", "clean", "-n", "-p", "demo", "--json"], cwd=pkg, env=self.base_env)
+        expect_eq(clp.returncode, 0, "cargo clean -p exit")
+        clw = self.x(["cargo", "clean", "-n", "--workspace", "--json"], cwd=pkg, env=self.base_env)
+        expect_eq(clw.returncode, 0, "cargo clean --workspace exit")
+        # tree/metadata accept the common cargo selection/format options.
+        tr2 = self.x(["cargo", "tree", "--depth", "1", "--charset", "ascii", "--prefix", "indent",
+                      "--format", "{p}", "--edges", "normal", "--target", "x86_64-pc-windows-msvc",
+                      "--no-dedupe", "--all-features", "--no-default-features", "--features", "x",
+                      "-F", "y", "--workspace", "--exclude", "other", "-p", "demo", "--color", "never"],
+                     cwd=pkg, env=self.base_env)
+        expect_eq(tr2.returncode, 0, f"cargo tree extended options exit: {tr2.stderr[:200]!r}")
+        require("demo v0.1.0" in tr2.stdout, f"cargo tree extended output: {tr2.stdout[:200]!r}")
+        md2 = self.x(["cargo", "metadata", "--format-version", "1", "--no-deps", "--all-features",
+                      "--no-default-features", "--features", "x", "-F", "y",
+                      "--filter-platform", "x86_64-pc-windows-msvc", "--color", "never"],
+                     cwd=pkg, env=self.base_env)
+        expect_eq(md2.returncode, 0, f"cargo metadata extended options exit: {md2.stderr[:200]!r}")
+        require(json.loads(md2.stdout)["packages"][0]["name"] == "demo",
+                "cargo metadata extended root name")
         # rustc / rustfmt / clippy / rustdoc forwarding
         for args, needle in (
             (["rustc", "--version"], "rustc"),

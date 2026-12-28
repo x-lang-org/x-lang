@@ -178,6 +178,7 @@ Commands:
   build-lib    Create library from source or object files
   build-obj    Create object from source or object files
   test         Perform build steps and run unit tests
+  test-obj     Create test object from source or object files
   run          Create executable and run it
   fmt          Reformat Zig source files
   init         Initialize a Zig project (build.zig, build.zig.zon, src/)
@@ -186,6 +187,9 @@ Commands:
   zen          Print a random Zig zen line
   cc           C compiler driver (forwards to `zig cc`)
   ar           Archive tool (forwards to `zig ar`)
+  objdump      Object inspector (forwards to `zig objdump`)
+  objcopy      Object copy/transform tool (forwards to `zig objcopy`)
+  ranlib       Archive index tool (forwards to `zig ranlib`)
   ast-check    Parse and validate Zig source syntax
   translate-c  Convert C code to Zig code
   version      Print the Zig version
@@ -524,6 +528,14 @@ Perform build steps and run unit tests.  Common options: --test-filter <s>,
 --test-no-exec, -O <mode>, -target <t>, --test-cmd <cmd>, -lc.  Forwards to
 the host `zig` tool.
 |}
+  | "test-obj" -> {|
+Usage:
+  x zig test-obj [options] <source...>
+
+Build a test object file from Zig source files without linking.  Common
+options: -o <path>, --name <name>, -O <mode>, -target <t>, -femit-bin[=path].
+Forwards to the host `zig` tool.
+|}
   | "run" -> {|
 Usage:
   x zig run [options] <source...> [-- args...]
@@ -581,6 +593,26 @@ Usage:
 
 Archive tool.  Forwards to `zig ar` (or use `x ar` for the native X
 implementation).
+|}
+  | "objdump" -> {|
+Usage:
+  x zig objdump [options] <file...>
+
+Object inspector.  Forwards to `zig objdump` (or use `x objdump` for the
+native X implementation).
+|}
+  | "objcopy" -> {|
+Usage:
+  x zig objcopy [options] <in> <out>
+
+Object copy/transform tool.  Forwards to `zig objcopy`.
+|}
+  | "ranlib" -> {|
+Usage:
+  x zig ranlib [options] <archive...>
+
+Archive index tool.  Forwards to `zig ranlib` (or use `x ar s` for the
+native X implementation).
 |}
   | "ast-check" -> {|
 Usage:

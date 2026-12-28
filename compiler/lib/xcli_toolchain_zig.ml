@@ -99,10 +99,12 @@ let zig_main_zig name =
 let zig_init args =
   let name = ref None in
   let json = ref false in
+  let minimal = ref false in
   let rec parse = function
     | [] -> ()
     | ("-h" | "--help") :: _ -> print_string (Xcli_toolchain_help.zig_cmd_help "init"); exit 0
     | "--json" :: tl -> json := true; parse tl
+    | ("-m" | "--minimal") :: tl -> minimal := true; parse tl
     | "--name" :: v :: tl -> name := Some v; parse tl
     | "--name" :: [] -> zig_fail "option `--name` requires a value"
     | tok :: tl when starts_with ~prefix:"--name=" tok ->
@@ -116,7 +118,8 @@ let zig_init args =
     | Some n -> n
     | None -> sanitize_module_path (basename (Sys.getcwd ()))
   in
-  let existing = List.filter (fun f -> is_file f) [ "build.zig"; "build.zig.zon"; "src/main.zig" ] in
+  let wanted = if !minimal then [ "src/main.zig" ] else [ "build.zig"; "build.zig.zon"; "src/main.zig" ] in
+  let existing = List.filter (fun f -> is_file f) wanted in
   if existing <> [] then begin
     let msg = Printf.sprintf "file already exists: %s" (List.hd existing) in
     if !json then print_string (json_object [ ("ok", json_bool false); ("error", json_string msg) ])
@@ -125,16 +128,18 @@ let zig_init args =
   end;
   (try
      if not (is_dir "src") then Unix.mkdir "src" 0o755;
-     write_file "build.zig" (zig_build_zig name);
-     write_file "build.zig.zon" (zig_build_zig_zon name);
+     if not !minimal then begin
+       write_file "build.zig" (zig_build_zig name);
+       write_file "build.zig.zon" (zig_build_zig_zon name)
+     end;
      write_file "src/main.zig" (zig_main_zig name)
    with
    | Unix.Unix_error (e, _, _) ->
        fail_io ~cmd:"zig" ("cannot create project files: " ^ Unix.error_message e)
    | Sys_error msg -> fail_io ~cmd:"zig" ("cannot create project files: " ^ msg));
   if !json then
-    print_string (json_object [ ("ok", json_bool true); ("name", json_string name); ("files", json_strings [ "build.zig"; "build.zig.zon"; "src/main.zig" ]) ])
-  else Printf.printf "zig init: created build.zig, build.zig.zon, src/main.zig for `%s`\n" name;
+    print_string (json_object [ ("ok", json_bool true); ("name", json_string name); ("files", json_strings wanted) ])
+  else Printf.printf "zig init: created %s for `%s`\n" (String.concat ", " wanted) name;
   exit 0
 
 (* ---- zig targets (native) ----------------------------------------------- *)
@@ -201,10 +206,16 @@ let zig_zen_lines =
     "Read the error message." ]
 
 let zig_zen args =
+  let list = ref false in
   List.iter (fun a ->
       if a = "-h" || a = "--help" then begin print_string (Xcli_toolchain_help.zig_cmd_help "zen"); exit 0 end
+      else if a = "--list" then list := true
       else if starts_with ~prefix:"-" a then zig_fail (Printf.sprintf "unknown option `%s`" a)
       else zig_fail (Printf.sprintf "unexpected argument `%s`" a)) args;
+  if !list then begin
+    List.iter (fun l -> Printf.printf "%s\n" l) zig_zen_lines;
+    exit 0
+  end;
   let idx = int_of_float (Unix.gettimeofday ()) mod List.length zig_zen_lines in
   Printf.printf "%s\n" (List.nth zig_zen_lines idx);
   exit 0
@@ -240,8 +251,8 @@ let zig_main args =
       exit (forward_zig "build" rest)
   | sub :: rest -> (
       match sub with
-      | "build-exe" | "build-lib" | "build-obj" | "test" | "run" | "fmt"
-      | "cc" | "ar" | "ast-check" | "translate-c" ->
+      | "build-exe" | "build-lib" | "build-obj" | "test" | "test-obj" | "run" | "fmt"
+      | "cc" | "ar" | "objdump" | "objcopy" | "ranlib" | "ast-check" | "translate-c" ->
           if List.mem "--help" rest || List.mem "-h" rest then begin
             print_string (Xcli_toolchain_help.zig_cmd_help sub);
             exit 0
@@ -251,5 +262,5 @@ let zig_main args =
       | other ->
           zig_fail
             (Printf.sprintf
-               "unknown command `%s` (expected build, build-exe, build-lib, build-obj, test, run, fmt, init, targets, env, zen, cc, ar, ast-check, translate-c, version, or help)"
+               "unknown command `%s` (expected build, build-exe, build-lib, build-obj, test, test-obj, run, fmt, init, targets, env, zen, cc, ar, ast-check, translate-c, version, or help)"
                other))

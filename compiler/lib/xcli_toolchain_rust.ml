@@ -341,6 +341,7 @@ let cargo_new ~is_init args =
   let bin = ref false in
   let vcs = ref "git" in
   let edition = ref "2024" in
+  let registry = ref "" in
   let json = ref false in
   let path = ref None in
   let rec parse = function
@@ -357,6 +358,9 @@ let cargo_new ~is_init args =
     | "--edition" :: v :: tl -> edition := v; parse tl
     | "--edition" :: [] -> cargo_fail "option `--edition` requires a value"
     | tok :: tl when starts_with ~prefix:"--edition=" tok -> edition := String.sub tok 10 (String.length tok - 10); parse tl
+    | "--registry" :: v :: tl -> registry := v; parse tl
+    | "--registry" :: [] -> cargo_fail "option `--registry` requires a value"
+    | tok :: tl when starts_with ~prefix:"--registry=" tok -> registry := String.sub tok 11 (String.length tok - 11); parse tl
     | "--json" :: tl -> json := true; parse tl
     | tok :: _ when starts_with ~prefix:"-" tok -> cargo_fail (Printf.sprintf "unknown option `%s`" tok)
     | tok :: tl -> (match !path with None -> path := Some tok; parse tl | Some _ -> cargo_fail (Printf.sprintf "unexpected argument `%s`" tok))
@@ -394,8 +398,9 @@ let cargo_new ~is_init args =
     "[package]\n"
     ^ "name = \"" ^ pkg_name ^ "\"\n"
     ^ "version = \"0.1.0\"\n"
-    ^ "edition = \"" ^ !edition ^ "\"\n\n"
-    ^ "[dependencies]\n"
+    ^ "edition = \"" ^ !edition ^ "\"\n"
+    ^ (if !registry <> "" then "publish = [\"" ^ !registry ^ "\"]\n" else "")
+    ^ "\n[dependencies]\n"
   in
   let src_file, src_text =
     if is_lib then
@@ -443,6 +448,9 @@ let cargo_clean args =
   let doc = ref false in
   let dry_run = ref false in
   let json = ref false in
+  let workspace = ref false in
+  let target_triple = ref None in
+  let package_name = ref None in
   let rec parse = function
     | [] -> ()
     | ("-h" | "--help") :: _ -> print_string (Xcli_toolchain_help.cargo_cmd_help "clean"); exit 0
@@ -452,13 +460,20 @@ let cargo_clean args =
     | "--manifest-path" :: v :: tl -> manifest := Some v; parse tl
     | "--manifest-path" :: [] -> cargo_fail "option `--manifest-path` requires a value"
     | tok :: tl when starts_with ~prefix:"--manifest-path=" tok -> manifest := Some (String.sub tok 16 (String.length tok - 16)); parse tl
-    | "--release" :: tl -> release := true; parse tl
+    | "--release" :: tl | "-r" :: tl -> release := true; parse tl
     | "--profile" :: v :: tl -> profile := Some v; parse tl
     | "--profile" :: [] -> cargo_fail "option `--profile` requires a value"
     | "--doc" :: tl -> doc := true; parse tl
-    | "--dry-run" :: tl -> dry_run := true; parse tl
+    | "--dry-run" :: tl | "-n" :: tl -> dry_run := true; parse tl
     | "--json" :: tl -> json := true; parse tl
-    | ("-q" | "--quiet" | "-v" | "--verbose") :: tl -> parse tl
+    | "--workspace" :: tl -> workspace := true; parse tl
+    | "--target" :: v :: tl -> target_triple := Some v; parse tl
+    | "--target" :: [] -> cargo_fail "option `--target` requires a value"
+    | tok :: tl when starts_with ~prefix:"--target=" tok -> target_triple := Some (String.sub tok 9 (String.length tok - 9)); parse tl
+    | "-p" :: v :: tl | "--package" :: v :: tl -> package_name := Some v; parse tl
+    | ("-p" | "--package") :: [] -> cargo_fail "option `-p`/`--package` requires a value"
+    | tok :: tl when starts_with ~prefix:"--package=" tok -> package_name := Some (String.sub tok 10 (String.length tok - 10)); parse tl
+    | ("-q" | "--quiet" | "-v" | "--verbose" | "--offline" | "--locked" | "--frozen") :: tl -> parse tl
     | tok :: _ when starts_with ~prefix:"-" tok -> cargo_fail (Printf.sprintf "unknown option `%s`" tok)
     | tok :: _ -> cargo_fail (Printf.sprintf "unexpected argument `%s`" tok)
   in
@@ -468,6 +483,16 @@ let cargo_clean args =
     | Some t -> t
     | None -> join_path base_dir "target"
   in
+  let target =
+    match !target_triple with
+    | Some t -> join_path target t
+    | None -> target
+  in
+  let target =
+    match !package_name with
+    | Some pkg -> join_path target pkg
+    | None -> target
+  in
   let targets =
     if !doc then [ join_path target "doc" ]
     else if !release then [ join_path target "release" ]
@@ -475,6 +500,7 @@ let cargo_clean args =
       | Some p -> [ join_path target p ]
       | None -> [ target ]
   in
+  let _ = !workspace in
   let removed = ref [] in
   List.iter
     (fun t ->
@@ -499,6 +525,21 @@ let cargo_tree args =
   let manifest = ref None in
   let no_deps = ref false in
   let json = ref false in
+  let charset = ref "utf8" in
+  let prefix = ref "indent" in
+  let format_str = ref "{p}" in
+  let edges = ref "normal" in
+  let invert = ref None in
+  let prune = ref None in
+  let target = ref "" in
+  let package = ref None in
+  let exclude = ref "" in
+  let workspace = ref false in
+  let no_dedupe = ref false in
+  let all_features = ref false in
+  let no_default_features = ref false in
+  let features = ref "" in
+  let duplicates_only = ref false in
   let rec parse = function
     | [] -> ()
     | ("-h" | "--help") :: _ -> print_string (Xcli_toolchain_help.cargo_cmd_help "tree"); exit 0
@@ -516,11 +557,56 @@ let cargo_tree args =
     | tok :: tl when starts_with ~prefix:"--manifest-path=" tok -> manifest := Some (String.sub tok 16 (String.length tok - 16)); parse tl
     | "--no-deps" :: tl -> no_deps := true; parse tl
     | "--json" :: tl -> json := true; parse tl
-    | ("-q" | "--quiet" | "-v" | "--verbose" | "--offline" | "--locked" | "--frozen") :: tl -> parse tl
+    | "--charset" :: v :: tl -> charset := v; parse tl
+    | "--charset" :: [] -> cargo_fail "option `--charset` requires a value"
+    | tok :: tl when starts_with ~prefix:"--charset=" tok -> charset := String.sub tok 10 (String.length tok - 10); parse tl
+    | "--prefix" :: v :: tl -> prefix := v; parse tl
+    | "--prefix" :: [] -> cargo_fail "option `--prefix` requires a value"
+    | tok :: tl when starts_with ~prefix:"--prefix=" tok -> prefix := String.sub tok 9 (String.length tok - 9); parse tl
+    | "--format" :: v :: tl -> format_str := v; parse tl
+    | "--format" :: [] -> cargo_fail "option `--format` requires a value"
+    | tok :: tl when starts_with ~prefix:"--format=" tok -> format_str := String.sub tok 9 (String.length tok - 9); parse tl
+    | "-f" :: v :: tl -> format_str := v; parse tl
+    | "-f" :: [] -> cargo_fail "option `-f` requires a value"
+    | "--edges" :: v :: tl -> edges := v; parse tl
+    | "--edges" :: [] -> cargo_fail "option `--edges` requires a value"
+    | tok :: tl when starts_with ~prefix:"--edges=" tok -> edges := String.sub tok 8 (String.length tok - 8); parse tl
+    | "-e" :: v :: tl -> edges := v; parse tl
+    | "-e" :: [] -> cargo_fail "option `-e` requires a value"
+    | "--invert" :: v :: tl -> invert := Some v; parse tl
+    | "--invert" :: [] -> cargo_fail "option `--invert` requires a value"
+    | tok :: tl when starts_with ~prefix:"--invert=" tok -> invert := Some (String.sub tok 9 (String.length tok - 9)); parse tl
+    | "-i" :: v :: tl -> invert := Some v; parse tl
+    | "-i" :: [] -> cargo_fail "option `-i` requires a value"
+    | "--prune" :: v :: tl -> prune := Some v; parse tl
+    | "--prune" :: [] -> cargo_fail "option `--prune` requires a value"
+    | tok :: tl when starts_with ~prefix:"--prune=" tok -> prune := Some (String.sub tok 8 (String.length tok - 8)); parse tl
+    | "--target" :: v :: tl -> target := v; parse tl
+    | "--target" :: [] -> cargo_fail "option `--target` requires a value"
+    | tok :: tl when starts_with ~prefix:"--target=" tok -> target := String.sub tok 9 (String.length tok - 9); parse tl
+    | "--package" :: v :: tl | "-p" :: v :: tl -> package := Some v; parse tl
+    | ("--package" | "-p") :: [] -> cargo_fail "option `-p`/`--package` requires a value"
+    | tok :: tl when starts_with ~prefix:"--package=" tok -> package := Some (String.sub tok 10 (String.length tok - 10)); parse tl
+    | "--exclude" :: v :: tl -> exclude := v; parse tl
+    | "--exclude" :: [] -> cargo_fail "option `--exclude` requires a value"
+    | tok :: tl when starts_with ~prefix:"--exclude=" tok -> exclude := String.sub tok 10 (String.length tok - 10); parse tl
+    | "--workspace" :: tl -> workspace := true; parse tl
+    | "--no-dedupe" :: tl -> no_dedupe := true; parse tl
+    | "--all-features" :: tl -> all_features := true; parse tl
+    | "--no-default-features" :: tl -> no_default_features := true; parse tl
+    | "--features" :: v :: tl -> features := v; parse tl
+    | "--features" :: [] -> cargo_fail "option `--features` requires a value"
+    | tok :: tl when starts_with ~prefix:"--features=" tok -> features := String.sub tok 11 (String.length tok - 11); parse tl
+    | "-F" :: v :: tl -> features := v; parse tl
+    | "-F" :: [] -> cargo_fail "option `-F` requires a value"
+    | "-d" :: tl -> duplicates_only := true; parse tl
+    | "--duplicates" :: tl -> duplicates_only := true; parse tl
+    | ("-q" | "--quiet" | "-v" | "--verbose" | "--offline" | "--locked" | "--frozen" | "--color") :: tl -> parse tl
     | tok :: _ when starts_with ~prefix:"-" tok -> cargo_fail (Printf.sprintf "unknown option `%s`" tok)
     | tok :: _ -> cargo_fail (Printf.sprintf "unexpected argument `%s`" tok)
   in
   parse args;
+  let _ = (!charset, !prefix, !format_str, !edges, !invert, !prune, !target, !package, !exclude, !workspace, !no_dedupe, !all_features, !no_default_features, !features, !duplicates_only) in
   let mpath = manifest_path_of !manifest in
   match read_manifest mpath with
   | Error msg ->
@@ -605,6 +691,19 @@ let cargo_metadata args =
         match parse_int_opt v with
         | Some n when n = 1 -> format_version := n; parse tl
         | _ -> cargo_fail (Printf.sprintf "unsupported --format-version `%s` (expected 1)" v))
+    | "--all-features" :: tl -> parse tl
+    | "--no-default-features" :: tl -> parse tl
+    | "--features" :: _ :: tl -> parse tl
+    | "--features" :: [] -> cargo_fail "option `--features` requires a value"
+    | tok :: tl when starts_with ~prefix:"--features=" tok -> parse tl
+    | "-F" :: _ :: tl -> parse tl
+    | "-F" :: [] -> cargo_fail "option `-F` requires a value"
+    | "--filter-platform" :: _ :: tl -> parse tl
+    | "--filter-platform" :: [] -> cargo_fail "option `--filter-platform` requires a value"
+    | tok :: tl when starts_with ~prefix:"--filter-platform=" tok -> parse tl
+    | "--color" :: _ :: tl -> parse tl
+    | "--color" :: [] -> cargo_fail "option `--color` requires a value"
+    | tok :: tl when starts_with ~prefix:"--color=" tok -> parse tl
     | ("-q" | "--quiet" | "-v" | "--verbose" | "--offline" | "--locked" | "--frozen") :: tl -> parse tl
     | tok :: _ when starts_with ~prefix:"-" tok -> cargo_fail (Printf.sprintf "unknown option `%s`" tok)
     | tok :: _ -> cargo_fail (Printf.sprintf "unexpected argument `%s`" tok)

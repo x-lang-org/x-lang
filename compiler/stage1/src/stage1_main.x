@@ -2481,7 +2481,7 @@ function stage1_main_handle_build(rest: [string], initial_verbose: boolean) {
         stage1_main_fail_cmd("build",
             "option `-n`/`--dry-run` requires building an executable, object, or assembly")
     }
-    if hooks.has_emit_llvm or hooks.jit or hooks.interp then {
+    if hooks.has_emit_llvm or hooks.jit or hooks.interp or hooks.native then {
         stage1_main_build_backend_hook(files[0], parsed, hooks)
         return
     }
@@ -2551,6 +2551,32 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
                         }
                     }
                 }
+                return
+            }
+            Result.error(problem: message) => {
+                if parsed.json then {
+                    stage1_main_json_fail(file, 0, 0, message)
+                } else {
+                    stage1_main_write_stderr(file + ": error: " + message + "\n")
+                }
+                os.exit(1)
+            }
+        }
+    }
+    if hooks.native then {
+        let base = stage1_driver_source_base(file)
+        let out_opt = stage1_driver_output_arg(parsed.has_output, parsed.output)
+        let mutable out_path = ""
+        when stage1_driver_resolve_output_create(not parsed.dry_run, out_opt, base, "") is {
+            Result.ok(value: p) => {
+                out_path = stage1_driver_actual_executable(p)
+            }
+            Result.error(problem: message) => {
+                stage1_main_fail_cmd("build", message)
+            }
+        }
+        when stage1_cli_hooks.native_build(xir, out_path) is {
+            Result.ok(value: _) => {
                 return
             }
             Result.error(problem: message) => {
@@ -2665,6 +2691,15 @@ function stage1_main_handle_run(rest: [string], initial_verbose: boolean) {
                     Result.ok(value: code) => {
                         os.exit(code)
                     }
+                    Result.error(problem: message) => {
+                        stage1_main_write_stderr(file + ": error: " + message + "\n")
+                        os.exit(1)
+                    }
+                }
+            }
+            if hooks.native then {
+                when stage1_cli_hooks.native_build(xir, "") is {
+                    Result.ok(value: _) => { }
                     Result.error(problem: message) => {
                         stage1_main_write_stderr(file + ": error: " + message + "\n")
                         os.exit(1)

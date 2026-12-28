@@ -868,7 +868,7 @@ function stage1_toolchain_obj_put_u64_le(data: Bytes, offset: integer, value: in
     stage1_toolchain_obj_put_u32_le(data, offset + 4, (value >> 32) & 0xFFFFFFFF)
 }
 
-function stage1_toolchain_obj_strip_coff(data: Bytes, strip_all: boolean) -> Result<Bytes, string> {
+function stage1_toolchain_obj_strip_coff(data: Bytes, strip_all: boolean, keep_sections: [string]) -> Result<Bytes, string> {
     when stage1_toolchain_obj_parse_coff(data) is {
         Option.none => {
             return Result.error(problem: "not a COFF object")
@@ -878,7 +878,7 @@ function stage1_toolchain_obj_strip_coff(data: Bytes, strip_all: boolean) -> Res
             let mutable keep: [Stage1ToolchainObjCoffSection] = []
             let mutable i = 0
             while i < co.co_sections.length() {
-                if not stage1_toolchain_obj_is_debug_section(co.co_sections[i].cs_name) then {
+                if stage1_toolchain_util.list_contains(keep_sections, co.co_sections[i].cs_name) or not stage1_toolchain_obj_is_debug_section(co.co_sections[i].cs_name) then {
                     keep.push(co.co_sections[i])
                 }
                 i += 1
@@ -1063,7 +1063,7 @@ function stage1_toolchain_obj_strip_coff(data: Bytes, strip_all: boolean) -> Res
     return Result.error(problem: "not a COFF object")
 }
 
-function stage1_toolchain_obj_strip_elf(data: Bytes, strip_all: boolean) -> Result<Bytes, string> {
+function stage1_toolchain_obj_strip_elf(data: Bytes, strip_all: boolean, keep_sections: [string]) -> Result<Bytes, string> {
     when stage1_toolchain_obj_parse_elf(data) is {
         Option.none => {
             return Result.error(problem: "not an ELF64 object")
@@ -1073,7 +1073,7 @@ function stage1_toolchain_obj_strip_elf(data: Bytes, strip_all: boolean) -> Resu
             let mutable keep: [Stage1ToolchainObjElfSection] = []
             let mutable i = 0
             while i < eo.eo_sections.length() {
-                if not stage1_toolchain_obj_is_debug_section(eo.eo_sections[i].es_name) then {
+                if stage1_toolchain_util.list_contains(keep_sections, eo.eo_sections[i].es_name) or not stage1_toolchain_obj_is_debug_section(eo.eo_sections[i].es_name) then {
                     keep.push(eo.eo_sections[i])
                 }
                 i += 1
@@ -1307,14 +1307,14 @@ function stage1_toolchain_obj_strip_elf(data: Bytes, strip_all: boolean) -> Resu
     return Result.error(problem: "not an ELF64 object")
 }
 
-function stage1_toolchain_obj_strip_object(data: Bytes, strip_all: boolean) -> Result<Bytes, string> {
+function stage1_toolchain_obj_strip_object(data: Bytes, strip_all: boolean, keep_sections: [string]) -> Result<Bytes, string> {
     let fmt = stage1_toolchain_obj_detect_format(data)
     when fmt is {
         Stage1ToolchainObjFormat.tof_coff => {
-            return stage1_toolchain_obj_strip_coff(data, strip_all)
+            return stage1_toolchain_obj_strip_coff(data, strip_all, keep_sections)
         }
         Stage1ToolchainObjFormat.tof_elf => {
-            return stage1_toolchain_obj_strip_elf(data, strip_all)
+            return stage1_toolchain_obj_strip_elf(data, strip_all, keep_sections)
         }
         Stage1ToolchainObjFormat.tof_unknown => { }
     }
