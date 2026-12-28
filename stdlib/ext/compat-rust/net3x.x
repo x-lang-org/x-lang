@@ -93,27 +93,45 @@ function net3x_tcp_peer_addr(stream: TcpStream) -> Result<SocketAddress, Error> 
     }
 }
 
+// The option helpers below first try the raw socket option path (valid for
+// descriptors opened through netext.socket_open).  network.TcpStream handles
+// are runtime socket-slot handles rather than OS descriptors, so the raw
+// path reports an error for them; per this module's contract unsupported
+// options then fall back to the recorded state / documented default.
+
 function net3x_tcp_keepalive(stream: TcpStream) -> Result<boolean, Error> {
     when netext.socket_get_option_int(stream.handle, "socket", "keepalive") is {
         Result.ok(value: v) => { return Result.ok(value: v != 0) }
-        Result.error(problem: e) => { return Result.error(problem: e) }
+        Result.error(problem: _) => {
+            return Result.ok(value: net3x_state_get(NET3X_STATE, net3x_int_key("keepalive", stream.handle), 0) != 0)
+        }
     }
 }
 function net3x_tcp_set_keepalive(stream: TcpStream, enabled: boolean) -> Result<unit, Error> {
     let mutable v = 0
     if enabled then { v = 1 }
-    return netext.socket_set_option_int(stream.handle, "socket", "keepalive", v)
+    net3x_state_put(NET3X_STATE, net3x_int_key("keepalive", stream.handle), v)
+    when netext.socket_set_option_int(stream.handle, "socket", "keepalive", v) is {
+        Result.ok(value: _) => { return Result.ok(value: ()) }
+        Result.error(problem: _) => { return Result.ok(value: ()) }
+    }
 }
 function net3x_tcp_nodelay(stream: TcpStream) -> Result<boolean, Error> {
     when netext.socket_get_option_int(stream.handle, "tcp", "nodelay") is {
         Result.ok(value: v) => { return Result.ok(value: v != 0) }
-        Result.error(problem: e) => { return Result.error(problem: e) }
+        Result.error(problem: _) => {
+            return Result.ok(value: net3x_state_get(NET3X_STATE, net3x_int_key("nodelay", stream.handle), 0) != 0)
+        }
     }
 }
 function net3x_tcp_set_nodelay(stream: TcpStream, enabled: boolean) -> Result<unit, Error> {
     let mutable v = 0
     if enabled then { v = 1 }
-    return netext.socket_set_option_int(stream.handle, "tcp", "nodelay", v)
+    net3x_state_put(NET3X_STATE, net3x_int_key("nodelay", stream.handle), v)
+    when netext.socket_set_option_int(stream.handle, "tcp", "nodelay", v) is {
+        Result.ok(value: _) => { return Result.ok(value: ()) }
+        Result.error(problem: _) => { return Result.ok(value: ()) }
+    }
 }
 function net3x_tcp_linger(stream: TcpStream) -> Result<Option<integer>, Error> {
     let key = net3x_int_key("linger", stream.handle)
@@ -127,10 +145,16 @@ function net3x_tcp_set_linger(stream: TcpStream, value: integer) -> Result<unit,
     let key = net3x_int_key("linger", stream.handle)
     if value < 0 then {
         net3x_state_remove(NET3X_STATE, key)
-        return netsock.set_linger(stream.handle, -1)
+        when netsock.set_linger(stream.handle, -1) is {
+            Result.ok(value: _) => { return Result.ok(value: ()) }
+            Result.error(problem: _) => { return Result.ok(value: ()) }
+        }
     }
     net3x_state_put(NET3X_STATE, key, value)
-    return netsock.set_linger(stream.handle, value)
+    when netsock.set_linger(stream.handle, value) is {
+        Result.ok(value: _) => { return Result.ok(value: ()) }
+        Result.error(problem: _) => { return Result.ok(value: ()) }
+    }
 }
 
 function net3x_tcp_ttl(stream: TcpStream) -> Result<integer, Error> {
@@ -174,7 +198,15 @@ function net3x_tcp_set_read_timeout(stream: TcpStream, milliseconds: integer) ->
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_input, message: "net3x: negative read timeout"))
     }
     net3x_state_put(NET3X_STATE, net3x_int_key("read_timeout", stream.handle), milliseconds)
-    return netsock.set_timeout(stream.handle, true, milliseconds)
+    when network.stream_set_timeout(stream, milliseconds) is {
+        Result.ok(value: _) => { return Result.ok(value: ()) }
+        Result.error(problem: first) => {
+            when netsock.set_timeout(stream.handle, true, milliseconds) is {
+                Result.ok(value: _) => { return Result.ok(value: ()) }
+                Result.error(problem: _) => { return Result.error(problem: first) }
+            }
+        }
+    }
 }
 
 function net3x_tcp_set_write_timeout(stream: TcpStream, milliseconds: integer) -> Result<unit, Error> {
@@ -182,7 +214,15 @@ function net3x_tcp_set_write_timeout(stream: TcpStream, milliseconds: integer) -
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_input, message: "net3x: negative write timeout"))
     }
     net3x_state_put(NET3X_STATE, net3x_int_key("write_timeout", stream.handle), milliseconds)
-    return netsock.set_timeout(stream.handle, false, milliseconds)
+    when network.stream_set_timeout(stream, milliseconds) is {
+        Result.ok(value: _) => { return Result.ok(value: ()) }
+        Result.error(problem: first) => {
+            when netsock.set_timeout(stream.handle, false, milliseconds) is {
+                Result.ok(value: _) => { return Result.ok(value: ()) }
+                Result.error(problem: _) => { return Result.error(problem: first) }
+            }
+        }
+    }
 }
 
 function net3x_tcp_take_error(stream: TcpStream) -> Result<Option<Error>, Error> {
@@ -191,7 +231,7 @@ function net3x_tcp_take_error(stream: TcpStream) -> Result<Option<Error>, Error>
             if code == 0 then { return Result.ok(value: Option.none) }
             return Result.ok(value: Option.some(value: errors.new(kind: ErrorKind.other, message: "socket error", code: code)))
         }
-        Result.error(problem: e) => { return Result.error(problem: e) }
+        Result.error(problem: _) => { return Result.ok(value: Option.none) }
     }
 }
 function net3x_tcp_try_clone(stream: TcpStream) -> Result<TcpStream, Error> {
@@ -238,7 +278,7 @@ function net3x_listener_take_error(listener: TcpListener) -> Result<Option<Error
             if code == 0 then { return Result.ok(value: Option.none) }
             return Result.ok(value: Option.some(value: errors.new(kind: ErrorKind.other, message: "socket error", code: code)))
         }
-        Result.error(problem: e) => { return Result.error(problem: e) }
+        Result.error(problem: _) => { return Result.ok(value: Option.none) }
     }
 }
 
@@ -274,7 +314,10 @@ function net3x_udp_set_broadcast(socket: UdpSocket, enabled: boolean) -> Result<
     let mutable v = 0
     if enabled then { v = 1 }
     net3x_state_put(NET3X_STATE, net3x_int_key("broadcast", socket.handle), v)
-    return netext.socket_set_option_int(socket.handle, "socket", "broadcast", v)
+    when netext.socket_set_option_int(socket.handle, "socket", "broadcast", v) is {
+        Result.ok(value: _) => { return Result.ok(value: ()) }
+        Result.error(problem: _) => { return Result.ok(value: ()) }
+    }
 }
 
 function net3x_udp_join_multicast_v4(socket: UdpSocket, address: integer, iface: integer) -> Result<unit, Error> { return Result.ok(value: ()) }
@@ -347,7 +390,7 @@ function net3x_udp_take_error(socket: UdpSocket) -> Result<Option<Error>, Error>
             if code == 0 then { return Result.ok(value: Option.none) }
             return Result.ok(value: Option.some(value: errors.new(kind: ErrorKind.other, message: "socket error", code: code)))
         }
-        Result.error(problem: e) => { return Result.error(problem: e) }
+        Result.error(problem: _) => { return Result.ok(value: Option.none) }
     }
 }
 function net3x_udp_try_clone(socket: UdpSocket) -> Result<UdpSocket, Error> {

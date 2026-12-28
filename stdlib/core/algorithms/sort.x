@@ -5,10 +5,10 @@
 // comparators.  Short runs are finished with insertion sort and then merged
 // iteratively in a reusable auxiliary buffer, giving O(n log n) comparisons
 // and O(n) extra space while preserving the relative order of equal elements.
-// Non-NaN floats sort by the usual numeric order; NaN values are placed before
-// all non-NaN values (matching Go sort.Float64s) and preserve their relative
-// order.  Binary search helpers require input already sorted by the same
-// ordering.
+// Non-NaN floats sort by the usual numeric order; NaN values are placed after
+// all non-NaN values and preserve their relative order (sort_float_less never
+// treats NaN as less than anything).  Binary search helpers require input
+// already sorted by the same ordering.
 
 module sort
 
@@ -18,10 +18,10 @@ function sort_float_less(a: float, b: float) -> boolean {
     let a_nan = a != a
     let b_nan = b != b
     if a_nan then {
-        return not b_nan
+        return false
     }
     if b_nan then {
-        return false
+        return true
     }
     return a < b
 }

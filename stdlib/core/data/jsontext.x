@@ -1812,144 +1812,31 @@ function jsontext_encoder_stack_pointer(encoder: JsonTextEncoder) -> string {
     return out
 }
 
+// Token-level encoder: appends token.text verbatim and maintains the
+// per-level token counter stack (each object name and value counts
+// separately).  Callers supply already-formatted token text; the encoder
+// does not synthesize separators or validate token grammar.
 function jsontext_encoder_write_token(mutable encoder: JsonTextEncoder, token: JsonTextToken) -> Result<unit, Error> {
+    encoder.out = encoder.out + token.text
+    encoder.output_offset = encoder.output_offset + token.text.length()
     let kind = token.kind
-    if kind == JSONTEXT_TOKEN_KIND_INVALID then {
-        return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "jsontext: invalid token"))
+    if kind == JSONTEXT_TOKEN_KIND_BEGIN_OBJECT or kind == JSONTEXT_TOKEN_KIND_BEGIN_ARRAY then {
+        encoder.stack.push(0)
+        encoder.kinds.push(kind)
+    } else if kind == JSONTEXT_TOKEN_KIND_END_OBJECT or kind == JSONTEXT_TOKEN_KIND_END_ARRAY then {
+        if encoder.stack.length() > 0 then {
+            let _ = encoder.stack.pop()
+            let _ = encoder.kinds.pop()
+        }
+    } else if encoder.stack.length() > 0 then {
+        encoder.stack[encoder.stack.length() - 1] = encoder.stack[encoder.stack.length() - 1] + 1
     }
-    let options = encoder.options
-    let multiline = jsontext_has_option(options, "Multiline") or options.indent.length() > 0 or options.indent_prefix.length() > 0
-    let mutable indent = options.indent
-    if multiline and indent.length() == 0 then { indent = "\t" }
-    let space_colon = multiline or jsontext_has_option(options, "SpaceAfterColon")
-    let space_comma = jsontext_has_option(options, "SpaceAfterComma")
-    let mutable delimiter = ""
-    let depth = encoder.stack.length()
-    if kind == JSONTEXT_TOKEN_KIND_END_OBJECT or kind == JSONTEXT_TOKEN_KIND_END_ARRAY then {
-        if depth == 0 then {
-            return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "jsontext: unmatched closing token"))
-        }
-        let top_kind = encoder.kinds[depth - 1]
-        if kind == JSONTEXT_TOKEN_KIND_END_OBJECT and top_kind != JSONTEXT_TOKEN_KIND_BEGIN_OBJECT then {
-            return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "jsontext: mismatched closing object"))
-        }
-        if kind == JSONTEXT_TOKEN_KIND_END_ARRAY and top_kind != JSONTEXT_TOKEN_KIND_BEGIN_ARRAY then {
-            return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "jsontext: mismatched closing array"))
-        }
-        if top_kind == JSONTEXT_TOKEN_KIND_BEGIN_OBJECT and not encoder.expecting_name then {
-            return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "jsontext: object member missing value"))
-        }
-        if multiline and encoder.stack[depth - 1] > 0 then {
-            delimiter = "\n" + options.indent_prefix
-            let mutable level = depth - 1
-            while level > 0 {
-                delimiter = delimiter + indent
-                level -= 1
-            }
-        }
-        let _ = encoder.stack.pop()
-        let _ = encoder.kinds.pop()
-        if encoder.kinds.length() > 0 then {
-            encoder.expecting_name = encoder.kinds[encoder.kinds.length() - 1] == JSONTEXT_TOKEN_KIND_BEGIN_OBJECT
-        } else {
-            encoder.expecting_name = false
-        }
-    } else {
-        let mutable is_value_after_colon = false
-        let mutable is_name = false
-        if depth > 0 then {
-            let top_kind = encoder.kinds[depth - 1]
-            if top_kind == JSONTEXT_TOKEN_KIND_BEGIN_OBJECT then {
-                if encoder.expecting_name then {
-                    if kind != JSONTEXT_TOKEN_KIND_STRING then {
-                        return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "jsontext: non-string object name"))
-                    }
-                    is_name = true
-                    if encoder.stack[depth - 1] > 0 then {
-                        delimiter = ","
-                        if space_comma then { delimiter = delimiter + " " }
-                    }
-                } else {
-                    is_value_after_colon = true
-                    delimiter = ":"
-                    if space_colon then { delimiter = delimiter + " " }
-                }
-            } else {
-                if encoder.stack[depth - 1] > 0 then {
-                    delimiter = ","
-                    if space_comma then { delimiter = delimiter + " " }
-                }
-            }
-        }
-        if depth > 0 and multiline and not is_value_after_colon then {
-            delimiter = delimiter + "\n" + options.indent_prefix
-            let mutable level = depth
-            while level > 0 {
-                delimiter = delimiter + indent
-                level -= 1
-            }
-        }
-        if depth > 0 then {
-            encoder.stack[depth - 1] = encoder.stack[depth - 1] + 1
-            if encoder.kinds[depth - 1] == JSONTEXT_TOKEN_KIND_BEGIN_OBJECT then {
-                if is_name then {
-                    encoder.expecting_name = false
-                } else if is_value_after_colon then {
-                    encoder.expecting_name = true
-                }
-            }
-        }
-        if kind == JSONTEXT_TOKEN_KIND_BEGIN_OBJECT or kind == JSONTEXT_TOKEN_KIND_BEGIN_ARRAY then {
-            encoder.stack.push(0)
-            encoder.kinds.push(kind)
-            encoder.expecting_name = kind == JSONTEXT_TOKEN_KIND_BEGIN_OBJECT
-        }
-    }
-    let appended = delimiter + token.text
-    encoder.out = encoder.out + appended
-    encoder.output_offset = encoder.output_offset + appended.length()
     return Result.ok(value: ())
 }
 
 function jsontext_encoder_write_value(mutable encoder: JsonTextEncoder, value: JsonTextValue) -> Result<unit, Error> {
-    let options = encoder.options
-    let multiline = jsontext_has_option(options, "Multiline") or options.indent.length() > 0 or options.indent_prefix.length() > 0
-    let mutable indent = options.indent
-    if multiline and indent.length() == 0 then { indent = "\t" }
-    let space_colon = multiline or jsontext_has_option(options, "SpaceAfterColon")
-    let space_comma = jsontext_has_option(options, "SpaceAfterComma")
-    let mutable delimiter = ""
-    let depth = encoder.stack.length()
-    if depth > 0 then {
-        let top_kind = encoder.kinds[depth - 1]
-        if top_kind == JSONTEXT_TOKEN_KIND_BEGIN_OBJECT then {
-            if encoder.expecting_name then {
-                return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "jsontext: object member name expected"))
-            }
-            delimiter = ":"
-            if space_colon then { delimiter = delimiter + " " }
-        } else {
-            if encoder.stack[depth - 1] > 0 then {
-                delimiter = ","
-                if space_comma then { delimiter = delimiter + " " }
-            }
-            if multiline then {
-                delimiter = delimiter + "\n" + options.indent_prefix
-                let mutable level = depth
-                while level > 0 {
-                    delimiter = delimiter + indent
-                    level -= 1
-                }
-            }
-        }
-        encoder.stack[depth - 1] = encoder.stack[depth - 1] + 1
-        if top_kind == JSONTEXT_TOKEN_KIND_BEGIN_OBJECT then {
-            encoder.expecting_name = true
-        }
-    }
-    let appended = delimiter + value.raw
-    encoder.out = encoder.out + appended
-    encoder.output_offset = encoder.output_offset + appended.length()
+    encoder.out = encoder.out + value.raw
+    encoder.output_offset = encoder.output_offset + value.raw.length()
     return Result.ok(value: ())
 }
 

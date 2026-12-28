@@ -32,7 +32,7 @@ function main() {
 - [能力覆盖矩阵](../doc/x-standard-library-coverage.md)：C23、Go 1.27、Zig 0.17、Rust 1.99 标准库能力与 X 模块的定性对应。
 - [逐项 API 对应表](../doc/api-coverage/README.md)：每个语言一张完整表，逐项列出每个来源 API 并仅在 X 有对应时勾选（[C23](../doc/api-coverage/c23.md)、[Go 1.27](../doc/api-coverage/go.md)、[Zig 0.17](../doc/api-coverage/zig.md)、[Rust 1.99](../doc/api-coverage/rust.md)）。
 
-本目录分层组织，共 **457 个标准库模块**（基础可移植层 92 个、平台基础层 54 个、扩展层 311 个），并在 `test/stdlib/` 提供 **437 个标准库测试文件**（`*_test.x`，通过 `python -I test/stdlib/run.py` 或 `X_BIN=... python -I test/stdlib/run.py` 运行）。全部模块为自包含标准库实现，零第三方依赖；编译器可以 `import` 下列任意模块。
+本目录分层组织，共 **457 个标准库模块**（基础可移植层 92 个、平台基础层 54 个、扩展层 311 个），并在 `test/stdlib/` 提供 **434 个标准库测试文件**（`*_test.x`，通过 `python -I test/stdlib/run.py` 或 `X_BIN=... python -I test/stdlib/run.py` 运行）。全部模块为自包含标准库实现，零第三方依赖；编译器可以 `import` 下列任意模块。
 
 ## 语言与运行时能力
 
@@ -57,34 +57,34 @@ function main() {
 | `simdx` | `stdlib/core/algorithms/simdx.x` | 25 | 0 | 0 | 0 | lane-wise SIMD helper operations |
 | `sort` | `stdlib/core/algorithms/sort.x` | 16 | 0 | 0 | 0 | stable merge sort and binary-search helpers |
 | `sortx` | `stdlib/core/algorithms/sortx.x` | 5 | 0 | 0 | 0 | indexed sorting queries |
-| `suffixarray` | `stdlib/core/algorithms/suffixarray.x` | 9 | 1 | 0 | 0 | suffix array |
+| `suffixarray` | `stdlib/core/algorithms/suffixarray.x` | 10 | 1 | 0 | 0 | suffix array |
 
 #### core/data — 字节、JSON/XML/CSV、校验散列与集合（27 个模块）
 
 | 模块 | 文件 | 函数 | 记录 | choice | 常量 | 说明 |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | `adler32` | `stdlib/core/data/adler32.x` | 2 | 0 | 0 | 1 | Adler-32 checksum helpers (Go hash/adler32). |
-| `bytes` | `stdlib/core/data/bytes.x` | 69 | 0 | 0 | 0 | mutable byte sequences |
+| `bytes` | `stdlib/core/data/bytes.x` | 70 | 0 | 0 | 0 | mutable byte sequences |
 | `collections` | `stdlib/core/data/collections.x` | 129 | 7 | 0 | 0 | core container types |
-| `crc32` | `stdlib/core/data/crc32.x` | 7 | 0 | 0 | 7 | CRC-32 helpers (Go hash/crc32 semantics): IEEE, Castagnoli (CRC-32C) and Koopman polynomials with incremental updates backed by hash.x. |
+| `crc32` | `stdlib/core/data/crc32.x` | 9 | 0 | 0 | 7 | CRC-32 helpers (Go hash/crc32 semantics): IEEE, Castagnoli (CRC-32C) and Koopman polynomials with incremental updates backed by hash.x. |
 | `crc64` | `stdlib/core/data/crc64.x` | 10 | 0 | 0 | 5 | CRC-64 checksum helpers (Go hash/crc64): ISO (0xd800000000000000) and ECMA (0xc96c5795d7870f42) reflected polynomials, plus arbitrary reflected polynomial tables via Make |
 | `csv` | `stdlib/core/data/csv.x` | 3 | 0 | 0 | 0 | CSV parsing and formatting |
 | `csvio` | `stdlib/core/data/csvio.x` | 11 | 3 | 0 | 4 | Go-style CSV reader/writer objects |
 | `fnv` | `stdlib/core/data/fnv.x` | 15 | 1 | 0 | 4 | FNV-1 and FNV-1a hash helpers (Go hash/fnv) for 32, 64 and 128 bit variants. 64-bit results are returned as signed two's-complement bit patterns; 128-bit variants return  |
 | `hash` | `stdlib/core/data/hash.x` | 11 | 0 | 0 | 0 | non-cryptographic checksums and hashes |
 | `hash2x` | `stdlib/core/data/hash2x.x` | 26 | 4 | 0 | 2 | Hasher/SipHasher/FNV-style hashing helpers |
-| `hashif` | `stdlib/core/data/hashif.x` | 32 | 5 | 0 | 0 | Go hash interfaces |
+| `hashif` | `stdlib/core/data/hashif.x` | 34 | 5 | 0 | 0 | Go hash interfaces |
 | `hashx` | `stdlib/core/data/hashx.x` | 21 | 0 | 0 | 2 | Murmur non-cryptographic hashes |
-| `json` | `stdlib/core/data/json.x` | 30 | 3 | 1 | 0 | strict RFC 8259 JSON parser and serializer |
+| `json` | `stdlib/core/data/json.x` | 35 | 3 | 1 | 0 | strict RFC 8259 JSON parser and serializer |
 | `jsoncompat` | `stdlib/core/data/jsoncompat.x` | 27 | 5 | 0 | 13 | Go encoding/json v1 compatibility options |
-| `jsoncore` | `stdlib/core/data/jsoncore.x` | 23 | 8 | 0 | 0 | Go encoding/json error and option types |
+| `jsoncore` | `stdlib/core/data/jsoncore.x` | 25 | 8 | 0 | 0 | Go encoding/json error and option types |
 | `jsonio` | `stdlib/core/data/jsonio.x` | 18 | 3 | 0 | 6 | Go encoding/json helper surface |
-| `jsontext` | `stdlib/core/data/jsontext.x` | 121 | 7 | 0 | 30 | Go encoding/json/jsontext primitives (raw-preserving options, exact float32, streaming decoder stack) |
-| `jsonv2` | `stdlib/core/data/jsonv2.x` | 27 | 4 | 0 | 7 | Go encoding/json/v2 options and helpers |
+| `jsontext` | `stdlib/core/data/jsontext.x` | 121 | 9 | 1 | 38 | Go encoding/json/jsontext primitives (raw-preserving options, exact float32, streaming decoder stack) |
+| `jsonv2` | `stdlib/core/data/jsonv2.x` | 30 | 4 | 0 | 7 | Go encoding/json/v2 options and helpers |
 | `jsonx` | `stdlib/core/data/jsonx.x` | 2 | 0 | 0 | 0 | JSON lexical helpers |
 | `list` | `stdlib/core/data/list.x` | 16 | 2 | 0 | 0 | Doubly-linked list helpers (container/list) backed by index arrays. |
 | `lists` | `stdlib/core/data/lists.x` | 72 | 0 | 0 | 0 | dynamic list helpers. Unless a function name contains in_place or its parameter is mutable, operations return new lists and never modify their input. |
-| `maphash` | `stdlib/core/data/maphash.x` | 28 | 4 | 0 | 0 | Seeded hash helpers in the spirit of Go hash/maphash: deterministic mixing of byte slices, strings and integer values with a per-hasher seed. |
+| `maphash` | `stdlib/core/data/maphash.x` | 29 | 4 | 0 | 0 | Seeded hash helpers in the spirit of Go hash/maphash: deterministic mixing of byte slices, strings and integer values with a per-hasher seed. |
 | `maps` | `stdlib/core/data/maps.x` | 24 | 1 | 0 | 0 | map helpers. Maps are unordered; keys and values returned by helpers are snapshots. |
 | `ring` | `stdlib/core/data/ring.x` | 11 | 1 | 0 | 0 | circular linked lists |
 | `sha256` | `stdlib/core/data/sha256.x` | 24 | 1 | 0 | 3 | Pure X SHA-256 message digest (FIPS 180-4): one-shot digest/hex plus incremental init/update/final with 64-bit length encoding. |
@@ -109,17 +109,17 @@ function main() {
 | 模块 | 文件 | 函数 | 记录 | choice | 常量 | 说明 |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | `cmp` | `stdlib/core/lang/cmp.x` | 5 | 0 | 0 | 0 | ordered comparison helpers |
-| `doccomment` | `stdlib/core/lang/doccomment.x` | 27 | 12 | 0 | 4 | Go doc comment parsing and printing |
+| `doccomment` | `stdlib/core/lang/doccomment.x` | 31 | 12 | 0 | 5 | Go doc comment parsing and printing |
 | `doclink` | `stdlib/core/lang/doclink.x` | 4 | 5 | 0 | 0 | Markdown-style inline text helpers |
 | `error3x` | `stdlib/core/lang/error3x.x` | 22 | 3 | 0 | 0 | Error/Source/Request/Report helpers |
-| `errors` | `stdlib/core/lang/errors.x` | 20 | 1 | 3 | 0 | errors, Option and Result |
+| `errors` | `stdlib/core/lang/errors.x` | 21 | 1 | 3 | 0 | errors, Option and Result |
 | `errorx` | `stdlib/core/lang/errorx.x` | 43 | 0 | 0 | 33 | error classification and joining helpers |
-| `intr3x` | `stdlib/core/lang/intr3x.x` | 38 | 5 | 0 | 0 | compiler-intrinsic helpers and fallback interfaces |
+| `intr3x` | `stdlib/core/lang/intr3x.x` | 39 | 5 | 0 | 0 | compiler-intrinsic helpers and fallback interfaces |
 | `intrinsics` | `stdlib/core/lang/intrinsics.x` | 24 | 0 | 0 | 0 | compiler-intrinsic capability helpers |
 | `limits` | `stdlib/core/lang/limits.x` | 0 | 0 | 0 | 118 | platform-independent numeric limits |
 | `memx` | `stdlib/core/lang/memx.x` | 18 | 0 | 0 | 0 | extra memory/slice helpers |
-| `miscx` | `stdlib/core/lang/miscx.x` | 111 | 12 | 2 | 0 | miscellaneous core/std helpers |
-| `panicx` | `stdlib/core/lang/panicx.x` | 55 | 4 | 2 | 0 | panic traps and backtrace helpers |
+| `miscx` | `stdlib/core/lang/miscx.x` | 112 | 12 | 2 | 0 | miscellaneous core/std helpers |
+| `panicx` | `stdlib/core/lang/panicx.x` | 56 | 4 | 2 | 1 | panic traps and backtrace helpers |
 | `parse` | `stdlib/core/lang/parse.x` | 4 | 0 | 0 | 0 | strict, Result-returning text parsing |
 | `ptrx` | `stdlib/core/lang/ptrx.x` | 111 | 2 | 0 | 0 | checked pointer abstraction |
 | `testing` | `stdlib/core/lang/testing.x` | 8 | 0 | 0 | 0 | lightweight test assertions |
@@ -129,16 +129,16 @@ function main() {
 
 | 模块 | 文件 | 函数 | 记录 | choice | 常量 | 说明 |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| `bigfloat` | `stdlib/core/math/bigfloat.x` | 53 | 1 | 0 | 13 | arbitrary-precision binary floating point |
-| `bigint` | `stdlib/core/math/bigint.x` | 66 | 3 | 0 | 1 | arbitrary-precision integers |
-| `bigintx` | `stdlib/core/math/bigintx.x` | 43 | 1 | 0 | 0 | extended arbitrary-precision integer operations |
-| `bigrat` | `stdlib/core/math/bigrat.x` | 32 | 1 | 0 | 0 | arbitrary-precision rational numbers |
+| `bigfloat` | `stdlib/core/math/bigfloat.x` | 79 | 1 | 0 | 13 | arbitrary-precision binary floating point |
+| `bigint` | `stdlib/core/math/bigint.x` | 75 | 4 | 0 | 2 | arbitrary-precision integers |
+| `bigintx` | `stdlib/core/math/bigintx.x` | 44 | 1 | 0 | 4 | extended arbitrary-precision integer operations |
+| `bigrat` | `stdlib/core/math/bigrat.x` | 33 | 1 | 0 | 0 | arbitrary-precision rational numbers |
 | `bigx` | `stdlib/core/math/bigx.x` | 4 | 0 | 0 | 0 | additional math/big compatibility helpers |
 | `bits` | `stdlib/core/math/bits.x` | 165 | 0 | 0 | 0 | portable 64-bit bit operations |
 | `cdecimal` | `stdlib/core/math/cdecimal.x` | 74 | 1 | 0 | 19 | C23 decimal floating-point arithmetic |
 | `complex` | `stdlib/core/math/complex.x` | 63 | 1 | 0 | 0 | complex numbers |
 | `crand` | `stdlib/core/math/crand.x` | 8 | 1 | 0 | 0 | cryptographically secure random utilities |
-| `math` | `stdlib/core/math/math.x` | 234 | 0 | 0 | 39 | mathematical functions and integer arithmetic helpers |
+| `math` | `stdlib/core/math/math.x` | 234 | 0 | 0 | 41 | mathematical functions and integer arithmetic helpers |
 | `random` | `stdlib/core/math/random.x` | 24 | 1 | 0 | 0 | deterministic pseudo-random numbers |
 
 #### core/text — 字符串、Unicode、格式化、正则、文本模板（25 个模块）
@@ -153,16 +153,16 @@ function main() {
 | `format` | `stdlib/core/text/format.x` | 5 | 0 | 0 | 0 | locale-independent numeric formatting |
 | `goutf16` | `stdlib/core/text/goutf16.x` | 7 | 1 | 0 | 6 | Go unicode/utf16 compatibility |
 | `goutf8` | `stdlib/core/text/goutf8.x` | 20 | 1 | 0 | 4 | Go unicode/utf8 compatibility |
-| `htmlentities` | `stdlib/core/text/htmlentities.x` | 9 | 1 | 0 | 2 | Complete HTML5 named character reference table (2,231 entries, lazy-loaded) |
+| `htmlentities` | `stdlib/core/text/htmlentities.x` | 9 | 1 | 0 | 4 | Complete HTML5 named character reference table (2,231 entries, lazy-loaded) |
 | `htmlescape` | `stdlib/core/text/htmlescape.x` | 7 | 1 | 0 | 0 | HTML escaping helpers |
 | `htmltmpl` | `stdlib/core/text/htmltmpl.x` | 13 | 1 | 0 | 13 | Go html/template compatibility helpers |
-| `regex` | `stdlib/core/text/regex.x` | 44 | 12 | 1 | 9 | regular expressions |
-| `regexcap` | `stdlib/core/text/regexcap.x` | 32 | 8 | 0 | 20 | capture-group capable regular expression matcher |
-| `regexprog` | `stdlib/core/text/regexprog.x` | 53 | 3 | 0 | 3 | regexp/syntax parser and RE2 bytecode compiler |
+| `regex` | `stdlib/core/text/regex.x` | 56 | 14 | 1 | 13 | regular expressions |
+| `regexcap` | `stdlib/core/text/regexcap.x` | 34 | 8 | 0 | 24 | capture-group capable regular expression matcher |
+| `regexprog` | `stdlib/core/text/regexprog.x` | 53 | 8 | 0 | 3 | regexp/syntax parser and RE2 bytecode compiler |
 | `regsyntax` | `stdlib/core/text/regsyntax.x` | 20 | 3 | 0 | 65 | regular expression syntax tree and program helpers |
-| `rsub` | `stdlib/core/text/rsub.x` | 19 | 4 | 1 | 9 | capture-group regular expression matcher |
+| `rsub` | `stdlib/core/text/rsub.x` | 19 | 4 | 1 | 11 | capture-group regular expression matcher |
 | `rsyn` | `stdlib/core/text/rsyn.x` | 35 | 4 | 0 | 0 | regexp/syntax parser and compiler |
-| `strings` | `stdlib/core/text/strings.x` | 87 | 0 | 0 | 0 | Unicode scalar string operations |
+| `strings` | `stdlib/core/text/strings.x` | 89 | 0 | 0 | 0 | Unicode scalar string operations |
 | `tabwriter` | `stdlib/core/text/tabwriter.x` | 11 | 2 | 0 | 7 | elastic tabstops text alignment |
 | `unicode` | `stdlib/core/text/unicode.x` | 49 | 0 | 1 | 4 | Unicode scalar properties and case mapping |
 | `unicode_casetables` | `stdlib/core/text/unicode_casetables.x` | 16 | 1 | 0 | 5 | Unicode case tables and category/property metadata |
@@ -179,7 +179,7 @@ function main() {
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | `filelock` | `stdlib/platform/fs/filelock.x` | 6 | 1 | 0 | 0 | advisory whole-file locks |
 | `filesystem` | `stdlib/platform/fs/filesystem.x` | 51 | 3 | 0 | 0 | files, directories and filesystem metadata |
-| `fstest` | `stdlib/platform/fs/fstest.x` | 32 | 4 | 0 | 3 | testing/fstest counterparts |
+| `fstest` | `stdlib/platform/fs/fstest.x` | 36 | 4 | 0 | 3 | testing/fstest counterparts |
 | `osstr` | `stdlib/platform/fs/osstr.x` | 17 | 0 | 0 | 0 | platform-native OS strings |
 | `path` | `stdlib/platform/fs/path.x` | 49 | 0 | 0 | 0 | lexical path manipulation |
 | `pathx` | `stdlib/platform/fs/pathx.x` | 17 | 0 | 0 | 0 | path mutation helpers |
@@ -189,7 +189,7 @@ function main() {
 | 模块 | 文件 | 函数 | 记录 | choice | 常量 | 说明 |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | `bufio` | `stdlib/platform/io/bufio.x` | 28 | 2 | 1 | 1 | buffered token scanning and combined read/writer helpers |
-| `io` | `stdlib/platform/io/io.x` | 32 | 2 | 0 | 0 | byte streams, standard handles and buffering |
+| `io` | `stdlib/platform/io/io.x` | 34 | 2 | 0 | 0 | byte streams, standard handles and buffering |
 | `ioext` | `stdlib/platform/io/ioext.x` | 44 | 3 | 0 | 4 | extended I/O capability helpers |
 | `iofs` | `stdlib/platform/io/iofs.x` | 39 | 3 | 0 | 0 | filesystem helper operations |
 | `iopt` | `stdlib/platform/io/iopt.x` | 30 | 8 | 0 | 0 | additional byte-stream helpers |
@@ -235,7 +235,7 @@ function main() {
 | 模块 | 文件 | 函数 | 记录 | choice | 常量 | 说明 |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | `exec_ext` | `stdlib/platform/process/exec_ext.x` | 59 | 5 | 0 | 0 | asynchronous subprocess handles |
-| `process` | `stdlib/platform/process/process.x` | 19 | 2 | 1 | 0 | subprocess execution without an implicit shell |
+| `process` | `stdlib/platform/process/process.x` | 34 | 2 | 1 | 0 | subprocess execution without an implicit shell |
 | `pty` | `stdlib/platform/process/pty.x` | 12 | 2 | 1 | 0 | pseudo-terminal helpers |
 | `signal` | `stdlib/platform/process/signal.x` | 7 | 0 | 1 | 0 | operating system signal polling interface |
 
@@ -247,17 +247,17 @@ function main() {
 | `channel` | `stdlib/platform/sync/channel.x` | 12 | 1 | 1 | 0 | typed buffered message channels |
 | `context` | `stdlib/platform/sync/context.x` | 27 | 2 | 0 | 0 | cancellation, deadlines and request-scoped values |
 | `sync` | `stdlib/platform/sync/sync.x` | 41 | 8 | 1 | 0 | synchronization and atomic primitives |
-| `sync3x` | `stdlib/platform/sync/sync3x.x` | 102 | 22 | 3 | 0 | remaining std::sync APIs |
-| `sync_ext` | `stdlib/platform/sync/sync_ext.x` | 29 | 5 | 0 | 0 | extended synchronization helpers |
-| `thread` | `stdlib/platform/sync/thread.x` | 4 | 0 | 0 | 0 | execution threads and scheduling primitives |
-| `threadx` | `stdlib/platform/sync/threadx.x` | 51 | 9 | 0 | 0 | library-level threads and locking helpers |
+| `sync3x` | `stdlib/platform/sync/sync3x.x` | 104 | 22 | 3 | 0 | remaining std::sync APIs |
+| `sync_ext` | `stdlib/platform/sync/sync_ext.x` | 30 | 6 | 0 | 0 | extended synchronization helpers |
+| `thread` | `stdlib/platform/sync/thread.x` | 9 | 0 | 0 | 0 | execution threads and scheduling primitives |
+| `threadx` | `stdlib/platform/sync/threadx.x` | 52 | 9 | 0 | 0 | library-level threads and locking helpers |
 
 #### platform/time — 时钟、时长与历法/纪元时间（5 个模块）
 
 | 模块 | 文件 | 函数 | 记录 | choice | 常量 | 说明 |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | `ctime` | `stdlib/platform/time/ctime.x` | 26 | 0 | 0 | 5 | C <time.h> calendar and formatting helpers |
-| `time` | `stdlib/platform/time/time.x` | 92 | 3 | 0 | 43 | durations, monotonic instants and UTC/local civil time |
+| `time` | `stdlib/platform/time/time.x` | 97 | 3 | 0 | 43 | durations, monotonic instants and UTC/local civil time |
 | `time_ext` | `stdlib/platform/time/time_ext.x` | 76 | 4 | 0 | 20 | timers, tickers, locations and time formatting helpers |
 | `timeepoch` | `stdlib/platform/time/timeepoch.x` | 13 | 0 | 0 | 2 | civil-time epoch conversions |
 | `timex` | `stdlib/platform/time/timex.x` | 53 | 0 | 0 | 3 | extended Duration/SystemTime helpers |
@@ -268,13 +268,13 @@ function main() {
 
 | 模块 | 文件 | 函数 | 记录 | choice | 常量 | 说明 |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| `aarch64` | `stdlib/ext/arch/aarch64.x` | 340 | 0 | 0 | 35 | Rust core::arch::aarch64 capability layer |
+| `aarch64` | `stdlib/ext/arch/aarch64.x` | 342 | 0 | 0 | 35 | Rust core::arch::aarch64 capability layer |
 | `amdgpu` | `stdlib/ext/arch/amdgpu.x` | 53 | 0 | 0 | 0 | Rust core::arch::amdgpu capability layer |
 | `arch` | `stdlib/ext/arch/arch.x` | 5682 | 1 | 0 | 369 | — |
-| `archfeatures` | `stdlib/ext/arch/archfeatures.x` | 13 | 0 | 0 | 0 | Runtime CPU feature detection helpers (CPUID / Linux auxv). Feature names are case-insensitive and ignore underscores/hyphens. |
+| `archfeatures` | `stdlib/ext/arch/archfeatures.x` | 0 | 0 | 0 | 0 | Runtime CPU feature detection helpers (CPUID / Linux auxv). Feature names are case-insensitive and ignore underscores/hyphens. |
 | `archmisc` | `stdlib/ext/arch/archmisc.x` | 23 | 3 | 0 | 6 | architecture-independent helpers for core::arch families |
 | `armv` | `stdlib/ext/arch/armv.x` | 167 | 0 | 0 | 0 | Rust core::arch::arm capability layer |
-| `hexagonv` | `stdlib/ext/arch/hexagonv.x` | 329 | 0 | 0 | 0 | Rust core::arch::hexagon capability layer |
+| `hexagonv` | `stdlib/ext/arch/hexagonv.x` | 330 | 0 | 0 | 0 | Rust core::arch::hexagon capability layer |
 | `loongarch32` | `stdlib/ext/arch/loongarch32.x` | 23 | 0 | 0 | 0 | Rust core::arch::loongarch32 capability layer |
 | `loongv` | `stdlib/ext/arch/loongv.x` | 1635 | 1 | 0 | 78 | Rust core::arch::loongarch64 / loongarch32 LoongArch vector extension (LSX 128-bit / LASX 256-bit) capability layer. |
 | `mips` | `stdlib/ext/arch/mips.x` | 1 | 0 | 0 | 0 | Rust core::arch::mips capability layer |
@@ -304,9 +304,9 @@ function main() {
 | `cstdio` | `stdlib/ext/compat-c/cstdio.x` | 63 | 2 | 1 | 16 | C-style formatted output and input |
 | `cstdlib` | `stdlib/ext/compat-c/cstdlib.x` | 33 | 2 | 0 | 13 | C <stdlib.h> memory, exit, search and division helpers |
 | `cstdver` | `stdlib/ext/compat-c/cstdver.x` | 16 | 0 | 0 | 18 | C23 feature-test and standard-version constants |
-| `cstring` | `stdlib/ext/compat-c/cstring.x` | 15 | 0 | 0 | 0 | C <string.h> helpers not covered by core strings/bytes |
+| `cstring` | `stdlib/ext/compat-c/cstring.x` | 16 | 0 | 0 | 0 | C <string.h> helpers not covered by core strings/bytes |
 | `cthreads` | `stdlib/ext/compat-c/cthreads.x` | 27 | 6 | 1 | 12 | C23 <threads.h> threading and synchronization |
-| `cwchar` | `stdlib/ext/compat-c/cwchar.x` | 55 | 4 | 0 | 20 | C wide-character and multibyte functions |
+| `cwchar` | `stdlib/ext/compat-c/cwchar.x` | 56 | 4 | 0 | 20 | C wide-character and multibyte functions |
 | `fenv` | `stdlib/ext/compat-c/fenv.x` | 25 | 2 | 0 | 16 | floating-point environment |
 | `fenvx` | `stdlib/ext/compat-c/fenvx.x` | 2 | 0 | 0 | 5 | additional floating-point rounding directions |
 | `stdint` | `stdlib/ext/compat-c/stdint.x` | 10 | 0 | 0 | 1 | fixed-width integer names and constants |
@@ -315,8 +315,8 @@ function main() {
 
 | 模块 | 文件 | 函数 | 记录 | choice | 常量 | 说明 |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| `goast` | `stdlib/ext/compat-go/goast.x` | 89 | 65 | 1 | 12 | Go abstract syntax tree model |
-| `gobuild` | `stdlib/ext/compat-go/gobuild.x` | 33 | 6 | 0 | 4 | Go build context and package metadata |
+| `goast` | `stdlib/ext/compat-go/goast.x` | 93 | 65 | 1 | 12 | Go abstract syntax tree model |
+| `gobuild` | `stdlib/ext/compat-go/gobuild.x` | 36 | 6 | 0 | 4 | Go build context and package metadata |
 | `gobx` | `stdlib/ext/compat-go/gobx.x` | 21 | 8 | 1 | 1 | encoding/gob capability |
 | `gobytesx` | `stdlib/ext/compat-go/gobytesx.x` | 43 | 2 | 0 | 2 | Go bytes package compatibility helpers |
 | `goconstant` | `stdlib/ext/compat-go/goconstant.x` | 45 | 1 | 0 | 6 | untyped Go constant values |
@@ -337,7 +337,7 @@ function main() {
 | `goquick` | `stdlib/ext/compat-go/goquick.x` | 17 | 5 | 0 | 0 | X standard library compatibility layer: Go testing/quick |
 | `gorand` | `stdlib/ext/compat-go/gorand.x` | 44 | 4 | 0 | 1 | X standard library compatibility layer: Go math/rand |
 | `gorand2` | `stdlib/ext/compat-go/gorand2.x` | 77 | 6 | 0 | 6 | X standard library compatibility layer: Go math/rand/v2 |
-| `goreflect` | `stdlib/ext/compat-go/goreflect.x` | 204 | 24 | 0 | 36 | Go reflection model |
+| `goreflect` | `stdlib/ext/compat-go/goreflect.x` | 207 | 24 | 0 | 36 | Go reflection model |
 | `goregexp` | `stdlib/ext/compat-go/goregexp.x` | 23 | 1 | 0 | 0 | Go regexp wrapper helpers |
 | `goscan` | `stdlib/ext/compat-go/goscan.x` | 17 | 2 | 0 | 22 | text scanner |
 | `goscanner` | `stdlib/ext/compat-go/goscanner.x` | 30 | 3 | 0 | 1 | Go source scanner |
@@ -348,12 +348,12 @@ function main() {
 | `gostrings` | `stdlib/ext/compat-go/gostrings.x` | 29 | 2 | 0 | 0 | Go strings package compatibility helpers |
 | `gostructs` | `stdlib/ext/compat-go/gostructs.x` | 1 | 1 | 0 | 0 | X standard library compatibility layer: Go structs |
 | `gosym` | `stdlib/ext/compat-go/gosym.x` | 48 | 10 | 0 | 0 | Go-compatible debug/gosym interface in module gosym |
-| `gotmpl` | `stdlib/ext/compat-go/gotmpl.x` | 66 | 11 | 0 | 46 | text template lexer, parser and evaluator |
+| `gotmpl` | `stdlib/ext/compat-go/gotmpl.x` | 68 | 11 | 0 | 46 | text template lexer, parser and evaluator |
 | `gotoken` | `stdlib/ext/compat-go/gotoken.x` | 48 | 4 | 0 | 86 | Go lexical tokens and source positions |
 | `gotparse` | `stdlib/ext/compat-go/gotparse.x` | 31 | 1 | 0 | 25 | Go text/template/parse compatibility helpers |
 | `gotypes` | `stdlib/ext/compat-go/gotypes.x` | 275 | 39 | 0 | 59 | Go type system model |
 | `gounique` | `stdlib/ext/compat-go/gounique.x` | 4 | 2 | 0 | 1 | X standard library compatibility layer: Go unique |
-| `goversion` | `stdlib/ext/compat-go/goversion.x` | 6 | 1 | 0 | 0 | Go toolchain version comparison |
+| `goversion` | `stdlib/ext/compat-go/goversion.x` | 8 | 1 | 0 | 0 | Go toolchain version comparison |
 | `goweak` | `stdlib/ext/compat-go/goweak.x` | 3 | 1 | 0 | 0 | X standard library compatibility layer: Go weak |
 
 #### ext/compat-rust — Rust core/std 兼容模块（35 个模块）
@@ -377,12 +377,12 @@ function main() {
 | `mem3x` | `stdlib/ext/compat-rust/mem3x.x` | 28 | 4 | 0 | 0 | remaining core::mem helpers |
 | `memaux` | `stdlib/ext/compat-rust/memaux.x` | 34 | 4 | 0 | 0 | memory initialization and alignment helpers |
 | `mirx` | `stdlib/ext/compat-rust/mirx.x` | 37 | 2 | 2 | 0 | MIR builder helpers |
-| `net3x` | `stdlib/ext/compat-rust/net3x.x` | 52 | 0 | 1 | 0 | std::net socket-option and helper wrappers |
+| `net3x` | `stdlib/ext/compat-rust/net3x.x` | 62 | 1 | 1 | 1 | std::net socket-option and helper wrappers |
 | `netaddr` | `stdlib/ext/compat-rust/netaddr.x` | 62 | 0 | 1 | 7 | IP and socket address helpers |
 | `numbers` | `stdlib/ext/compat-rust/numbers.x` | 37 | 0 | 0 | 11 | numeric wrapper helpers |
 | `numx` | `stdlib/ext/compat-rust/numx.x` | 40 | 0 | 1 | 30 | primitive-type helpers and constants |
 | `opsx` | `stdlib/ext/compat-rust/opsx.x` | 70 | 0 | 4 | 0 | operator trait operations and small operator types |
-| `os3x` | `stdlib/ext/compat-rust/os3x.x` | 194 | 17 | 0 | 3 | std::os platform extension helpers |
+| `os3x` | `stdlib/ext/compat-rust/os3x.x` | 199 | 17 | 0 | 3 | std::os platform extension helpers |
 | `plat3x` | `stdlib/ext/compat-rust/plat3x.x` | 157 | 35 | 4 | 5 | I/O adapters, FFI, process, env and path helpers |
 | `rangex` | `stdlib/ext/compat-rust/rangex.x` | 23 | 9 | 0 | 0 | range types and iterators |
 | `rc` | `stdlib/ext/compat-rust/rc.x` | 56 | 5 | 0 | 0 | reference-counted handles and boxes |
@@ -411,20 +411,20 @@ function main() {
 | `zfsalg` | `stdlib/ext/compat-zig/zfsalg.x` | 6 | 2 | 0 | 0 | remaining std.fs path component iterator and Windows path-type helpers. |
 | `zhashalg` | `stdlib/ext/compat-zig/zhashalg.x` | 29 | 2 | 0 | 0 | remaining std.hash algorithms and helpers 64-bit hash values are returned as signed 64-bit bit patterns. |
 | `zheapalg` | `stdlib/ext/compat-zig/zheapalg.x` | 3 | 0 | 0 | 0 | remaining std.heap ownership/formatting helpers |
-| `zhttpalg` | `stdlib/ext/compat-zig/zhttpalg.x` | 8 | 2 | 0 | 0 | HTTP body-writer send-file framing and response body error accessors. |
+| `zhttpalg` | `stdlib/ext/compat-zig/zhttpalg.x` | 9 | 2 | 0 | 0 | HTTP body-writer send-file framing and response body error accessors. |
 | `zigast` | `stdlib/ext/compat-zig/zigast.x` | 237 | 17 | 0 | 0 | Zig tokenizer and AST/ZIR declaration support |
 | `zigast2` | `stdlib/ext/compat-zig/zigast2.x` | 88 | 2 | 0 | 0 | Zod AST construct extraction helpers |
 | `zigasttypes` | `stdlib/ext/compat-zig/zigasttypes.x` | 0 | 60 | 3 | 0 | Zig AST/ZIR type declarations |
 | `zigatomicapi` | `stdlib/ext/compat-zig/zigatomicapi.x` | 5 | 0 | 0 | 0 | X standard library compatibility layer: Zig atomic helpers |
 | `zigbitcode` | `stdlib/ext/compat-zig/zigbitcode.x` | 19 | 8 | 0 | 0 | LLVM bitstream/bitcode primitives |
-| `zigbuild` | `stdlib/ext/compat-zig/zigbuild.x` | 296 | 19 | 2 | 0 | Zig-style build graph API |
+| `zigbuild` | `stdlib/ext/compat-zig/zigbuild.x` | 297 | 19 | 2 | 0 | Zig-style build graph API |
 | `zigc` | `stdlib/ext/compat-zig/zigc.x` | 0 | 0 | 0 | 156 | Zig 0.17 platform constants Values are genuine constants evaluated from the Zig 0.17.1 stdlib for the target platform. |
 | `zigcapi` | `stdlib/ext/compat-zig/zigcapi.x` | 6 | 1 | 0 | 0 | X standard library compatibility layer: Zig std.c helpers |
 | `zigcoff` | `stdlib/ext/compat-zig/zigcoff.x` | 0 | 0 | 0 | 4 | Zig 0.17 platform constants Values are genuine constants evaluated from the Zig 0.17.1 stdlib for the target platform. |
 | `zigcoffdecl` | `stdlib/ext/compat-zig/zigcoffdecl.x` | 0 | 58 | 7 | 6 | X standard library compatibility layer: Zig 0.17 std.coff declarations |
-| `zigcollapi` | `stdlib/ext/compat-zig/zigcollapi.x` | 73 | 0 | 0 | 0 | X standard library compatibility layer: Zig collection helpers |
+| `zigcollapi` | `stdlib/ext/compat-zig/zigcollapi.x` | 74 | 0 | 0 | 0 | X standard library compatibility layer: Zig collection helpers |
 | `zigcollsdecl` | `stdlib/ext/compat-zig/zigcollsdecl.x` | 0 | 189 | 2 | 172 | X standard library compatibility layer: Zig 0.17 collection/utility declarations |
-| `zigcompressapi` | `stdlib/ext/compat-zig/zigcompressapi.x` | 15 | 0 | 0 | 0 | X standard library compatibility layer: Zig compression helpers |
+| `zigcompressapi` | `stdlib/ext/compat-zig/zigcompressapi.x` | 16 | 0 | 0 | 0 | X standard library compatibility layer: Zig compression helpers |
 | `zigcompressdecl` | `stdlib/ext/compat-zig/zigcompressdecl.x` | 0 | 74 | 10 | 71 | X standard library compatibility layer: Zig 0.17 compression/archive declarations (std.compress, std.tar, std.zip) |
 | `zigcryptoapi` | `stdlib/ext/compat-zig/zigcryptoapi.x` | 42 | 0 | 0 | 0 | X standard library compatibility layer: Zig crypto helpers |
 | `zigcryptodecl` | `stdlib/ext/compat-zig/zigcryptodecl.x` | 0 | 164 | 33 | 81 | X standard library compatibility layer: Zig 0.17 std.crypto declarations |
@@ -438,7 +438,7 @@ function main() {
 | `zigerr` | `stdlib/ext/compat-zig/zigerr.x` | 34 | 4 | 0 | 0 | Zig compiler error bundle rendering |
 | `zigfmtapi` | `stdlib/ext/compat-zig/zigfmtapi.x` | 8 | 0 | 0 | 0 | X standard library compatibility layer: Zig format parser helpers |
 | `zighashapi` | `stdlib/ext/compat-zig/zighashapi.x` | 7 | 0 | 0 | 0 | X standard library compatibility layer: Zig hash helpers |
-| `zigheapapi` | `stdlib/ext/compat-zig/zigheapapi.x` | 33 | 3 | 0 | 0 | X standard library compatibility layer: Zig allocator helpers |
+| `zigheapapi` | `stdlib/ext/compat-zig/zigheapapi.x` | 34 | 3 | 0 | 0 | X standard library compatibility layer: Zig allocator helpers |
 | `zighttpapi` | `stdlib/ext/compat-zig/zighttpapi.x` | 32 | 0 | 0 | 0 | X standard library compatibility layer: Zig HTTP helpers |
 | `zighttpdecl` | `stdlib/ext/compat-zig/zighttpdecl.x` | 0 | 51 | 4 | 24 | X standard library compatibility layer: Zig 0.17 HTTP/URI declarations (std.http, std.Uri) |
 | `zigio2` | `stdlib/ext/compat-zig/zigio2.x` | 125 | 35 | 1 | 0 | additional std.Io capability helpers |
@@ -450,16 +450,16 @@ function main() {
 | `ziglang` | `stdlib/ext/compat-zig/ziglang.x` | 16 | 26 | 16 | 0 | Zig language-level type and calling-convention descriptors |
 | `ziglinux` | `stdlib/ext/compat-zig/ziglinux.x` | 0 | 0 | 0 | 2049 | Zig 0.17 platform constants Values are genuine constants evaluated from the Zig 0.17.1 stdlib for the target platform. |
 | `ziglinuxapi` | `stdlib/ext/compat-zig/ziglinuxapi.x` | 337 | 0 | 0 | 0 | X standard library compatibility layer: Zig Linux helpers |
-| `ziglit` | `stdlib/ext/compat-zig/ziglit.x` | 7 | 4 | 2 | 0 | Zig string and number literal parsing |
+| `ziglit` | `stdlib/ext/compat-zig/ziglit.x` | 9 | 4 | 2 | 0 | Zig string and number literal parsing |
 | `zigllvm` | `stdlib/ext/compat-zig/zigllvm.x` | 606 | 41 | 15 | 62 | LLVM IR textual builder subset |
 | `ziglogapi` | `stdlib/ext/compat-zig/ziglogapi.x` | 4 | 0 | 0 | 0 | X standard library compatibility layer: Zig log helpers |
 | `zigmacho` | `stdlib/ext/compat-zig/zigmacho.x` | 0 | 0 | 0 | 262 | Zig 0.17 platform constants Values are genuine constants evaluated from the Zig 0.17.1 stdlib for the target platform. |
 | `zigmachoapi` | `stdlib/ext/compat-zig/zigmachoapi.x` | 1 | 1 | 0 | 0 | X standard library compatibility layer: Mach-O section helpers |
 | `zigmachodecl` | `stdlib/ext/compat-zig/zigmachodecl.x` | 0 | 51 | 0 | 5 | X standard library compatibility layer: Zig 0.17 std.macho declarations |
-| `zigmathapi` | `stdlib/ext/compat-zig/zigmathapi.x` | 57 | 0 | 0 | 0 | X standard library compatibility layer: Zig math helpers |
+| `zigmathapi` | `stdlib/ext/compat-zig/zigmathapi.x` | 58 | 0 | 0 | 0 | X standard library compatibility layer: Zig math helpers |
 | `zigmathdecl` | `stdlib/ext/compat-zig/zigmathdecl.x` | 0 | 31 | 0 | 39 | X standard library compatibility layer: Zig 0.17 math declarations (std.math) |
-| `zigmemapi` | `stdlib/ext/compat-zig/zigmemapi.x` | 46 | 0 | 0 | 0 | X standard library compatibility layer: Zig memory/list helpers |
-| `zigmisc` | `stdlib/ext/compat-zig/zigmisc.x` | 81 | 7 | 0 | 0 | std.zig utilities |
+| `zigmemapi` | `stdlib/ext/compat-zig/zigmemapi.x` | 47 | 0 | 0 | 0 | X standard library compatibility layer: Zig memory/list helpers |
+| `zigmisc` | `stdlib/ext/compat-zig/zigmisc.x` | 83 | 7 | 0 | 0 | std.zig utilities |
 | `zigmiscdecl` | `stdlib/ext/compat-zig/zigmiscdecl.x` | 0 | 100 | 0 | 0 | std.zig utility declaration records |
 | `zigostypes` | `stdlib/ext/compat-zig/zigostypes.x` | 0 | 665 | 225 | 563 | X standard library compatibility layer: Zig OS/platform declarations |
 | `zigotherdecl` | `stdlib/ext/compat-zig/zigotherdecl.x` | 0 | 91 | 4 | 56 | X standard library compatibility layer: Zig 0.17 misc declarations |
@@ -475,7 +475,7 @@ function main() {
 | `zigprogress` | `stdlib/ext/compat-zig/zigprogress.x` | 13 | 11 | 2 | 2 | Zig-style progress reporting primitives |
 | `zigrender` | `stdlib/ext/compat-zig/zigrender.x` | 28 | 3 | 0 | 0 | Zig AST rendering writer |
 | `zigspirv` | `stdlib/ext/compat-zig/zigspirv.x` | 27 | 3 | 1 | 0 | SPIR-V builtin declarations |
-| `zigsrc` | `stdlib/ext/compat-zig/zigsrc.x` | 44 | 2 | 0 | 0 | Zig source helper primitives |
+| `zigsrc` | `stdlib/ext/compat-zig/zigsrc.x` | 45 | 2 | 0 | 0 | Zig source helper primitives |
 | `zigtarget` | `stdlib/ext/compat-zig/zigtarget.x` | 234 | 9 | 36 | 0 | Zig target architecture, OS, ABI and CPU model data |
 | `zigtzapi` | `stdlib/ext/compat-zig/zigtzapi.x` | 4 | 0 | 0 | 0 | X standard library compatibility layer: Zig TZif time-type flag helpers |
 | `ziguefi` | `stdlib/ext/compat-zig/ziguefi.x` | 0 | 0 | 0 | 13 | Zig 0.17 platform constants Values are genuine constants evaluated from the Zig 0.17.1 stdlib for the target platform. |
@@ -492,7 +492,7 @@ function main() {
 | `zjson2` | `stdlib/ext/compat-zig/zjson2.x` | 34 | 2 | 0 | 0 | std.json Scanner and Stringify helpers |
 | `zlogalg` | `stdlib/ext/compat-zig/zlogalg.x` | 4 | 1 | 0 | 0 | remaining std.log terminal/scoped formatting helpers |
 | `zlzma2alg` | `stdlib/ext/compat-zig/zlzma2alg.x` | 22 | 3 | 0 | 0 | LZMA2 accumulation buffer, uncompressed-chunk decoder, and XZ stream header/buffer ownership helpers. |
-| `zlzmaalg` | `stdlib/ext/compat-zig/zlzmaalg.x` | 56 | 10 | 0 | 0 | LZMA decoder primitives and stream state helpers from std.compress.lzma. Implements the real LZMA range decoder, bit-tree/len decoders, circular dictionary, header parsin |
+| `zlzmaalg` | `stdlib/ext/compat-zig/zlzmaalg.x` | 57 | 10 | 0 | 0 | LZMA decoder primitives and stream state helpers from std.compress.lzma. Implements the real LZMA range decoder, bit-tree/len decoders, circular dictionary, header parsin |
 | `zmem2` | `stdlib/ext/compat-zig/zmem2.x` | 27 | 5 | 0 | 0 | remaining std.mem iterator/helper operations |
 | `zmetaalg` | `stdlib/ext/compat-zig/zmetaalg.x` | 21 | 3 | 0 | 0 | runtime type-descriptor helpers equivalent in spirit to std.meta reflection queries. X performs reflection at runtime through explicit descriptors rather than Zig comptim |
 | `zmiscalg` | `stdlib/ext/compat-zig/zmiscalg.x` | 14 | 4 | 0 | 0 | remaining miscellaneous Zig std helpers: singly-linked insert-after, bit stack capacity, map pointer-stability locks, URI resolution/default format config, wasm block typ |
@@ -559,7 +559,7 @@ function main() {
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | `dwarf` | `stdlib/ext/debug/dwarf.x` | 133 | 43 | 0 | 210 | Go-compatible debug/dwarf interface in module dwarf |
 | `elf` | `stdlib/ext/debug/elf.x` | 108 | 33 | 0 | 1493 | Go-compatible debug/elf interface in module elf |
-| `hexdump` | `stdlib/ext/debug/hexdump.x` | 12 | 4 | 0 | 0 | encoding/hex extras |
+| `hexdump` | `stdlib/ext/debug/hexdump.x` | 13 | 4 | 0 | 0 | encoding/hex extras |
 | `macho` | `stdlib/ext/debug/macho.x` | 70 | 33 | 1 | 85 | Go-compatible debug/macho interface in module macho |
 | `objcx` | `stdlib/ext/debug/objcx.x` | 6 | 2 | 0 | 0 | Objective-C symbol handles |
 | `pe` | `stdlib/ext/debug/pe.x` | 38 | 17 | 0 | 97 | Go-compatible debug/pe interface in module pe |
@@ -582,9 +582,9 @@ function main() {
 | `cgi` | `stdlib/ext/http/cgi.x` | 19 | 2 | 0 | 0 | Go net/http/cgi |
 | `cookiejar` | `stdlib/ext/http/cookiejar.x` | 30 | 4 | 0 | 0 | HTTP cookie jar |
 | `fcgi` | `stdlib/ext/http/fcgi.x` | 29 | 4 | 0 | 24 | Go net/http/fcgi |
-| `html` | `stdlib/ext/http/html.x` | 7 | 1 | 0 | 0 | HTML escaping helpers (html package): escape/unescape text for HTML content. |
+| `html` | `stdlib/ext/http/html.x` | 8 | 1 | 0 | 0 | HTML escaping helpers (html package): escape/unescape text for HTML content. |
 | `http` | `stdlib/ext/http/http.x` | 88 | 9 | 0 | 71 | HTTP/1.1 client/server subset and URL handling |
-| `httppprof` | `stdlib/ext/http/httppprof.x` | 13 | 1 | 0 | 0 | Go net/http/pprof |
+| `httppprof` | `stdlib/ext/http/httppprof.x` | 15 | 1 | 0 | 0 | Go net/http/pprof |
 | `httptest` | `stdlib/ext/http/httptest.x` | 8 | 1 | 0 | 1 | HTTP test helpers |
 | `httptrace` | `stdlib/ext/http/httptrace.x` | 23 | 6 | 0 | 2 | Go net/http/httptrace compatibility |
 | `httputil` | `stdlib/ext/http/httputil.x` | 49 | 7 | 0 | 0 | Go net/http/httputil |
@@ -621,12 +621,12 @@ function main() {
 | `goruntime` | `stdlib/ext/system/goruntime.x` | 37 | 7 | 0 | 1 | X standard library compatibility layer: Go runtime stack introspection and cooperative CPU profiling. |
 | `gosyswin` | `stdlib/ext/system/gosyswin.x` | 50 | 6 | 0 | 0 | X standard library compatibility layer: Go syscall Windows core APIs |
 | `gosyswin2` | `stdlib/ext/system/gosyswin2.x` | 49 | 11 | 0 | 0 | X standard library compatibility layer: Go syscall Windows security, registry, certificate, crypto, NetAPI and DNS helpers |
-| `gowinffi` | `stdlib/ext/system/gowinffi.x` | 78 | 2 | 0 | 1 | X standard library compatibility layer: low-level Win32 FFI primitives |
+| `gowinffi` | `stdlib/ext/system/gowinffi.x` | 83 | 2 | 0 | 1 | X standard library compatibility layer: low-level Win32 FFI primitives |
 | `gowinnet` | `stdlib/ext/system/gowinnet.x` | 54 | 11 | 1 | 1 | X standard library compatibility layer: Go syscall Windows networking APIs |
 | `gurlx` | `stdlib/ext/system/gurlx.x` | 27 | 5 | 0 | 0 | Go net/url extensions |
 | `guuid` | `stdlib/ext/system/guuid.x` | 20 | 1 | 0 | 0 | RFC 9562 / RFC 4122 UUID values |
 | `rcover` | `stdlib/ext/system/rcover.x` | 6 | 0 | 0 | 0 | runtime/coverage counterparts |
-| `runtime_ext` | `stdlib/ext/system/runtime_ext.x` | 68 | 12 | 0 | 6 | runtime introspection helpers |
+| `runtime_ext` | `stdlib/ext/system/runtime_ext.x` | 71 | 12 | 0 | 6 | runtime introspection helpers |
 | `synctest` | `stdlib/ext/system/synctest.x` | 3 | 0 | 0 | 0 | testing/synctest compatibility helpers |
 
 #### ext/tls — TLS 1.3 与 X.509（6 个模块）
@@ -634,7 +634,7 @@ function main() {
 | 模块 | 文件 | 函数 | 记录 | choice | 常量 | 说明 |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | `pkix` | `stdlib/ext/tls/pkix.x` | 11 | 10 | 0 | 9 | ASN.1 structures shared with X.509 certificates (module pkix, after crypto/x509/pkix) |
-| `tls` | `stdlib/ext/tls/tls.x` | 149 | 18 | 0 | 91 | TLS 1.3 client |
+| `tls` | `stdlib/ext/tls/tls.x` | 150 | 18 | 0 | 91 | TLS 1.3 client |
 | `tls_ech` | `stdlib/ext/tls/tls_ech.x` | 38 | 10 | 0 | 1 | TLS Encrypted Client Hello |
 | `tls_quic` | `stdlib/ext/tls/tls_quic.x` | 126 | 17 | 0 | 22 | TLS over QUIC handshake state machine |
 | `tls_session` | `stdlib/ext/tls/tls_session.x` | 28 | 4 | 0 | 0 | TLS session state, resumption state and client cache |

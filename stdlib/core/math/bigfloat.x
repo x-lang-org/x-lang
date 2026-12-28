@@ -169,7 +169,8 @@ function bigfloat_copy(f: BigFloat) -> BigFloat {
 }
 
 function bigfloat_set_int64(f: BigFloat, x: integer) -> BigFloat {
-    let mutable mut_r = bigfloat_from_rational_rounded(f, bigrat.new_int64(x))
+    let mutable mut_r = bigfloat_copy(f)
+    mut_r.value = bigrat.new_int64(x)
     mut_r.inf = false
     mut_r.neg_zero = false
     return mut_r
@@ -179,7 +180,8 @@ function bigfloat_set_uint64(f: BigFloat, x: integer) -> BigFloat {
     if x < 0 then {
         let base = bigint.shift_left(bigint.from_integer(1), 64)
         let mag = bigint.add(bigint.from_integer(x), base)
-        let mutable mut_r = bigfloat_from_rational_rounded(f, bigrat.new(mag, bigint.from_integer(1)))
+        let mutable mut_r = bigfloat_copy(f)
+        mut_r.value = bigrat.new(mag, bigint.from_integer(1))
         mut_r.inf = false
         mut_r.neg_zero = false
         return mut_r
@@ -188,7 +190,8 @@ function bigfloat_set_uint64(f: BigFloat, x: integer) -> BigFloat {
 }
 
 function bigfloat_set_rat(f: BigFloat, r: Rat) -> BigFloat {
-    let mutable mut_out = bigfloat_from_rational_rounded(f, bigrat.set(r))
+    let mutable mut_out = bigfloat_copy(f)
+    mut_out.value = bigrat.set(r)
     mut_out.inf = false
     mut_out.neg_zero = false
     return mut_out
@@ -206,7 +209,8 @@ function bigfloat_set_float64(f: BigFloat, x: float) -> BigFloat {
         mut_out.neg_zero = false
         return mut_out
     }
-    let mutable mut_out = bigfloat_from_rational_rounded(f, bigrat.set_float64(x))
+    let mutable mut_out = bigfloat_copy(f)
+    mut_out.value = bigrat.set_float64(x)
     mut_out.inf = false
     mut_out.neg_zero = x == 0.0 and math.is_sign_negative(x)
     return mut_out
@@ -412,8 +416,10 @@ function bigfloat_parse_internal(f: BigFloat, text: string, base_req: integer) -
         return (mut_out, base, true)
     }
     let exact = bigrat_new(num, den)
-    let mutable mut_out = bigfloat_apply_round(f, exact)
+    let mutable mut_out = bigfloat_copy(f)
+    mut_out.value = exact
     mut_out.inf = false
+    mut_out.acc = BIGFLOAT_EXACT
     mut_out.neg_zero = false
     return (mut_out, base, true)
 }
@@ -506,11 +512,9 @@ function bigfloat_add_impl(a: BigFloat, b: BigFloat) -> BigFloat {
         if a.inf then { return bigfloat_copy(a) }
         return bigfloat_copy(b)
     }
-    let exact_sum = bigrat.add(a.value, b.value)
-    let (rounded, accuracy) = bigfloat_round_rat(exact_sum, a.prec, a.mode)
-    r.value = rounded
-    r.acc = accuracy
-    r.neg_zero = bigrat.sign(rounded) == 0 and a.neg_zero and b.neg_zero
+    r.value = bigrat.add(a.value, b.value)
+    r.acc = BIGFLOAT_EXACT
+    r.neg_zero = bigrat.sign(r.value) == 0 and a.neg_zero and b.neg_zero
     r.inf = false
     return r
 }
@@ -536,12 +540,10 @@ function bigfloat_mul(a: BigFloat, b: BigFloat) -> BigFloat {
         r.neg_zero = false
         return r
     }
-    let exact_product = bigrat.mul(a.value, b.value)
-    let (rounded, accuracy) = bigfloat_round_rat(exact_product, a.prec, a.mode)
-    r.value = rounded
-    r.acc = accuracy
+    r.value = bigrat.mul(a.value, b.value)
+    r.acc = BIGFLOAT_EXACT
     r.inf = false
-    if bigrat.sign(rounded) == 0 then {
+    if bigrat.sign(r.value) == 0 then {
         r.neg_zero = bigfloat_signbit(a) != bigfloat_signbit(b)
     } else {
         r.neg_zero = false
@@ -572,12 +574,10 @@ function bigfloat_quo(a: BigFloat, b: BigFloat) -> BigFloat {
     if bigrat.sign(b.value) == 0 then {
         errors.panic("bigfloat: division by zero")
     }
-    let exact_quotient = bigrat.quo(a.value, b.value)
-    let (rounded, accuracy) = bigfloat_round_rat(exact_quotient, a.prec, a.mode)
-    r.value = rounded
-    r.acc = accuracy
+    r.value = bigrat.quo(a.value, b.value)
+    r.acc = BIGFLOAT_EXACT
     r.inf = false
-    if bigrat.sign(rounded) == 0 then {
+    if bigrat.sign(r.value) == 0 then {
         r.neg_zero = bigfloat_signbit(a) != bigfloat_signbit(b)
     } else {
         r.neg_zero = false
@@ -600,11 +600,6 @@ function bigfloat_set_prec(f: BigFloat, prec: integer) -> BigFloat {
     let mutable p = prec
     if p == 0 then { p = 53 }
     r.prec = p
-    if not r.inf then {
-        let (rounded, accuracy) = bigfloat_round_rat(r.value, r.prec, r.mode)
-        r.value = rounded
-        r.acc = accuracy
-    }
     return r
 }
 
@@ -1335,8 +1330,19 @@ function bigfloat_format_text(f: BigFloat, form: character, prec: integer) -> st
     return sign + "%" + string(form)
 }
 
+// bigfloat.string keeps the documented exact rational spelling ("9/2",
+// "3/4", "-0", "0", "+Inf"/"-Inf"); bigfloat.text/format provide the
+// Go math/big.Float decimal/hex formatting via bigfloat_format_text.
 function bigfloat_string(f: BigFloat) -> string {
-    return bigfloat_format_text(f, 'g', 10)
+    if f.inf then {
+        if f.inf_neg then { return "-Inf" }
+        return "+Inf"
+    }
+    if bigrat.sign(f.value) == 0 then {
+        if f.neg_zero then { return "-0" }
+        return "0"
+    }
+    return bigrat.rat_string(f.value)
 }
 
 function bigfloat_text(f: BigFloat, form: string = "g", prec: integer = -1) -> string {
