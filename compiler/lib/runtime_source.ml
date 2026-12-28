@@ -128,8 +128,9 @@ static inline uint16_t x_tag(XVal v) { return (uint16_t)(v >> 48); }
 static inline bool xv_is_double(XVal v) { return x_tag(v) < XV_TAG_PTR; }
 static inline bool xv_is_ptr(XVal v) { return x_tag(v) == XV_TAG_PTR; }
 static inline XVal x_double_from_bits(uint64_t bits) {
-  if (__builtin_expect((bits & 0x7FF0000000000000ULL) == 0x7FF0000000000000ULL
-      && (bits & 0x000FFFFFFFFFFFFFULL) != 0, 0)) {
+  /* Only NaNs whose sign/exponent/payload top bits collide with the tag
+     range (bits >= 0xFFF8000000000000) must be canonicalized. */
+  if (__builtin_expect(bits >= 0xFFF8000000000000ULL, 0)) {
     return XV_CANONICAL_NAN;
   }
   return bits;
@@ -206,12 +207,26 @@ typedef struct XList {
 
 typedef struct XMap {
   XObj h;
+  int64_t *ikeys;
+  int64_t *ivals;
   XVal *keys;
   XVal *vals;
   uint8_t *used;
   size_t cap;
   size_t len;
+  bool int_mode;
+  int64_t cache_ikey;
+  XVal cache_key;
+  size_t cache_slot;
+  bool cache_valid;
 } XMap;
+
+#define X_CHOICE_SINGLETON_CAP 128
+typedef struct XChoiceSingleton {
+  uint64_t key;
+  XVal value;
+} XChoiceSingleton;
+static XChoiceSingleton x_choice_singletons[X_CHOICE_SINGLETON_CAP];
 
 typedef struct XRange {
   XObj h;
@@ -637,8 +652,8 @@ static void x_free_payload(XObj *o) {
       free(((XList *)o)->items); ((XList *)o)->items = NULL; break;
     case K_MAP: {
       XMap *m = (XMap *)o;
-      free(m->keys); free(m->vals); free(m->used);
-      m->keys = NULL; m->vals = NULL; m->used = NULL;
+      free(m->ikeys); free(m->ivals); free(m->keys); free(m->vals); free(m->used);
+      m->ikeys = NULL; m->ivals = NULL; m->keys = NULL; m->vals = NULL; m->used = NULL;
       break;
     }
     case K_BUILDER: case K_BYTES:
@@ -677,8 +692,10 @@ static void x_mark_obj(XObj *o) {
     }
     case K_MAP: {
       XMap *m = (XMap *)o;
-      for (size_t i = 0; i < m->cap; i++) {
-        if (m->used[i]) { x_mark_val(m->keys[i]); x_mark_val(m->vals[i]); }
+      if (!m->int_mode) {
+        for (size_t i = 0; i < m->cap; i++) {
+          if (m->used[i]) { x_mark_val(m->keys[i]); x_mark_val(m->vals[i]); }
+        }
       }
       break;
     }
@@ -734,6 +751,8 @@ static void x_gc(void) {
     if (ts->throw_active) x_mark_val(ts->throw_value);
   }
   for (size_t i = 0; i < x_n_globals; i++) x_mark_val(x_globals[i]);
+  for (int i = 0; i < X_CHOICE_SINGLETON_CAP; i++)
+    if (x_choice_singletons[i].key) x_mark_val(x_choice_singletons[i].value);
   for (int i = 0; i < 32; i++) if (x_ffi_cb_used[i]) x_mark_val(x_ffi_cb_closures[i]);
   for (int i = 0; i < X_MAX_THREAD_HANDLES; i++) {
     if (!x_thread_handles[i].used) continue;
@@ -835,7 +854,8 @@ static void *x_alloc_raw(size_t size) {
   } else {
     p = x_bump(aligned);
   }
-  memset(p, 0, aligned);
+  /* Object constructors initialize every field; payload buffers are managed
+     separately, so zeroing the whole allocation is redundant. */
   x_since_gc += aligned;
   x_live_bytes += aligned;
   x_total_alloc_bytes += aligned;
@@ -1321,6 +1341,20 @@ static XVal x_make_string(const char *data, size_t len) {
   return x_ptr_val(s);
 }
 
+static XVal x_make_string_owned(char *buf, size_t len, size_t cap) {
+  if (cap < len + 1) cap = len + 1;
+  buf[len] = '\0';
+  bool ascii = true;
+  for (size_t i = 0; i < len; i++) if ((unsigned char)buf[i] >= 0x80u) { ascii = false; break; }
+  XStr *s = (XStr *)x_obj_alloc(sizeof(XStr));
+  s->h.info = X_INFO(K_STRING, 0);
+  s->data = buf;
+  s->len = len;
+  s->ascii = ascii;
+  x_payload_add(cap);
+  return x_ptr_val(s);
+}
+
 static bool x_try_string(XVal v, XStr **out) {
   if (xv_is_ptr(v)) {
     XObj *o = (XObj *)x_ptr_value(v);
@@ -1641,52 +1675,230 @@ static XVal x_list_item_boxed(XList *l, size_t i) {
 /* Maps                                                                */
 /* ------------------------------------------------------------------ */
 
-static void x_map_rehash(XMap *m, size_t ncap) {
+static inline uint64_t x_map_hash_i64(int64_t key) {
+  return x_mix64((uint64_t)key ^ 0x9e3779b97f4a7c15ULL);
+}
+
+static inline uint64_t x_map_hash_key(XVal key) {
+  if (__builtin_expect(x_tag(key) == XV_TAG_INT, 1))
+    return x_map_hash_i64(x_small_int_value(key));
+  return x_hash_val(key);
+}
+
+static inline bool x_map_key_eq(XVal a, XVal b) {
+  if (__builtin_expect(a == b, 1)) return true;
+  if (x_tag(a) == XV_TAG_INT && x_tag(b) == XV_TAG_INT) return false;
+  return x_equal_val(a, b);
+}
+
+static void x_map_rehash_ii(XMap *m, size_t ncap) {
+  int64_t *nk = (int64_t *)calloc(ncap, sizeof(int64_t));
+  int64_t *nv = (int64_t *)calloc(ncap, sizeof(int64_t));
+  uint8_t *nu = (uint8_t *)calloc(ncap, 1);
+  if (!nk || !nv || !nu) x_panic("out of memory");
+  size_t mask = ncap - 1;
+  for (size_t i = 0; i < m->cap; i++) {
+    if (m->used[i]) {
+      int64_t key = m->ikeys[i];
+      size_t j = (size_t)(x_map_hash_i64(key) & mask);
+      while (nu[j]) j = (j + 1) & mask;
+      nu[j] = 1;
+      nk[j] = key;
+      nv[j] = m->ivals[i];
+    }
+  }
+  size_t old_bytes = m->cap * (2 * sizeof(XVal) + 1);
+  free(m->ikeys); free(m->ivals); free(m->vals); free(m->used);
+  x_payload_sub(old_bytes);
+  m->ikeys = nk; m->ivals = nv; m->keys = NULL; m->vals = NULL; m->used = nu; m->cap = ncap;
+  m->cache_valid = false;
+  m->cache_key = XV_NONE;
+  m->cache_ikey = 0;
+  m->cache_slot = 0;
+  x_payload_add(ncap * (2 * sizeof(XVal) + 1));
+}
+
+static void x_map_rehash_generic(XMap *m, size_t ncap) {
   XVal *nk = (XVal *)calloc(ncap, sizeof(XVal));
   XVal *nv = (XVal *)calloc(ncap, sizeof(XVal));
   uint8_t *nu = (uint8_t *)calloc(ncap, 1);
   if (!nk || !nv || !nu) x_panic("out of memory");
+  size_t mask = ncap - 1;
   for (size_t i = 0; i < m->cap; i++) {
     if (m->used[i]) {
-      size_t mask = ncap - 1;
-      size_t j = (size_t)(x_hash_val(m->keys[i]) & mask);
+      XVal key = m->keys[i];
+      size_t j = (size_t)(x_map_hash_key(key) & mask);
       while (nu[j]) j = (j + 1) & mask;
       nu[j] = 1;
-      nk[j] = m->keys[i];
+      nk[j] = key;
       nv[j] = m->vals[i];
     }
   }
   size_t old_bytes = m->cap * (2 * sizeof(XVal) + 1);
   free(m->keys); free(m->vals); free(m->used);
   x_payload_sub(old_bytes);
-  m->keys = nk; m->vals = nv; m->used = nu; m->cap = ncap;
+  m->keys = nk; m->ikeys = NULL; m->ivals = NULL; m->vals = nv; m->used = nu; m->cap = ncap;
+  m->cache_valid = false;
+  m->cache_key = XV_NONE;
+  m->cache_ikey = 0;
+  m->cache_slot = 0;
   x_payload_add(ncap * (2 * sizeof(XVal) + 1));
 }
 
-static void x_map_put(XMap *m, XVal key, XVal val) {
+static void x_map_convert_to_generic(XMap *m) {
+  XVal *nk = (XVal *)calloc(m->cap ? m->cap : 1, sizeof(XVal));
+  XVal *nv = (XVal *)calloc(m->cap ? m->cap : 1, sizeof(XVal));
+  if (!nk || !nv) x_panic("out of memory");
+  bool old_suppress = x_gc_suppress;
+  x_gc_suppress = true;
+  for (size_t i = 0; i < m->cap; i++) {
+    if (m->used[i]) {
+      nk[i] = x_int(m->ikeys[i]);
+      nv[i] = x_int(m->ivals[i]);
+    }
+  }
+  x_gc_suppress = old_suppress;
+  free(m->ikeys);
+  free(m->ivals);
+  m->ikeys = NULL;
+  m->ivals = NULL;
+  m->keys = nk;
+  m->vals = nv;
+  m->int_mode = false;
+  m->cache_valid = false;
+  m->cache_key = XV_NONE;
+  m->cache_ikey = 0;
+  m->cache_slot = 0;
+}
+
+static void x_map_put_generic(XMap *m, XVal key, XVal val) {
   if (m->cap == 0 || (m->len + 1) * 2 > m->cap) {
     size_t ncap = m->cap ? m->cap * 2 : 16;
     while ((m->len + 1) * 2 > ncap) ncap *= 2;
-    x_map_rehash(m, ncap);
+    x_map_rehash_generic(m, ncap);
+  }
+  if (__builtin_expect(m->cache_valid && m->cache_key == key, 1)) {
+    size_t s = m->cache_slot;
+    if (__builtin_expect(m->used[s] && x_map_key_eq(m->keys[s], key), 1)) {
+      m->vals[s] = val;
+      return;
+    }
+    m->cache_valid = false;
   }
   size_t mask = m->cap - 1;
-  size_t i = (size_t)(x_hash_val(key) & mask);
+  size_t i = (size_t)(x_map_hash_key(key) & mask);
   while (m->used[i]) {
-    if (x_equal_val(m->keys[i], key)) { m->vals[i] = val; return; }
+    if (x_map_key_eq(m->keys[i], key)) {
+      m->vals[i] = val;
+      m->cache_valid = true;
+      m->cache_key = key;
+      m->cache_slot = i;
+      return;
+    }
     i = (i + 1) & mask;
   }
   m->used[i] = 1;
   m->keys[i] = key;
   m->vals[i] = val;
   m->len++;
+  m->cache_valid = true;
+  m->cache_key = key;
+  m->cache_slot = i;
+}
+
+X_FORCE_INLINE void x_map_put_ii(XMap *m, int64_t key, int64_t val) {
+  if (__builtin_expect(!m->int_mode, 0)) {
+    x_map_put_generic(m, x_int(key), x_int(val));
+    return;
+  }
+  if (m->cap == 0 || (m->len + 1) * 2 > m->cap) {
+    size_t ncap = m->cap ? m->cap * 2 : 16;
+    while ((m->len + 1) * 2 > ncap) ncap *= 2;
+    x_map_rehash_ii(m, ncap);
+  }
+  if (__builtin_expect(m->cache_valid && m->cache_ikey == key, 1)) {
+    m->ivals[m->cache_slot] = val;
+    return;
+  }
+  size_t mask = m->cap - 1;
+  size_t i = (size_t)(x_map_hash_i64(key) & mask);
+  while (m->used[i]) {
+    if (m->ikeys[i] == key) {
+      m->ivals[i] = val;
+      m->cache_valid = true;
+      m->cache_ikey = key;
+      m->cache_slot = i;
+      return;
+    }
+    i = (i + 1) & mask;
+  }
+  m->used[i] = 1;
+  m->ikeys[i] = key;
+  m->ivals[i] = val;
+  m->len++;
+  m->cache_valid = true;
+  m->cache_ikey = key;
+  m->cache_slot = i;
+}
+
+static void x_map_put(XMap *m, XVal key, XVal val) {
+  if (__builtin_expect(m->int_mode, 1)) {
+    int64_t ik, iv;
+    if (__builtin_expect(x_try_int(key, &ik) && x_try_int(val, &iv), 1)) {
+      x_map_put_ii(m, ik, iv);
+      return;
+    }
+    x_map_convert_to_generic(m);
+  }
+  x_map_put_generic(m, key, val);
+}
+
+X_FORCE_INLINE size_t x_map_find_ii(XMap *m, int64_t key, bool *found) {
+  if (m->cap == 0) { *found = false; return 0; }
+  if (__builtin_expect(m->cache_valid && m->cache_ikey == key, 1)) {
+    *found = true;
+    return m->cache_slot;
+  }
+  size_t mask = m->cap - 1;
+  size_t i = (size_t)(x_map_hash_i64(key) & mask);
+  while (m->used[i]) {
+    if (m->ikeys[i] == key) {
+      *found = true;
+      m->cache_valid = true;
+      m->cache_ikey = key;
+      m->cache_slot = i;
+      return i;
+    }
+    i = (i + 1) & mask;
+  }
+  *found = false;
+  return i;
 }
 
 static size_t x_map_find(XMap *m, XVal key, bool *found) {
+  if (__builtin_expect(m->int_mode, 1)) {
+    int64_t ik;
+    if (__builtin_expect(x_try_int(key, &ik), 1)) {
+      return x_map_find_ii(m, ik, found);
+    }
+    *found = false;
+    return 0;
+  }
   if (m->cap == 0) { *found = false; return 0; }
+  if (__builtin_expect(m->cache_valid && m->cache_key == key, 1)) {
+    *found = true;
+    return m->cache_slot;
+  }
   size_t mask = m->cap - 1;
-  size_t i = (size_t)(x_hash_val(key) & mask);
+  size_t i = (size_t)(x_map_hash_key(key) & mask);
   while (m->used[i]) {
-    if (x_equal_val(m->keys[i], key)) { *found = true; return i; }
+    if (x_map_key_eq(m->keys[i], key)) {
+      *found = true;
+      m->cache_valid = true;
+      m->cache_key = key;
+      m->cache_slot = i;
+      return i;
+    }
     i = (i + 1) & mask;
   }
   *found = false;
@@ -1696,10 +1908,12 @@ static size_t x_map_find(XMap *m, XVal key, bool *found) {
 static XVal x_make_map(int n, const XVal *keys, const XVal *vals) {
   XMap *m = (XMap *)x_obj_alloc(sizeof(XMap));
   m->h.info = X_INFO(K_MAP, 0);
-  m->keys = NULL; m->vals = NULL; m->used = NULL; m->cap = 0; m->len = 0;
+  m->ikeys = NULL; m->ivals = NULL; m->keys = NULL; m->vals = NULL; m->used = NULL; m->cap = 0; m->len = 0;
+  m->int_mode = true;
+  m->cache_ikey = 0; m->cache_key = XV_NONE; m->cache_slot = 0; m->cache_valid = false;
   size_t want = 16;
   while (want < (size_t)(n * 2 + 2)) want *= 2;
-  x_map_rehash(m, want);
+  x_map_rehash_ii(m, want);
   for (int i = 0; i < n; i++) x_map_put(m, keys[i], vals[i]);
   return x_ptr_val(m);
 }
@@ -1747,6 +1961,23 @@ static XVal x_record_new(int type_id, int n, const XVal *vals) {
 }
 
 static XVal x_choice_new(int type_id, int variant, int n, const XVal *vals) {
+  if (n == 0) {
+    uint64_t raw = (((uint64_t)(uint32_t)type_id) << 32) | (uint32_t)variant;
+    uint64_t key = raw + 1ULL;
+    size_t mask = X_CHOICE_SINGLETON_CAP - 1;
+    size_t h = (size_t)((key * 11400714819323198485ULL) >> 57) & mask;
+    while (x_choice_singletons[h].key != 0) {
+      if (x_choice_singletons[h].key == key) return x_choice_singletons[h].value;
+      h = (h + 1) & mask;
+    }
+    XObj *so = x_obj_alloc(sizeof(XObj));
+    so->info = X_INFO(K_CHOICE, variant);
+    x_set_obj_type_id(so, (uint32_t)type_id);
+    XVal sv = x_ptr_val(so);
+    x_choice_singletons[h].key = key;
+    x_choice_singletons[h].value = sv;
+    return sv;
+  }
   XObj *o = x_obj_alloc(sizeof(XObj) + (size_t)n * sizeof(XVal));
   o->info = X_INFO(K_CHOICE, variant);
   x_set_obj_type_id(o, (uint32_t)type_id);
@@ -1896,7 +2127,6 @@ static int64_t x_require_index(XVal v, const char *where) {
 
 static XVal x_index_get_slow(XVal objv, XVal idxv) {
   if (!xv_is_ptr(objv)) x_panic("indexing needs a list, map, or string");
-  objv = x_list_genericize(objv);
   XObj *o = (XObj *)x_ptr_value(objv);
   switch (X_KIND(o)) {
     case K_LIST: {
@@ -1905,12 +2135,36 @@ static XVal x_index_get_slow(XVal objv, XVal idxv) {
       if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
       return l->items[(size_t)i];
     }
+    case K_ILIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      return x_int(((int64_t *)l->items)[(size_t)i]);
+    }
+    case K_FLIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      return x_double(((double *)l->items)[(size_t)i]);
+    }
+    case K_CLIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      return x_char(((uint32_t *)l->items)[(size_t)i]);
+    }
+    case K_BLIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      return x_bool(((uint8_t *)l->items)[(size_t)i] != 0);
+    }
     case K_MAP: {
       XMap *m = (XMap *)o;
       bool found = false;
       size_t slot = x_map_find(m, idxv, &found);
       if (!found) x_panic("map has no such key");
-      return m->vals[slot];
+      return m->int_mode ? x_int(m->ivals[slot]) : m->vals[slot];
     }
     case K_STRING: {
       XStr *s = (XStr *)o;
@@ -1944,14 +2198,18 @@ X_FORCE_INLINE XVal x_index_get(XVal objv, XVal idxv) {
       XStr *s = (XStr *)o;
       if (__builtin_expect(s->ascii && (uint64_t)i < (uint64_t)s->len, 1))
         return x_char((uint32_t)(uint8_t)s->data[(size_t)i]);
+    } else if (__builtin_expect(k == K_MAP, 0)) {
+      XMap *m = (XMap *)o;
+      bool found = false;
+      size_t slot = x_map_find(m, idxv, &found);
+      if (__builtin_expect(found, 1)) return m->int_mode ? x_int(m->ivals[slot]) : m->vals[slot];
     }
   }
   return x_index_get_slow(objv, idxv);
 }
 
-static XVal x_index_set_slow(XVal objv, XVal idxv, XVal v) {
+static void x_index_set_slow_v(XVal objv, XVal idxv, XVal v) {
   if (!xv_is_ptr(objv)) x_panic("indexed assignment needs a list or map");
-  objv = x_list_genericize(objv);
   XObj *o = (XObj *)x_ptr_value(objv);
   switch (X_KIND(o)) {
     case K_LIST: {
@@ -1959,28 +2217,73 @@ static XVal x_index_set_slow(XVal objv, XVal idxv, XVal v) {
       int64_t i = x_require_index(idxv, "a list index must be an integer");
       if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
       l->items[(size_t)i] = v;
-      return XV_UNIT;
+      return;
+    }
+    case K_ILIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      int64_t iv;
+      if (x_try_int(v, &iv)) { ((int64_t *)l->items)[(size_t)i] = iv; return; }
+      x_list_to_generic(l);
+      l->items[(size_t)i] = v;
+      return;
+    }
+    case K_FLIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      if (xv_is_double(v)) { ((double *)l->items)[(size_t)i] = x_double_value(v); return; }
+      x_list_to_generic(l);
+      l->items[(size_t)i] = v;
+      return;
+    }
+    case K_CLIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      if (x_tag(v) == XV_TAG_CHAR) { ((uint32_t *)l->items)[(size_t)i] = x_char_value(v); return; }
+      x_list_to_generic(l);
+      l->items[(size_t)i] = v;
+      return;
+    }
+    case K_BLIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      if (x_tag(v) == XV_TAG_BOOL) { ((uint8_t *)l->items)[(size_t)i] = (uint8_t)(v & 1ULL); return; }
+      x_list_to_generic(l);
+      l->items[(size_t)i] = v;
+      return;
     }
     case K_MAP: {
       XMap *m = (XMap *)o;
       x_map_put(m, idxv, v);
-      return XV_UNIT;
+      return;
     }
     default:
       x_panic("indexed assignment needs a list or map");
   }
 }
+static XVal x_index_set_slow(XVal objv, XVal idxv, XVal v) {
+  x_index_set_slow_v(objv, idxv, v);
+  return XV_UNIT;
+}
 
 X_FORCE_INLINE void x_index_set(XVal objv, XVal idxv, XVal v) {
   if (__builtin_expect(xv_is_ptr(objv) && x_tag(idxv) == XV_TAG_INT, 1)) {
     XObj *o = (XObj *)x_ptr_value(objv);
-    if (__builtin_expect(X_KIND(o) == K_LIST, 1)) {
+    int k = (int)X_KIND(o);
+    if (__builtin_expect(k == K_LIST, 1)) {
       XList *l = (XList *)o;
       int64_t i = x_small_int_value(idxv);
       if (__builtin_expect((uint64_t)i < (uint64_t)l->len, 1)) {
         l->items[(size_t)i] = v;
         return;
       }
+    } else if (__builtin_expect(k == K_MAP, 0)) {
+      x_map_put((XMap *)o, idxv, v);
+      return;
     }
   }
   (void)x_index_set_slow(objv, idxv, v);
@@ -2178,14 +2481,29 @@ X_FORCE_INLINE XVal x_string_get_i64(XVal objv, int64_t i) {
   return x_string_get_i64_slow(objv, i);
 }
 
+static uint32_t x_string_get_char_i64_slow(XVal objv, int64_t i) {
+  return x_char_value(x_string_get_i64(objv, i));
+}
+
+X_FORCE_INLINE uint32_t x_string_get_char_i64(XVal objv, int64_t i) {
+  if (__builtin_expect(xv_is_ptr(objv), 1)) {
+    XObj *o = (XObj *)x_ptr_value(objv);
+    if (__builtin_expect(X_KIND(o) == K_STRING, 1)) {
+      XStr *s = (XStr *)o;
+      if (__builtin_expect(s->ascii && (uint64_t)i < (uint64_t)s->len, 1))
+        return (uint32_t)(uint8_t)s->data[(size_t)i];
+    }
+  }
+  return x_string_get_char_i64_slow(objv, i);
+}
+
 static XVal x_slice_get(XVal objv, XVal startv, XVal stopv, int stop_kind) {
   if (!xv_is_ptr(objv)) x_panic("slicing needs a list or string");
-  objv = x_list_genericize(objv);
   XObj *o = (XObj *)x_ptr_value(objv);
   int kind = (int)X_KIND(o);
-  if (kind != K_LIST && kind != K_STRING) x_panic("slicing needs a list or string");
+  if (!X_IS_LIST_KIND(kind) && kind != K_STRING) x_panic("slicing needs a list or string");
   size_t total;
-  if (kind == K_LIST) total = ((XList *)o)->len;
+  if (X_IS_LIST_KIND(kind)) total = ((XList *)o)->len;
   else {
     XStr *sx = (XStr *)o;
     total = sx->ascii ? sx->len : x_utf8_len(sx->data, sx->len);
@@ -2211,11 +2529,25 @@ static XVal x_slice_get(XVal objv, XVal startv, XVal stopv, int stop_kind) {
       end = (size_t)e + 1;
     }
   }
-  if (kind == K_LIST) {
+  if (X_IS_LIST_KIND(kind)) {
     XList *l = (XList *)o;
     if (start > end || end > l->len) x_panic("slice bounds are out of range");
     size_t n = end - start;
-    return x_make_list((int)n, n ? l->items + start : NULL);
+    if (kind == K_LIST) return x_make_list((int)n, n ? l->items + start : NULL);
+    size_t es = x_list_elem_size(kind);
+    void *buf = NULL;
+    if (n > 0) {
+      buf = malloc(n * es);
+      if (!buf) x_panic("out of memory");
+      memcpy(buf, (char *)l->items + start * es, n * es);
+    }
+    XList *out = (XList *)x_obj_alloc(sizeof(XList));
+    out->h.info = X_INFO(kind, 0);
+    out->items = (XVal *)buf;
+    out->len = n;
+    out->cap = n;
+    if (n > 0) x_payload_add(n * es);
+    return x_ptr_val(out);
   } else {
     XStr *s = (XStr *)o;
     size_t b0 = s->ascii ? start : x_utf8_offset(s->data, s->len, start);
@@ -2229,7 +2561,14 @@ static XVal x_make_iter(XVal src);
 
 static XVal x_in_op(XVal left, XVal right) {
   if (!xv_is_ptr(right)) x_panic("`in` needs a list, map, string, or range on the right");
-  right = x_list_genericize(right);
+  {
+    XObj *ro = (XObj *)x_ptr_value(right);
+    if (__builtin_expect(X_KIND(ro) == K_MAP, 0)) {
+      bool found = false;
+      x_map_find((XMap *)ro, left, &found);
+      return x_bool(found);
+    }
+  }
   XObj *o = (XObj *)x_ptr_value(right);
   switch (X_KIND(o)) {
     case K_RANGE: {
@@ -2244,6 +2583,38 @@ static XVal x_in_op(XVal left, XVal right) {
       XList *l = (XList *)o;
       for (size_t i = 0; i < l->len; i++)
         if (x_equal_val(l->items[i], left)) return XV_TRUE;
+      return XV_FALSE;
+    }
+    case K_ILIST: {
+      XList *l = (XList *)o;
+      int64_t iv;
+      if (!x_try_int(left, &iv)) return XV_FALSE;
+      int64_t *items = (int64_t *)l->items;
+      for (size_t i = 0; i < l->len; i++) if (items[i] == iv) return XV_TRUE;
+      return XV_FALSE;
+    }
+    case K_FLIST: {
+      XList *l = (XList *)o;
+      double dv;
+      if (!x_try_double(left, &dv)) return XV_FALSE;
+      double *items = (double *)l->items;
+      for (size_t i = 0; i < l->len; i++) if (items[i] == dv) return XV_TRUE;
+      return XV_FALSE;
+    }
+    case K_CLIST: {
+      XList *l = (XList *)o;
+      if (x_tag(left) != XV_TAG_CHAR) return XV_FALSE;
+      uint32_t cv = x_char_value(left);
+      uint32_t *items = (uint32_t *)l->items;
+      for (size_t i = 0; i < l->len; i++) if (items[i] == cv) return XV_TRUE;
+      return XV_FALSE;
+    }
+    case K_BLIST: {
+      XList *l = (XList *)o;
+      if (x_tag(left) != XV_TAG_BOOL) return XV_FALSE;
+      uint8_t bv = (uint8_t)(left & 1ULL);
+      uint8_t *items = (uint8_t *)l->items;
+      for (size_t i = 0; i < l->len; i++) if (items[i] == bv) return XV_TRUE;
       return XV_FALSE;
     }
     case K_MAP: {
@@ -2265,6 +2636,128 @@ static XVal x_in_op(XVal left, XVal right) {
       x_panic("`in` needs a list, map, string, or range on the right");
   }
   return XV_FALSE;
+}
+
+// Fast raw-int-key operations used by codegen when key/index is a scalar integer
+// and the container slot is boxed.  They avoid temporary XVal keys and frames.
+X_FORCE_INLINE bool x_in_op_i64_bool(int64_t left, XVal right) {
+  if (__builtin_expect(xv_is_ptr(right), 1)) {
+    XObj *ro = (XObj *)x_ptr_value(right);
+    if (__builtin_expect(X_KIND(ro) == K_MAP, 1)) {
+      XMap *m = (XMap *)ro;
+      if (__builtin_expect(m->int_mode, 1)) {
+        bool found = false;
+        x_map_find_ii(m, left, &found);
+        return found;
+      }
+      bool found = false;
+      x_map_find(m, x_int(left), &found);
+      return found;
+    }
+  }
+  return x_in_op(x_int(left), right) == XV_TRUE;
+}
+
+X_FORCE_INLINE int64_t x_index_get_i64_i64(XVal objv, int64_t idx) {
+  if (__builtin_expect(xv_is_ptr(objv), 1)) {
+    XObj *o = (XObj *)x_ptr_value(objv);
+    int k = (int)X_KIND(o);
+    if (k == K_MAP) {
+      XMap *m = (XMap *)o;
+      if (__builtin_expect(m->int_mode, 1)) {
+        bool found = false;
+        size_t slot = x_map_find_ii(m, idx, &found);
+        if (__builtin_expect(found, 1)) return m->ivals[slot];
+        x_panic("map has no such key");
+      }
+    } else if (__builtin_expect(k == K_LIST, 1)) {
+      XList *l = (XList *)o;
+      if (__builtin_expect((uint64_t)idx < (uint64_t)l->len, 1))
+        return x_unbox_i64(l->items[(size_t)idx]);
+    } else if (__builtin_expect(k == K_ILIST, 1)) {
+      XList *l = (XList *)o;
+      if (__builtin_expect((uint64_t)idx < (uint64_t)l->len, 1))
+        return ((int64_t *)l->items)[(size_t)idx];
+    }
+  }
+  return x_unbox_i64(x_index_get(objv, x_int(idx)));
+}
+
+X_FORCE_INLINE XVal x_index_get_i64_key(XVal objv, int64_t idx) {
+  if (__builtin_expect(xv_is_ptr(objv), 1)) {
+    XObj *o = (XObj *)x_ptr_value(objv);
+    int k = (int)X_KIND(o);
+    if (k == K_MAP) {
+      XMap *m = (XMap *)o;
+      if (__builtin_expect(m->int_mode, 1)) {
+        bool found = false;
+        size_t slot = x_map_find_ii(m, idx, &found);
+        if (__builtin_expect(found, 1)) return x_int(m->ivals[slot]);
+        x_panic("map has no such key");
+      }
+    } else if (__builtin_expect(k == K_LIST, 1)) {
+      XList *l = (XList *)o;
+      if (__builtin_expect((uint64_t)idx < (uint64_t)l->len, 1))
+        return l->items[(size_t)idx];
+    } else if (__builtin_expect(k == K_ILIST, 1)) {
+      XList *l = (XList *)o;
+      if (__builtin_expect((uint64_t)idx < (uint64_t)l->len, 1))
+        return x_int(((int64_t *)l->items)[(size_t)idx]);
+    } else if (k == K_STRING) {
+      XStr *s = (XStr *)o;
+      if (__builtin_expect(s->ascii && (uint64_t)idx < (uint64_t)s->len, 1))
+        return x_char((uint32_t)(uint8_t)s->data[(size_t)idx]);
+    }
+  }
+  return x_index_get(objv, x_int(idx));
+}
+
+X_FORCE_INLINE void x_index_set_i64_key(XVal objv, int64_t idx, XVal v) {
+  if (__builtin_expect(xv_is_ptr(objv), 1)) {
+    XObj *o = (XObj *)x_ptr_value(objv);
+    int k = (int)X_KIND(o);
+    if (k == K_MAP) {
+      XMap *m = (XMap *)o;
+      if (__builtin_expect(m->int_mode, 1)) {
+        int64_t iv;
+        if (__builtin_expect(x_try_int(v, &iv), 1)) {
+          x_map_put_ii(m, idx, iv);
+          return;
+        }
+        x_map_convert_to_generic(m);
+        x_map_put_generic(m, x_int(idx), v);
+        return;
+      }
+    } else if (__builtin_expect(k == K_LIST, 1)) {
+      XList *l = (XList *)o;
+      if (__builtin_expect((uint64_t)idx < (uint64_t)l->len, 1)) {
+        l->items[(size_t)idx] = v;
+        return;
+      }
+    }
+  }
+  x_index_set(objv, x_int(idx), v);
+}
+
+X_FORCE_INLINE void x_index_set_i64_i64(XVal objv, int64_t idx, int64_t val) {
+  if (__builtin_expect(xv_is_ptr(objv), 1)) {
+    XObj *o = (XObj *)x_ptr_value(objv);
+    int k = (int)X_KIND(o);
+    if (k == K_MAP) {
+      XMap *m = (XMap *)o;
+      if (__builtin_expect(m->int_mode, 1)) {
+        x_map_put_ii(m, idx, val);
+        return;
+      }
+    } else if (__builtin_expect(k == K_LIST, 1)) {
+      XList *l = (XList *)o;
+      if (__builtin_expect((uint64_t)idx < (uint64_t)l->len, 1)) {
+        l->items[(size_t)idx] = x_int(val);
+        return;
+      }
+    }
+  }
+  x_index_set(objv, x_int(idx), x_int(val));
 }
 
 /* ------------------------------------------------------------------ */
@@ -2318,7 +2811,19 @@ static XVal x_iter_step(XVal iter_v, XVal *key, XVal *val) {
       while ((size_t)it->pos < m->cap) {
         size_t p = (size_t)it->pos;
         it->pos++;
-        if (m->used[p]) { *key = m->keys[p]; *val = m->vals[p]; return XV_TRUE; }
+        if (m->used[p]) {
+          if (m->int_mode) {
+            bool old_suppress = x_gc_suppress;
+            x_gc_suppress = true;
+            *key = x_int(m->ikeys[p]);
+            *val = x_int(m->ivals[p]);
+            x_gc_suppress = old_suppress;
+          } else {
+            *key = m->keys[p];
+            *val = m->vals[p];
+          }
+          return XV_TRUE;
+        }
       }
       return XV_FALSE;
     }
@@ -2466,9 +2971,50 @@ static void x_format_value(XBuf *b, XVal v) {
         xbuf_putn(b, s->data, s->len);
         return;
       }
-      case K_ILIST: case K_FLIST: case K_CLIST: case K_BLIST: {
-        (void)x_list_genericize(v);
-        x_format_value(b, v);
+      case K_ILIST: {
+        XList *l = (XList *)o;
+        int64_t *items = (int64_t *)l->items;
+        xbuf_putc(b, '[');
+        for (size_t i = 0; i < l->len; i++) {
+          if (i) xbuf_puts(b, ", ");
+          char tmp[32];
+          int n = snprintf(tmp, sizeof tmp, "%lld", (long long)items[i]);
+          if (n > 0) xbuf_putn(b, tmp, (size_t)n);
+        }
+        xbuf_putc(b, ']');
+        return;
+      }
+      case K_FLIST: {
+        XList *l = (XList *)o;
+        double *items = (double *)l->items;
+        xbuf_putc(b, '[');
+        for (size_t i = 0; i < l->len; i++) {
+          if (i) xbuf_puts(b, ", ");
+          x_format_value(b, x_double(items[i]));
+        }
+        xbuf_putc(b, ']');
+        return;
+      }
+      case K_CLIST: {
+        XList *l = (XList *)o;
+        uint32_t *items = (uint32_t *)l->items;
+        xbuf_putc(b, '[');
+        for (size_t i = 0; i < l->len; i++) {
+          if (i) xbuf_puts(b, ", ");
+          x_format_value(b, x_char(items[i]));
+        }
+        xbuf_putc(b, ']');
+        return;
+      }
+      case K_BLIST: {
+        XList *l = (XList *)o;
+        uint8_t *items = (uint8_t *)l->items;
+        xbuf_putc(b, '[');
+        for (size_t i = 0; i < l->len; i++) {
+          if (i) xbuf_puts(b, ", ");
+          x_format_value(b, x_bool(items[i] != 0));
+        }
+        xbuf_putc(b, ']');
         return;
       }
       case K_LIST: {
@@ -2489,9 +3035,21 @@ static void x_format_value(XBuf *b, XVal v) {
           if (m->used[i]) {
             if (!first) xbuf_puts(b, ", ");
             first = false;
-            x_format_value(b, m->keys[i]);
+            if (m->int_mode) {
+              char tmp[32];
+              int n = snprintf(tmp, sizeof tmp, "%lld", (long long)m->ikeys[i]);
+              if (n > 0) xbuf_putn(b, tmp, (size_t)n);
+            } else {
+              x_format_value(b, m->keys[i]);
+            }
             xbuf_puts(b, ": ");
-            x_format_value(b, m->vals[i]);
+            if (m->int_mode) {
+              char tmpv[32];
+              int nv = snprintf(tmpv, sizeof tmpv, "%lld", (long long)m->ivals[i]);
+              if (nv > 0) xbuf_putn(b, tmpv, (size_t)nv);
+            } else {
+              x_format_value(b, m->vals[i]);
+            }
           }
         }
         xbuf_putc(b, '}');
@@ -2610,14 +3168,13 @@ static XVal x_concat_strings(XVal a, XVal b) {
   XStr *sa = x_require_string(a, "string concatenation needs strings");
   XStr *sb = x_require_string(b, "string concatenation needs strings");
   size_t n = sa->len + sb->len;
+  if (n + 1 < sa->len) x_panic("string too large");
   char *tmp = (char *)malloc(n + 1);
   if (!tmp) x_panic("out of memory");
   if (sa->len) memcpy(tmp, sa->data, sa->len);
   if (sb->len) memcpy(tmp + sa->len, sb->data, sb->len);
   tmp[n] = '\0';
-  XVal out = x_make_string(tmp, n);
-  free(tmp);
-  return out;
+  return x_make_string_owned(tmp, n, n + 1);
 }
 
 /* ------------------------------------------------------------------ */
@@ -3108,6 +3665,15 @@ static XVal x_builtin_print(int n, const XVal *args) {
       fputc('\n', stdout);
       return XV_UNIT;
     }
+    if (xv_is_ptr(args[0])) {
+      XObj *o = (XObj *)x_ptr_value(args[0]);
+      if (X_KIND(o) == K_BUILDER) {
+        XBuilder *bb = (XBuilder *)o;
+        if (bb->len) fwrite(bb->data, 1, bb->len, stdout);
+        fputc('\n', stdout);
+        return XV_UNIT;
+      }
+    }
   }
   XBuf b = {0};
   for (int i = 0; i < n; i++) {
@@ -3121,6 +3687,14 @@ static XVal x_builtin_print(int n, const XVal *args) {
 }
 
 static XVal x_builtin_write_string(XVal v) {
+  if (xv_is_ptr(v)) {
+    XObj *o = (XObj *)x_ptr_value(v);
+    if (X_KIND(o) == K_BUILDER) {
+      XBuilder *bb = (XBuilder *)o;
+      if (bb->len) fwrite(bb->data, 1, bb->len, stdout);
+      return XV_UNIT;
+    }
+  }
   XStr *s = x_require_string(v, "write_string needs a string");
   if (s->len) fwrite(s->data, 1, s->len, stdout);
   return XV_UNIT;
@@ -3232,24 +3806,47 @@ static XVal x_builtin_argument_string(XVal idx_v, XVal fallback) {
 }
 
 static XVal x_builtin_read_stdin_all(void) {
-  size_t cap = 65536;
+  size_t hint = 0;
+  bool is_regular = false;
+#ifdef _WIN32
+  struct _stat64 st;
+  if (_fstat64(_fileno(stdin), &st) == 0 && (st.st_mode & _S_IFREG)) {
+    is_regular = true;
+    if (st.st_size > 0) hint = (size_t)st.st_size;
+  }
+#else
+  struct stat st;
+  if (fstat(fileno(stdin), &st) == 0 && S_ISREG(st.st_mode)) {
+    is_regular = true;
+    if (st.st_size > 0) hint = (size_t)st.st_size;
+  }
+#endif
+  size_t cap = is_regular ? hint + 1 : 65536;
+  if (cap < 16) cap = 16;
   size_t len = 0;
   char *buf = (char *)malloc(cap);
   if (!buf) x_panic("out of memory");
   for (;;) {
-    if (len == cap) {
-      cap *= 2;
-      char *nb = (char *)realloc(buf, cap);
+    if (is_regular && len >= hint) break;
+    if (len + 1 >= cap) {
+      size_t ncap = cap < 65536 ? 65536 : cap * 2;
+      char *nb = (char *)realloc(buf, ncap);
       if (!nb) { free(buf); x_panic("out of memory"); }
       buf = nb;
+      cap = ncap;
     }
-    size_t got = fread(buf + len, 1, cap - len, stdin);
+    size_t want = cap - len - 1;
+    if (is_regular && want > hint - len) want = hint - len;
+    size_t got = fread(buf + len, 1, want, stdin);
     len += got;
     if (got == 0) break;
+    if (got < want) break;
   }
-  XVal s = x_make_string(buf, len);
-  free(buf);
-  return s;
+  if (cap != len + 1) {
+    char *nb = (char *)realloc(buf, len + 1);
+    if (nb) { buf = nb; cap = len + 1; }
+  }
+  return x_make_string_owned(buf, len, cap);
 }
 
 static XVal x_builtin_pad_left(XVal text_v, XVal width_v, XVal pad_v) {
@@ -4151,6 +4748,9 @@ static XVal x_method_call_id(XVal recv, int id, int nargs, const XVal *args) {
       XMap *m = (XMap *)o;
       for (size_t i = 0; i < m->cap; i++) m->used[i] = 0;
       m->len = 0;
+      m->cache_valid = false;
+      m->cache_ikey = 0;
+      m->cache_key = XV_NONE;
       return XV_UNIT;
     }
     x_panic("clear needs a list, map, or string builder");
@@ -4206,7 +4806,6 @@ static XVal x_method_call_id(XVal recv, int id, int nargs, const XVal *args) {
           XBuilder *b = (XBuilder *)o;
           if (__builtin_expect(b->len + 2 <= b->cap, 1)) {
             b->data[b->len++] = (char)(unsigned char)iv;
-            b->data[b->len] = '\0';
           } else {
             char c = (char)(unsigned char)iv;
             x_builder_append_bytes(b, &c, 1);
@@ -4228,8 +4827,13 @@ static XVal x_method_call_id(XVal recv, int id, int nargs, const XVal *args) {
     XVal *tmp = (XVal *)malloc((m->len ? m->len : 1) * sizeof(XVal));
     if (!tmp) x_panic("out of memory");
     size_t k = 0;
-    for (size_t i = 0; i < m->cap; i++) if (m->used[i]) tmp[k++] = m->keys[i];
+    bool old_suppress = x_gc_suppress;
+    if (m->int_mode) x_gc_suppress = true;
+    for (size_t i = 0; i < m->cap; i++) {
+      if (m->used[i]) tmp[k++] = m->int_mode ? x_int(m->ikeys[i]) : m->keys[i];
+    }
     XVal out = x_make_list((int)k, tmp);
+    x_gc_suppress = old_suppress;
     free(tmp);
     return out;
   }
@@ -4239,8 +4843,13 @@ static XVal x_method_call_id(XVal recv, int id, int nargs, const XVal *args) {
     XVal *tmp = (XVal *)malloc((m->len ? m->len : 1) * sizeof(XVal));
     if (!tmp) x_panic("out of memory");
     size_t k = 0;
-    for (size_t i = 0; i < m->cap; i++) if (m->used[i]) tmp[k++] = m->vals[i];
+    bool old_suppress = x_gc_suppress;
+    if (m->int_mode) x_gc_suppress = true;
+    for (size_t i = 0; i < m->cap; i++) {
+      if (m->used[i]) tmp[k++] = m->int_mode ? x_int(m->ivals[i]) : m->vals[i];
+    }
     XVal out = x_make_list((int)k, tmp);
+    x_gc_suppress = old_suppress;
     free(tmp);
     return out;
   }
@@ -4291,12 +4900,10 @@ X_FORCE_INLINE void x_builder_append_code(XBuilder *b, uint32_t cp) {
   if (__builtin_expect(cp < 128U, 1)) {
     if (__builtin_expect(b->len + 2 <= b->cap, 1)) {
       b->data[b->len++] = (char)cp;
-      b->data[b->len] = '\0';
       return;
     }
     x_builder_reserve(b, 1);
     b->data[b->len++] = (char)cp;
-    b->data[b->len] = '\0';
     return;
   }
   char tmp[4];

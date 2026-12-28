@@ -42,43 +42,59 @@ function select_random(chars: [character], probs: [float], count: integer, mutab
 
 function make_random_fasta(id: string, desc: string, chars: [character], probs: [float], n: integer, mutable state: [integer]) {
     print(">{id} {desc}")
-    let mutable line = new_string_builder()
+    let mutable out = new_string_builder()
+    let mutable chunk = 0
     let char_count = chars.length()
     let mutable todo = n
     while todo > 0 {
         let mutable m = LINE_LENGTH
         if todo < LINE_LENGTH then { m = todo }
-        line.clear()
         let mutable i = 0
         while i < m {
-            line.append_char(select_random(chars, probs, char_count, state))
+            out.append_char(select_random(chars, probs, char_count, state))
+            chunk += 1
             i += 1
         }
-        print(line.to_string())
+        out.append_char('\n')
+        chunk += 1
+        if chunk >= 65536 then {
+            write_string(out)
+            out.clear()
+            chunk = 0
+        }
         todo -= m
     }
+    if chunk > 0 then { write_string(out) }
 }
 
 function make_repeat_fasta(id: string, desc: string, s: string, n: integer) {
     print(">{id} {desc}")
     let slen = s.length()
-    let mutable line = new_string_builder()
+    let mutable out = new_string_builder()
+    let mutable chunk = 0
     let mutable produced = 0
     let mutable pos = 0
     while produced < n {
         let mutable m = LINE_LENGTH
         if n - produced < LINE_LENGTH then { m = n - produced }
-        line.clear()
         let mutable i = 0
         while i < m {
-            line.append_char(s[pos])
+            out.append_char(s[pos])
+            chunk += 1
             pos += 1
             if pos == slen then { pos = 0 }
             i += 1
         }
-        print(line.to_string())
+        out.append_char('\n')
+        chunk += 1
+        if chunk >= 65536 then {
+            write_string(out)
+            out.clear()
+            chunk = 0
+        }
         produced += m
     }
+    if chunk > 0 then { write_string(out) }
 }
 
 function main() {
