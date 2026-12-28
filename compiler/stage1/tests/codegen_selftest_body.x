@@ -78,9 +78,9 @@ function codegen_test_meta_program() -> Stage1XirProgram {
 }
 
 function codegen_test_runtime_payload() {
-    testing.equal(STAGE1_RUNTIME_C.length(), 810221, "runtime payload length")
+    testing.equal(STAGE1_RUNTIME_C.length(), 816713, "runtime payload length")
     testing.equal(STAGE1_UNICODE_DATA.length(), 253520, "unicode payload length")
-    testing.equal(codegen_test_djb2(STAGE1_RUNTIME_C), 1410984061, "runtime payload hash")
+    testing.equal(codegen_test_djb2(STAGE1_RUNTIME_C), 336037086, "runtime payload hash")
     testing.equal(codegen_test_djb2(STAGE1_UNICODE_DATA), 1413362468, "unicode payload hash")
     testing.equal(STAGE1_RUNTIME_C[from 0 until 30], "\n/* X language runtime (C23). ", "runtime payload start")
     testing.equal(STAGE1_UNICODE_DATA[from 0 until 30], "\n/* Unicode 16.0.0 tables (gen", "unicode payload start")

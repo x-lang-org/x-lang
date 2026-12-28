@@ -109,6 +109,10 @@ record Stage1NativeElfLinkOutput {
     nlo_entry_offset: integer,
 }
 
+function stage1_native_link_elf_link_mode(program: Stage1XirProgram, is_release: boolean, base: integer = STAGE1_NATIVE_LINK_ELF_DEFAULT_BASE) -> Result<Stage1NativeElfLinkOutput, Stage1NativeElfLinkError> {
+    return stage1_native_link_elf_link(program, base, is_release)
+}
+
 function stage1_native_link_elf_error_text(err: Stage1NativeElfLinkError) -> string {
     when err.kind is {
         Stage1NativeElfLinkErrorKind.nle_native => {
@@ -280,7 +284,8 @@ function stage1_native_link_elf_compile(
     program: Stage1XirProgram,
     string_address: integer,
     globals_address: integer,
-    heap_state_address: integer) -> Result<Stage1NativeProgram, Stage1NativeElfLinkError> {
+    heap_state_address: integer,
+    is_release: boolean = false) -> Result<Stage1NativeProgram, Stage1NativeElfLinkError> {
     let mutable compiled = Stage1NativeProgram(
         np_target: Stage1NativeTarget.nt_linux,
         np_code: bytes.new(0),
@@ -288,8 +293,8 @@ function stage1_native_link_elf_compile(
         np_main_name: "",
         np_main_offset: -1,
         np_external_calls: [])
-    when stage1_native.compile_program_with_heap_addresses(
-        program, Stage1NativeTarget.nt_linux, string_address, globals_address, heap_state_address) is {
+    when stage1_native.compile_program_with_heap_addresses_mode(
+        program, Stage1NativeTarget.nt_linux, string_address, globals_address, heap_state_address, is_release) is {
         Result.ok(value: c) => { compiled = c }
         Result.error(problem: e) => {
             return Result.error(problem: Stage1NativeElfLinkError(
@@ -436,7 +441,7 @@ function stage1_native_link_elf_section_addr(image: Bytes, index: integer) -> Op
     return Option.none
 }
 
-function stage1_native_link_elf_link(program: Stage1XirProgram, base: integer = STAGE1_NATIVE_LINK_ELF_DEFAULT_BASE) -> Result<Stage1NativeElfLinkOutput, Stage1NativeElfLinkError> {
+function stage1_native_link_elf_link(program: Stage1XirProgram, base: integer = STAGE1_NATIVE_LINK_ELF_DEFAULT_BASE, is_release: boolean = false) -> Result<Stage1NativeElfLinkOutput, Stage1NativeElfLinkError> {
     let string_table = stage1_native.collect_strings(program)
     let pool = stage1_native.string_pool_bytes(string_table)
     let pool_size = bytes.length(pool)
@@ -470,7 +475,7 @@ function stage1_native_link_elf_link(program: Stage1XirProgram, base: integer = 
     let mutable image = bytes.new(0)
     let mutable final_code_size = 0
     if not has_payload and not has_data then {
-        when stage1_native_link_elf_compile(program, 0, 0, 0) is {
+        when stage1_native_link_elf_compile(program, 0, 0, 0, is_release) is {
             Result.ok(value: c) => { compiled = c }
             Result.error(problem: e) => { return Result.error(problem: e) }
         }
@@ -500,7 +505,7 @@ function stage1_native_link_elf_link(program: Stage1XirProgram, base: integer = 
         if uses_heap then {
             placeholder_heap = 1
         }
-        when stage1_native_link_elf_compile(program, placeholder_string, placeholder_globals, placeholder_heap) is {
+        when stage1_native_link_elf_compile(program, placeholder_string, placeholder_globals, placeholder_heap, is_release) is {
             Result.ok(value: c) => { compiled = c }
             Result.error(problem: e) => { return Result.error(problem: e) }
         }
@@ -550,7 +555,7 @@ function stage1_native_link_elf_link(program: Stage1XirProgram, base: integer = 
         }
         // Pass 2: compile with the real addresses and verify the rebuilt
         // layout keeps them at the same addresses.
-        when stage1_native_link_elf_compile(program, rodata_addr, globals_addr, heap_addr) is {
+        when stage1_native_link_elf_compile(program, rodata_addr, globals_addr, heap_addr, is_release) is {
             Result.ok(value: c) => { compiled = c }
             Result.error(problem: e) => { return Result.error(problem: e) }
         }
@@ -600,7 +605,7 @@ function stage1_native_link_elf_link(program: Stage1XirProgram, base: integer = 
             if uses_heap then {
                 final_heap = final_data + globals_size
             }
-            when stage1_native_link_elf_compile(program, final_rodata, final_globals, final_heap) is {
+            when stage1_native_link_elf_compile(program, final_rodata, final_globals, final_heap, is_release) is {
                 Result.ok(value: c) => { compiled = c }
                 Result.error(problem: e) => { return Result.error(problem: e) }
             }
