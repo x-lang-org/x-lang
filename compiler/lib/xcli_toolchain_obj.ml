@@ -668,6 +668,17 @@ let strip_coff ~strip_all data =
            if not drop then kept_syms := s :: !kept_syms)
         co.co_symbols;
       let kept_syms = List.rev !kept_syms in
+      (* Relocation symbol indices refer to the ORIGINAL symbol table.  Build
+         the old-index -> new-index map (auxiliary records occupy indices too,
+         so the new index advances by 1 + naux) and rewrite every relocation's
+         symbol index; relocations whose symbol was dropped are discarded. *)
+      let sym_old_to_new = Hashtbl.create 64 in
+      let new_sym_index = ref 0 in
+      List.iter
+        (fun (s : coff_symbol) ->
+           Hashtbl.replace sym_old_to_new s.csym_index !new_sym_index;
+           new_sym_index := !new_sym_index + 1 + s.csym_naux)
+        kept_syms;
       (* write sections *)
       let new_secs = ref [] in
       List.iter
@@ -689,11 +700,22 @@ let strip_coff ~strip_all data =
                let r_vaddr = u32_le data o in
                let r_sym = u32_le data (o + 4) in
                let r_type = u16_le data (o + 8) in
-               let sym_ok = r_sym < co.co_nsym in
-               if sym_ok then begin
-                 Buffer.add_string rels (String.sub data o 10);
-                 incr count
-               end
+               match Hashtbl.find_opt sym_old_to_new r_sym with
+               | Some new_sym ->
+                   let rec10 = Bytes.create 10 in
+                   let put32 off v =
+                     Bytes.set rec10 off (Char.chr (v land 255));
+                     Bytes.set rec10 (off + 1) (Char.chr ((v lsr 8) land 255));
+                     Bytes.set rec10 (off + 2) (Char.chr ((v lsr 16) land 255));
+                     Bytes.set rec10 (off + 3) (Char.chr ((v lsr 24) land 255))
+                   in
+                   put32 0 r_vaddr;
+                   put32 4 new_sym;
+                   Bytes.set rec10 8 (Char.chr (r_type land 255));
+                   Bytes.set rec10 9 (Char.chr ((r_type lsr 8) land 255));
+                   Buffer.add_bytes rels rec10;
+                   incr count
+               | None -> ()
              done;
              if !count > 0 then begin
                relptr := Buffer.length out;
@@ -797,6 +819,11 @@ let strip_elf ~strip_all data =
           List.filter (fun (s : elf_symbol) -> s.esym_index = 0 || s.esym_shndx = 0) kept_syms
         else kept_syms
       in
+      (* Relocation entries (SHT_RELA = 4, SHT_REL = 9) carry the symbol table
+         index in r_info >> 32.  Rewrite it to the new symbol index; drop
+         relocations whose symbol was removed. *)
+      let sym_old_to_new = Hashtbl.create 64 in
+      List.iteri (fun i (s : elf_symbol) -> Hashtbl.replace sym_old_to_new s.esym_index i) kept_syms;
       let out = Buffer.create n in
       Buffer.add_string out (String.sub data 0 64);
       let new_offsets = Hashtbl.create 32 in
@@ -835,6 +862,32 @@ let strip_elf ~strip_all data =
                kept_syms;
              Hashtbl.replace new_offsets s.es_index sym_off;
              Hashtbl.replace new_sizes s.es_index (List.length kept_syms * 24)
+           end else if (s.es_type = 4 || s.es_type = 9) && s.es_size > 0 && s.es_offset + s.es_size <= n then begin
+             let entsize = if s.es_entsize > 0 then s.es_entsize else if s.es_type = 4 then 24 else 16 in
+             let rel_off = Buffer.length out in
+             let count = ref 0 in
+             let nent = s.es_size / entsize in
+             for r = 0 to nent - 1 do
+               let o = s.es_offset + r * entsize in
+               let r_info = u64_le data (o + 8) in
+               let old_sym = r_info lsr 32 in
+               match Hashtbl.find_opt sym_old_to_new old_sym with
+               | Some new_sym ->
+                   let rec_e = Bytes.create entsize in
+                   for k = 0 to entsize - 1 do
+                     Bytes.set rec_e k data.[o + k]
+                   done;
+                   let new_info = (r_info land 0xffffffff) lor (new_sym lsl 32) in
+                   for k = 0 to 7 do
+                     Bytes.set rec_e (8 + k)
+                       (Char.chr ((new_info lsr (8 * k)) land 255))
+                   done;
+                   Buffer.add_bytes out rec_e;
+                   incr count
+               | None -> ()
+             done;
+             Hashtbl.replace new_offsets s.es_index rel_off;
+             Hashtbl.replace new_sizes s.es_index (!count * entsize)
            end else begin
              let raw =
                if s.es_offset + s.es_size <= n then String.sub data s.es_offset s.es_size else ""

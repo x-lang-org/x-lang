@@ -931,6 +931,17 @@ function stage1_toolchain_obj_strip_coff(data: Bytes, strip_all: boolean) -> Res
             let mutable new_rawptr: [integer] = []
             let mutable new_relptr: [integer] = []
             let mutable new_nrel: [integer] = []
+            // Relocation symbol indices refer to the ORIGINAL symbol table.
+            // Build old-index -> new-index (aux records occupy indices too, so
+            // the new index advances by 1 + naux) and rewrite every relocation.
+            let mutable sym_old_to_new: {integer: integer} = {}
+            let mutable new_sym_index = 0
+            let mutable mi = 0
+            while mi < kept_syms.length() {
+                sym_old_to_new[kept_syms[mi].csym_index] = new_sym_index
+                new_sym_index = new_sym_index + 1 + kept_aux[mi]
+                mi += 1
+            }
             let mutable k = 0
             while k < keep.length() {
                 let s = keep[k]
@@ -952,8 +963,12 @@ function stage1_toolchain_obj_strip_coff(data: Bytes, strip_all: boolean) -> Res
                     while r < s.cs_nrel {
                         let o = s.cs_relptr + r * 10
                         let r_sym = stage1_toolchain_util.u32_le(data, o + 4)
-                        if r_sym < co.co_nsym then {
-                            bytes.append_bytes(rels, bytes.slice(data, o, o + 10))
+                        if r_sym in sym_old_to_new then {
+                            let rec10 = stage1_toolchain_obj_zero_bytes(10)
+                            stage1_toolchain_obj_put_u32_le(rec10, 0, stage1_toolchain_util.u32_le(data, o))
+                            stage1_toolchain_obj_put_u32_le(rec10, 4, sym_old_to_new[r_sym])
+                            stage1_toolchain_obj_put_u16_le(rec10, 8, stage1_toolchain_util.u16_le(data, o + 8))
+                            bytes.append_bytes(rels, rec10)
                             count += 1
                         }
                         r += 1
@@ -1110,6 +1125,15 @@ function stage1_toolchain_obj_strip_elf(data: Bytes, strip_all: boolean) -> Resu
             bytes.append_bytes(out, bytes.slice(data, 0, 64))
             let mutable new_offsets: {integer: integer} = {}
             let mutable new_sizes: {integer: integer} = {}
+            // Relocation entries (SHT_RELA = 4, SHT_REL = 9) carry the symbol
+            // table index in r_info >> 32.  Rewrite it to the new symbol index
+            // and drop relocations whose symbol was removed.
+            let mutable sym_old_to_new: {integer: integer} = {}
+            let mutable smi = 0
+            while smi < kept_syms.length() {
+                sym_old_to_new[kept_syms[smi].esym_index] = smi
+                smi += 1
+            }
             let mutable k = 0
             while k < keep.length() {
                 let s = keep[k]
@@ -1142,6 +1166,34 @@ function stage1_toolchain_obj_strip_elf(data: Bytes, strip_all: boolean) -> Resu
                     }
                     new_offsets[s.es_index] = sym_off
                     new_sizes[s.es_index] = kept_syms.length() * 24
+                } else if (s.es_type == 4 or s.es_type == 9) and s.es_size > 0 and s.es_offset + s.es_size <= n then {
+                    let mutable entsize = s.es_entsize
+                    if entsize <= 0 then {
+                        if s.es_type == 4 then {
+                            entsize = 24
+                        } else {
+                            entsize = 16
+                        }
+                    }
+                    let rel_off = bytes.length(out)
+                    let mutable count = 0
+                    let nent = s.es_size / entsize
+                    let mutable r = 0
+                    while r < nent {
+                        let o = s.es_offset + r * entsize
+                        let r_info = stage1_toolchain_util.u64_le(data, o + 8)
+                        let old_sym = (r_info >> 32) & 0xFFFFFFFF
+                        if old_sym in sym_old_to_new then {
+                            let rec_e = bytes.slice(data, o, o + entsize)
+                            let new_info = (r_info & 0xFFFFFFFF) | (sym_old_to_new[old_sym] << 32)
+                            stage1_toolchain_obj_put_u64_le(rec_e, 8, new_info)
+                            bytes.append_bytes(out, rec_e)
+                            count += 1
+                        }
+                        r += 1
+                    }
+                    new_offsets[s.es_index] = rel_off
+                    new_sizes[s.es_index] = count * entsize
                 } else {
                     let mutable raw = bytes.new(0)
                     if s.es_offset + s.es_size <= n then {
