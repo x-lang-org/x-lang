@@ -8,6 +8,8 @@ let kind_at (f : func) s =
   if s >= 0 && s < Array.length f.xslot_kinds then f.xslot_kinds.(s)
   else SKUnknown
 
+let scalar_kind = function SKInt | SKFloat | SKBool | SKChar -> true | _ -> false
+
 let is_int_kind = function SKInt -> true | _ -> false
 let is_bool_kind = function SKBool -> true | _ -> false
 let is_char_kind = function SKChar -> true | _ -> false
@@ -106,6 +108,48 @@ let has_cond_jump body =
 let has_nop body = List.exists (function Nop -> true | _ -> false) body
 
 let has_pure_def body = List.exists pure_removable body
+
+let has_copy_move (f : func) body =
+  List.exists
+    (function
+      | Move (d, s) ->
+          d = s
+          || (scalar_kind (kind_at f d) && kind_at f d = kind_at f s && d <> s)
+      | _ -> false)
+    body
+
+let cse_ops =
+  [ "+"; "-"; "*"; "&"; "|"; "^"; "<<"; ">>"; "=="; "!="; "<"; "<="; ">";
+    ">="; "and"; "or" ]
+
+let has_cse_candidate (f : func) body =
+  let k = function SKInt | SKBool -> true | _ -> false in
+  List.exists
+    (function
+      | Unary (d, op, a) ->
+          List.mem op cse_ops && k (kind_at f d) && k (kind_at f a)
+      | Binary (d, op, a, b) ->
+          List.mem op cse_ops && k (kind_at f d) && k (kind_at f a)
+          && k (kind_at f b)
+      | _ -> false)
+    body
+
+let has_loop body =
+  let labels = Hashtbl.create 17 in
+  List.iteri
+    (fun i ins -> match ins with Label l -> Hashtbl.replace labels l i | _ -> ())
+    body;
+  let found = ref false in
+  List.iteri
+    (fun i ins ->
+       match ins with
+       | Jump l | JumpIfFalse (_, l) | JumpIfTrue (_, l) -> (
+           match Hashtbl.find_opt labels l with
+           | Some h when h <= i -> found := true
+           | _ -> ())
+       | _ -> ())
+    body;
+  !found
 
 let string_prefix ~prefix s =
   let n = String.length prefix in
@@ -320,4 +364,7 @@ let features_of_func (f : func) : string list =
   |> add !has_calls "has_calls"
   |> add !has_allocations "has_allocations"
   |> add !has_control_flow "has_control_flow"
+  |> add (has_copy_move f body) "has_copy_move"
+  |> add (has_cse_candidate f body) "has_cse_candidate"
+  |> add (has_loop body) "has_loop"
   |> List.sort_uniq String.compare

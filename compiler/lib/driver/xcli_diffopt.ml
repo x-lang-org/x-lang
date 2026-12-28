@@ -90,9 +90,18 @@ let fail_usage msg =
   Printf.eprintf "x diff-opt: %s\n%s\n" msg Xcli_help.diffopt_help;
   exit 2
 
-let build_variant ~work ~cc ~cflags ~opt ~src ~build_id =
+let build_variant ~work ~cc ~cflags ~opt ~src ~build_id ~pipeline =
   let _ = build_id in
   let xir = Driver.lower_source src in
+  let xir =
+    match Xir_pipeline.resolve pipeline with
+    | Ok (name, passes) when passes <> [] ->
+        let policy = Xparallel.default_policy () in
+        let result = Xir_pipeline.run_program ~policy ~pipeline_name:name ~passes xir in
+        result.output_program
+    | Ok _ -> xir
+    | Error msg -> failwith ("pipeline: " ^ msg)
+  in
   let c = Codegen.emit_program xir in
   let c_file = Filename.concat work ("variant_O" ^ opt ^ ".c") in
   write_file c_file c;
@@ -150,6 +159,7 @@ let main rest =
   let cflags = ref (Xcli_env.cflags ()) in
   let includes = ref [] in
   let prog_args = ref [] in
+  let pipeline = ref "release" in
   let add_include v =
     if v = "" then fail_usage "option `-I` requires a non-empty directory";
     if not (is_dir v) then
@@ -175,6 +185,13 @@ let main rest =
         cflags := v;
         parse tl
     | "--cflags" :: [] -> fail_usage "option `--cflags` requires a value"
+    | "--pipeline" :: v :: tl ->
+        pipeline := v;
+        parse tl
+    | "--pipeline" :: [] -> fail_usage "option `--pipeline` requires a value"
+    | tok :: tl when String.length tok > 11 && String.sub tok 0 11 = "--pipeline=" ->
+        pipeline := String.sub tok 11 (String.length tok - 11);
+        parse tl
     | "-I" :: v :: tl ->
         add_include v;
         parse tl
@@ -222,8 +239,11 @@ let main rest =
     exit code
   in
   let build_id = Xcache.build_id () in
+  (match Xir_pipeline.resolve !pipeline with
+   | Ok _ -> ()
+   | Error msg -> fail_usage msg);
   let dbg =
-    try build_variant ~work:base ~cc:!cc ~cflags:!cflags ~opt:"0" ~src ~build_id
+    try build_variant ~work:base ~cc:!cc ~cflags:!cflags ~opt:"0" ~src ~build_id ~pipeline:"legacy"
     with
     | Ast.Error (pos, msg) ->
         report_error file src pos msg;
@@ -258,7 +278,7 @@ let main rest =
     | Ok (exe, out, err) ->
         let _ = (out, err) in
         (try
-           build_variant ~work:base ~cc:!cc ~cflags:!cflags ~opt:"3" ~src ~build_id
+           build_variant ~work:base ~cc:!cc ~cflags:!cflags ~opt:"3" ~src ~build_id ~pipeline:!pipeline
          with
          | Ast.Error (pos, msg) ->
              report_error file src pos msg;

@@ -22,6 +22,10 @@
 //   stage1_pipeline_xir_roundtrip(program, optimize = false)
 //       -> Result<Stage1XirProgram, ...>
 //       XIR -> MIR -> (shared post-MIR chain).
+//   stage1_pipeline_xir_roundtrip_mir(program, optimize = false)
+//       -> Result<Stage1XirProgram, ...>
+//       XIR -> MIR -> [stage1_mir_opt legacy optimizer] -> LIR -> XIR
+//       (never uses the SSA layer).
 //   stage1_pipeline_mir_ssa_eligible / optimize_ssa / optimize_legacy are the
 //   existing per-step helpers.
 //
@@ -46,8 +50,8 @@
 //     prototype therefore never introduces new release failures and release
 //     behavior stays semantically equivalent to the legacy optimizer.
 //
-// The facade returns typed, prefixed error text so CLI and test callers do not
-// need to depend on every layer's error type.  Programs outside the scalar
+// The facade returns typed, prefixed error text so driver and test callers do
+// not need to depend on every layer's error type.  Programs outside the scalar
 // MIR/LIR subset fail with the layer and instruction/operator named in the
 // message instead of being silently passed through.  Existing layer prefixes
 // ("XIR->MIR", "MIR verify", "MIR optimize", "MIR->LIR", "LIR verify",
@@ -183,34 +187,11 @@ function stage1_pipeline_lower_hir_program(program: Stage1HirProgram) -> Result<
         message: "unreachable"))
 }
 
-// Shared post-MIR chain for a verified MIR program:
-//   [optional optimize] -> MIR->LIR -> LIR verify -> LIR->XIR.
-function stage1_pipeline_verified_mir_to_xir(mir: Stage1MirProgram, optimize: boolean) -> Result<Stage1XirProgram, Stage1PipelineError> {
-    let mutable optimized = mir
-    if optimize then {
-        let mutable used_ssa = false
-        if stage1_pipeline_mir_ssa_eligible(mir) then {
-            when stage1_pipeline_optimize_ssa(mir) is {
-                Result.ok(value: ssa_optimized) => {
-                    optimized = ssa_optimized
-                    used_ssa = true
-                }
-                Result.error(problem: _ssa_error) => {
-                    used_ssa = false
-                }
-            }
-        }
-        if not used_ssa then {
-            when stage1_pipeline_optimize_legacy(mir) is {
-                Result.ok(value: legacy_optimized) => { optimized = legacy_optimized }
-                Result.error(problem: e) => {
-                    return Result.error(problem: e)
-                }
-            }
-        }
-    }
+// Shared MIR -> LIR -> verify -> XIR tail for a verified (and optionally
+// optimized) MIR program.
+function stage1_pipeline_mir_to_lir_to_xir(mir: Stage1MirProgram) -> Result<Stage1XirProgram, Stage1PipelineError> {
     let mutable lir = Stage1LirProgram(lir_functions: [], lir_main: "")
-    when stage1_mir_lower.to_lir(optimized) is {
+    when stage1_mir_lower.to_lir(mir) is {
         Result.ok(value: lowered) => { lir = lowered }
         Result.error(problem: e) => {
             return Result.error(problem: Stage1PipelineError(
@@ -239,6 +220,35 @@ function stage1_pipeline_verified_mir_to_xir(mir: Stage1MirProgram, optimize: bo
     return Result.error(problem: Stage1PipelineError(
         layer: "pipeline",
         message: "unreachable"))
+}
+
+// Shared post-MIR chain for a verified MIR program:
+//   [optional optimize] -> MIR->LIR -> LIR verify -> LIR->XIR.
+function stage1_pipeline_verified_mir_to_xir(mir: Stage1MirProgram, optimize: boolean) -> Result<Stage1XirProgram, Stage1PipelineError> {
+    let mutable optimized = mir
+    if optimize then {
+        let mutable used_ssa = false
+        if stage1_pipeline_mir_ssa_eligible(mir) then {
+            when stage1_pipeline_optimize_ssa(mir) is {
+                Result.ok(value: ssa_optimized) => {
+                    optimized = ssa_optimized
+                    used_ssa = true
+                }
+                Result.error(problem: _ssa_error) => {
+                    used_ssa = false
+                }
+            }
+        }
+        if not used_ssa then {
+            when stage1_pipeline_optimize_legacy(mir) is {
+                Result.ok(value: legacy_optimized) => { optimized = legacy_optimized }
+                Result.error(problem: e) => {
+                    return Result.error(problem: e)
+                }
+            }
+        }
+    }
+    return stage1_pipeline_mir_to_lir_to_xir(optimized)
 }
 
 // Verify a MIR program and run the shared MIR -> [optimize] -> LIR -> XIR
@@ -286,4 +296,35 @@ function stage1_pipeline_xir_roundtrip(program: Stage1XirProgram, optimize: bool
         Result.ok(value: _) => { }
     }
     return stage1_pipeline_verified_mir_to_xir(mir, optimize)
+}
+
+// XIR -> MIR -> [stage1_mir_opt legacy optimizer] -> LIR -> verify -> XIR.
+// Unlike `xir_roundtrip`, this never uses the SSA layer; release optimization
+// is the legacy MIR optimizer (`stage1_mir_opt`).
+function stage1_pipeline_xir_roundtrip_mir(program: Stage1XirProgram, optimize: boolean = false) -> Result<Stage1XirProgram, Stage1PipelineError> {
+    let mutable mir = stage1_mir.new_program()
+    when stage1_mir.from_xir_subset(program) is {
+        Result.ok(value: lowered) => { mir = lowered }
+        Result.error(problem: e) => {
+            return Result.error(problem: Stage1PipelineError(
+                layer: "XIR->MIR",
+                message: stage1_mir.error_text(e)))
+        }
+    }
+    when stage1_mir.verify_program(mir) is {
+        Result.error(problem: e) => {
+            return Result.error(problem: Stage1PipelineError(
+                layer: "MIR verify",
+                message: stage1_mir.error_text(e)))
+        }
+        Result.ok(value: _) => { }
+    }
+    let mutable optimized = mir
+    if optimize then {
+        when stage1_pipeline_optimize_legacy(mir) is {
+            Result.ok(value: out) => { optimized = out }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
+    }
+    return stage1_pipeline_mir_to_lir_to_xir(optimized)
 }

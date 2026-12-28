@@ -7,9 +7,10 @@
 // pure-X lowering step from typed HIR bodies into `Stage1MirProgram`
 // (stage1_mir).  It is wired into `stage1_pipeline` as
 // `stage1_pipeline.lower_hir_program` / `stage1_pipeline.hir_roundtrip` (HIR ->
-// MIR -> [optimize] -> LIR -> XIR) and exposed by the stage1 CLI as
-// `x build|run --pipeline hir`, which continues through the same C23/native
-// backend as the direct and `mir-lir` pipelines.
+// MIR -> [optimize] -> LIR -> XIR) and imported by `stage1_driver.x`, which
+// exposes the `--pipeline hir` driver entry point
+// (`stage1_driver_pipeline_compile`).  The CLI in `stage1_main.x` does not
+// consume that entry point yet.
 //
 // Globals and string constants/operations are NOT lowered: MIR (stage1_mir)
 // has no globals table, memory, or string instructions, so any global read or
