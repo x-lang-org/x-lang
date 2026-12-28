@@ -8,7 +8,7 @@
 // `Runtime_source.source` and `Unicode_data.source` from compiler/lib/*.ml
 // (the characters between the `{xc|` and `|xc}` delimiters), so stage1 codegen
 // emits byte-identical C translation units:
-//   STAGE1_RUNTIME_C: 810221 chars (73 raw-string pieces)
+//   STAGE1_RUNTIME_C: 816713 chars (73 raw-string pieces)
 //   STAGE1_UNICODE_DATA: 253520 chars (1 raw-string pieces)
 // Payloads are ASCII with LF line endings and start with a newline because
 // OCaml's raw string delimiter is followed immediately by a line break.
@@ -12687,6 +12687,108 @@ static XVal x_builtin_ffi_call8(XVal addr_v, XVal a1, XVal a2, XVal a3, XVal a4,
   union { uintptr_t u; x_ffi_fn8_t f; } c; c.u = addr;
   return x_int((int64_t)c.f(v1, v2, v3, v4, v5, v6, v7, v8));
 }
+typedef int64_t (*x_ffi_fn9_t)(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t);
+static XVal x_builtin_ffi_call9(XVal addr_v, XVal a1, XVal a2, XVal a3, XVal a4, XVal a5, XVal a6, XVal a7, XVal a8, XVal a9) {
+  uintptr_t addr = X_FFI_ADDR(addr_v, "ffi.call9 address");
+  if (!addr) return x_int(0);
+  int64_t v1 = x_int_arg(a1, "ffi.call9 argument");
+  int64_t v2 = x_int_arg(a2, "ffi.call9 argument");
+  int64_t v3 = x_int_arg(a3, "ffi.call9 argument");
+  int64_t v4 = x_int_arg(a4, "ffi.call9 argument");
+  int64_t v5 = x_int_arg(a5, "ffi.call9 argument");
+  int64_t v6 = x_int_arg(a6, "ffi.call9 argument");
+  int64_t v7 = x_int_arg(a7, "ffi.call9 argument");
+  int64_t v8 = x_int_arg(a8, "ffi.call9 argument");
+  int64_t v9 = x_int_arg(a9, "ffi.call9 argument");
+  union { uintptr_t u; x_ffi_fn9_t f; } c; c.u = addr;
+  return x_int((int64_t)c.f(v1, v2, v3, v4, v5, v6, v7, v8, v9));
+}
+typedef int64_t (*x_ffi_fn10_t)(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t);
+static XVal x_builtin_ffi_call10(XVal addr_v, XVal a1, XVal a2, XVal a3, XVal a4, XVal a5, XVal a6, XVal a7, XVal a8, XVal a9, XVal a10) {
+  uintptr_t addr = X_FFI_ADDR(addr_v, "ffi.call10 address");
+  if (!addr) return x_int(0);
+  int64_t v1 = x_int_arg(a1, "ffi.call10 argument");
+  int64_t v2 = x_int_arg(a2, "ffi.call10 argument");
+  int64_t v3 = x_int_arg(a3, "ffi.call10 argument");
+  int64_t v4 = x_int_arg(a4, "ffi.call10 argument");
+  int64_t v5 = x_int_arg(a5, "ffi.call10 argument");
+  int64_t v6 = x_int_arg(a6, "ffi.call10 argument");
+  int64_t v7 = x_int_arg(a7, "ffi.call10 argument");
+  int64_t v8 = x_int_arg(a8, "ffi.call10 argument");
+  int64_t v9 = x_int_arg(a9, "ffi.call10 argument");
+  int64_t v10 = x_int_arg(a10, "ffi.call10 argument");
+  union { uintptr_t u; x_ffi_fn10_t f; } c; c.u = addr;
+  return x_int((int64_t)c.f(v1, v2, v3, v4, v5, v6, v7, v8, v9, v10));
+}
+typedef int64_t (*x_ffi_fn12_t)(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t);
+static XVal x_builtin_ffi_call12(XVal addr_v, XVal a1, XVal a2, XVal a3, XVal a4, XVal a5, XVal a6, XVal a7, XVal a8, XVal a9, XVal a10, XVal a11, XVal a12) {
+  uintptr_t addr = X_FFI_ADDR(addr_v, "ffi.call12 address");
+  if (!addr) return x_int(0);
+  int64_t v1 = x_int_arg(a1, "ffi.call12 argument");
+  int64_t v2 = x_int_arg(a2, "ffi.call12 argument");
+  int64_t v3 = x_int_arg(a3, "ffi.call12 argument");
+  int64_t v4 = x_int_arg(a4, "ffi.call12 argument");
+  int64_t v5 = x_int_arg(a5, "ffi.call12 argument");
+  int64_t v6 = x_int_arg(a6, "ffi.call12 argument");
+  int64_t v7 = x_int_arg(a7, "ffi.call12 argument");
+  int64_t v8 = x_int_arg(a8, "ffi.call12 argument");
+  int64_t v9 = x_int_arg(a9, "ffi.call12 argument");
+  int64_t v10 = x_int_arg(a10, "ffi.call12 argument");
+  int64_t v11 = x_int_arg(a11, "ffi.call12 argument");
+  int64_t v12 = x_int_arg(a12, "ffi.call12 argument");
+  union { uintptr_t u; x_ffi_fn12_t f; } c; c.u = addr;
+  return x_int((int64_t)c.f(v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12));
+}
+typedef int64_t (*x_ffi_fn15_t)(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t);
+static XVal x_builtin_ffi_call15(XVal addr_v, XVal a1, XVal a2, XVal a3, XVal a4, XVal a5, XVal a6, XVal a7, XVal a8, XVal a9, XVal a10, XVal a11, XVal a12, XVal a13, XVal a14, XVal a15) {
+  uintptr_t addr = X_FFI_ADDR(addr_v, "ffi.call15 address");
+  if (!addr) return x_int(0);
+  int64_t v1 = x_int_arg(a1, "ffi.call15 argument");
+  int64_t v2 = x_int_arg(a2, "ffi.call15 argument");
+  int64_t v3 = x_int_arg(a3, "ffi.call15 argument");
+  int64_t v4 = x_int_arg(a4, "ffi.call15 argument");
+  int64_t v5 = x_int_arg(a5, "ffi.call15 argument");
+  int64_t v6 = x_int_arg(a6, "ffi.call15 argument");
+  int64_t v7 = x_int_arg(a7, "ffi.call15 argument");
+  int64_t v8 = x_int_arg(a8, "ffi.call15 argument");
+  int64_t v9 = x_int_arg(a9, "ffi.call15 argument");
+  int64_t v10 = x_int_arg(a10, "ffi.call15 argument");
+  int64_t v11 = x_int_arg(a11, "ffi.call15 argument");
+  int64_t v12 = x_int_arg(a12, "ffi.call15 argument");
+  int64_t v13 = x_int_arg(a13, "ffi.call15 argument");
+  int64_t v14 = x_int_arg(a14, "ffi.call15 argument");
+  int64_t v15 = x_int_arg(a15, "ffi.call15 argument");
+  union { uintptr_t u; x_ffi_fn15_t f; } c; c.u = addr;
+  return x_int((int64_t)c.f(v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15));
+}
+typedef int64_t (*x_ffi_fn18_t)(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t);
+static XVal x_builtin_ffi_call18(XVal addr_v, XVal a1, XVal a2, XVal a3, XVal a4, XVal a5, XVal a6, XVal a7, XVal a8, XVal a9, XVal a10, XVal a11, XVal a12, XVal a13, XVal a14, XVal a15, XVal a16, XVal a17, XVal a18) {
+  uintptr_t addr = X_FFI_ADDR(addr_v, "ffi.call18 address");
+  if (!addr) return x_int(0);
+  int64_t v1 = x_int_arg(a1, "ffi.call18 argument");
+  int64_t v2 = x_int_arg(a2, "ffi.call18 argument");
+  int64_t v3 = x_int_arg(a3, "ffi.call18 argument");
+  int64_t v4 = x_int_arg(a4, "ffi.call18 argument");
+  int64_t v5 = x_int_arg(a5, "ffi.call18 argument");
+  int64_t v6 = x_int_arg(a6, "ffi.call18 argument");
+  int64_t v7 = x_int_arg(a7, "ffi.call18 argument");
+  int64_t v8 = x_int_arg(a8, "ffi.call18 argument");
+  int64_t v9 = x_int_arg(a9, "ffi.call18 argument");
+  int64_t v10 = x_int_arg(a10, "ffi.call18 argument");
+  int64_t v11 = x_int_arg(a11, "ffi.call18 argument");
+  int64_t v12 = x_int_arg(a12, "ffi.call18 argument");
+  int64_t v13 = x_int_arg(a13, "ffi.call18 argument");
+  int64_t v14 = x_int_arg(a14, "ffi.call18 argument");
+  int64_t v15 = x_int_arg(a15, "ffi.call18 argument");
+  int64_t v16 = x_int_arg(a16, "ffi.call18 argument");
+  int64_t v17 = x_int_arg(a17, "ffi.call18 argument");
+  int64_t v18 = x_int_arg(a18, "ffi.call18 argument");
+  union { uintptr_t u; x_ffi_fn18_t f; } c; c.u = addr;
+  return x_int((int64_t)c.f(v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18));
+}
+static XVal x_builtin_ffi_last_r2(void) {
+  return x_int(0);
+}
 #undef X_FFI_ADDR
 
 /* ---- stack backtrace capture and symbolization ---- */
@@ -14613,6 +14715,13 @@ static XVal x_builtin_mem_write(XVal ptr_v, XVal bytes_v) {
   if (!ptr) return x_int(0);
   if (b->len > 0) memcpy((void *)ptr, b->data, b->len);
   return x_int((int64_t)b->len);
+}
+
+static XVal x_builtin_mem_write_u32(XVal ptr_v, XVal val_v) {
+  uintptr_t ptr = (uintptr_t)x_int_arg(ptr_v, "mem.writeU32 pointer");
+  uint32_t v = (uint32_t)x_int_arg(val_v, "mem.writeU32 value");
+  if (ptr) memcpy((void *)ptr, &v, sizeof v);
+  return x_int(4);
 }
 
 static XVal x_builtin_mem_read_cstr(XVal ptr_v) {

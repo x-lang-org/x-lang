@@ -454,8 +454,13 @@ let untag_int b reg = shl_imm b reg 16; sar_imm b reg 16
 let box_int b reg =
   shl_imm b reg 16;
   shr_imm b reg 16;
-  mov_imm64 b 1 tag_int_bits;
-  alu_rr b 0x09 reg 1
+  if reg = 1 then begin
+    mov_imm64 b 2 tag_int_bits;
+    alu_rr b 0x09 reg 2
+  end else begin
+    mov_imm64 b 1 tag_int_bits;
+    alu_rr b 0x09 reg 1
+  end
 
 let setcc_bool_rax b cc =
   setcc_al b cc;
@@ -1010,10 +1015,22 @@ let emit_float_binop st d op a b2 =
          ucomisd b 0 1;
          setcc_al b 0x5; setcc_cl b 0xA; u8 b 0x08; u8 b 0xC8;
          rex b ~w:true ~r:false ~x:false ~base:false; u8 b 0x0F; u8 b 0xB6; u8 b 0xC0
-     | "<" -> ucomisd b 1 0; setcc_al b 0xA
-     | "<=" -> ucomisd b 1 0; setcc_al b 0xB
-     | ">" -> ucomisd b 0 1; setcc_al b 0xA
-     | ">=" -> ucomisd b 0 1; setcc_al b 0xB
+     | "<" ->
+         ucomisd b 0 1;
+         setcc_al b 0x2; setcc_cl b 0xB; u8 b 0x20; u8 b 0xC8;
+         rex b ~w:true ~r:false ~x:false ~base:false; u8 b 0x0F; u8 b 0xB6; u8 b 0xC0
+     | "<=" ->
+         ucomisd b 0 1;
+         setcc_al b 0x6; setcc_cl b 0xB; u8 b 0x20; u8 b 0xC8;
+         rex b ~w:true ~r:false ~x:false ~base:false; u8 b 0x0F; u8 b 0xB6; u8 b 0xC0
+     | ">" ->
+         ucomisd b 0 1;
+         setcc_al b 0x7; setcc_cl b 0xB; u8 b 0x20; u8 b 0xC8;
+         rex b ~w:true ~r:false ~x:false ~base:false; u8 b 0x0F; u8 b 0xB6; u8 b 0xC0
+     | ">=" ->
+         ucomisd b 0 1;
+         setcc_al b 0x3; setcc_cl b 0xB; u8 b 0x20; u8 b 0xC8;
+         rex b ~w:true ~r:false ~x:false ~base:false; u8 b 0x0F; u8 b 0xB6; u8 b 0xC0
      | _ -> assert false);
     mov_imm64 b 1 tag_bool_bits;
     alu_rr b 0x09 0 1;
@@ -1193,7 +1210,7 @@ let emit_instr st (instr : instr) =
            store_slot st 0 d
        | TTInteger, SKInt, SKInt -> load_slot st 0 s; store_slot st 0 d
        | TTInteger, SKFloat, SKInt ->
-           load_slot st 0 s; movq_xmm_rax b 0; cvttsd2si_rax b; box_int b 0; store_slot st 0 d
+           load_slot st 0 s; movq_xmm_rax b 0; cvttsd2si_rax b; emit_box_int64_rax st d
        | TTAny, _, _ -> load_slot st 0 s; store_slot st 0 d
        | _ ->
            let code, _ = opcode_typetest tt in

@@ -618,6 +618,9 @@ record Stage1NativeBuilder {
     nb_record_field_kinds: [Stage1NativeRecordFieldKind],
     nb_record_field_strings: [boolean],
     nb_in_init_body: boolean,
+    nb_release: boolean,
+    nb_const_known: [boolean],
+    nb_const_values: [integer],
 }
 
 record Stage1NativeHelper {
@@ -1189,30 +1192,6 @@ function stage1_native_analyze_records(program: Stage1XirProgram) -> [Stage1Nati
                     stage1_native_record_note_field(kinds, fn.xname, rm, p.index,
                         stage1_native_kind_at(fn.xslot_kinds, p.value))
                 }
-                Stage1XirInstr.i_field_get(payload: _p) => {
-                    stage1_native_fail("unsupported instruction in function `" + fn.xname
-                        + "`: untyped field access (i_field_get, used for choices/tuples or records without static type metadata) is not supported by stage1_native")
-                }
-                Stage1XirInstr.i_field_set(payload: _p) => {
-                    stage1_native_fail("unsupported instruction in function `" + fn.xname
-                        + "`: untyped field assignment (i_field_set, used for choices/tuples or records without static type metadata) is not supported by stage1_native")
-                }
-                Stage1XirInstr.i_member_get(payload: _p) => {
-                    stage1_native_fail("unsupported instruction in function `" + fn.xname
-                        + "`: untyped member access (i_member_get) is not supported by stage1_native (use typed record field instructions)")
-                }
-                Stage1XirInstr.i_member_set(payload: _p) => {
-                    stage1_native_fail("unsupported instruction in function `" + fn.xname
-                        + "`: untyped member assignment (i_member_set) is not supported by stage1_native (use typed record field instructions)")
-                }
-                Stage1XirInstr.i_choice_new(payload: _p) => {
-                    stage1_native_fail("unsupported instruction in function `" + fn.xname
-                        + "`: choice construction (i_choice_new) is not supported by stage1_native")
-                }
-                Stage1XirInstr.i_choice_test(payload: _p) => {
-                    stage1_native_fail("unsupported instruction in function `" + fn.xname
-                        + "`: choice tests (i_choice_test) are not supported by stage1_native")
-                }
                 _ => { }
             }
             ii += 1
@@ -1232,6 +1211,8 @@ function stage1_native_program_uses_record_new(program: Stage1XirProgram) -> boo
         while ii < body.length() {
             when body[ii] is {
                 Stage1XirInstr.i_record_new(payload: _p) => { return true }
+                Stage1XirInstr.i_choice_new(payload: _p) => { return true }
+                Stage1XirInstr.i_make_tuple(payload: _p) => { return true }
                 _ => { }
             }
             ii += 1
@@ -1249,6 +1230,28 @@ function stage1_native_bool_slots(n: integer) -> [boolean] {
         out.push(false)
     }
     return out
+}
+
+function stage1_native_zero_slots(n: integer) -> [integer] {
+    let mutable out: [integer] = []
+    while out.length() < n {
+        out.push(0)
+    }
+    return out
+}
+
+function stage1_native_member_index(records: [Stage1XirRecordMeta], name: string) -> integer {
+    let mutable ri = 0
+    while ri < records.length() {
+        let rm = records[ri]
+        let mutable fi = 0
+        while fi < rm.rm_fields.length() {
+            if rm.rm_fields[fi] == name then { return fi }
+            fi += 1
+        }
+        ri += 1
+    }
+    return -1
 }
 
 // ---------------------------------------------------------------- string provenance analysis
@@ -2080,7 +2083,8 @@ function stage1_native_builder_new(
     records: [Stage1XirRecordMeta],
     record_field_kinds: [Stage1NativeRecordFieldKind],
     record_field_strings: [boolean],
-    in_init_body: boolean) -> Stage1NativeBuilder {
+    in_init_body: boolean,
+    release: boolean = false) -> Stage1NativeBuilder {
     let labels: [Stage1NativeLabel] = []
     let fixups: [Stage1NativeFixup] = []
     let calls: [Stage1NativeCallSite] = []
@@ -2109,7 +2113,10 @@ function stage1_native_builder_new(
         nb_records: records,
         nb_record_field_kinds: record_field_kinds,
         nb_record_field_strings: record_field_strings,
-        nb_in_init_body: in_init_body)
+        nb_in_init_body: in_init_body,
+        nb_release: release,
+        nb_const_known: stage1_native_bool_slots(nslots),
+        nb_const_values: stage1_native_zero_slots(nslots))
 }
 
 function stage1_native_slot_type_at(b: Stage1NativeBuilder, slot: integer) -> integer {
@@ -2219,6 +2226,21 @@ function stage1_native_emit_mov_r_imm64(mutable b: Stage1NativeBuilder, reg: int
     stage1_native_emit_rex(b, true, false, false, reg >= 8)
     stage1_native_emit_u8(b, 0xB8 + (reg & 7))
     stage1_native_emit_u64(b, value)
+}
+
+function stage1_native_emit_mov_r_imm32_sext64(mutable b: Stage1NativeBuilder, reg: integer, value: integer) {
+    stage1_native_emit_rex(b, true, false, false, reg >= 8)
+    stage1_native_emit_u8(b, 0xC7)
+    stage1_native_emit_modrm(b, 3, 0, reg)
+    stage1_native_emit_u32(b, value)
+}
+
+function stage1_native_emit_const_imm(mutable b: Stage1NativeBuilder, reg: integer, value: integer) {
+    if b.nb_release and value >= -2147483648 and value <= 2147483647 then {
+        stage1_native_emit_mov_r_imm32_sext64(b, reg, value)
+    } else {
+        stage1_native_emit_mov_r_imm64(b, reg, value)
+    }
 }
 
 // op dst, src (64-bit r/m64,r64 form: opcode = 01 add, 29 sub, 21 and, 09 or,
@@ -3356,7 +3378,7 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             if stage1_native_kind_is_float(dst_kind) then {
                 stage1_native_fail("i_const_int destination slot t" + string(p.dst) + " has float kind; use i_const_float_bits in function `" + b.nb_func + "`")
             }
-            stage1_native_emit_mov_r_imm64(b, 0, p.value)
+            stage1_native_emit_const_imm(b, 0, p.value)
             stage1_native_emit_store_slot(b, p.dst, 0)
             stage1_native_slot_set_type(b, p.dst, STAGE1_NATIVE_SLOT_TYPE_NONFLOAT)
         }
@@ -3375,7 +3397,7 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             if stage1_native_kind_is_float(dst_kind) then {
                 stage1_native_fail("i_const_bool destination slot t" + string(p.dst) + " has float kind in function `" + b.nb_func + "`")
             }
-            stage1_native_emit_mov_r_imm64(b, 0, stage1_native_bool_int(p.value))
+            stage1_native_emit_const_imm(b, 0, stage1_native_bool_int(p.value))
             stage1_native_emit_store_slot(b, p.dst, 0)
             stage1_native_slot_set_type(b, p.dst, STAGE1_NATIVE_SLOT_TYPE_NONFLOAT)
         }
@@ -3384,11 +3406,12 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             if stage1_native_kind_is_float(dst_kind) then {
                 stage1_native_fail("i_const_char destination slot t" + string(p.dst) + " has float kind in function `" + b.nb_func + "`")
             }
-            stage1_native_emit_mov_r_imm64(b, 0, p.value)
+            stage1_native_emit_const_imm(b, 0, p.value)
             stage1_native_emit_store_slot(b, p.dst, 0)
             stage1_native_slot_set_type(b, p.dst, STAGE1_NATIVE_SLOT_TYPE_NONFLOAT)
         }
         Stage1XirInstr.i_move(payload: p) => {
+            if b.nb_release and p.dst == p.src then { return }
             let src_str = stage1_native_slot_is_string(b.nb_string_slots, p.src)
             let dst_str = stage1_native_slot_is_string(b.nb_string_slots, p.dst)
             let src_kind = stage1_native_kind_at(b.nb_kinds, p.src)
@@ -4220,29 +4243,148 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             stage1_native_emit_load_slot(b, p.value, 1)
             stage1_native_emit_store_r64_base_disp(b, 0, 8 * p.index, 1)
         }
-        Stage1XirInstr.i_field_get(payload: _p) => {
-            stage1_native_fail("unsupported instruction in function `" + b.nb_func
-                + "`: untyped field access (i_field_get, used for choices/tuples or records without static type metadata) is not supported by stage1_native")
+        Stage1XirInstr.i_field_get(payload: p) => {
+            if p.obj < 0 or p.obj >= b.nb_nslots or p.dst < 0 or p.dst >= b.nb_nslots then {
+                stage1_native_fail("i_field_get slot out of range in function `" + b.nb_func + "`")
+            }
+            stage1_native_emit_load_slot(b, p.obj, 0)
+            stage1_native_emit_mov_r64_base_disp(b, 0, 0, 8 * (p.index + 1))
+            stage1_native_emit_store_slot(b, p.dst, 0)
+            b.nb_string_slots[p.dst] = false
+            if stage1_native_kind_is_float(stage1_native_kind_at(b.nb_kinds, p.dst)) then {
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_FLOAT
+            } else {
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
         }
-        Stage1XirInstr.i_field_set(payload: _p) => {
-            stage1_native_fail("unsupported instruction in function `" + b.nb_func
-                + "`: untyped field assignment (i_field_set, used for choices/tuples or records without static type metadata) is not supported by stage1_native")
+        Stage1XirInstr.i_field_set(payload: p) => {
+            if p.obj < 0 or p.obj >= b.nb_nslots or p.value < 0 or p.value >= b.nb_nslots then {
+                stage1_native_fail("i_field_set slot out of range in function `" + b.nb_func + "`")
+            }
+            stage1_native_emit_load_slot(b, p.obj, 0)
+            stage1_native_emit_load_slot(b, p.value, 1)
+            stage1_native_emit_store_r64_base_disp(b, 0, 8 * (p.index + 1), 1)
         }
-        Stage1XirInstr.i_member_get(payload: _p) => {
-            stage1_native_fail("unsupported instruction in function `" + b.nb_func
-                + "`: untyped member access (i_member_get) is not supported by stage1_native (use typed record field instructions)")
+        Stage1XirInstr.i_member_get(payload: p) => {
+            let idx = stage1_native_member_index(b.nb_records, p.name)
+            if idx < 0 then {
+                stage1_native_fail("unknown member `" + p.name + "` in function `" + b.nb_func + "`")
+            }
+            if p.obj < 0 or p.obj >= b.nb_nslots or p.dst < 0 or p.dst >= b.nb_nslots then {
+                stage1_native_fail("i_member_get slot out of range in function `" + b.nb_func + "`")
+            }
+            stage1_native_emit_load_slot(b, p.obj, 0)
+            stage1_native_emit_mov_r64_base_disp(b, 0, 0, 8 * idx)
+            stage1_native_emit_store_slot(b, p.dst, 0)
+            b.nb_string_slots[p.dst] = false
+            if stage1_native_kind_is_float(stage1_native_kind_at(b.nb_kinds, p.dst)) then {
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_FLOAT
+            } else {
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
         }
-        Stage1XirInstr.i_member_set(payload: _p) => {
-            stage1_native_fail("unsupported instruction in function `" + b.nb_func
-                + "`: untyped member assignment (i_member_set) is not supported by stage1_native (use typed record field instructions)")
+        Stage1XirInstr.i_member_set(payload: p) => {
+            let idx = stage1_native_member_index(b.nb_records, p.name)
+            if idx < 0 then {
+                stage1_native_fail("unknown member `" + p.name + "` in function `" + b.nb_func + "`")
+            }
+            if p.obj < 0 or p.obj >= b.nb_nslots or p.value < 0 or p.value >= b.nb_nslots then {
+                stage1_native_fail("i_member_set slot out of range in function `" + b.nb_func + "`")
+            }
+            stage1_native_emit_load_slot(b, p.obj, 0)
+            stage1_native_emit_load_slot(b, p.value, 1)
+            stage1_native_emit_store_r64_base_disp(b, 0, 8 * idx, 1)
         }
-        Stage1XirInstr.i_choice_new(payload: _p) => {
-            stage1_native_fail("unsupported instruction in function `" + b.nb_func
-                + "`: choice construction (i_choice_new) is not supported by stage1_native")
+        Stage1XirInstr.i_choice_new(payload: p) => {
+            if b.nb_in_init_body then {
+                stage1_native_fail("choice instructions are not supported in init_body by stage1_native")
+            }
+            if p.dst < 0 or p.dst >= b.nb_nslots then {
+                stage1_native_fail("i_choice_new dst slot out of range in function `" + b.nb_func + "`")
+            }
+            let mutable j = 0
+            while j < p.fields.length() {
+                if p.fields[j] < 0 or p.fields[j] >= b.nb_nslots then {
+                    stage1_native_fail("i_choice_new field slot out of range in function `" + b.nb_func + "`")
+                }
+                j += 1
+            }
+            let alloc_size = 8 * (p.fields.length() + 1)
+            stage1_native_emit_record_alloc(b, alloc_size)
+            stage1_native_emit_mov_rr(b, 8, 0)
+            let tag = p.choice_id * 4294967296 + p.variant_id
+            stage1_native_emit_mov_r_imm64(b, 1, tag)
+            stage1_native_emit_store_r64_base_disp(b, 8, 0, 1)
+            j = 0
+            while j < p.fields.length() {
+                stage1_native_emit_load_slot(b, p.fields[j], 1)
+                stage1_native_emit_store_r64_base_disp(b, 8, 8 * (j + 1), 1)
+                j += 1
+            }
+            stage1_native_emit_store_slot(b, p.dst, 8)
+            b.nb_string_slots[p.dst] = false
+            b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
         }
-        Stage1XirInstr.i_choice_test(payload: _p) => {
-            stage1_native_fail("unsupported instruction in function `" + b.nb_func
-                + "`: choice tests (i_choice_test) are not supported by stage1_native")
+        Stage1XirInstr.i_choice_test(payload: p) => {
+            if p.src < 0 or p.src >= b.nb_nslots or p.dst < 0 or p.dst >= b.nb_nslots then {
+                stage1_native_fail("i_choice_test slot out of range in function `" + b.nb_func + "`")
+            }
+            stage1_native_emit_load_slot(b, p.src, 0)
+            stage1_native_emit_mov_r64_base_disp(b, 1, 0, 0)
+            let tag = p.choice_id * 4294967296 + p.variant_id
+            stage1_native_emit_mov_r_imm64(b, 2, tag)
+            stage1_native_emit_alu_rr(b, 0x39, 1, 2)
+            stage1_native_emit_setcc_rax(b, 0x4)
+            stage1_native_emit_store_slot(b, p.dst, 0)
+            b.nb_string_slots[p.dst] = false
+            b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+        }
+        Stage1XirInstr.i_make_tuple(payload: p) => {
+            if b.nb_in_init_body then {
+                stage1_native_fail("tuple instructions are not supported in init_body by stage1_native")
+            }
+            if p.dst < 0 or p.dst >= b.nb_nslots then {
+                stage1_native_fail("i_make_tuple dst slot out of range in function `" + b.nb_func + "`")
+            }
+            let mutable j = 0
+            while j < p.items.length() {
+                if p.items[j] < 0 or p.items[j] >= b.nb_nslots then {
+                    stage1_native_fail("i_make_tuple item slot out of range in function `" + b.nb_func + "`")
+                }
+                j += 1
+            }
+            let mutable alloc_size = 8 * p.items.length()
+            if alloc_size == 0 then { alloc_size = 8 }
+            stage1_native_emit_record_alloc(b, alloc_size)
+            stage1_native_emit_mov_rr(b, 8, 0)
+            j = 0
+            while j < p.items.length() {
+                stage1_native_emit_load_slot(b, p.items[j], 1)
+                stage1_native_emit_store_r64_base_disp(b, 8, 8 * j, 1)
+                j += 1
+            }
+            stage1_native_emit_store_slot(b, p.dst, 8)
+            b.nb_string_slots[p.dst] = false
+            b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+        }
+        Stage1XirInstr.i_tuple_get(payload: p) => {
+            if p.obj < 0 or p.obj >= b.nb_nslots or p.dst < 0 or p.dst >= b.nb_nslots then {
+                stage1_native_fail("i_tuple_get slot out of range in function `" + b.nb_func + "`")
+            }
+            stage1_native_emit_load_slot(b, p.obj, 0)
+            stage1_native_emit_mov_r64_base_disp(b, 0, 0, 8 * p.index)
+            stage1_native_emit_store_slot(b, p.dst, 0)
+            b.nb_string_slots[p.dst] = false
+            if stage1_native_kind_is_float(stage1_native_kind_at(b.nb_kinds, p.dst)) then {
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_FLOAT
+            } else {
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
+        }
+        Stage1XirInstr.i_fail(message: _msg) => {
+            stage1_native_emit_u8(b, 0x0F)
+            stage1_native_emit_u8(b, 0x0B)
+            stage1_native_emit_return_none(b)
         }
         Stage1XirInstr.i_builtin(payload: p) => {
             if p.name == "print" then {
@@ -4512,10 +4654,11 @@ function stage1_native_build_function(
     sigs: [Stage1NativeFuncSig],
     records: [Stage1XirRecordMeta],
     record_field_kinds: [Stage1NativeRecordFieldKind],
-    record_field_strings: [boolean]) -> Stage1NativeFunction {
+    record_field_strings: [boolean],
+    release: boolean = false) -> Stage1NativeFunction {
     stage1_native_validate_function(func, target)
     let frame_size = stage1_native_frame_size(func.xnslots)
-    let mutable b = stage1_native_builder_new(target, func.xnslots, func.xname, string_table, string_offsets, data_address, has_data, func.xslot_kinds, globals, global_is_string, global_kinds, globals_address, func.xret_kind, sigs, records, record_field_kinds, record_field_strings, false)
+    let mutable b = stage1_native_builder_new(target, func.xnslots, func.xname, string_table, string_offsets, data_address, has_data, func.xslot_kinds, globals, global_is_string, global_kinds, globals_address, func.xret_kind, sigs, records, record_field_kinds, record_field_strings, false, release)
     // Seed parameter string provenance from the program-wide analysis so
     // comparisons/length/print on string parameters work inside callees.
     when stage1_native_find_sig(sigs, func.xname) is {
@@ -4615,7 +4758,8 @@ function stage1_native_build_init_function(
     sigs: [Stage1NativeFuncSig],
     records: [Stage1XirRecordMeta],
     record_field_kinds: [Stage1NativeRecordFieldKind],
-    record_field_strings: [boolean]) -> Stage1NativeFunction {
+    record_field_strings: [boolean],
+    release: boolean = false) -> Stage1NativeFunction {
     if init_slots < 0 or init_slots > 1048576 then {
         stage1_native_fail("invalid init slot count " + string(init_slots))
     }
@@ -4628,7 +4772,7 @@ function stage1_native_build_init_function(
     let mutable b = stage1_native_builder_new(
         target, nslots, STAGE1_NATIVE_INIT_FUNCTION_NAME, string_table, string_offsets,
         data_address, has_data, empty_kinds, globals, global_is_string, global_kinds, globals_address,
-        Stage1XirScalarKind.sk_unknown, sigs, records, record_field_kinds, record_field_strings, true)
+        Stage1XirScalarKind.sk_unknown, sigs, records, record_field_kinds, record_field_strings, true, release)
     stage1_native_emit_prologue(b, frame_size)
     let mutable i = 0
     while i < init_body.length() {
@@ -4894,7 +5038,10 @@ function stage1_native_helper_builder(name: string, target: Stage1NativeTarget) 
         nb_records: empty_records,
         nb_record_field_kinds: empty_record_kinds,
         nb_record_field_strings: empty_record_strings,
-        nb_in_init_body: false)
+        nb_in_init_body: false,
+        nb_release: false,
+        nb_const_known: [],
+        nb_const_values: [])
 }
 
 // Emits the Win64 print helper:
@@ -4944,7 +5091,10 @@ function stage1_native_build_print_helper() -> Stage1NativeHelper {
         nb_records: empty_records,
         nb_record_field_kinds: empty_record_kinds,
         nb_record_field_strings: empty_record_strings,
-        nb_in_init_body: false)
+        nb_in_init_body: false,
+        nb_release: false,
+        nb_const_known: [],
+        nb_const_values: [])
     let mutable external_calls: [Stage1NativeExternalCall] = []
     stage1_native_emit_prologue(b, 80)
     // mov [rbp-8], rcx  (save NativeString pointer)
@@ -5762,7 +5912,7 @@ function stage1_native_helper_function(name: string, helper: Stage1NativeHelper,
         nf_frame_size: frame_size)
 }
 
-function stage1_native_compile_program_inner(program: Stage1XirProgram, target: Stage1NativeTarget, data_address: integer, globals_address: integer, heap_state_address: integer) -> Stage1NativeProgram {
+function stage1_native_compile_program_inner(program: Stage1XirProgram, target: Stage1NativeTarget, data_address: integer, globals_address: integer, heap_state_address: integer, release: boolean = false) -> Stage1NativeProgram {
     if program.global_asm.length() > 0 then {
         stage1_native_fail("global assembly is not supported")
     }
@@ -5876,7 +6026,7 @@ function stage1_native_compile_program_inner(program: Stage1XirProgram, target: 
         compiled.push(stage1_native_build_function(
             f, target, string_table, string_offsets, data_address, has_data,
             program.globals, global_is_string, program.global_kinds, globals_address, sigs,
-            program.records, record_field_kinds, string_sigs.nss_record_field_strings))
+            program.records, record_field_kinds, string_sigs.nss_record_field_strings, release))
         fi += 1
     }
     if program.init_body.length() > 0 then {
@@ -5885,7 +6035,7 @@ function stage1_native_compile_program_inner(program: Stage1XirProgram, target: 
             target, program.init_slots, program.init_body, string_table, string_offsets,
             data_address, has_data, program.globals, global_is_string, program.global_kinds,
             globals_address, sigs, program.records, record_field_kinds,
-            string_sigs.nss_record_field_strings))
+            string_sigs.nss_record_field_strings, release))
     }
     let mutable helpers: [Stage1NativeHelperEntry] = []
     if not stage1_native_target_is_linux(target) then {
@@ -6104,18 +6254,28 @@ function stage1_native_compile_program_inner(program: Stage1XirProgram, target: 
         np_external_calls: program_external)
 }
 
+function stage1_native_compile_program_with_heap_addresses_mode(
+    program: Stage1XirProgram,
+    target: Stage1NativeTarget,
+    string_data_address: integer,
+    globals_address: integer,
+    heap_state_address: integer,
+    is_release: boolean) -> Result<Stage1NativeProgram, Stage1NativeError> {
+    try {
+        return Result.ok(value: stage1_native_compile_program_inner(program, target, string_data_address, globals_address, heap_state_address, is_release))
+    } catch e: Stage1NativeError {
+        return Result.error(problem: e)
+    }
+    return Result.error(problem: Stage1NativeError(message: "unreachable"))
+}
+
 function stage1_native_compile_program_with_heap_addresses(
     program: Stage1XirProgram,
     target: Stage1NativeTarget,
     string_data_address: integer,
     globals_address: integer,
     heap_state_address: integer) -> Result<Stage1NativeProgram, Stage1NativeError> {
-    try {
-        return Result.ok(value: stage1_native_compile_program_inner(program, target, string_data_address, globals_address, heap_state_address))
-    } catch e: Stage1NativeError {
-        return Result.error(problem: e)
-    }
-    return Result.error(problem: Stage1NativeError(message: "unreachable"))
+    return stage1_native_compile_program_with_heap_addresses_mode(program, target, string_data_address, globals_address, heap_state_address, false)
 }
 
 function stage1_native_compile_program_with_addresses(

@@ -174,9 +174,10 @@ function stage1_native_link_compile_pe(
     program: Stage1XirProgram,
     string_address: integer,
     globals_address: integer,
-    heap_state_address: integer) -> Result<Stage1NativeProgram, Stage1NativeLinkError> {
-    when stage1_native.compile_program_with_heap_addresses(
-        program, Stage1NativeTarget.nt_windows, string_address, globals_address, heap_state_address) is {
+    heap_state_address: integer,
+    is_release: boolean = false) -> Result<Stage1NativeProgram, Stage1NativeLinkError> {
+    when stage1_native.compile_program_with_heap_addresses_mode(
+        program, Stage1NativeTarget.nt_windows, string_address, globals_address, heap_state_address, is_release) is {
         Result.ok(value: c) => { return Result.ok(value: c) }
         Result.error(problem: e) => {
             return Result.error(problem: Stage1NativeLinkError(
@@ -338,7 +339,7 @@ function stage1_native_link_pe_heap_stub(
     return stub
 }
 
-function stage1_native_link_pe_at(program: Stage1XirProgram, base_rva: integer) -> Result<Stage1NativeLinkOutput, Stage1NativeLinkError> {
+function stage1_native_link_pe_at(program: Stage1XirProgram, base_rva: integer, is_release: boolean = false) -> Result<Stage1NativeLinkOutput, Stage1NativeLinkError> {
     if base_rva <= 0 or (base_rva % STAGE1_NATIVE_LINK_SECTION_ALIGNMENT) != 0 then {
         return Result.error(problem: Stage1NativeLinkError(
             kind: Stage1NativeLinkErrorKind.nle_unsupported,
@@ -402,7 +403,7 @@ function stage1_native_link_pe_at(program: Stage1XirProgram, base_rva: integer) 
         np_main_name: "",
         np_main_offset: -1,
         np_external_calls: [])
-    when stage1_native_link_compile_pe(program, placeholder_string, placeholder_globals, placeholder_heap) is {
+    when stage1_native_link_compile_pe(program, placeholder_string, placeholder_globals, placeholder_heap, is_release) is {
         Result.ok(value: compiled) => { first = compiled }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
@@ -435,7 +436,7 @@ function stage1_native_link_pe_at(program: Stage1XirProgram, base_rva: integer) 
         if has_globals then {
             globals_address = STAGE1_NATIVE_LINK_IMAGE_BASE + globals_rva
         }
-        when stage1_native_link_compile_pe(program, string_address, globals_address, heap_state_address) is {
+        when stage1_native_link_compile_pe(program, string_address, globals_address, heap_state_address, is_release) is {
             Result.ok(value: compiled2) => {
                 if bytes.length(compiled2.np_code) != compiled_code_size then {
                     return Result.error(problem: Stage1NativeLinkError(
@@ -595,5 +596,9 @@ function stage1_native_link_pe_at(program: Stage1XirProgram, base_rva: integer) 
 }
 
 function stage1_native_link_pe(program: Stage1XirProgram, base_rva: integer = 0x1000) -> Result<Stage1NativeLinkOutput, Stage1NativeLinkError> {
-    return stage1_native_link_pe_at(program, base_rva)
+    return stage1_native_link_pe_at(program, base_rva, false)
+}
+
+function stage1_native_link_pe_mode(program: Stage1XirProgram, is_release: boolean, base_rva: integer = 0x1000) -> Result<Stage1NativeLinkOutput, Stage1NativeLinkError> {
+    return stage1_native_link_pe_at(program, base_rva, is_release)
 }

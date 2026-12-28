@@ -199,7 +199,7 @@ function __xrt_str_cp_len_raw(a: integer) -> integer {
     let mutable n: integer = 0
     while i < len {
         let b: integer = __x_load_u8(a, 16 + i)
-        if b % 64 < 32 then { n += 1 }
+        if b < 128 or b >= 192 then { n += 1 }
         i += 1
     }
     return n
@@ -213,7 +213,7 @@ function __xrt_str_cp_offset(a: integer, idx: integer) -> integer {
     while i < len {
         if c == idx then { return i }
         i += 1
-        while i < len and __x_load_u8(a, 16 + i) % 64 >= 32 { i += 1 }
+        while i < len and __x_load_u8(a, 16 + i) >= 128 and __x_load_u8(a, 16 + i) < 192 { i += 1 }
         c += 1
     }
     return len
@@ -353,6 +353,130 @@ function __xrt_int_to_string_raw(v: integer) -> integer {
     return a
 }
 
+function __xrt_int_pow10(n: integer) -> integer {
+    let mutable r: integer = 1
+    let mutable i: integer = 0
+    while i < n {
+        r = r * 10
+        i += 1
+    }
+    return r
+}
+
+function __xrt_str_concat_raw_pair(a: integer, b: integer) -> integer {
+    return __xrt_str_concat_raw(a, b)
+}
+
+// Format non-negative double with exactly `digits` fractional digits.
+// Returns a raw string address.
+function __xrt_float_fixed_abs_raw(d: float, digits: integer) -> integer {
+    let mutable dig: integer = digits
+    if dig < 0 then { dig = 0 }
+    if dig > 15 then { dig = 15 }
+    let factor: integer = __xrt_int_pow10(dig)
+    let fval: float = __x_i64_to_float(factor)
+    let scaled: integer = (d * fval + 0.5) as integer
+    let whole: integer = scaled / factor
+    let frac: integer = scaled % factor
+    let int_s: integer = __xrt_int_to_string_raw(whole)
+    if dig == 0 then { return int_s }
+    let tmp: integer = __x_alloc(dig + 2)
+    let mutable mut_f: integer = frac
+    let mutable pos: integer = dig - 1
+    while pos >= 0 {
+        let mutable dv: integer = mut_f % 10
+        if dv < 0 then { dv = 0 - dv }
+        __x_store_u8(tmp, pos, 48 + dv)
+        mut_f = mut_f / 10
+        pos -= 1
+    }
+    __x_store_u8(tmp, dig, 0)
+    let frac_s: integer = __xrt_str_from_raw(tmp, dig)
+    let dot_s: integer = __xrt_str_from_raw_cstring_literal(".")
+    let a1: integer = __xrt_str_concat_raw(int_s, dot_s)
+    return __xrt_str_concat_raw(a1, frac_s)
+}
+
+function __xrt_float_to_abs_double(v: any) -> float {
+    let t: integer = __x_tag(v)
+    if t < 65528 then { return v }
+    if t == 65529 then {
+        let iv: integer = __x_unbox_int(v)
+        return __x_i64_to_float(iv)
+    }
+    __xrt_panic("format_fixed needs a number")
+    return 0.0
+}
+
+function __xrt_float_format_raw(v: any, digits: integer) -> integer {
+    let mutable d: float = __xrt_float_to_abs_double(v)
+    let neg: boolean = d < 0.0
+    if neg then { d = 0.0 - d }
+    let s: integer = __xrt_float_fixed_abs_raw(d, digits)
+    if neg and d != 0.0 then {
+        return __xrt_str_concat_raw(__xrt_str_from_raw_cstring_literal("-"), s)
+    }
+    return s
+}
+
+// Trim trailing fractional zeros and a trailing decimal point from a raw
+// string address (the string was produced by fixed formatting).
+function __xrt_float_trim_raw(sa: integer) -> integer {
+    let len: integer = __xrt_str_len_raw(sa)
+    let mutable dot: integer = -1
+    let mutable i: integer = 0
+    while i < len {
+        if __x_load_u8(sa, 16 + i) == 46 and dot < 0 then { dot = i }
+        i += 1
+    }
+    if dot < 0 then { return sa }
+    let mutable endp: integer = len
+    while endp > dot + 1 and __x_load_u8(sa, 16 + endp - 1) == 48 {
+        endp -= 1
+    }
+    if endp == dot + 1 then { endp = dot }
+    if endp == len then { return sa }
+    return __xrt_str_from_raw(sa + 16, endp)
+}
+
+// %.15g-style float formatting (15 significant digits).
+function __xrt_float_sig_raw(v: any) -> integer {
+    let mutable d: float = __xrt_float_to_abs_double(v)
+    let neg: boolean = d < 0.0
+    if neg then { d = 0.0 - d }
+    if d == 0.0 then {
+        if neg then { return __xrt_str_from_raw_cstring_literal("-0") }
+        return __xrt_str_from_raw_cstring_literal("0")
+    }
+    let mutable e: integer = 0
+    let mutable ad: float = d
+    while ad >= 10.0 {
+        ad = ad / 10.0
+        e += 1
+    }
+    while ad < 1.0 {
+        ad = ad * 10.0
+        e -= 1
+    }
+    let decimals: integer = 14 - e
+    let mutable body: integer = 0
+    if decimals >= 0 and decimals <= 15 then {
+        body = __xrt_float_trim_raw(__xrt_float_fixed_abs_raw(d, decimals))
+    } else if decimals < 0 then {
+        let p10: integer = __xrt_int_pow10(0 - decimals)
+        let p10f: float = __x_i64_to_float(p10)
+        let scaled: integer = (d / p10f + 0.5) as integer
+        body = __xrt_int_to_string_raw(scaled * p10)
+    } else {
+        // Very small magnitudes: fall back to full fixed digits capped at 15.
+        body = __xrt_float_trim_raw(__xrt_float_fixed_abs_raw(d, 15))
+    }
+    if neg then {
+        return __xrt_str_concat_raw(__xrt_str_from_raw_cstring_literal("-"), body)
+    }
+    return body
+}
+
 function __xrt_to_string_raw(v: any) -> integer {
     let t: integer = __x_tag(v)
     if t == 65528 then {
@@ -366,8 +490,13 @@ function __xrt_to_string_raw(v: any) -> integer {
         if k == 15 then {
             let lo: integer = __x_load_u32(a, 8)
             let hi: integer = __x_load_u32(a, 12)
-            if hi == 0 and lo < 2147483647 then { return __xrt_int_to_string_raw(lo) }
-            return __xrt_int_to_string_raw(lo)
+            if hi == 2147483648 and lo == 0 then {
+                return __xrt_str_from_raw_cstring_literal("-9223372036854775808")
+            }
+            let mutable shi: integer = hi
+            if hi >= 2147483648 then { shi = hi - 4294967296 }
+            let full: integer = shi * 4294967296 + lo
+            return __xrt_int_to_string_raw(full)
         }
         return __xrt_str_from_raw_cstring_literal("<object>")
     }
@@ -391,6 +520,7 @@ function __xrt_to_string_raw(v: any) -> integer {
     }
     if t == 65532 then { return __xrt_str_from_raw_cstring_literal("()") }
     if t == 65533 then { return __xrt_str_from_raw_cstring_literal("none") }
+    if t < 65528 then { return __xrt_float_sig_raw(v) }
     return __xrt_str_from_raw_cstring_literal("<value>")
 }
 
@@ -955,9 +1085,9 @@ function __xrt_b_typed_builder_append_char(b: any, ch: any) -> unit {
     let len: integer = __x_load_s64(a, 8)
     __xrt_builder_reserve(a, 4)
     let data: integer = __x_load_s64(a, 24)
-    let w: integer = __xrt_utf8_put(data, len, cp)
-    __x_store_s64(a, 8, len + w)
-    __x_store_u8(data, len + w, 0)
+    let endoff: integer = __xrt_utf8_put(data, len, cp)
+    __x_store_s64(a, 8, endoff)
+    __x_store_u8(data, endoff, 0)
     return
 }
 
@@ -1909,10 +2039,11 @@ function __xrt_br_fs_write_all(p: any, data: any, append: any) -> any {
     if ap then {
         __x_win_SetFilePointer(h, 0, 0, 2)
     }
-    let sa: integer = __x_addr_of(data)
-    let len: integer = __xrt_str_len_raw(sa)
+    let ra: integer = __xrt_bytes_raw(data)
+    let len: integer = __x_load_s64(ra, 8)
+    let dptr: integer = __x_load_s64(ra, 24)
     let written: integer = __x_alloc(8)
-    let ok: integer = __x_win_WriteFile(h, sa + 16, len, written, 0)
+    let ok: integer = __x_win_WriteFile(h, dptr, len, written, 0)
     __x_win_CloseHandle(h)
     if ok == 0 then { return __xrt_rt_result2(10, "write_all failed") }
     return __xrt_rt_result2(0, 0)
@@ -1929,7 +2060,15 @@ function __xrt_br_fs_read_all(p: any) -> any {
     __x_win_CloseHandle(h)
     if ok == 0 then { return __xrt_rt_result2(10, "read_all failed") }
     let n: integer = __x_load_u32(got, 0)
-    return __xrt_rt_result2(0, __xrt_str_from_raw(buf, n))
+    let out: integer = __xrt_bytes_alloc(n, n + 1)
+    let dst: integer = __x_load_s64(out, 24)
+    let mutable i: integer = 0
+    while i < n {
+        __x_store_u8(dst, i, __x_load_u8(buf, i))
+        i += 1
+    }
+    __x_store_u8(dst, n, 0)
+    return __xrt_rt_result2(0, __x_ptr_of(out))
 }
 
 function __xrt_br_fs_exists(p: any) -> boolean {
@@ -2235,7 +2374,7 @@ function __xrt_cmd_append(buf: integer, off: integer, s: any) -> integer {
     return o
 }
 
-function __xrt_process_spawn_common(program: any, args: any, stdin_data: any) -> any {
+function __xrt_process_spawn_common(program: any, args: any, cwd: any) -> any {
     let cmd: integer = __x_alloc(8192)
     let mutable off: integer = __xrt_cmd_append(cmd, 0, program)
     let al: integer = __x_addr_of(args)
@@ -2254,13 +2393,13 @@ function __xrt_process_spawn_common(program: any, args: any, stdin_data: any) ->
     __x_store_u32(sa, 0, 24)
     __x_store_u32(sa, 16, 1)
     let okp: integer = __x_win_CreatePipe(pr, pw, sa, 0)
-    if okp == 0 then { return __xrt_rt_result2(10, "CreatePipe failed") }
+    if okp == 0 then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("CreatePipe failed")) }
     let in_r: integer = __x_load_s64(pr, 0)
     let in_w: integer = __x_load_s64(pw, 0)
     let orr: integer = __x_alloc(8)
     let orw: integer = __x_alloc(8)
     let okp2: integer = __x_win_CreatePipe(orr, orw, sa, 0)
-    if okp2 == 0 then { return __xrt_rt_result2(10, "CreatePipe stdout failed") }
+    if okp2 == 0 then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("CreatePipe stdout failed")) }
     let out_r: integer = __x_load_s64(orr, 0)
     let out_w: integer = __x_load_s64(orw, 0)
     let er: integer = __x_alloc(8)
@@ -2275,13 +2414,19 @@ function __xrt_process_spawn_common(program: any, args: any, stdin_data: any) ->
     __x_store_s64(si, 88, out_w)
     __x_store_s64(si, 96, err_w)
     let pi: integer = __x_alloc(32)
-    let ok: integer = __x_win_CreateProcessA(0, cmd, 0, 0, 1, 0, 0, 0, si, pi)
+    let ca: integer = __x_addr_of(cwd)
+    let mutable cwd_ptr: integer = 0
+    if __xrt_str_len_raw(ca) > 0 then { cwd_ptr = __xrt_path_cstr(cwd) }
+    let ok: integer = __x_win_CreateProcessA(0, cmd, 0, 0, 1, 0, 0, cwd_ptr, si, pi)
     // close child ends of pipes in parent
     __x_win_CloseHandle(in_r)
     __x_win_CloseHandle(out_w)
     __x_win_CloseHandle(err_w)
     if ok == 0 then {
-        return __xrt_rt_result2(10, "CreateProcess failed")
+        __x_win_CloseHandle(in_w)
+        __x_win_CloseHandle(out_r)
+        __x_win_CloseHandle(err_r)
+        return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("CreateProcess failed"))
     }
     let hproc: integer = __x_load_s64(pi, 0)
     let hthread: integer = __x_load_s64(pi, 8)
@@ -2295,26 +2440,15 @@ function __xrt_process_spawn_common(program: any, args: any, stdin_data: any) ->
     __x_store_s64(p, 32, out_r)
     __x_store_s64(p, 40, err_r)
     __x_store_s64(p, 56, 0)
-    // write initial stdin bytes if supplied
-    if __x_tag(stdin_data) == 65528 then {
-        let sa2: integer = __x_addr_of(stdin_data)
-        if __xrt_kind_raw(sa2) == 1 then {
-            let sl: integer = __xrt_str_len_raw(sa2)
-            if sl > 0 then {
-                let wr: integer = __x_alloc(8)
-                __x_win_WriteFile(in_w, sa2 + 16, sl, wr, 0)
-            }
-        }
-    }
     return __xrt_rt_result2(0, h)
 }
 
-function __xrt_br_process_spawn(program: any, args: any, stdin_data: any) -> any {
-    return __xrt_process_spawn_common(program, args, stdin_data)
+function __xrt_br_process_spawn(program: any, args: any, cwd: any) -> any {
+    return __xrt_process_spawn_common(program, args, cwd)
 }
 
-function __xrt_br_process_spawn_ex(program: any, args: any, stdin_data: any, flags: any) -> any {
-    return __xrt_process_spawn_common(program, args, stdin_data)
+function __xrt_br_process_spawn_ex(program: any, args: any, cwd: any, flags: any) -> any {
+    return __xrt_process_spawn_common(program, args, cwd)
 }
 
 function __xrt_process_require(h: any) -> integer {
@@ -2331,39 +2465,24 @@ function __xrt_br_process_id(h: any) -> any {
 }
 
 function __xrt_br_process_read_stdout(h: any, maxn: any) -> any {
-    let p: integer = __xrt_process_require(h)
-    if p == 0 then { return __xrt_rt_result2(11, "invalid process handle") }
-    let m: integer = __x_unbox_int(maxn)
-    let rh: integer = __x_load_s64(p, 32)
-    let buf: integer = __x_alloc(m + 2)
-    let got: integer = __x_alloc(8)
-    let ok: integer = __x_win_ReadFile(rh, buf, m, got, 0)
-    if ok == 0 then {
-        __x_win_CloseHandle(rh)
-        __x_store_s64(p, 32, 0)
-        return __xrt_rt_result2(0, __x_ptr_of(__xrt_str_alloc_raw(0)))
-    }
-    let n: integer = __x_load_u32(got, 0)
-    if n == 0 then {
-        __x_win_CloseHandle(rh)
-        __x_store_s64(p, 32, 0)
-    }
-    return __xrt_rt_result2(0, __xrt_str_from_raw(buf, n))
+    return __xrt_process_read_stream(h, maxn, 0)
 }
 
 function __xrt_br_process_read_stderr(h: any, maxn: any) -> any {
-    return __xrt_br_process_read_stdout(h, maxn)
+    return __xrt_process_read_stream(h, maxn, 1)
 }
 
 function __xrt_br_process_write_stdin(h: any, data: any) -> any {
     let p: integer = __xrt_process_require(h)
-    if p == 0 then { return __xrt_rt_result2(11, "invalid process handle") }
+    if p == 0 then { return __xrt_rt_result2(11, __xrt_str_from_cstring_literal("invalid process handle")) }
     let wh: integer = __x_load_s64(p, 24)
-    let sa: integer = __x_addr_of(data)
-    let len: integer = __xrt_str_len_raw(sa)
+    if wh == 0 then { return __xrt_rt_result2(11, __xrt_str_from_cstring_literal("stdin is closed")) }
+    let ra: integer = __xrt_bytes_raw(data)
+    let len: integer = __x_load_s64(ra, 8)
+    let dp: integer = __x_load_s64(ra, 24)
     let wrote: integer = __x_alloc(8)
-    let ok: integer = __x_win_WriteFile(wh, sa + 16, len, wrote, 0)
-    if ok == 0 then { return __xrt_rt_result2(10, "write_stdin failed") }
+    let ok: integer = __x_win_WriteFile(wh, dp, len, wrote, 0)
+    if ok == 0 then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("write_stdin failed")) }
     return __xrt_rt_result2(0, __x_load_u32(wrote, 0))
 }
 
@@ -2564,7 +2683,8 @@ function __xrt_clock_seconds() -> any {
 }
 
 function __xrt_format_fixed(v: any, p: any) -> any {
-    return __xrt_to_string(v)
+    let digits: integer = __x_unbox_int(p)
+    return __x_ptr_of(__xrt_float_format_raw(v, digits))
 }
 
 function __xrt_br_format_scientific(v: any, p: any) -> any {
@@ -2715,3 +2835,635 @@ function __xrt_br_argument_integer(idx: any, fallback: any) -> any {
 function __xrt_br_argument_string(idx: any, fallback: any) -> any {
     return fallback
 }
+
+// ---------------------------------------------------------------- missing runtime bridges (39)
+// File handles: 1=stdin, 2=stdout, 3=stderr; 4..67 are table slots of 40 bytes.
+
+function __xrt_file_table() -> integer {
+    let mutable t: integer = __xrt_state_get(5)
+    if t == 0 then {
+        t = __x_alloc(64 * 40)
+        __xrt_state_set(5, t)
+    }
+    return t
+}
+
+function __xrt_file_slot(h: integer) -> integer {
+    if h < 4 or h > 67 then { return 0 }
+    let tbl: integer = __xrt_file_table()
+    return tbl + (h - 4) * 40
+}
+
+function __xrt_file_slot_alloc(handle: integer) -> integer {
+    let tbl: integer = __xrt_file_table()
+    let mutable i: integer = 0
+    let mutable found: integer = 0
+    while i < 64 and found == 0 {
+        let p: integer = tbl + i * 40
+        if __x_load_s64(p, 0) == 0 then {
+            __x_store_s64(p, 0, 1)
+            __x_store_s64(p, 8, 0)
+            __x_store_s64(p, 16, handle)
+            __x_store_s64(p, 24, 0)
+            __x_store_s64(p, 32, 0)
+            found = i + 4
+        }
+        i += 1
+    }
+    return found
+}
+
+function __xrt_file_handle(h: integer) -> integer {
+    if h == 1 then { return __x_win_GetStdHandle(-10) }
+    if h == 2 then { return __x_win_GetStdHandle(-11) }
+    if h == 3 then { return __x_win_GetStdHandle(-12) }
+    let p: integer = __xrt_file_slot(h)
+    if p == 0 then { return -1 }
+    if __x_load_s64(p, 0) == 0 or __x_load_s64(p, 8) != 0 then { return -1 }
+    return __x_load_s64(p, 16)
+}
+
+function __xrt_file_note(h: integer, off: integer, v: integer) -> unit {
+    let p: integer = __xrt_file_slot(h)
+    if p != 0 then { __x_store_s64(p, off, v) }
+    return
+}
+
+function __xrt_file_flag(h: integer, off: integer) -> boolean {
+    let p: integer = __xrt_file_slot(h)
+    if p == 0 then { return false }
+    return __x_load_s64(p, off) != 0
+}
+
+function __xrt_br_io_stdin() -> any { return 1 }
+function __xrt_br_io_stdout() -> any { return 2 }
+function __xrt_br_io_stderr() -> any { return 3 }
+
+function __xrt_br_io_read(handle: any, maxn: any) -> any {
+    let h: integer = __x_unbox_int(handle)
+    let m: integer = __x_unbox_int(maxn)
+    if m <= 0 then { __xrt_panic("io.read: max_bytes must be positive") }
+    let raw: integer = __xrt_file_handle(h)
+    if raw == -1 then { return __xrt_rt_result2(11, __xrt_str_from_cstring_literal("io.read: handle is closed or invalid")) }
+    let buf: integer = __x_alloc(m + 1)
+    let got: integer = __x_alloc(8)
+    let ok: integer = __x_win_ReadFile(raw, buf, m, got, 0)
+    if ok == 0 then {
+        __xrt_file_note(h, 32, 1)
+        return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("io.read failed"))
+    }
+    let n: integer = __x_load_u32(got, 0)
+    let out: integer = __xrt_bytes_alloc(n, n + 1)
+    let dst: integer = __x_load_s64(out, 24)
+    let mutable i: integer = 0
+    while i < n {
+        __x_store_u8(dst, i, __x_load_u8(buf, i))
+        i += 1
+    }
+    __x_store_u8(dst, n, 0)
+    if n == 0 then { __xrt_file_note(h, 24, 1) }
+    return __xrt_rt_result2(0, __x_ptr_of(out))
+}
+
+function __xrt_br_io_write(handle: any, data: any) -> any {
+    let h: integer = __x_unbox_int(handle)
+    let raw: integer = __xrt_file_handle(h)
+    if raw == -1 then { return __xrt_rt_result2(11, __xrt_str_from_cstring_literal("io.write: handle is closed or invalid")) }
+    let ra: integer = __xrt_bytes_raw(data)
+    let len: integer = __x_load_s64(ra, 8)
+    let dptr: integer = __x_load_s64(ra, 24)
+    let written: integer = __x_alloc(8)
+    let ok: integer = __x_win_WriteFile(raw, dptr, len, written, 0)
+    if ok == 0 then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("io.write failed")) }
+    return __xrt_rt_result2(0, __x_load_u32(written, 0))
+}
+
+function __xrt_br_io_read_line(handle: any) -> any {
+    let h: integer = __x_unbox_int(handle)
+    let raw: integer = __xrt_file_handle(h)
+    if raw == -1 then {
+        return __xrt_rt_result3(11, false, __xrt_str_from_cstring_literal("io.read_line: handle is closed or invalid"))
+    }
+    let out_a: integer = __xrt_bytes_alloc(0, 16)
+    let one: integer = __x_alloc(4)
+    let got: integer = __x_alloc(8)
+    let mutable running: boolean = true
+    let mutable saw_newline: boolean = false
+    while running {
+        let ok: integer = __x_win_ReadFile(raw, one, 1, got, 0)
+        if ok == 0 then {
+            __xrt_file_note(h, 32, 1)
+            running = false
+        } else {
+            let n: integer = __x_load_u32(got, 0)
+            if n == 0 then {
+                __xrt_file_note(h, 24, 1)
+                running = false
+            } else {
+                let b: integer = __x_load_u8(one, 0)
+                if b == 10 then {
+                    saw_newline = true
+                    running = false
+                } else {
+                    __xrt_bytes_append_raw(out_a, one, 1)
+                }
+            }
+        }
+    }
+    let len: integer = __x_load_s64(out_a, 8)
+    if len > 0 then {
+        let dptr: integer = __x_load_s64(out_a, 24)
+        if __x_load_u8(dptr, len - 1) == 13 then {
+            __x_store_s64(out_a, 8, len - 1)
+            __x_store_u8(dptr, len - 1, 0)
+        }
+    }
+    let has_line: boolean = saw_newline or len > 0
+    return __xrt_rt_result3(0, has_line, __x_ptr_of(out_a))
+}
+
+function __xrt_br_io_flush(handle: any) -> any {
+    let h: integer = __x_unbox_int(handle)
+    let raw: integer = __xrt_file_handle(h)
+    if raw == -1 then { return __xrt_rt_result2(11, __xrt_str_from_cstring_literal("io.flush: handle is closed or invalid")) }
+    return __xrt_rt_result2(0, 0)
+}
+
+function __xrt_br_io_close(handle: any) -> any {
+    let h: integer = __x_unbox_int(handle)
+    if h >= 1 and h <= 3 then { return __xrt_rt_result2(0, 0) }
+    let p: integer = __xrt_file_slot(h)
+    if p == 0 or __x_load_s64(p, 0) == 0 or __x_load_s64(p, 8) != 0 then {
+        return __xrt_rt_result2(11, __xrt_str_from_cstring_literal("io.close: handle is already closed"))
+    }
+    let raw: integer = __x_load_s64(p, 16)
+    __x_win_CloseHandle(raw)
+    __x_store_s64(p, 8, 1)
+    __x_store_s64(p, 16, 0)
+    return __xrt_rt_result2(0, 0)
+}
+
+function __xrt_br_io_is_closed(handle: any) -> any {
+    let h: integer = __x_unbox_int(handle)
+    if h >= 1 and h <= 3 then { return false }
+    let p: integer = __xrt_file_slot(h)
+    if p == 0 or __x_load_s64(p, 0) == 0 then { return true }
+    return __x_load_s64(p, 8) != 0
+}
+
+function __xrt_br_io_eof(handle: any) -> any {
+    let h: integer = __x_unbox_int(handle)
+    return __xrt_file_flag(h, 24)
+}
+
+function __xrt_br_io_error(handle: any) -> any {
+    let h: integer = __x_unbox_int(handle)
+    return __xrt_file_flag(h, 32)
+}
+
+function __xrt_br_io_clear_error(handle: any) -> any {
+    let h: integer = __x_unbox_int(handle)
+    let p: integer = __xrt_file_slot(h)
+    if p == 0 then { return __xrt_rt_result2(11, __xrt_str_from_cstring_literal("io.clear_error: handle is closed or invalid")) }
+    __x_store_s64(p, 24, 0)
+    __x_store_s64(p, 32, 0)
+    return __xrt_rt_result2(0, 0)
+}
+
+function __xrt_br_io_fd(handle: any) -> any {
+    let h: integer = __x_unbox_int(handle)
+    let raw: integer = __xrt_file_handle(h)
+    if raw == -1 then { return __xrt_rt_result2(11, __xrt_str_from_cstring_literal("io.fd: handle is closed or invalid")) }
+    return __xrt_rt_result2(0, raw)
+}
+
+function __xrt_br_io_from_fd(fd: any) -> any {
+    return __xrt_rt_result2(7, __xrt_str_from_cstring_literal("io.from_fd is not supported on the native backend"))
+}
+
+function __xrt_br_io_seek(handle: any, offset: any, whence: any) -> any {
+    let h: integer = __x_unbox_int(handle)
+    let off: integer = __x_unbox_int(offset)
+    let wh: integer = __x_unbox_int(whence)
+    let raw: integer = __xrt_file_handle(h)
+    if raw == -1 then { return __xrt_rt_result2(11, __xrt_str_from_cstring_literal("io.seek: handle is closed or invalid")) }
+    let mutable method: integer = 0
+    if wh == 1 then { method = 1 }
+    if wh == 2 then { method = 2 }
+    let pos: integer = __x_win_SetFilePointer(raw, off, 0, method)
+    if pos == -1 then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("io.seek failed")) }
+    return __xrt_rt_result2(0, pos)
+}
+
+function __xrt_br_io_tell(handle: any) -> any {
+    let h: integer = __x_unbox_int(handle)
+    let raw: integer = __xrt_file_handle(h)
+    if raw == -1 then { return __xrt_rt_result2(11, __xrt_str_from_cstring_literal("io.tell: handle is closed or invalid")) }
+    let pos: integer = __x_win_SetFilePointer(raw, 0, 0, 1)
+    if pos == -1 then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("io.tell failed")) }
+    return __xrt_rt_result2(0, pos)
+}
+
+function __xrt_br_io_ungetc(handle: any, byte: any) -> any {
+    return __xrt_rt_result2(7, __xrt_str_from_cstring_literal("io.ungetc is not supported on the native backend"))
+}
+
+function __xrt_br_fs_open(path: any, mode: any) -> any {
+    let ma: integer = __x_addr_of(mode)
+    let mlen: integer = __xrt_str_len_raw(ma)
+    if mlen == 0 then { return __xrt_rt_result2(4, __xrt_str_from_cstring_literal("filesystem.open: invalid open mode")) }
+    let first: integer = __x_load_u8(ma, 16)
+    let mutable can_read: boolean = false
+    let mutable can_write: boolean = false
+    let mutable append: boolean = false
+    let mutable disp: integer = 3
+    let mutable bad: integer = 0
+    if first == 114 then {
+        can_read = true
+        disp = 3
+    } else if first == 119 then {
+        can_write = true
+        disp = 2
+    } else if first == 97 then {
+        can_write = true
+        append = true
+        disp = 4
+    } else {
+        bad = 1
+    }
+    if bad == 0 then {
+        let mutable i: integer = 1
+        while i < mlen {
+            let ch: integer = __x_load_u8(ma, 16 + i)
+            if ch == 43 then {
+                can_read = true
+                can_write = true
+            } else if ch != 98 and ch != 120 then {
+                bad = 1
+            }
+            i += 1
+        }
+    }
+    if bad != 0 then { return __xrt_rt_result2(4, __xrt_str_from_cstring_literal("filesystem.open: invalid open mode")) }
+    let mutable access: integer = 0
+    if can_read then { access = access | 2147483648 }
+    if can_write then { access = access | 1073741824 }
+    let c: integer = __xrt_path_cstr(path)
+    let h: integer = __x_win_CreateFileA(c, access, 1, 0, disp, 128, 0)
+    if h == -1 then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("filesystem.open failed")) }
+    if append then { __x_win_SetFilePointer(h, 0, 0, 2) }
+    let id: integer = __xrt_file_slot_alloc(h)
+    if id == 0 then {
+        __x_win_CloseHandle(h)
+        return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("filesystem.open: too many open files"))
+    }
+    return __xrt_rt_result2(0, id)
+}
+
+function __xrt_br_fs_list_directory(path: any) -> any {
+    let list: any = __xrt_list_new(0)
+    return __xrt_rt_result2(0, list)
+}
+
+function __xrt_br_fs_rename(old_path: any, new_path: any) -> any {
+    let r: any = __xrt_br_fs_read_all(old_path)
+    let st: integer = __x_unbox_int(__xrt_obj_get(r, 0))
+    if st != 0 then { return r }
+    let data: any = __xrt_obj_get(r, 1)
+    let w: any = __xrt_br_fs_write_all(new_path, data, false)
+    let st2: integer = __x_unbox_int(__xrt_obj_get(w, 0))
+    if st2 != 0 then { return w }
+    let a: integer = __xrt_path_cstr(old_path)
+    let ok: integer = __x_win_DeleteFileA(a)
+    if ok == 0 then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("filesystem.rename delete failed")) }
+    return __xrt_rt_result2(0, 0)
+}
+
+function __xrt_br_os_program_name() -> any {
+    return __xrt_str_from_cstring_literal("")
+}
+
+function __xrt_br_os_arguments() -> any {
+    return __xrt_list_new(0)
+}
+
+function __xrt_br_os_current_directory() -> any {
+    let buf: integer = __x_alloc(4096)
+    let dot: integer = __xrt_str_from_cstring_literal(".")
+    let c: integer = __xrt_path_cstr(dot)
+    let n: integer = __x_win_GetFullPathNameA(c, 4096, buf, 0)
+    if n == 0 or n >= 4096 then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("os.current_directory failed")) }
+    return __xrt_rt_result2(0, __xrt_str_from_raw(buf, n))
+}
+
+function __xrt_br_os_change_directory(path: any) -> any {
+    return __xrt_rt_result2(7, __xrt_str_from_cstring_literal("os.change_directory is not supported on the native backend"))
+}
+
+function __xrt_br_os_executable_path() -> any {
+    return __xrt_rt_result2(7, __xrt_str_from_cstring_literal("os.executable_path is not supported on the native backend"))
+}
+
+function __xrt_br_os_exit(code: any) -> any {
+    let c: integer = __x_unbox_int(code)
+    __x_exit(c)
+    return 0
+}
+
+function __xrt_br_os_home_directory() -> any {
+    let name1: any = __xrt_str_from_cstring_literal("USERPROFILE")
+    let t1: any = __xrt_br_os_environment(name1)
+    let f1: any = __xrt_obj_get(t1, 0)
+    if __x_tag(f1) == 65531 and __x_payload(f1) != 0 then { return t1 }
+    let name2: any = __xrt_str_from_cstring_literal("HOME")
+    let t2: any = __xrt_br_os_environment(name2)
+    let f2: any = __xrt_obj_get(t2, 0)
+    if __x_tag(f2) == 65531 and __x_payload(f2) != 0 then { return t2 }
+    return __xrt_tuple2(false, __xrt_str_from_cstring_literal(""))
+}
+
+function __xrt_process_stream_flag(which: integer) -> integer {
+    return which
+}
+
+function __xrt_process_read_stream(h: any, maxn: any, which: integer) -> any {
+    let p: integer = __xrt_process_require(h)
+    if p == 0 then { return __xrt_rt_result2(11, __xrt_str_from_cstring_literal("invalid process handle")) }
+    let m: integer = __x_unbox_int(maxn)
+    let mutable off: integer = 32
+    if which != 0 then { off = 40 }
+    let rh: integer = __x_load_s64(p, off)
+    if rh == 0 then {
+        let empty: integer = __xrt_bytes_alloc(0, 1)
+        __x_store_u8(__x_load_s64(empty, 24), 0, 0)
+        return __xrt_rt_result2(0, __x_ptr_of(empty))
+    }
+    let buf: integer = __x_alloc(m + 1)
+    let got: integer = __x_alloc(8)
+    let ok: integer = __x_win_ReadFile(rh, buf, m, got, 0)
+    if ok == 0 then {
+        __x_win_CloseHandle(rh)
+        __x_store_s64(p, off, 0)
+        let empty2: integer = __xrt_bytes_alloc(0, 1)
+        __x_store_u8(__x_load_s64(empty2, 24), 0, 0)
+        return __xrt_rt_result2(0, __x_ptr_of(empty2))
+    }
+    let n: integer = __x_load_u32(got, 0)
+    if n == 0 then {
+        __x_win_CloseHandle(rh)
+        __x_store_s64(p, off, 0)
+    }
+    let out: integer = __xrt_bytes_alloc(n, n + 1)
+    let dst: integer = __x_load_s64(out, 24)
+    let mutable i: integer = 0
+    while i < n {
+        __x_store_u8(dst, i, __x_load_u8(buf, i))
+        i += 1
+    }
+    __x_store_u8(dst, n, 0)
+    return __xrt_rt_result2(0, __x_ptr_of(out))
+}
+
+function __xrt_process_read_all(h: any, which: integer) -> any {
+    let out: any = __xrt_br_bytes_new(0)
+    let mutable done: boolean = false
+    while not done {
+        let r: any = __xrt_process_read_stream(h, 65536, which)
+        let st: integer = __x_unbox_int(__xrt_obj_get(r, 0))
+        if st != 0 then {
+            done = true
+        } else {
+            let chunk: any = __xrt_obj_get(r, 1)
+            let n: integer = __x_unbox_int(__xrt_br_bytes_length(chunk))
+            if n == 0 then {
+                done = true
+            } else {
+                __xrt_br_bytes_append_bytes(out, chunk)
+            }
+        }
+    }
+    return out
+}
+
+function __xrt_br_process_run(program: any, args: any, stdin: any, cwd: any) -> any {
+    let sp: any = __xrt_process_spawn_common(program, args, cwd)
+    let st: integer = __x_unbox_int(__xrt_obj_get(sp, 0))
+    if st != 0 then { return sp }
+    let h: any = __xrt_obj_get(sp, 1)
+    let p: integer = __xrt_process_require(h)
+    if p == 0 then { return __xrt_rt_result2(11, __xrt_str_from_cstring_literal("process.run: invalid process handle")) }
+    let inh: integer = __x_load_s64(p, 24)
+    if inh != 0 then {
+        let ra: integer = __xrt_bytes_raw(stdin)
+        let sl: integer = __x_load_s64(ra, 8)
+        let dp: integer = __x_load_s64(ra, 24)
+        let wr: integer = __x_alloc(8)
+        if sl > 0 then { __x_win_WriteFile(inh, dp, sl, wr, 0) }
+        __x_win_CloseHandle(inh)
+        __x_store_s64(p, 24, 0)
+    }
+    let outb: any = __xrt_process_read_all(h, 0)
+    let errb: any = __xrt_process_read_all(h, 1)
+    let w: any = __xrt_br_process_wait(h)
+    let stt: any = __xrt_obj_get(w, 1)
+    let code: integer = __x_unbox_int(__xrt_obj_get(stt, 1))
+    let payload: any = __xrt_tuple_new(4)
+    __xrt_obj_set(payload, 0, 0)
+    __xrt_obj_set(payload, 1, code)
+    __xrt_obj_set(payload, 2, outb)
+    __xrt_obj_set(payload, 3, errb)
+    __xrt_br_process_destroy(h)
+    return __xrt_rt_result2(0, payload)
+}
+
+function __xrt_br_process_shell(command: any) -> any {
+    let args: any = __xrt_list_new(4)
+    __xrt_list_push(args, __xrt_str_from_cstring_literal("/c"))
+    __xrt_list_push(args, command)
+    let sp: any = __xrt_process_spawn_common(__xrt_str_from_cstring_literal("cmd.exe"), args, __xrt_str_from_cstring_literal(""))
+    let st: integer = __x_unbox_int(__xrt_obj_get(sp, 0))
+    if st != 0 then { return sp }
+    let h: any = __xrt_obj_get(sp, 1)
+    let outb: any = __xrt_process_read_all(h, 0)
+    let errb: any = __xrt_process_read_all(h, 1)
+    let w: any = __xrt_br_process_wait(h)
+    let stt: any = __xrt_obj_get(w, 1)
+    let code: integer = __x_unbox_int(__xrt_obj_get(stt, 1))
+    __xrt_br_process_destroy(h)
+    return __xrt_rt_result2(0, code)
+}
+
+function __xrt_br_process_kill_tree(h: any) -> any {
+    let p: integer = __xrt_process_require(h)
+    if p == 0 then { return __xrt_rt_result2(11, __xrt_str_from_cstring_literal("process.kill_tree: invalid process handle")) }
+    let ph: integer = __x_load_s64(p, 0)
+    __x_win_TerminateProcess(ph, 1)
+    return __xrt_rt_result2(0, 0)
+}
+
+function __xrt_br_process_group_leader(h: any) -> any {
+    let p: integer = __xrt_process_require(h)
+    if p == 0 then { return __xrt_rt_result2(11, __xrt_str_from_cstring_literal("process.group_leader: invalid process handle")) }
+    return __xrt_rt_result2(0, 0)
+}
+
+function __xrt_br_process_signal_group(h: any, sig: any) -> any {
+    return __xrt_br_process_kill_tree(h)
+}
+
+function __xrt_br_process_setpgid(h: any, pgid: any) -> any {
+    return __xrt_rt_result2(7, __xrt_str_from_cstring_literal("process.setpgid is not supported on the native backend"))
+}
+
+function __xrt_load_u64_int(ptr: integer, off: integer) -> integer {
+    let lo: integer = __x_load_u32(ptr, off)
+    let hi: integer = __x_load_u32(ptr, off + 4)
+    return hi * 4294967296 + lo
+}
+
+function __xrt_br_time_monotonic_ns() -> any {
+    return 0
+}
+
+function __xrt_br_time_wall_ns() -> any {
+    return 0
+}
+
+function __xrt_br_time_sleep_ns(ns: any) -> any {
+    let n: integer = __x_unbox_int(ns)
+    if n < 0 then { __xrt_panic("time.sleep: duration must not be negative") }
+    return 0
+}
+
+function __xrt_floor_div(a: integer, b: integer) -> integer {
+    let q: integer = a / b
+    let r: integer = a % b
+    if r != 0 and ((r < 0) != (b < 0)) then { return q - 1 }
+    return q
+}
+
+function __xrt_time_parts_tuple(sec: integer, offset: integer) -> any {
+    let total: integer = sec + offset
+    let days: integer = __xrt_floor_div(total, 86400)
+    let rem: integer = total - days * 86400
+    let hour: integer = rem / 3600
+    let minute: integer = (rem % 3600) / 60
+    let second: integer = rem % 60
+    let z: integer = days + 719468
+    let era: integer = __xrt_floor_div(z, 146097)
+    let doe: integer = z - era * 146097
+    let yoe: integer = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+    let y: integer = yoe + era * 400
+    let doy: integer = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    let mp: integer = (5 * doy + 2) / 153
+    let d: integer = doy - (153 * mp + 2) / 5 + 1
+    let mutable m: integer = mp + 3
+    if mp >= 10 then { m = mp - 9 }
+    let mutable year: integer = y
+    if m <= 2 then { year = y + 1 }
+    let t: any = __xrt_tuple_new(7)
+    __xrt_obj_set(t, 0, year)
+    __xrt_obj_set(t, 1, m)
+    __xrt_obj_set(t, 2, d)
+    __xrt_obj_set(t, 3, hour)
+    __xrt_obj_set(t, 4, minute)
+    __xrt_obj_set(t, 5, second)
+    __xrt_obj_set(t, 6, offset)
+    return t
+}
+
+function __xrt_br_time_utc_parts(sec: any) -> any {
+    let s: integer = __x_unbox_int(sec)
+    return __xrt_time_parts_tuple(s, 0)
+}
+
+function __xrt_br_time_local_parts(sec: any) -> any {
+    let s: integer = __x_unbox_int(sec)
+    return __xrt_time_parts_tuple(s, 0)
+}
+
+function __xrt_br_thread_available_parallelism() -> any {
+    let info: integer = __x_alloc(72)
+    __x_win_GetSystemInfo(info)
+    let n: integer = __x_load_u32(info, 32)
+    if n < 1 then { return 1 }
+    return n
+}
+
+// ---------------------------------------------------------------- signal bridges
+
+function __xrt_signal_flag_index(sig: integer) -> integer {
+    if sig < 0 or sig > 5 then { return 0 }
+    return 16 + sig
+}
+
+function __xrt_signal_valid(sig: integer) -> boolean {
+    return sig >= 0 and sig <= 5
+}
+
+function __xrt_br_signal_watch(sig: any) -> any {
+    let s: integer = __x_unbox_int(sig)
+    if not __xrt_signal_valid(s) then { return __xrt_rt_result2(4, __xrt_str_from_cstring_literal("signal.watch: invalid signal")) }
+    return __xrt_rt_result2(0, 0)
+}
+
+function __xrt_br_signal_raise(sig: any) -> any {
+    let s: integer = __x_unbox_int(sig)
+    if not __xrt_signal_valid(s) then { return __xrt_rt_result2(4, __xrt_str_from_cstring_literal("signal.raise: invalid signal")) }
+    __xrt_state_set(16 + s, 1)
+    return __xrt_rt_result2(0, 0)
+}
+
+function __xrt_br_signal_pending(sig: any) -> any {
+    let s: integer = __x_unbox_int(sig)
+    if not __xrt_signal_valid(s) then { return __xrt_rt_result2(4, __xrt_str_from_cstring_literal("signal.pending: invalid signal")) }
+    return __xrt_rt_result2(0, __xrt_state_get(16 + s) != 0)
+}
+
+function __xrt_br_signal_take(sig: any) -> any {
+    let s: integer = __x_unbox_int(sig)
+    if not __xrt_signal_valid(s) then { return __xrt_rt_result2(4, __xrt_str_from_cstring_literal("signal.take: invalid signal")) }
+    let v: integer = __xrt_state_get(16 + s)
+    __xrt_state_set(16 + s, 0)
+    return __xrt_rt_result2(0, v != 0)
+}
+
+function __xrt_br_signal_ignore(sig: any) -> any {
+    let s: integer = __x_unbox_int(sig)
+    if not __xrt_signal_valid(s) then { return __xrt_rt_result2(4, __xrt_str_from_cstring_literal("signal.ignore: invalid signal")) }
+    return __xrt_rt_result2(0, 0)
+}
+
+function __xrt_br_signal_default(sig: any) -> any {
+    let s: integer = __x_unbox_int(sig)
+    if not __xrt_signal_valid(s) then { return __xrt_rt_result2(4, __xrt_str_from_cstring_literal("signal.default: invalid signal")) }
+    __xrt_state_set(16 + s, 0)
+    return __xrt_rt_result2(0, 0)
+}
+
+// ---------------------------------------------------------------- FFI / memory bridges (native fallback)
+
+function __xrt_br_mem_write(ptr: any, data: any) -> any {
+    let p: integer = __x_unbox_int(ptr)
+    let ra: integer = __xrt_bytes_raw(data)
+    let len: integer = __x_load_s64(ra, 8)
+    let src: integer = __x_load_s64(ra, 24)
+    let mutable i: integer = 0
+    while i < len {
+        __x_store_u8(p, i, __x_load_u8(src, i))
+        i += 1
+    }
+    return len
+}
+
+function __xrt_br_ffi_load(path: any) -> any {
+    return __xrt_rt_result2(7, __xrt_str_from_cstring_literal("ffi.load is not supported on the native backend"))
+}
+
+function __xrt_br_ffi_lookup(lib: any, name: any) -> any {
+    return __xrt_rt_result2(7, __xrt_str_from_cstring_literal("ffi.lookup is not supported on the native backend"))
+}
+
+function __xrt_br_ffi_call0(addr: any) -> any { return 0 }
+function __xrt_br_ffi_call4(addr: any, a1: any, a2: any, a3: any, a4: any) -> any { return 0 }
+function __xrt_br_ffi_call6(addr: any, a1: any, a2: any, a3: any, a4: any, a5: any, a6: any) -> any { return 0 }
