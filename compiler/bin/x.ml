@@ -1984,6 +1984,42 @@ let () =
   | "work" :: rest ->
       let rest = filter_globals g ~cmd:"work" rest in
       exit (Xcli_work.main rest)
+  | "cc" :: rest ->
+      let rest = filter_globals g ~cmd:"cc" rest in
+      exit (Xcli_toolchain_c.cc_main rest)
+  | "ar" :: rest ->
+      let rest = filter_globals g ~cmd:"ar" rest in
+      exit (Xcli_toolchain_c.ar_main rest)
+  | "nm" :: rest ->
+      let rest = filter_globals g ~cmd:"nm" rest in
+      exit (Xcli_toolchain_c.nm_main rest)
+  | "objdump" :: rest ->
+      let rest = filter_globals g ~cmd:"objdump" rest in
+      exit (Xcli_toolchain_c.objdump_main rest)
+  | "strip" :: rest ->
+      let rest = filter_globals g ~cmd:"strip" rest in
+      exit (Xcli_toolchain_c.strip_main rest)
+  | "go" :: rest ->
+      let rest = filter_globals g ~cmd:"go" rest in
+      exit (Xcli_toolchain_go.go_main rest)
+  | "zig" :: rest ->
+      let rest = filter_globals g ~cmd:"zig" rest in
+      exit (Xcli_toolchain_zig.zig_main rest)
+  | "cargo" :: rest ->
+      let rest = filter_globals g ~cmd:"cargo" rest in
+      exit (Xcli_toolchain_rust.cargo_main rest)
+  | "rustc" :: rest ->
+      let rest = filter_globals g ~cmd:"rustc" rest in
+      exit (Xcli_toolchain_rust.rustc_main rest)
+  | "rustfmt" :: rest ->
+      let rest = filter_globals g ~cmd:"rustfmt" rest in
+      exit (Xcli_toolchain_rust.rustfmt_main rest)
+  | "clippy" :: rest ->
+      let rest = filter_globals g ~cmd:"clippy" rest in
+      exit (Xcli_toolchain_rust.clippy_main rest)
+  | "rustdoc" :: rest ->
+      let rest = filter_globals g ~cmd:"rustdoc" rest in
+      exit (Xcli_toolchain_rust.rustdoc_main rest)
   | cmd :: _ when is_option cmd ->
       Printf.eprintf "x: unknown option `%s`\n%s\n" cmd Xcli_help.usage;
       exit 2

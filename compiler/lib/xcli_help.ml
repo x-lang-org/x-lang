@@ -24,6 +24,18 @@ Usage:
   x fmt [options] [file.x ...]
   x mod <subcommand> [options]
   x work <subcommand> [options]
+  x cc [options] <file...>
+  x ar [options] <operation> <archive> [members...]
+  x nm [options] <file...>
+  x objdump [options] <file...>
+  x strip [options] <file...>
+  x go <command> [arguments]
+  x zig <command> [options]
+  x cargo <command> [options]
+  x rustc [options] <file.rs>
+  x rustfmt [options] [file.rs ...]
+  x clippy [options] [-- args...]
+  x rustdoc [options] <file.rs>
   x version [--short]
   x help [command]
 
@@ -46,6 +58,18 @@ Commands:
   fmt       Format X source code in the canonical style (xfmt)
   mod       Manage x.mod module manifests (init, tidy)
   work      Manage x.work workspace manifests (init, use)
+  cc        C compiler driver (forwards to the host C compiler)
+  ar        Create/list/extract static libraries (native ar)
+  nm        List object-file symbols (native nm)
+  objdump   Display object-file headers, symbols and disassembly (native)
+  strip     Remove debug sections from object files (native)
+  go        Go toolchain driver (build/run/test/fmt/vet/doc/env/mod/work/...)
+  zig       Zig toolchain driver (build/test/fmt/init/targets/env/cc/ar/...)
+  cargo     Rust toolchain driver (new/build/check/run/test/fmt/clippy/pkg/...)
+  rustc     Rust compiler driver (forwards to the host rustc)
+  rustfmt   Rust formatter (forwards to the host rustfmt)
+  clippy    Rust linter (alias of cargo clippy)
+  rustdoc   Rust documentation generator (forwards to the host rustdoc)
   version   Print compiler version
   help      Show general or command-specific help
 
@@ -944,7 +968,8 @@ Show general help, or help for one command.
 
 Commands:
   build, run, bench, profile, diff-opt, xir, check, env, test, list, clean,
-  init, new, vet, doc, fmt, mod, work, version, help
+  init, new, vet, doc, fmt, mod, work, cc, ar, nm, objdump, strip, go, zig,
+  cargo, rustc, rustfmt, clippy, rustdoc, version, help
 |}
 
 let command_help = function
@@ -966,6 +991,18 @@ let command_help = function
   | "fmt" -> Some fmt_help
   | "mod" -> Some mod_help
   | "work" -> Some work_help
+  | "cc" -> Some Xcli_toolchain_help.cc_help
+  | "ar" -> Some Xcli_toolchain_help.ar_help
+  | "nm" -> Some Xcli_toolchain_help.nm_help
+  | "objdump" -> Some Xcli_toolchain_help.objdump_help
+  | "strip" -> Some Xcli_toolchain_help.strip_help
+  | "go" -> Some Xcli_toolchain_help.go_help
+  | "zig" -> Some Xcli_toolchain_help.zig_help
+  | "cargo" -> Some Xcli_toolchain_help.cargo_help
+  | "rustc" -> Some Xcli_toolchain_help.rustc_help
+  | "rustfmt" -> Some Xcli_toolchain_help.rustfmt_help
+  | "clippy" -> Some Xcli_toolchain_help.clippy_help
+  | "rustdoc" -> Some Xcli_toolchain_help.rustdoc_help
   | "version" -> Some version_help
   | "help" -> Some help_help
   | _ -> None
