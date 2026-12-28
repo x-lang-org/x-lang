@@ -31,6 +31,32 @@
 // Every stage returns or throws its own error record; the driver folds them
 // into Stage1DriverError(message, line, column).  Parser/loader/lower errors
 // carry 1-based line and column; codegen errors have no source position.
+//
+// FTLC middle-end pipeline API (see the "FTLC pipeline driver API" section):
+//   stage1_driver_pipeline_resolve(spec) -> Result<string, string>
+//   stage1_driver_pipeline_compile(source, extra_dirs, pipeline, profile)
+//       -> Result<Stage1DriverPipelineResult, Stage1DriverError>
+//   stage1_driver_pipeline_compile_ast(program, pipeline, profile)
+//   stage1_driver_lower_source_with_pipeline(source, extra_dirs, pipeline, profile)
+//   stage1_driver_compile_source_with_pipeline(source, extra_dirs, pipeline, profile)
+//   stage1_driver_facts_json(source, source_label, extra_dirs, pipeline, profile)
+//   stage1_driver_cache_compile(source, extra_dirs, pipeline, profile,
+//       cache_root, cache_kind, use_cache)
+//       -> Result<Stage1DriverCacheCompileResult, Stage1DriverError>
+//   stage1_driver_diff_opt_source(source, source_label, extra_dirs, pipeline,
+//       cc, cflags, target, prog_args) -> Result<Stage1DriverDiffOptResult, ...>
+//   stage1_driver_parse_diff_opt_args(args) -> Stage1DriverDiffOptArgs
+//   stage1_driver_diff_opt_run(args) -> Stage1DriverDiffOptOutput
+//   stage1_driver_diff_opt_render_human(result) / _render_json(result)
+//   stage1_driver_load_program(source, extra_dirs)
+// The `--pipeline` spec accepts legacy/none/off, debug, release/xir-opt/
+// default/gated/all, opt, mir, mir-opt, ssa, hir, hir-release, or a
+// comma-separated pass list (stage0 names local_const_fold/dead_pure map to
+// const_fold/dce).  `profile` is "", "debug" or "release"; "debug" keeps
+// unoptimized XIR, "release" forces release optimization, "" follows the
+// pipeline spec.  `Stage1DriverBuildArgs` / `Stage1DriverRunArgs` carry the
+// parsed `--pipeline`, `--facts`, `--cache`/`--no-cache`, `-j/--jobs`,
+// `--debug`/`--release` fields for the CLI in stage1_main.x.
 
 module stage1_driver
 
@@ -38,16 +64,22 @@ import bytes
 import errors
 import filesystem
 import floattext
+import maps
 import math
 import os
 import path
+import process
 import stage1_ast
+import stage1_cache
 import stage1_codegen
+import stage1_hir
 import stage1_interface_check
 import stage1_layout
 import stage1_lexer
 import stage1_lower
+import stage1_opt
 import stage1_parser
+import stage1_pipeline
 import stage1_stdlib_loader
 import stage1_token
 import stage1_xir
@@ -196,6 +228,1250 @@ function stage1_driver_codegen(xir: Stage1XirProgram) -> Result<string, Stage1Dr
             column: 0))
     }
     return Result.error(problem: Stage1DriverError(message: "unreachable", line: 0, column: 0))
+}
+
+// ---------------------------------------------------------------- FTLC pipeline driver API
+//
+// Pure-X entry points for the layered middle-end pipeline (HIR -> MIR -> SSA
+// -> LIR -> XIR) and the XIR release optimizer, exposed for the CLI in
+// `stage1_main.x`:
+//
+//   stage1_driver_pipeline_resolve(spec) -> Result<string, string>
+//       Canonicalize a `--pipeline` spec: legacy/none/off, debug, release/
+//       xir-opt/default/gated/all, opt, mir, mir-opt, ssa, hir, hir-release,
+//       or a comma-separated list of pass names (stage0 names
+//       `local_const_fold`/`dead_pure` map to `const_fold`/`dce`).
+//   stage1_driver_pipeline_compile(source, extra_dirs, pipeline, profile)
+//       -> Result<Stage1DriverPipelineResult, Stage1DriverError>
+//       Full frontend + middle-end pipeline.  `profile` is "", "debug" or
+//       "release"; "debug" forces unoptimized XIR, "release" forces release
+//       optimization, "" follows the pipeline spec.
+//   stage1_driver_compile_source_with_pipeline(source, extra_dirs, pipeline,
+//       profile) -> Result<string, Stage1DriverError>
+//       Same pipeline followed by C23 codegen.
+//   stage1_driver_facts_json(source, source_label, extra_dirs, pipeline,
+//       profile) -> Result<string, Stage1DriverError>
+//       Per-function pipeline facts JSON (`x-stage1-facts-v1` schema).
+//   stage1_driver_cache_compile(source, extra_dirs, pipeline, profile,
+//       cache_root, cache_kind, use_cache)
+//       -> Result<Stage1DriverCacheCompileResult, Stage1DriverError>
+//       Content-addressed C-text cache over `stage1_cache` (key includes
+//       source SHA-256, canonical pipeline, profile, target and flags).
+//   stage1_driver_diff_opt_source(...) / stage1_driver_diff_opt_run(args)
+//       Compile debug (unoptimized XIR, C -O0) and release (release XIR,
+//       C -O3), run both and compare exit code/stdout/stderr.
+//
+// `stage1_driver_load_program(source, extra_dirs)` exposes the parse +
+// import-load + interface-check frontend stage.
+
+record Stage1DriverPipelineResult {
+    xir: Stage1XirProgram,
+    pipeline_name: string,
+    profile: string,
+    passes: [string],
+    optimized: boolean,
+    notes: [string],
+    input_instructions: integer,
+    output_instructions: integer,
+}
+
+record Stage1DriverCacheCompileResult {
+    c_text: string,
+    status: string,
+    key: string,
+    message: string,
+}
+
+record Stage1DriverRunCapture {
+    exit_code: integer,
+    stdout: string,
+    stderr: string,
+}
+
+record Stage1DriverDiffOptResult {
+    ok: boolean,
+    file: string,
+    stage: string,
+    message: string,
+    debug_exit: integer,
+    release_exit: integer,
+    debug_stdout: string,
+    release_stdout: string,
+    debug_stderr: string,
+    release_stderr: string,
+    match_exit: boolean,
+    match_stdout: boolean,
+    match_stderr: boolean,
+    debug_pipeline: string,
+    release_pipeline: string,
+    debug_c_bytes: integer,
+    release_c_bytes: integer,
+}
+
+record Stage1DriverDiffOptArgs {
+    input: string,
+    has_input: boolean,
+    json: boolean,
+    cc: string,
+    cflags: string,
+    includes: [string],
+    pipeline: string,
+    prog_args: [string],
+    help: boolean,
+    error: string,
+}
+
+record Stage1DriverDiffOptOutput {
+    text: string,
+    exit_code: integer,
+    ok: boolean,
+    to_stderr: boolean,
+}
+
+function stage1_driver_pipeline_map_pass(name: string) -> string {
+    if name == "local_const_fold" then {
+        return "const_fold"
+    }
+    if name == "dead_pure" then {
+        return "dce"
+    }
+    let mutable one: [string] = [name]
+    when stage1_opt.validate_passes(one) is {
+        Result.ok(value: _) => { return name }
+        Result.error(problem: _) => { return "" }
+    }
+    return ""
+}
+
+// Canonicalize a `--pipeline` spec.  Returns "legacy", "debug", "release",
+// "opt", "mir", "mir-opt", "ssa", "hir", "hir-release" or "passes:<a,b,c>".
+function stage1_driver_pipeline_resolve(spec: string) -> Result<string, string> {
+    let raw = strings.trim(spec)
+    let lower = strings.to_lower(raw)
+    if lower == "" or lower == "legacy" or lower == "none" or lower == "off" then {
+        return Result.ok(value: "legacy")
+    }
+    if lower == "debug" then {
+        return Result.ok(value: "debug")
+    }
+    if lower == "release" or lower == "xir-opt" or lower == "default" or lower == "gated" or lower == "all" or lower == "xir" then {
+        return Result.ok(value: "release")
+    }
+    if lower == "opt" then {
+        return Result.ok(value: "opt")
+    }
+    if lower == "mir" then {
+        return Result.ok(value: "mir")
+    }
+    if lower == "mir-opt" then {
+        return Result.ok(value: "mir-opt")
+    }
+    if lower == "ssa" then {
+        return Result.ok(value: "ssa")
+    }
+    if lower == "hir" then {
+        return Result.ok(value: "hir")
+    }
+    if lower == "hir-release" then {
+        return Result.ok(value: "hir-release")
+    }
+    let parts = strings.split(lower, ",")
+    let mutable mapped: [string] = []
+    let mutable i = 0
+    while i < parts.length() {
+        let part = strings.trim(parts[i])
+        if part != "" then {
+            let mapped_name = stage1_driver_pipeline_map_pass(part)
+            if mapped_name == "" then {
+                return Result.error(problem: "unknown pipeline pass `" + part + "` (known: " + stage1_opt.pass_names_text() + "; or legacy, debug, release, mir, mir-opt, ssa, hir, hir-release)")
+            }
+            mapped.push(mapped_name)
+        }
+        i += 1
+    }
+    if mapped.length() == 0 then {
+        return Result.error(problem: "empty pipeline name (accepted: legacy, debug, release, mir, mir-opt, ssa, hir, hir-release, or a comma-separated pass list)")
+    }
+    let mutable joined = ""
+    let mutable j = 0
+    while j < mapped.length() {
+        if j > 0 then {
+            joined = joined + ","
+        }
+        joined = joined + mapped[j]
+        j += 1
+    }
+    return Result.ok(value: "passes:" + joined)
+}
+
+function stage1_driver_pipeline_pass_list(canonical: string) -> [string] {
+    let mutable out: [string] = []
+    if not strings.starts_with(canonical, "passes:") then {
+        return out
+    }
+    when strings.cut_prefix(canonical, "passes:") is {
+        Option.some(value: rest) => {
+            let parts = strings.split(rest, ",")
+            let mutable i = 0
+            while i < parts.length() {
+                if parts[i] != "" then {
+                    out.push(parts[i])
+                }
+                i += 1
+            }
+        }
+        Option.none => { }
+    }
+    return out
+}
+
+function stage1_driver_count_instructions(xir: Stage1XirProgram) -> integer {
+    let mutable total = xir.init_body.length()
+    let mutable i = 0
+    while i < xir.functions.length() {
+        total += xir.functions[i].xbody.length()
+        i += 1
+    }
+    return total
+}
+
+// Parse, load imported modules and check interfaces; returns the loaded AST.
+function stage1_driver_load_program(source: string, extra_dirs: [string]) -> Result<Stage1AstProgram, Stage1DriverError> {
+    when stage1_parser.parse(source) is {
+        Result.ok(value: program) => {
+            when stage1_stdlib_loader.load_imports_result_with_dirs(program, extra_dirs) is {
+                Result.ok(value: loaded) => {
+                    when stage1_interface_check.program(loaded) is {
+                        Result.ok(value: _) => {
+                            return Result.ok(value: loaded)
+                        }
+                        Result.error(problem: e) => {
+                            return Result.error(problem: Stage1DriverError(
+                                message: e.message, line: e.line, column: e.column))
+                        }
+                    }
+                }
+                Result.error(problem: e) => {
+                    return Result.error(problem: Stage1DriverError(
+                        message: e.message, line: e.line, column: e.column))
+                }
+            }
+        }
+        Result.error(problem: e) => {
+            return Result.error(problem: Stage1DriverError(
+                message: e.message, line: e.line, column: e.column))
+        }
+    }
+    return Result.error(problem: Stage1DriverError(message: "unreachable", line: 0, column: 0))
+}
+
+function stage1_driver_pipeline_error(err: Stage1PipelineError) -> Stage1DriverError {
+    return Stage1DriverError(message: stage1_pipeline.error_text(err), line: 0, column: 0)
+}
+
+// Apply a canonical pipeline to an already-lowered XIR program.  HIR
+// pipelines need the AST frontend and are handled by
+// `stage1_driver_pipeline_compile_ast`.
+function stage1_driver_pipeline_apply(xir: Stage1XirProgram, canonical: string, profile: string) -> Result<Stage1DriverPipelineResult, Stage1DriverError> {
+    let input_count = stage1_driver_count_instructions(xir)
+    let mutable effective = canonical
+    if profile == "debug" then {
+        effective = "debug"
+    } else if profile == "release" then {
+        if canonical == "legacy" or canonical == "debug" then {
+            effective = "release"
+        }
+    } else if profile != "" then {
+        return Result.error(problem: Stage1DriverError(
+            message: "unknown profile `" + profile + "` (expected debug or release)",
+            line: 0, column: 0))
+    }
+    if effective == "legacy" or effective == "debug" then {
+        return Result.ok(value: Stage1DriverPipelineResult(
+            xir: xir,
+            pipeline_name: effective,
+            profile: "debug",
+            passes: [],
+            optimized: false,
+            notes: [],
+            input_instructions: input_count,
+            output_instructions: input_count))
+    }
+    if effective == "release" or effective == "opt" then {
+        let mutable out = xir
+        try {
+            out = stage1_opt.optimize_program(xir, "release")
+        } catch err: Stage1OptError {
+            return Result.error(problem: Stage1DriverError(
+                message: "XIR optimize: " + err.message, line: 0, column: 0))
+        }
+        return Result.ok(value: Stage1DriverPipelineResult(
+            xir: out,
+            pipeline_name: effective,
+            profile: "release",
+            passes: stage1_opt.pass_names(),
+            optimized: true,
+            notes: [],
+            input_instructions: input_count,
+            output_instructions: stage1_driver_count_instructions(out)))
+    }
+    if strings.starts_with(effective, "passes:") then {
+        let passes = stage1_driver_pipeline_pass_list(effective)
+        let mutable out = xir
+        try {
+            out = stage1_opt.optimize_program_selected(xir, "release", passes)
+        } catch err: Stage1OptError {
+            return Result.error(problem: Stage1DriverError(
+                message: "XIR optimize: " + err.message, line: 0, column: 0))
+        }
+        return Result.ok(value: Stage1DriverPipelineResult(
+            xir: out,
+            pipeline_name: effective,
+            profile: "release",
+            passes: passes,
+            optimized: true,
+            notes: [],
+            input_instructions: input_count,
+            output_instructions: stage1_driver_count_instructions(out)))
+    }
+    if effective == "mir" then {
+        when stage1_pipeline.xir_roundtrip(xir, false) is {
+            Result.ok(value: out) => {
+                let mutable passes: [string] = ["xir->mir", "mir->lir", "lir->xir"]
+                return Result.ok(value: Stage1DriverPipelineResult(
+                    xir: out,
+                    pipeline_name: "mir",
+                    profile: "debug",
+                    passes: passes,
+                    optimized: false,
+                    notes: [],
+                    input_instructions: input_count,
+                    output_instructions: stage1_driver_count_instructions(out)))
+            }
+            Result.error(problem: e) => {
+                return Result.error(problem: stage1_driver_pipeline_error(e))
+            }
+        }
+    }
+    if effective == "mir-opt" then {
+        when stage1_pipeline.xir_roundtrip_mir(xir, true) is {
+            Result.ok(value: out) => {
+                let mutable passes: [string] = ["xir->mir", "mir_opt", "mir->lir", "lir->xir"]
+                return Result.ok(value: Stage1DriverPipelineResult(
+                    xir: out,
+                    pipeline_name: "mir-opt",
+                    profile: "release",
+                    passes: passes,
+                    optimized: true,
+                    notes: [],
+                    input_instructions: input_count,
+                    output_instructions: stage1_driver_count_instructions(out)))
+            }
+            Result.error(problem: e) => {
+                return Result.error(problem: stage1_driver_pipeline_error(e))
+            }
+        }
+    }
+    if effective == "ssa" then {
+        when stage1_pipeline.xir_roundtrip(xir, true) is {
+            Result.ok(value: out) => {
+                let mutable passes: [string] = ["xir->mir", "mir->ssa", "ssa_opt", "ssa->mir", "mir->lir", "lir->xir"]
+                return Result.ok(value: Stage1DriverPipelineResult(
+                    xir: out,
+                    pipeline_name: "ssa",
+                    profile: "release",
+                    passes: passes,
+                    optimized: true,
+                    notes: [],
+                    input_instructions: input_count,
+                    output_instructions: stage1_driver_count_instructions(out)))
+            }
+            Result.error(problem: e) => {
+                return Result.error(problem: stage1_driver_pipeline_error(e))
+            }
+        }
+    }
+    if effective == "hir" or effective == "hir-release" then {
+        return Result.error(problem: Stage1DriverError(
+            message: "pipeline `" + effective + "` requires the AST frontend (use stage1_driver_pipeline_compile)",
+            line: 0, column: 0))
+    }
+    return Result.error(problem: Stage1DriverError(
+        message: "unknown pipeline `" + canonical + "`", line: 0, column: 0))
+}
+
+// Full frontend + middle-end pipeline from a loaded AST program.
+function stage1_driver_pipeline_compile_ast(program: Stage1AstProgram, pipeline: string, profile: string) -> Result<Stage1DriverPipelineResult, Stage1DriverError> {
+    let mutable canonical = "legacy"
+    when stage1_driver_pipeline_resolve(pipeline) is {
+        Result.ok(value: c) => { canonical = c }
+        Result.error(problem: message) => {
+            return Result.error(problem: Stage1DriverError(message: message, line: 0, column: 0))
+        }
+    }
+    if profile != "" and profile != "debug" and profile != "release" then {
+        return Result.error(problem: Stage1DriverError(
+            message: "unknown profile `" + profile + "` (expected debug or release)",
+            line: 0, column: 0))
+    }
+    if canonical == "hir" or canonical == "hir-release" then {
+        // Baseline instruction count comes from the legacy lowering of the
+        // same AST so facts/diff-opt can report before/after sizes.
+        let mutable baseline_count = 0
+        when stage1_lower.lower_program_result(program) is {
+            Result.ok(value: baseline_xir) => {
+                baseline_count = stage1_driver_count_instructions(baseline_xir)
+            }
+            Result.error(problem: _) => { }
+        }
+        let mutable hir = Stage1HirProgram(
+            hh_module_name: Option.none, hh_imports: [], hh_module_imports: [],
+            hh_constant_modules: [], hh_decl_exports: [], hh_module_exports: [],
+            hh_module_symbols: [], hh_globals: [], hh_functions: [],
+            hh_records: [], hh_choices: [], hh_interfaces: [], hh_aliases: [],
+            hh_newtypes: [], hh_global_asm: [])
+        when stage1_hir.from_ast(program) is {
+            Result.ok(value: built) => { hir = built }
+            Result.error(problem: e) => {
+                return Result.error(problem: Stage1DriverError(
+                    message: "HIR: " + stage1_hir.error_text(e),
+                    line: e.line, column: e.column))
+            }
+        }
+        let optimize = canonical == "hir-release"
+        when stage1_pipeline.hir_roundtrip(hir, optimize) is {
+            Result.ok(value: out) => {
+                let mutable passes: [string] = ["ast->hir", "hir->mir"]
+                if optimize then {
+                    passes.push("mir->ssa")
+                    passes.push("ssa_opt")
+                    passes.push("ssa->mir")
+                }
+                passes.push("mir->lir")
+                passes.push("lir->xir")
+                let mutable notes: [string] = []
+                if optimize then {
+                    notes.push("release optimization uses the SSA layer when eligible, else stage1_mir_opt")
+                }
+                return Result.ok(value: Stage1DriverPipelineResult(
+                    xir: out,
+                    pipeline_name: canonical,
+                    profile: "release",
+                    passes: passes,
+                    optimized: optimize,
+                    notes: notes,
+                    input_instructions: baseline_count,
+                    output_instructions: stage1_driver_count_instructions(out)))
+            }
+            Result.error(problem: e) => {
+                return Result.error(problem: stage1_driver_pipeline_error(e))
+            }
+        }
+    }
+    let mutable xir = Stage1XirProgram(
+        functions: [], globals: [], global_kinds: [], init_slots: 0,
+        init_body: [], records: [], choices: [], global_asm: [], main_name: "main")
+    when stage1_lower.lower_program_result(program) is {
+        Result.ok(value: lowered) => { xir = lowered }
+        Result.error(problem: e) => {
+            return Result.error(problem: Stage1DriverError(
+                message: e.message, line: e.line, column: e.column))
+        }
+    }
+    return stage1_driver_pipeline_apply(xir, canonical, profile)
+}
+
+// Full frontend + middle-end pipeline from source text.
+function stage1_driver_pipeline_compile(source: string, extra_dirs: [string], pipeline: string, profile: string) -> Result<Stage1DriverPipelineResult, Stage1DriverError> {
+    when stage1_driver_load_program(source, extra_dirs) is {
+        Result.ok(value: program) => {
+            return stage1_driver_pipeline_compile_ast(program, pipeline, profile)
+        }
+        Result.error(problem: e) => {
+            return Result.error(problem: e)
+        }
+    }
+    return Result.error(problem: Stage1DriverError(message: "unreachable", line: 0, column: 0))
+}
+
+function stage1_driver_lower_source_with_pipeline(source: string, extra_dirs: [string], pipeline: string, profile: string) -> Result<Stage1XirProgram, Stage1DriverError> {
+    when stage1_driver_pipeline_compile(source, extra_dirs, pipeline, profile) is {
+        Result.ok(value: result) => {
+            return Result.ok(value: result.xir)
+        }
+        Result.error(problem: e) => {
+            return Result.error(problem: e)
+        }
+    }
+    return Result.error(problem: Stage1DriverError(message: "unreachable", line: 0, column: 0))
+}
+
+function stage1_driver_compile_source_with_pipeline(source: string, extra_dirs: [string], pipeline: string, profile: string) -> Result<string, Stage1DriverError> {
+    when stage1_driver_pipeline_compile(source, extra_dirs, pipeline, profile) is {
+        Result.ok(value: result) => {
+            return stage1_driver_codegen(result.xir)
+        }
+        Result.error(problem: e) => {
+            return Result.error(problem: e)
+        }
+    }
+    return Result.error(problem: Stage1DriverError(message: "unreachable", line: 0, column: 0))
+}
+
+// ---------------------------------------------------------------- facts JSON
+
+function stage1_driver_func_features(f: Stage1XirFunc) -> [string] {
+    let mutable has_calls = false
+    let mutable has_builtins = false
+    let mutable has_closures = false
+    let mutable has_strings = false
+    let mutable has_allocations = false
+    let mutable has_globals = false
+    let mutable has_asm = false
+    let mutable has_throws = false
+    let mutable has_control_flow = false
+    let mutable has_arith = false
+    let mutable has_float = false
+    let mutable i = 0
+    while i < f.xslot_kinds.length() {
+        when f.xslot_kinds[i] is {
+            Stage1XirScalarKind.sk_float => { has_float = true }
+            _ => { }
+        }
+        i += 1
+    }
+    when f.xret_kind is {
+        Stage1XirScalarKind.sk_float => { has_float = true }
+        _ => { }
+    }
+    let mutable labels: {integer: integer} = {}
+    i = 0
+    while i < f.xbody.length() {
+        when f.xbody[i] is {
+            Stage1XirInstr.i_label(label: l) => { maps.set(labels, l, i) }
+            _ => { }
+        }
+        i += 1
+    }
+    let mutable has_loops = false
+    i = 0
+    while i < f.xbody.length() {
+        let instr = f.xbody[i]
+        when instr is {
+            Stage1XirInstr.i_call(payload: _p) => { has_calls = true }
+            Stage1XirInstr.i_call_closure(payload: _p) => { has_calls = true; has_closures = true }
+            Stage1XirInstr.i_method_call(payload: _p) => { has_calls = true }
+            Stage1XirInstr.i_builtin(payload: _p) => { has_builtins = true }
+            Stage1XirInstr.i_make_closure(payload: _p) => { has_closures = true }
+            Stage1XirInstr.i_box_new(payload: _p) => { has_closures = true; has_allocations = true }
+            Stage1XirInstr.i_box_get(payload: _p) => { has_closures = true }
+            Stage1XirInstr.i_box_set(payload: _p) => { has_closures = true }
+            Stage1XirInstr.i_const_string(payload: _p) => { has_strings = true; has_allocations = true }
+            Stage1XirInstr.i_concat_string(payload: _p) => { has_strings = true; has_allocations = true }
+            Stage1XirInstr.i_to_string_value(payload: _p) => { has_strings = true }
+            Stage1XirInstr.i_make_list(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_make_map(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_make_tuple(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_record_new(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_choice_new(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_make_range(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_slice_get(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_iter_new(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_channel_new(dst: _d) => { has_allocations = true }
+            Stage1XirInstr.i_get_global(payload: _p) => { has_globals = true }
+            Stage1XirInstr.i_set_global(payload: _p) => { has_globals = true }
+            Stage1XirInstr.i_inline_asm(payload: _p) => { has_asm = true }
+            Stage1XirInstr.i_throw(src: _s) => { has_throws = true }
+            Stage1XirInstr.i_set_throw(src: _s) => { has_throws = true }
+            Stage1XirInstr.i_rethrow => { has_throws = true }
+            Stage1XirInstr.i_fail(message: _m) => { has_throws = true }
+            Stage1XirInstr.i_jump_if_throw(label: _l) => { has_throws = true }
+            Stage1XirInstr.i_unary(payload: _p) => { has_arith = true }
+            Stage1XirInstr.i_binary(payload: _p) => { has_arith = true }
+            Stage1XirInstr.i_jump(label: l) => {
+                has_control_flow = true
+                when maps.get(labels, l) is {
+                    Option.some(value: target) => { if target <= i then { has_loops = true } }
+                    Option.none => { }
+                }
+            }
+            Stage1XirInstr.i_jump_if_false(payload: p) => {
+                has_control_flow = true
+                when maps.get(labels, p.label) is {
+                    Option.some(value: target) => { if target <= i then { has_loops = true } }
+                    Option.none => { }
+                }
+            }
+            Stage1XirInstr.i_jump_if_true(payload: p) => {
+                has_control_flow = true
+                when maps.get(labels, p.label) is {
+                    Option.some(value: target) => { if target <= i then { has_loops = true } }
+                    Option.none => { }
+                }
+            }
+            Stage1XirInstr.i_return(value: _v) => { has_control_flow = true }
+            _ => { }
+        }
+        i += 1
+    }
+    let mutable out: [string] = []
+    if has_calls then { out.push("has_calls") }
+    if has_builtins then { out.push("has_builtins") }
+    if has_closures then { out.push("has_closures") }
+    if has_strings then { out.push("has_strings") }
+    if has_allocations then { out.push("has_allocations") }
+    if has_globals then { out.push("has_globals") }
+    if has_asm then { out.push("has_asm") }
+    if has_throws then { out.push("has_throws") }
+    if has_control_flow then { out.push("has_control_flow") }
+    if has_loops then { out.push("has_loops") }
+    if has_arith then { out.push("has_arith") }
+    if has_float then { out.push("has_float") }
+    return out
+}
+
+function stage1_driver_json_string_list(items: [string]) -> string {
+    let mutable out = new_string_builder()
+    out.append("[")
+    let mutable i = 0
+    while i < items.length() {
+        if i > 0 then {
+            out.append(", ")
+        }
+        out.append("\"")
+        out.append(stage1_driver_json_escape(items[i]))
+        out.append("\"")
+        i += 1
+    }
+    out.append("]")
+    return out.to_string()
+}
+
+function stage1_driver_find_xir_func(xir: Stage1XirProgram, name: string) -> Option<Stage1XirFunc> {
+    let mutable i = 0
+    while i < xir.functions.length() {
+        if xir.functions[i].xname == name then {
+            return Option.some(value: xir.functions[i])
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+function stage1_driver_facts_json(source: string, source_label: string, extra_dirs: [string], pipeline: string, profile: string) -> Result<string, Stage1DriverError> {
+    let mutable program = Stage1AstProgram(
+        module_name: Option.none, declarations: [], module_imports: [],
+        constant_modules: [], decl_exports: [], module_exports: [],
+        module_symbols: [])
+    when stage1_driver_load_program(source, extra_dirs) is {
+        Result.ok(value: loaded) => { program = loaded }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable input_xir = Stage1XirProgram(
+        functions: [], globals: [], global_kinds: [], init_slots: 0,
+        init_body: [], records: [], choices: [], global_asm: [], main_name: "main")
+    when stage1_lower.lower_program_result(program) is {
+        Result.ok(value: lowered) => { input_xir = lowered }
+        Result.error(problem: e) => {
+            return Result.error(problem: Stage1DriverError(
+                message: e.message, line: e.line, column: e.column))
+        }
+    }
+    let mutable result = Stage1DriverPipelineResult(
+        xir: input_xir, pipeline_name: "legacy", profile: "debug", passes: [],
+        optimized: false, notes: [], input_instructions: 0, output_instructions: 0)
+    when stage1_driver_pipeline_compile_ast(program, pipeline, profile) is {
+        Result.ok(value: r) => { result = r }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let source_hash = stage1_cache.hash_string(source)
+    let before_total = stage1_driver_count_instructions(input_xir)
+    let after_total = stage1_driver_count_instructions(result.xir)
+    let mutable out = new_string_builder()
+    out.append("{{\n")
+    out.append("  \"x_stage1_facts\": 1,\n")
+    out.append("  \"schema\": \"x-stage1-facts-v1\",\n")
+    out.append("  \"compiler\": {{\"name\": \"x\", \"version\": \"0.1.0\", \"stage\": 1, \"build_id\": \"stage1\"}},\n")
+    out.append("  \"source\": \"" + stage1_driver_json_escape(source_label) + "\",\n")
+    out.append("  \"source_sha256\": \"" + source_hash + "\",\n")
+    out.append("  \"pipeline\": {{\"name\": \"" + stage1_driver_json_escape(result.pipeline_name)
+        + "\", \"profile\": \"" + stage1_driver_json_escape(result.profile)
+        + "\", \"passes\": " + stage1_driver_json_string_list(result.passes)
+        + ", \"optimized\": " + stage1_driver_bool_text(result.optimized)
+        + ", \"notes\": " + stage1_driver_json_string_list(result.notes) + "}},\n")
+    out.append("  \"program\": {{\"functions\": " + string(result.xir.functions.length())
+        + ", \"instructions_before\": " + string(before_total)
+        + ", \"instructions_after\": " + string(after_total)
+        + ", \"init_instructions_before\": " + string(input_xir.init_body.length())
+        + ", \"init_instructions_after\": " + string(result.xir.init_body.length()) + "}},\n")
+    out.append("  \"functions\": [\n")
+    let mutable fi = 0
+    while fi < result.xir.functions.length() {
+        let after = result.xir.functions[fi]
+        let mutable before_count = 0
+        let mutable before_features: [string] = []
+        when stage1_driver_find_xir_func(input_xir, after.xname) is {
+            Option.some(value: before) => {
+                before_count = before.xbody.length()
+                before_features = stage1_driver_func_features(before)
+            }
+            Option.none => { }
+        }
+        let after_features = stage1_driver_func_features(after)
+        let changed = before_count != after.xbody.length()
+        out.append("    {{\"name\": \"" + stage1_driver_json_escape(after.xname)
+            + "\", \"instructions_before\": " + string(before_count)
+            + ", \"instructions_after\": " + string(after.xbody.length())
+            + ", \"features_before\": " + stage1_driver_json_string_list(before_features)
+            + ", \"features_after\": " + stage1_driver_json_string_list(after_features)
+            + ", \"changed\": " + stage1_driver_bool_text(changed) + "}}")
+        if fi + 1 < result.xir.functions.length() then {
+            out.append(",")
+        }
+        out.append("\n")
+        fi += 1
+    }
+    out.append("  ]\n")
+    out.append("}}\n")
+    return Result.ok(value: out.to_string())
+}
+
+function stage1_driver_bool_text(value: boolean) -> string {
+    if value then {
+        return "true"
+    }
+    return "false"
+}
+
+// ---------------------------------------------------------------- content-addressed cache
+
+function stage1_driver_cache_compile(source: string, extra_dirs: [string], pipeline: string, profile: string, cache_root: string, cache_kind: string, use_cache: boolean) -> Result<Stage1DriverCacheCompileResult, Stage1DriverError> {
+    if not use_cache then {
+        when stage1_driver_compile_source_with_pipeline(source, extra_dirs, pipeline, profile) is {
+            Result.ok(value: c) => {
+                return Result.ok(value: Stage1DriverCacheCompileResult(
+                    c_text: c, status: "disabled", key: "", message: "cache disabled"))
+            }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
+    }
+    let mutable canonical = "legacy"
+    when stage1_driver_pipeline_resolve(pipeline) is {
+        Result.ok(value: c) => { canonical = c }
+        Result.error(problem: message) => {
+            return Result.error(problem: Stage1DriverError(message: message, line: 0, column: 0))
+        }
+    }
+    let mutable eff_profile = profile
+    if eff_profile == "" then {
+        eff_profile = "default"
+    }
+    let source_hash = stage1_cache.hash_string(source)
+    let target = stage1_driver_host_triple()
+    let mutable flags: [string] = ["pipeline=" + canonical, "profile=" + eff_profile]
+    let input = Stage1IncrementalKeyInput(
+        compiler_build_id: "stage1-0.1.0",
+        source_hash: source_hash,
+        profile: eff_profile,
+        target: target,
+        flags: flags)
+    let mutable cache = Stage1IncrementalCache(
+        root: cache_root, kind: cache_kind, hits: 0, misses: 0, corruptions: 0, writes: 0)
+    when stage1_cache.incremental_cache_new(cache_root, cache_kind) is {
+        Result.ok(value: handle) => { cache = handle }
+        Result.error(problem: e) => {
+            return Result.error(problem: Stage1DriverError(
+                message: "cache: " + e.message, line: 0, column: 0))
+        }
+    }
+    let mutable lookup_status = "miss"
+    let mutable lookup_message = ""
+    let mutable lookup_key = ""
+    let mutable hit_text = ""
+    let mutable have_hit = false
+    when stage1_cache.incremental_load_text(cache, input) is {
+        Result.ok(value: lookup) => {
+            lookup_status = stage1_cache.incremental_status_text(lookup.diagnostic.status)
+            lookup_message = lookup.diagnostic.message
+            lookup_key = lookup.diagnostic.key
+            when lookup.payload is {
+                Option.some(value: text) => {
+                    hit_text = text
+                    have_hit = true
+                }
+                Option.none => { }
+            }
+        }
+        Result.error(problem: e) => {
+            lookup_status = "bypass"
+            lookup_message = e.message
+        }
+    }
+    if have_hit then {
+        return Result.ok(value: Stage1DriverCacheCompileResult(
+            c_text: hit_text, status: "hit", key: lookup_key, message: lookup_message))
+    }
+    let mutable c_text = ""
+    when stage1_driver_compile_source_with_pipeline(source, extra_dirs, pipeline, profile) is {
+        Result.ok(value: c) => { c_text = c }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable store_status = "stored"
+    let mutable store_message = lookup_message
+    when stage1_cache.incremental_store_text(cache, input, c_text) is {
+        Result.ok(value: stored) => {
+            lookup_key = stored.key
+            if lookup_status == "corrupt" then {
+                store_status = "stored-after-corrupt"
+            }
+        }
+        Result.error(problem: e) => {
+            store_status = "store-failed"
+            store_message = e.message
+        }
+    }
+    return Result.ok(value: Stage1DriverCacheCompileResult(
+        c_text: c_text, status: store_status, key: lookup_key, message: store_message))
+}
+
+// ---------------------------------------------------------------- diff-opt
+
+function stage1_driver_parse_diff_opt_args(args: [string]) -> Stage1DriverDiffOptArgs {
+    let mutable input = ""
+    let mutable has_input = false
+    let mutable json = false
+    let mutable cc = stage1_driver_env_cc()
+    let mutable cflags = stage1_driver_env_raw("X_CFLAGS")
+    let mutable includes: [string] = []
+    let mutable pipeline = "release"
+    let mutable prog_args: [string] = []
+    let mutable help = false
+    let mutable error = ""
+    let mutable i = 0
+    let mutable running = true
+    while i < args.length() and error == "" and not help and running {
+        let token = args[i]
+        if token == "--" then {
+            let mutable j = i + 1
+            while j < args.length() {
+                prog_args.push(args[j])
+                j += 1
+            }
+            running = false
+        } else if token == "--help" or token == "-h" then {
+            help = true
+        } else if token == "--json" then {
+            json = true
+            i += 1
+        } else if token == "--cc" then {
+            if i + 1 >= args.length() then {
+                error = "option `--cc` requires a value"
+            } else {
+                cc = args[i + 1]
+                i += 2
+            }
+        } else if token == "--cflags" then {
+            if i + 1 >= args.length() then {
+                error = "option `--cflags` requires a value"
+            } else {
+                cflags = args[i + 1]
+                i += 2
+            }
+        } else if token == "--pipeline" then {
+            if i + 1 >= args.length() then {
+                error = "option `--pipeline` requires a value"
+            } else {
+                when stage1_driver_pipeline_resolve(args[i + 1]) is {
+                    Result.ok(value: _c) => {
+                        pipeline = args[i + 1]
+                        i += 2
+                    }
+                    Result.error(problem: message) => { error = message }
+                }
+            }
+        } else if strings.starts_with(token, "--pipeline=") then {
+            when strings.cut_prefix(token, "--pipeline=") is {
+                Option.some(value: value) => {
+                    when stage1_driver_pipeline_resolve(value) is {
+                        Result.ok(value: _c) => {
+                            pipeline = value
+                            i += 1
+                        }
+                        Result.error(problem: message) => { error = message }
+                    }
+                }
+                Option.none => { error = "unknown option `" + token + "`" }
+            }
+        } else if token == "-I" then {
+            if i + 1 >= args.length() then {
+                error = "option `-I` requires a value"
+            } else {
+                let value = args[i + 1]
+                let dir_error = stage1_driver_include_dir_error(value)
+                if dir_error != "" then {
+                    error = dir_error
+                } else {
+                    includes = stage1_driver_include_add(includes, value)
+                    i += 2
+                }
+            }
+        } else if token.length() > 2 and strings.starts_with(token, "-I") then {
+            when strings.cut_prefix(token, "-I") is {
+                Option.some(value: value) => {
+                    let dir_error = stage1_driver_include_dir_error(value)
+                    if dir_error != "" then {
+                        error = dir_error
+                    } else {
+                        includes = stage1_driver_include_add(includes, value)
+                        i += 1
+                    }
+                }
+                Option.none => { error = "unknown option `" + token + "`" }
+            }
+        } else if stage1_driver_cli_is_option(token) then {
+            error = "unknown option `" + token + "`"
+        } else if not has_input then {
+            input = token
+            has_input = true
+            i += 1
+        } else {
+            error = "unexpected argument `" + token + "`"
+        }
+    }
+    return Stage1DriverDiffOptArgs(
+        input: input, has_input: has_input, json: json, cc: cc, cflags: cflags,
+        includes: includes, pipeline: pipeline, prog_args: prog_args,
+        help: help, error: error)
+}
+
+function stage1_driver_run_capture(program: string, args: [string], cwd: string) -> Result<Stage1DriverRunCapture, string> {
+    when process.run(program, args, bytes.new(), cwd) is {
+        Result.ok(value: output) => {
+            let mutable code = 1
+            when output.status is {
+                ProcessStatus.exited(code: c) => { code = c }
+                ProcessStatus.signaled(signal: s) => { code = 128 + s }
+            }
+            let mutable out_text = ""
+            when bytes.to_string(output.stdout) is {
+                Result.ok(value: t) => { out_text = t }
+                Result.error(problem: _) => { }
+            }
+            let mutable err_text = ""
+            when bytes.to_string(output.stderr) is {
+                Result.ok(value: t) => { err_text = t }
+                Result.error(problem: _) => { }
+            }
+            return Result.ok(value: Stage1DriverRunCapture(
+                exit_code: code, stdout: out_text, stderr: err_text))
+        }
+        Result.error(problem: e) => {
+            return Result.error(problem: e.message)
+        }
+    }
+    return Result.error(problem: "process run failed")
+}
+
+function stage1_driver_diff_opt_source(source: string, source_label: string, extra_dirs: [string], pipeline: string, cc: string, cflags: string, target: Option<string>, prog_args: [string]) -> Result<Stage1DriverDiffOptResult, Stage1DriverError> {
+    let mutable canonical = "release"
+    when stage1_driver_pipeline_resolve(pipeline) is {
+        Result.ok(value: c) => { canonical = c }
+        Result.error(problem: message) => {
+            return Result.error(problem: Stage1DriverError(message: message, line: 0, column: 0))
+        }
+    }
+    let mutable debug_c = ""
+    when stage1_driver_compile_source_with_pipeline(source, extra_dirs, "debug", "debug") is {
+        Result.ok(value: c) => { debug_c = c }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable release_c = ""
+    when stage1_driver_compile_source_with_pipeline(source, extra_dirs, canonical, "release") is {
+        Result.ok(value: c) => { release_c = c }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable temp_dir = ""
+    when filesystem.temporary_directory() is {
+        Result.ok(value: dir) => { temp_dir = dir }
+        Result.error(problem: e) => {
+            return Result.error(problem: Stage1DriverError(
+                message: "cannot create temporary directory: " + e.message, line: 0, column: 0))
+        }
+    }
+    let debug_c_file = path.join([temp_dir, "debug.c"])
+    let release_c_file = path.join([temp_dir, "release.c"])
+    let exe_suffix = ""
+    let mutable debug_exe = path.join([temp_dir, "debug"])
+    let mutable release_exe = path.join([temp_dir, "release"])
+    if os.is_windows() then {
+        debug_exe = path.join([temp_dir, "debug.exe"])
+        release_exe = path.join([temp_dir, "release.exe"])
+    }
+    let mutable failed = false
+    let mutable fail_message = ""
+    let mutable fail_stage = ""
+    when filesystem.write_text(debug_c_file, debug_c) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => {
+            failed = true
+            fail_stage = "io"
+            fail_message = "cannot write debug C: " + e.message
+        }
+    }
+    if not failed then {
+        when filesystem.write_text(release_c_file, release_c) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: e) => {
+                failed = true
+                fail_stage = "io"
+                fail_message = "cannot write release C: " + e.message
+            }
+        }
+    }
+    if not failed then {
+        let debug_argv = stage1_driver_compile_argv(cc, cflags, "0", false, target, debug_c_file, debug_exe)
+        when stage1_driver_run_capture(debug_argv.program, debug_argv.arguments, temp_dir) is {
+            Result.ok(value: cap) => {
+                if cap.exit_code != 0 then {
+                    failed = true
+                    fail_stage = "build"
+                    fail_message = "debug (-O0) build failed with status " + string(cap.exit_code) + "\n" + cap.stdout + cap.stderr
+                }
+            }
+            Result.error(problem: message) => {
+                failed = true
+                fail_stage = "build"
+                fail_message = "debug (-O0) build failed: " + message
+            }
+        }
+    }
+    if not failed then {
+        let release_argv = stage1_driver_compile_argv(cc, cflags, "3", false, target, release_c_file, release_exe)
+        when stage1_driver_run_capture(release_argv.program, release_argv.arguments, temp_dir) is {
+            Result.ok(value: cap) => {
+                if cap.exit_code != 0 then {
+                    failed = true
+                    fail_stage = "build"
+                    fail_message = "release (-O3) build failed with status " + string(cap.exit_code) + "\n" + cap.stdout + cap.stderr
+                }
+            }
+            Result.error(problem: message) => {
+                failed = true
+                fail_stage = "build"
+                fail_message = "release (-O3) build failed: " + message
+            }
+        }
+    }
+    let mutable result = Stage1DriverDiffOptResult(
+        ok: false, file: source_label, stage: "", message: "",
+        debug_exit: 0, release_exit: 0,
+        debug_stdout: "", release_stdout: "", debug_stderr: "", release_stderr: "",
+        match_exit: false, match_stdout: false, match_stderr: false,
+        debug_pipeline: "debug", release_pipeline: canonical,
+        debug_c_bytes: debug_c.length(), release_c_bytes: release_c.length())
+    if failed then {
+        result = Stage1DriverDiffOptResult(
+            ok: false, file: source_label, stage: fail_stage, message: fail_message,
+            debug_exit: 0, release_exit: 0,
+            debug_stdout: "", release_stdout: "", debug_stderr: "", release_stderr: "",
+            match_exit: false, match_stdout: false, match_stderr: false,
+            debug_pipeline: "debug", release_pipeline: canonical,
+            debug_c_bytes: debug_c.length(), release_c_bytes: release_c.length())
+    } else {
+        let debug_run_dir = path.join([temp_dir, "debug-run"])
+        let release_run_dir = path.join([temp_dir, "release-run"])
+        when filesystem.create_directory(debug_run_dir) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: _) => { }
+        }
+        when filesystem.create_directory(release_run_dir) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: _) => { }
+        }
+        let mutable debug_cap = Stage1DriverRunCapture(exit_code: 1, stdout: "", stderr: "")
+        let mutable release_cap = Stage1DriverRunCapture(exit_code: 1, stdout: "", stderr: "")
+        let mutable run_failed = false
+        let mutable run_message = ""
+        when stage1_driver_run_capture(debug_exe, prog_args, debug_run_dir) is {
+            Result.ok(value: cap) => { debug_cap = cap }
+            Result.error(problem: message) => {
+                run_failed = true
+                run_message = "debug run failed: " + message
+            }
+        }
+        if not run_failed then {
+            when stage1_driver_run_capture(release_exe, prog_args, release_run_dir) is {
+                Result.ok(value: cap) => { release_cap = cap }
+                Result.error(problem: message) => {
+                    run_failed = true
+                    run_message = "release run failed: " + message
+                }
+            }
+        }
+        if run_failed then {
+            result = Stage1DriverDiffOptResult(
+                ok: false, file: source_label, stage: "run", message: run_message,
+                debug_exit: 0, release_exit: 0,
+                debug_stdout: "", release_stdout: "", debug_stderr: "", release_stderr: "",
+                match_exit: false, match_stdout: false, match_stderr: false,
+                debug_pipeline: "debug", release_pipeline: canonical,
+                debug_c_bytes: debug_c.length(), release_c_bytes: release_c.length())
+        } else {
+            let m_exit = debug_cap.exit_code == release_cap.exit_code
+            let m_out = debug_cap.stdout == release_cap.stdout
+            let m_err = debug_cap.stderr == release_cap.stderr
+            result = Stage1DriverDiffOptResult(
+                ok: m_exit and m_out and m_err,
+                file: source_label,
+                stage: "",
+                message: "",
+                debug_exit: debug_cap.exit_code,
+                release_exit: release_cap.exit_code,
+                debug_stdout: debug_cap.stdout,
+                release_stdout: release_cap.stdout,
+                debug_stderr: debug_cap.stderr,
+                release_stderr: release_cap.stderr,
+                match_exit: m_exit,
+                match_stdout: m_out,
+                match_stderr: m_err,
+                debug_pipeline: "debug",
+                release_pipeline: canonical,
+                debug_c_bytes: debug_c.length(),
+                release_c_bytes: release_c.length())
+        }
+    }
+    when filesystem.remove_all(temp_dir) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: _) => { }
+    }
+    return Result.ok(value: result)
+}
+
+function stage1_driver_diff_opt_render_human(result: Stage1DriverDiffOptResult) -> string {
+    let mutable out = new_string_builder()
+    if result.stage != "" then {
+        out.append("x diff-opt: " + result.message + "\n")
+        return out.to_string()
+    }
+    out.append("diff-opt " + result.file + ": ")
+    if result.ok then {
+        out.append("MATCH\n")
+    } else {
+        out.append("MISMATCH\n")
+    }
+    out.append("  exit_code: debug=" + string(result.debug_exit) + " release=" + string(result.release_exit) + " ")
+    if result.match_exit then { out.append("ok\n") } else { out.append("DIFF\n") }
+    out.append("  stdout: debug=" + string(result.debug_stdout.length()) + " bytes release=" + string(result.release_stdout.length()) + " bytes ")
+    if result.match_stdout then { out.append("ok\n") } else { out.append("DIFF\n") }
+    out.append("  stderr: debug=" + string(result.debug_stderr.length()) + " bytes release=" + string(result.release_stderr.length()) + " bytes ")
+    if result.match_stderr then { out.append("ok\n") } else { out.append("DIFF\n") }
+    return out.to_string()
+}
+
+function stage1_driver_diff_opt_render_json(result: Stage1DriverDiffOptResult) -> string {
+    let mutable out = new_string_builder()
+    out.append("{{\"ok\":" + stage1_driver_bool_text(result.ok))
+    out.append(",\"file\":\"" + stage1_driver_json_escape(result.file) + "\"")
+    if result.stage != "" then {
+        out.append(",\"stage\":\"" + stage1_driver_json_escape(result.stage) + "\"")
+        out.append(",\"message\":\"" + stage1_driver_json_escape(result.message) + "\"")
+    }
+    out.append(",\"debug\":{{\"exit_code\":" + string(result.debug_exit)
+        + ",\"stdout\":\"" + stage1_driver_json_escape(result.debug_stdout)
+        + "\",\"stderr\":\"" + stage1_driver_json_escape(result.debug_stderr) + "\"}}")
+    out.append(",\"release\":{{\"exit_code\":" + string(result.release_exit)
+        + ",\"stdout\":\"" + stage1_driver_json_escape(result.release_stdout)
+        + "\",\"stderr\":\"" + stage1_driver_json_escape(result.release_stderr) + "\"}}")
+    out.append(",\"matches\":{{\"exit_code\":" + stage1_driver_bool_text(result.match_exit)
+        + ",\"stdout\":" + stage1_driver_bool_text(result.match_stdout)
+        + ",\"stderr\":" + stage1_driver_bool_text(result.match_stderr) + "}}")
+    out.append(",\"pipeline\":{{\"debug\":\"" + stage1_driver_json_escape(result.debug_pipeline)
+        + "\",\"release\":\"" + stage1_driver_json_escape(result.release_pipeline) + "\"}}")
+    out.append(",\"c_bytes\":{{\"debug\":" + string(result.debug_c_bytes)
+        + ",\"release\":" + string(result.release_c_bytes) + "}}")
+    out.append("}}\n")
+    return out.to_string()
+}
+
+function stage1_driver_diff_opt_help() -> string {
+    return "Usage:\n  x diff-opt <file.x> [options] [-- args...]\n\nCompile the program twice through the C23 backend, once with unoptimized\nXIR and C -O0 (debug) and once with release-optimized XIR and C -O3\n(release), then run both executables with the same arguments in isolated\ndirectories.  Exit code, raw stdout bytes and raw stderr bytes must match;\notherwise the differences are reported and the command exits 1.\n\nOptions:\n  --cc <command>          C compiler command (default: X_CC, else \"zig cc\"/cc)\n  --cflags <flags>        Extra C compiler flags (default: X_CFLAGS)\n  --pipeline <spec>       Release XIR pipeline (default: release)\n  -I <dir>                Add <dir> to the X module import search path\n  --json                  Print a machine-readable comparison object\n  -h, --help              Show this help\n\nEverything after `--` is passed to both compiled programs.  A frontend or\nbuild failure exits 1 (usage errors exit 2).\n"
+}
+
+function stage1_driver_diff_opt_run(args: [string]) -> Stage1DriverDiffOptOutput {
+    let parsed = stage1_driver_parse_diff_opt_args(args)
+    if parsed.error != "" then {
+        return Stage1DriverDiffOptOutput(
+            text: "x diff-opt: " + parsed.error + "\n" + stage1_driver_diff_opt_help(),
+            exit_code: 2, ok: false, to_stderr: true)
+    }
+    if parsed.help then {
+        return Stage1DriverDiffOptOutput(
+            text: stage1_driver_diff_opt_help(), exit_code: 0, ok: true, to_stderr: false)
+    }
+    if not parsed.has_input then {
+        return Stage1DriverDiffOptOutput(
+            text: "x diff-opt: missing input file\n" + stage1_driver_diff_opt_help(),
+            exit_code: 2, ok: false, to_stderr: true)
+    }
+    let mutable source = ""
+    when filesystem.read_text(parsed.input) is {
+        Result.ok(value: text) => { source = text }
+        Result.error(problem: e) => {
+            if parsed.json then {
+                let failed = Stage1DriverDiffOptResult(
+                    ok: false, file: parsed.input, stage: "io", message: e.message,
+                    debug_exit: 0, release_exit: 0,
+                    debug_stdout: "", release_stdout: "", debug_stderr: "", release_stderr: "",
+                    match_exit: false, match_stdout: false, match_stderr: false,
+                    debug_pipeline: "debug", release_pipeline: parsed.pipeline,
+                    debug_c_bytes: 0, release_c_bytes: 0)
+                return Stage1DriverDiffOptOutput(
+                    text: stage1_driver_diff_opt_render_json(failed),
+                    exit_code: 2, ok: false, to_stderr: false)
+            }
+            return Stage1DriverDiffOptOutput(
+                text: "x: " + e.message + "\n", exit_code: 2, ok: false, to_stderr: true)
+        }
+    }
+    when stage1_driver_diff_opt_source(source, parsed.input, parsed.includes, parsed.pipeline, parsed.cc, parsed.cflags, Option.none, parsed.prog_args) is {
+        Result.ok(value: result) => {
+            let mutable code = 1
+            if result.ok then {
+                code = 0
+            }
+            if parsed.json then {
+                return Stage1DriverDiffOptOutput(
+                    text: stage1_driver_diff_opt_render_json(result),
+                    exit_code: code,
+                    ok: result.ok,
+                    to_stderr: false)
+            }
+            return Stage1DriverDiffOptOutput(
+                text: stage1_driver_diff_opt_render_human(result),
+                exit_code: code,
+                ok: result.ok,
+                to_stderr: false)
+        }
+        Result.error(problem: e) => {
+            let formatted = stage1_driver_format_error(parsed.input, source, e)
+            if parsed.json then {
+                let failed = Stage1DriverDiffOptResult(
+                    ok: false, file: parsed.input, stage: "frontend", message: e.message,
+                    debug_exit: 0, release_exit: 0,
+                    debug_stdout: "", release_stdout: "", debug_stderr: "", release_stderr: "",
+                    match_exit: false, match_stdout: false, match_stderr: false,
+                    debug_pipeline: "debug", release_pipeline: parsed.pipeline,
+                    debug_c_bytes: 0, release_c_bytes: 0)
+                return Stage1DriverDiffOptOutput(
+                    text: stage1_driver_diff_opt_render_json(failed),
+                    exit_code: 1, ok: false, to_stderr: false)
+            }
+            return Stage1DriverDiffOptOutput(
+                text: formatted, exit_code: 1, ok: false, to_stderr: true)
+        }
+    }
+    return Stage1DriverDiffOptOutput(
+        text: "x diff-opt: unreachable\n", exit_code: 2, ok: false, to_stderr: true)
 }
 
 // ---------------------------------------------------------------- CLI helpers
@@ -2616,6 +3892,14 @@ record Stage1DriverBuildArgs {
     includes: [string],
     c_compile_args: [string],
     c_link_args: [string],
+    pipeline: string,
+    profile: string,
+    facts: string,
+    has_facts: boolean,
+    cache: boolean,
+    no_cache: boolean,
+    jobs: integer,
+    release: boolean,
     help: boolean,
     error: string,
 }
@@ -2645,6 +3929,14 @@ function stage1_driver_parse_build_args(args: [string]) -> Stage1DriverBuildArgs
     let mutable includes: [string] = []
     let mutable c_compile_args: [string] = []
     let mutable c_link_args: [string] = []
+    let mutable pipeline = "legacy"
+    let mutable profile = ""
+    let mutable facts = ""
+    let mutable has_facts = false
+    let mutable cache = false
+    let mutable no_cache = false
+    let mutable jobs = 0
+    let mutable release = false
     let mutable chdir_used = false
     let mutable seen_command_arg = false
     let mutable help = false
@@ -2724,6 +4016,93 @@ function stage1_driver_parse_build_args(args: [string]) -> Stage1DriverBuildArgs
                 i += 1
             } else if token == "-a" then {
                 i += 1
+            } else if token == "--cache" then {
+                cache = true
+                i += 1
+            } else if token == "--no-cache" then {
+                no_cache = true
+                i += 1
+            } else if token == "--pipeline" then {
+                if i + 1 >= args.length() then {
+                    error = "option `--pipeline` requires a value"
+                } else {
+                    when stage1_driver_pipeline_resolve(args[i + 1]) is {
+                        Result.ok(value: _resolved) => {
+                            pipeline = args[i + 1]
+                            i += 2
+                        }
+                        Result.error(problem: message) => {
+                            error = message
+                        }
+                    }
+                }
+            } else if strings.starts_with(token, "--pipeline=") then {
+                when strings.cut_prefix(token, "--pipeline=") is {
+                    Option.some(value: value) => {
+                        when stage1_driver_pipeline_resolve(value) is {
+                            Result.ok(value: _resolved) => {
+                                pipeline = value
+                                i += 1
+                            }
+                            Result.error(problem: message) => {
+                                error = message
+                            }
+                        }
+                    }
+                    Option.none => {
+                        error = "unknown option `" + token + "`"
+                    }
+                }
+            } else if token == "--facts" then {
+                if i + 1 >= args.length() then {
+                    error = "option `--facts` requires a value"
+                } else {
+                    facts = args[i + 1]
+                    has_facts = true
+                    i += 2
+                }
+            } else if strings.starts_with(token, "--facts=") then {
+                when strings.cut_prefix(token, "--facts=") is {
+                    Option.some(value: value) => {
+                        facts = value
+                        has_facts = true
+                        i += 1
+                    }
+                    Option.none => {
+                        error = "unknown option `" + token + "`"
+                    }
+                }
+            } else if token == "-j" or token == "--jobs" then {
+                if i + 1 >= args.length() then {
+                    error = "option `-j`/`--jobs` requires a value"
+                } else {
+                    when stage1_driver_parse_positive_int(args[i + 1]) is {
+                        Option.some(value: n) => {
+                            jobs = n
+                            i += 2
+                        }
+                        Option.none => {
+                            error = "invalid job count `" + args[i + 1] + "` (expected a positive integer)"
+                        }
+                    }
+                }
+            } else if strings.starts_with(token, "--jobs=") then {
+                when strings.cut_prefix(token, "--jobs=") is {
+                    Option.some(value: value) => {
+                        when stage1_driver_parse_positive_int(value) is {
+                            Option.some(value: n) => {
+                                jobs = n
+                                i += 1
+                            }
+                            Option.none => {
+                                error = "invalid job count `" + value + "` (expected a positive integer)"
+                            }
+                        }
+                    }
+                    Option.none => {
+                        error = "unknown option `" + token + "`"
+                    }
+                }
             } else if token == "-I" then {
                 if i + 1 >= args.length() then {
                     error = "option `-I` requires a value"
@@ -2834,11 +4213,17 @@ function stage1_driver_parse_build_args(args: [string]) -> Stage1DriverBuildArgs
                         error = "unknown option `" + token + "`"
                     }
                 }
-            } else if token == "-g" or token == "--debug" then {
+            } else if token == "-g" then {
                 debug = true
+                i += 1
+            } else if token == "--debug" then {
+                debug = true
+                profile = "debug"
                 i += 1
             } else if token == "--release" then {
                 opt = "3"
+                release = true
+                profile = "release"
                 i += 1
             } else if token == "--target" then {
                 if i + 1 >= args.length() then {
@@ -2926,6 +4311,14 @@ function stage1_driver_parse_build_args(args: [string]) -> Stage1DriverBuildArgs
         includes: includes,
         c_compile_args: c_compile_args,
         c_link_args: c_link_args,
+        pipeline: pipeline,
+        profile: profile,
+        facts: facts,
+        has_facts: has_facts,
+        cache: cache,
+        no_cache: no_cache,
+        jobs: jobs,
+        release: release,
         help: help,
         error: error)
 }
@@ -2943,6 +4336,14 @@ record Stage1DriverRunArgs {
     includes: [string],
     c_compile_args: [string],
     c_link_args: [string],
+    pipeline: string,
+    profile: string,
+    facts: string,
+    has_facts: boolean,
+    cache: boolean,
+    no_cache: boolean,
+    jobs: integer,
+    release: boolean,
     help: boolean,
     error: string,
 }
@@ -2963,6 +4364,14 @@ function stage1_driver_parse_run_args(args: [string]) -> Stage1DriverRunArgs {
     let mutable includes: [string] = []
     let mutable c_compile_args: [string] = []
     let mutable c_link_args: [string] = []
+    let mutable pipeline = "legacy"
+    let mutable profile = ""
+    let mutable facts = ""
+    let mutable has_facts = false
+    let mutable cache = false
+    let mutable no_cache = false
+    let mutable jobs = 0
+    let mutable release = false
     let mutable chdir_used = false
     let mutable seen_command_arg = false
     let mutable help = false
@@ -3023,6 +4432,93 @@ function stage1_driver_parse_run_args(args: [string]) -> Stage1DriverRunArgs {
             } else if token == "-x" then {
                 xflag = true
                 i += 1
+            } else if token == "--cache" then {
+                cache = true
+                i += 1
+            } else if token == "--no-cache" then {
+                no_cache = true
+                i += 1
+            } else if token == "--pipeline" then {
+                if i + 1 >= args.length() then {
+                    error = "option `--pipeline` requires a value"
+                } else {
+                    when stage1_driver_pipeline_resolve(args[i + 1]) is {
+                        Result.ok(value: _resolved) => {
+                            pipeline = args[i + 1]
+                            i += 2
+                        }
+                        Result.error(problem: message) => {
+                            error = message
+                        }
+                    }
+                }
+            } else if strings.starts_with(token, "--pipeline=") then {
+                when strings.cut_prefix(token, "--pipeline=") is {
+                    Option.some(value: value) => {
+                        when stage1_driver_pipeline_resolve(value) is {
+                            Result.ok(value: _resolved) => {
+                                pipeline = value
+                                i += 1
+                            }
+                            Result.error(problem: message) => {
+                                error = message
+                            }
+                        }
+                    }
+                    Option.none => {
+                        error = "unknown option `" + token + "`"
+                    }
+                }
+            } else if token == "--facts" then {
+                if i + 1 >= args.length() then {
+                    error = "option `--facts` requires a value"
+                } else {
+                    facts = args[i + 1]
+                    has_facts = true
+                    i += 2
+                }
+            } else if strings.starts_with(token, "--facts=") then {
+                when strings.cut_prefix(token, "--facts=") is {
+                    Option.some(value: value) => {
+                        facts = value
+                        has_facts = true
+                        i += 1
+                    }
+                    Option.none => {
+                        error = "unknown option `" + token + "`"
+                    }
+                }
+            } else if token == "-j" or token == "--jobs" then {
+                if i + 1 >= args.length() then {
+                    error = "option `-j`/`--jobs` requires a value"
+                } else {
+                    when stage1_driver_parse_positive_int(args[i + 1]) is {
+                        Option.some(value: n) => {
+                            jobs = n
+                            i += 2
+                        }
+                        Option.none => {
+                            error = "invalid job count `" + args[i + 1] + "` (expected a positive integer)"
+                        }
+                    }
+                }
+            } else if strings.starts_with(token, "--jobs=") then {
+                when strings.cut_prefix(token, "--jobs=") is {
+                    Option.some(value: value) => {
+                        when stage1_driver_parse_positive_int(value) is {
+                            Option.some(value: n) => {
+                                jobs = n
+                                i += 1
+                            }
+                            Option.none => {
+                                error = "invalid job count `" + value + "` (expected a positive integer)"
+                            }
+                        }
+                    }
+                    Option.none => {
+                        error = "unknown option `" + token + "`"
+                    }
+                }
             } else if token == "-I" then {
                 if i + 1 >= args.length() then {
                     error = "option `-I` requires a value"
@@ -3105,11 +4601,17 @@ function stage1_driver_parse_run_args(args: [string]) -> Stage1DriverRunArgs {
                         error = "unknown option `" + token + "`"
                     }
                 }
-            } else if token == "-g" or token == "--debug" then {
+            } else if token == "-g" then {
                 debug = true
+                i += 1
+            } else if token == "--debug" then {
+                debug = true
+                profile = "debug"
                 i += 1
             } else if token == "--release" then {
                 opt = "3"
+                release = true
+                profile = "release"
                 i += 1
             } else if stage1_driver_cli_is_option(token) then {
                 error = "unknown option `" + token + "`"
@@ -3140,6 +4642,14 @@ function stage1_driver_parse_run_args(args: [string]) -> Stage1DriverRunArgs {
         includes: includes,
         c_compile_args: c_compile_args,
         c_link_args: c_link_args,
+        pipeline: pipeline,
+        profile: profile,
+        facts: facts,
+        has_facts: has_facts,
+        cache: cache,
+        no_cache: no_cache,
+        jobs: jobs,
+        release: release,
         help: help,
         error: error)
 }

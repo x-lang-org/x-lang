@@ -573,6 +573,7 @@ function stage1_stdlib_loader_tag_func(fd: Stage1AstFuncDecl, module_name: strin
     return Stage1AstFuncDecl(
         fname: fd.fname,
         ftype_params: fd.ftype_params,
+        fwhere: fd.fwhere,
         fparams: fd.fparams,
         fret: fd.fret,
         fbody: fd.fbody,
@@ -598,6 +599,7 @@ function stage1_stdlib_loader_tag_decl(module_name: string, decl: Stage1AstDecl)
             let tagged = Stage1AstRecordDecl(
                 rec_name: rd.rec_name,
                 rec_type_params: rd.rec_type_params,
+                rec_where: rd.rec_where,
                 rec_fields: rd.rec_fields,
                 rec_methods: methods,
                 rec_pos: rd.rec_pos,

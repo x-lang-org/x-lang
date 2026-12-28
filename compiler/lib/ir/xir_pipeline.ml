@@ -74,6 +74,33 @@ let pass_dead_pure =
     run = Xir_opt.dead_pure;
   }
 
+let pass_copy_prop =
+  {
+    name = "copy_prop";
+    description = "propagate scalar copies within a basic block and drop self-moves";
+    gates = [ "has_copy_move" ];
+    required_change = false;
+    run = Xir_opt.copy_prop;
+  }
+
+let pass_cse =
+  {
+    name = "cse";
+    description = "eliminate repeated pure scalar expressions within a basic block";
+    gates = [ "has_cse_candidate" ];
+    required_change = false;
+    run = Xir_opt.cse;
+  }
+
+let pass_licm =
+  {
+    name = "licm";
+    description = "hoist loop-invariant pure scalar computations and invariant lengths to the preheader";
+    gates = [ "has_loop" ];
+    required_change = false;
+    run = Xir_opt.licm;
+  }
+
 let catalogue =
   [
     pass_nop;
@@ -82,6 +109,9 @@ let catalogue =
     pass_const_fold;
     pass_branches;
     pass_dead_pure;
+    pass_copy_prop;
+    pass_cse;
+    pass_licm;
   ]
 
 let catalogue_names = List.map (fun p -> p.name) catalogue
@@ -90,7 +120,7 @@ let resolve spec =
   let raw = String.trim spec in
   let s = String.lowercase_ascii raw in
   match s with
-  | "" | "none" | "legacy" | "off" -> Ok ("legacy", [])
+  | "" | "none" | "legacy" | "off" | "debug" -> Ok ("legacy", [])
   | "default" | "gated" | "xir-opt" | "xir" | "release" | "all" ->
       Ok ("xir-opt", catalogue)
   | _ ->

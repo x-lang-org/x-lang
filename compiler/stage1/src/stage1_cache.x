@@ -5,33 +5,22 @@
 // third-party dependencies and uses the pure-X SHA-256 implementation in
 // `stdlib/core/data/sha256.x`.
 //
-// STATUS: WIRED (wave 7 program artifact cache, extended in wave 8).
-// `stage1_main.x` imports this module and uses the incremental API + SHA-256
-// helpers below for all three compiler caches:
-//   - runtime variant objects under `<X_CACHE>/runtime/<key>/` (key is an
-//     incremental SHA-256 key over the runtime template hash, profile,
-//     target, opt/debug, cc, cflags, compile args and exposed runtime
-//     symbols; the cached `x_runtime.o` is verified against a sibling
-//     SHA-256 metadata file `x_runtime.o.sha256` via `hash_file` /
-//     `file_matches_hash` before reuse);
-//   - generated program C under `<X_CACHE>/program/<key>/program.c` (key is
-//     an incremental SHA-256 key over SHA-256(generated C), profile, target
-//     and the same build flags);
-//   - final C compiler output under
-//     `<X_CACHE>/program_artifact/<key>/{entry.meta,content.bin}` (key
-//     includes SHA-256 of generated C plus compiler/runtime/profile/target/
-//     flags; hits skip the C compiler; corrupt entries are purged and
-//     rebuilt; `-a` bypasses lookup).
-// Wave 8 also wires `--no-cache` in `stage1_main.x` for `build`, `run`,
-// `bench`, `profile` and `test`: it bypasses cache reads and writes for the
-// invocation (runtime object and program C are built in a temporary directory
-// outside X_CACHE; program artifact lookup/store are skipped).  Unlike `-a`,
-// `--no-cache` does not republish anything; with both flags `--no-cache` wins
-// for writes.  The generic helpers and the rest of the incremental API are
-// also exercised directly by `compiler/stage1/tests/cache_module_smoke.x`,
-// `compiler/stage1/tests/stage1_cache_incremental_smoke.x` and
-// `compiler/stage1/tests/cache_wave8_smoke.x`.  This module still does not
-// implement driver/CLI flags `--incremental` or `--affected`.
+// STATUS: LIBRARY ONLY (not imported by `stage1_main.x`).  The module is
+// wired into `stage1_driver.x`, which exposes the pure-X driver API
+// (`stage1_driver_cache_lookup` / `stage1_driver_cache_store` /
+// `stage1_driver_cache_key`) for the `--cache` option; the CLI in
+// `stage1_main.x` does not consume it yet.  No runtime-object, program-C or
+// program-artifact cache is wired into the CLI, and `--no-cache`,
+// `--incremental` and `--affected` are not implemented by this module.
+//
+// The incremental API below is generic: callers supply a
+// `Stage1IncrementalKeyInput` (compiler build id, source hash, profile,
+// target, flags) and store/load text or bytes under
+// `<root>/<kind>/<key>/`.  Entries are verified against a SHA-256 metadata
+// file on load; corrupt entries are reported as `lookup_corrupt` and can be
+// purged with `stage1_cache_incremental_purge`.  The module has no
+// third-party dependencies and uses the pure-X SHA-256 implementation in
+// `stdlib/core/data/sha256.x`.
 //
 // Key composition
 // ---------------

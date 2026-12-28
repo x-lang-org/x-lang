@@ -425,3 +425,359 @@ let dead_pure (f : func) : func =
   in
   let body, changed = fixpoint body0 in
   if changed then { f with xbody = body } else f
+
+
+(* ---------- pass: local copy propagation ---------- *)
+
+(* Rewrite every use of a slot through [f].  Defs are left untouched. *)
+let map_uses (f : int -> int) (ins : instr) : instr =
+  let m s = f s in
+  let ml xs = List.map m xs in
+  match ins with
+  | Move (d, s) -> Move (d, m s)
+  | Unary (d, op, a) -> Unary (d, op, m a)
+  | Binary (d, op, a, b) -> Binary (d, op, m a, m b)
+  | MakeRange (d, a, b, inc) -> MakeRange (d, m a, m b, inc)
+  | IsType (d, s, t) -> IsType (d, m s, t)
+  | AsType (d, s, t) -> AsType (d, m s, t)
+  | ToStringValue (d, s) -> ToStringValue (d, m s)
+  | ConcatString (d, a, b) -> ConcatString (d, m a, m b)
+  | MakeList (d, xs) -> MakeList (d, ml xs)
+  | MakeTuple (d, xs) -> MakeTuple (d, ml xs)
+  | RecordNew (d, id, xs) -> RecordNew (d, id, ml xs)
+  | ChoiceNew (d, id, vid, xs) -> ChoiceNew (d, id, vid, ml xs)
+  | MakeMap (d, pairs) -> MakeMap (d, List.map (fun (k, v) -> (m k, m v)) pairs)
+  | IndexGet (d, o, i) -> IndexGet (d, m o, m i)
+  | TypedIndexGet (d, o, i) -> TypedIndexGet (d, m o, m i)
+  | TypedStringGet (d, o, i) -> TypedStringGet (d, m o, m i)
+  | TypedBuilderAppendChar (d, o, i) -> TypedBuilderAppendChar (d, m o, m i)
+  | IndexSet (o, i, v) -> IndexSet (m o, m i, m v)
+  | TypedIndexSet (o, i, v) -> TypedIndexSet (m o, m i, m v)
+  | SliceGet (d, o, start, stop) ->
+      let start' = match start with StartNone -> StartNone | StartSlot x -> StartSlot (m x) in
+      let stop' =
+        match stop with
+        | StopNone -> StopNone
+        | StopUntil x -> StopUntil (m x)
+        | StopThrough x -> StopThrough (m x)
+      in
+      SliceGet (d, m o, start', stop')
+  | FieldGet (d, o, i) -> FieldGet (d, m o, i)
+  | TupleGet (d, o, i) -> TupleGet (d, m o, i)
+  | TypedFieldGet (d, o, n, id, i) -> TypedFieldGet (d, m o, n, id, i)
+  | MemberGet (d, o, n) -> MemberGet (d, m o, n)
+  | FieldSet (o, i, v) -> FieldSet (m o, i, m v)
+  | MemberSet (o, n, v) -> MemberSet (m o, n, m v)
+  | TypedFieldSet (o, n, id, i, v) -> TypedFieldSet (m o, n, id, i, m v)
+  | ChoiceTest (d, s, c, v) -> ChoiceTest (d, m s, c, v)
+  | Call (d, n, xs) -> Call (d, n, ml xs)
+  | Builtin (d, n, xs) -> Builtin (d, n, ml xs)
+  | InlineAsm (d, tmpl, outputs, inputs, clobbers) ->
+      let outputs' =
+        List.map
+          (fun (c, s) ->
+             if String.length c > 0 && c.[0] = '+' then (c, m s) else (c, s))
+          outputs
+      in
+      InlineAsm (d, tmpl, outputs', List.map (fun (c, s) -> (c, m s)) inputs, clobbers)
+  | CallClosure (d, fn, args) ->
+      CallClosure (d, m fn, List.map (fun (n, s) -> (n, m s)) args)
+  | MakeClosure (d, n, caps) -> MakeClosure (d, n, ml caps)
+  | BoxNew (d, init) -> BoxNew (d, m init)
+  | BoxGet (d, box) -> BoxGet (d, m box)
+  | BoxSet (box, v) -> BoxSet (m box, m v)
+  | ChannelSend (ch, v) -> ChannelSend (m ch, m v)
+  | ChannelReceive (d, ch) -> ChannelReceive (d, m ch)
+  | MethodCall (d, o, n, xs) -> MethodCall (d, m o, n, ml xs)
+  | TypedListLength (d, o) -> TypedListLength (d, m o)
+  | TypedBuilderClear (d, o) -> TypedBuilderClear (d, m o)
+  | TypedBuilderToString (d, o) -> TypedBuilderToString (d, m o)
+  | IterNew (d, s) -> IterNew (d, m s)
+  | IterStep (c, it, k, v) -> IterStep (c, m it, k, v)
+  | SetGlobal (n, s) -> SetGlobal (n, m s)
+  | JumpIfFalse (s, l) -> JumpIfFalse (m s, l)
+  | JumpIfTrue (s, l) -> JumpIfTrue (m s, l)
+  | Throw s -> Throw (m s)
+  | SetThrow s -> SetThrow (m s)
+  | Return (Some s) -> Return (Some (m s))
+  | _ -> ins
+
+let copy_prop (f : func) : func =
+  let env : (int, int) Hashtbl.t = Hashtbl.create 31 in
+  let changed = ref false in
+  let resolve s =
+    let rec go s n =
+      if n > 16 then s
+      else
+        match Hashtbl.find_opt env s with
+        | Some t when t <> s -> go t (n + 1)
+        | _ -> s
+    in
+    go s 0
+  in
+  let invalidate d =
+    Hashtbl.remove env d;
+    let doomed = ref [] in
+    Hashtbl.iter (fun k v -> if v = d then doomed := k :: !doomed) env;
+    List.iter (fun k -> Hashtbl.remove env k) !doomed
+  in
+  let rec loop acc = function
+    | [] -> List.rev acc
+    | (Label _ as ins) :: tl ->
+        Hashtbl.clear env;
+        loop (ins :: acc) tl
+    | ins :: tl ->
+        let ins' = map_uses resolve ins in
+        if ins' <> ins then changed := true;
+        let _, defs = Xir_analysis.instr_uses_defs ins' in
+        List.iter invalidate defs;
+        (match ins' with
+         | Move (d, s) when d = s && scalar_kind (kind_at f d) ->
+             changed := true;
+             loop acc tl
+         | Move (d, s)
+           when d <> s && scalar_kind (kind_at f d) && kind_at f d = kind_at f s ->
+             Hashtbl.replace env d (resolve s);
+             loop (ins' :: acc) tl
+         | _ -> loop (ins' :: acc) tl)
+  in
+  let body = loop [] f.xbody in
+  if !changed then { f with xbody = body } else f
+
+(* ---------- pass: local common subexpression elimination ---------- *)
+
+let cse_kind = function SKInt | SKBool -> true | _ -> false
+
+let cse_op_allowed = function
+  | "+" | "-" | "*" | "&" | "|" | "^" | "<<" | ">>"
+  | "==" | "!=" | "<" | "<=" | ">" | ">=" | "and" | "or" -> true
+  | _ -> false
+
+let cse (f : func) : func =
+  (* entries: (key, dst, operand slots) *)
+  let entries = ref [] in
+  let changed = ref false in
+  let invalidate d =
+    entries :=
+      List.filter (fun (_, dst, ops) -> dst <> d && not (List.mem d ops)) !entries
+  in
+  let candidate ins =
+    match ins with
+    | Unary (d, op, a)
+      when cse_op_allowed op && cse_kind (kind_at f d) && cse_kind (kind_at f a) ->
+        Some ("u:" ^ op ^ ":" ^ string_of_int a, d, [ a ])
+    | Binary (d, op, a, b)
+      when cse_op_allowed op && cse_kind (kind_at f d)
+           && cse_kind (kind_at f a) && cse_kind (kind_at f b) ->
+        Some
+          ( "b:" ^ op ^ ":" ^ string_of_int a ^ ":" ^ string_of_int b,
+            d,
+            [ a; b ] )
+    | _ -> None
+  in
+  let rec loop acc = function
+    | [] -> List.rev acc
+    | (Label _ as ins) :: tl ->
+        entries := [];
+        loop (ins :: acc) tl
+    | ins :: tl ->
+        let _, defs = Xir_analysis.instr_uses_defs ins in
+        List.iter invalidate defs;
+        let replacement =
+          match candidate ins with
+          | Some (key, d, ops) -> (
+              match List.find_opt (fun (k, _, _) -> k = key) !entries with
+              | Some (_, prev, _) ->
+                  changed := true;
+                  Some (Move (d, prev))
+              | None ->
+                  entries := (key, d, ops) :: !entries;
+                  None)
+          | None -> None
+        in
+        let out = match replacement with Some r -> r | None -> ins in
+        (match out with
+         | Move (d, _) -> invalidate d
+         | _ -> ());
+        loop (out :: acc) tl
+  in
+  let body = loop [] f.xbody in
+  if !changed then { f with xbody = body } else f
+
+(* ---------- pass: loop-invariant code motion ---------- *)
+
+let jump_target = function
+  | Jump l -> Some l
+  | JumpIfFalse (_, l) -> Some l
+  | JumpIfTrue (_, l) -> Some l
+  | _ -> None
+
+let any_jump_target = function
+  | Jump l -> Some l
+  | JumpIfFalse (_, l) -> Some l
+  | JumpIfTrue (_, l) -> Some l
+  | JumpIfThrow l -> Some l
+  | _ -> None
+
+let find_loops (body : instr list) : (int * int) list =
+  let arr = Array.of_list body in
+  let n = Array.length arr in
+  let label_index = Hashtbl.create 17 in
+  Array.iteri
+    (fun i ins -> match ins with Label l -> Hashtbl.replace label_index l i | _ -> ())
+    arr;
+  let loops = ref [] in
+  for i = 0 to n - 1 do
+    match jump_target arr.(i) with
+    | Some target -> (
+        match Hashtbl.find_opt label_index target with
+        | Some h when h <= i -> (
+            match List.find_opt (fun (hh, _) -> hh = h) !loops with
+            | Some (_, e) ->
+                if i > e then
+                  loops :=
+                    List.map (fun (hh, ee) -> if hh = h then (hh, i) else (hh, ee))
+                      !loops
+            | None -> loops := (h, i) :: !loops)
+        | _ -> ())
+    | None -> ()
+  done;
+  List.sort (fun (h1, e1) (h2, e2) -> compare (e1 - h1) (e2 - h2)) !loops
+
+(* Only non-trapping pure operations may be hoisted out of a loop: hoisting a
+   potentially trapping operation (int overflow, division by zero, ...) would
+   execute it even when the loop body never runs. *)
+let licm_op_allowed = function
+  | "&" | "|" | "^" | "==" | "!=" | "<" | "<=" | ">" | ">=" | "and" | "or" ->
+      true
+  | _ -> false
+
+let licm_hoistable (f : func) (ins : instr) : bool =
+  match ins with
+  | ConstInt _ | ConstFloatBits _ | ConstBool _ | ConstChar _
+  | ConstUnit _ | ConstNone _ | Move _ ->
+      true
+  | Unary (d, op, a) ->
+      (op = "+" || op = "~" || op = "not")
+      && (match kind_at f d with SKInt | SKBool | SKChar -> true | _ -> false)
+      && (match kind_at f a with SKInt | SKBool | SKChar -> true | _ -> false)
+  | Binary (d, op, a, b) ->
+      licm_op_allowed op
+      && (match kind_at f d with SKInt | SKBool | SKChar -> true | _ -> false)
+      && (match kind_at f a with SKInt | SKBool | SKChar -> true | _ -> false)
+      && (match kind_at f b with SKInt | SKBool | SKChar -> true | _ -> false)
+  | TypedListLength _ -> true
+  | MethodCall (_, _, name, args) -> name = "length" && args = []
+  | _ -> false
+
+let licm_loop_may_mutate (body : instr array) (h : int) (e : int) : bool =
+  let mut = ref false in
+  for k = h to e do
+    match body.(k) with
+    | Call _ | CallClosure _ | Builtin _ | InlineAsm _ | IndexSet _
+    | TypedIndexSet _ | FieldSet _ | TypedFieldSet _ | MemberSet _ | BoxSet _
+    | ChannelSend _ | SetGlobal _ | IterStep _ | TypedBuilderAppendChar _
+    | TypedBuilderClear _ ->
+        mut := true
+    | MethodCall (_, _, name, args) when name = "length" && args = [] -> ()
+    | MethodCall _ -> mut := true
+    | _ -> ()
+  done;
+  !mut
+
+let licm (f : func) : func =
+  let current = ref f.xbody in
+  let any_changed = ref false in
+  let round = ref 0 in
+  let keep_going = ref true in
+  while !keep_going && !round < 4 do
+    incr round;
+    let loops = find_loops !current in
+    let changed_this_round = ref false in
+    List.iter
+      (fun (h, e) ->
+         if not !changed_this_round then begin
+           let arr = Array.of_list !current in
+           let n = Array.length arr in
+           let has_preheader = h > 0 && not (Xir_analysis.is_terminator arr.(h - 1)) in
+           let header_label =
+             match arr.(h) with Label l -> Some l | _ -> None
+           in
+           match header_label with
+           | Some hl when has_preheader ->
+               let outside_entry = ref false in
+               for j = 0 to n - 1 do
+                 if j < h || j > e then
+                   match any_jump_target arr.(j) with
+                   | Some t when t = hl -> outside_entry := true
+                   | _ -> ()
+               done;
+               if not !outside_entry then begin
+                 let header_end = ref (h + 1) in
+                 while !header_end <= e
+                       && not (Xir_analysis.is_terminator arr.(!header_end)) do
+                   incr header_end
+                 done;
+                 let may_mutate = licm_loop_may_mutate arr h e in
+                 let loop_defs : (int, int) Hashtbl.t = Hashtbl.create 17 in
+                 for k = h to e do
+                   let _, defs = Xir_analysis.instr_uses_defs arr.(k) in
+                   List.iter
+                     (fun d ->
+                        let c = match Hashtbl.find_opt loop_defs d with Some c -> c | None -> 0 in
+                        Hashtbl.replace loop_defs d (c + 1))
+                     defs
+                 done;
+                 let hoisted = ref [] in
+                 let removed = Hashtbl.create 17 in
+                 for k = h + 1 to !header_end - 1 do
+                   let ins = arr.(k) in
+                   let ok = ref (licm_hoistable f ins) in
+                   if !ok && may_mutate then
+                     (match ins with
+                      | TypedListLength _ | MethodCall _ -> ok := false
+                      | _ -> ());
+                   if !ok then begin
+                     let _, defs = Xir_analysis.instr_uses_defs ins in
+                     List.iter
+                       (fun d ->
+                          match Hashtbl.find_opt loop_defs d with
+                          | Some 1 -> ()
+                          | _ -> ok := false)
+                       defs;
+                     (* A hoisted definition must not change a value that the
+                        loop reads before this instruction (live-in use). *)
+                     List.iter
+                       (fun d ->
+                          for j = h to k - 1 do
+                            let uses_j, _ = Xir_analysis.instr_uses_defs arr.(j) in
+                            if List.mem d uses_j then ok := false
+                          done)
+                       defs;
+                     let uses, _ = Xir_analysis.instr_uses_defs ins in
+                     List.iter (fun u -> if Hashtbl.mem loop_defs u then ok := false) uses
+                   end;
+                   if !ok then begin
+                     hoisted := ins :: !hoisted;
+                     Hashtbl.replace removed k ()
+                   end
+                 done;
+                 if !hoisted <> [] then begin
+                   let hoisted = List.rev !hoisted in
+                   let out = ref [] in
+                   Array.iteri
+                     (fun idx ins ->
+                        if idx = h then List.iter (fun x -> out := x :: !out) hoisted;
+                        if not (Hashtbl.mem removed idx) then out := ins :: !out)
+                     arr;
+                   current := List.rev !out;
+                   changed_this_round := true;
+                   any_changed := true
+                 end
+               end
+           | _ -> ()
+         end)
+      loops;
+    if not !changed_this_round then keep_going := false
+  done;
+  if !any_changed then { f with xbody = !current } else f

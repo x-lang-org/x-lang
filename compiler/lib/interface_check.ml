@@ -463,9 +463,25 @@ let check_func_signature_types arity_of outer_scope (fd : func_decl) =
    | Some t -> check_type_at arity_of scope fd.fpos t
    | None -> ())
 
+(* A `where` bound must name a type, an interface, or a declared type
+   parameter: list/map/tuple/union/function/channel forms are rejected.  Unknown
+   named bounds stay conservative (they may be interfaces or imported types). *)
+let valid_where_bound = function
+  | TBasic _ | TNamed _ -> true
+  | _ -> false
+
 let check_where_bound_types arity_of params where_list =
   List.iter
-    (fun wc -> check_type_at arity_of params wc.wc_pos wc.wc_bound)
+    (fun wc ->
+       (match wc.wc_bound with
+        | TInfer -> ()
+        | bound when not (valid_where_bound bound) ->
+            error wc.wc_pos
+              (Printf.sprintf
+                 "`where %s:` constraint has bound `%s`; a constraint bound must be a basic type, an interface, a declared type, or a type parameter"
+                 wc.wc_param (string_of_type bound))
+        | _ -> ());
+       check_type_at arity_of params wc.wc_pos wc.wc_bound)
     where_list
 
 let check_decl_where_types arity_of (d : decl) =

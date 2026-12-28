@@ -270,7 +270,20 @@
 //   - Dead-label cleanup runs after fallthrough-jump cleanup; convergence can
 //     take a few rounds when dropping an unreferenced label exposes dead code
 //     after a terminator.  The fixed-point bound is 8 rounds.
-//   - No SSA/MIR, SROA, inlining, LICM, strength reduction, boundary-check
+//   - Loop-invariant code motion (release only): natural loops are found from
+//     backward jumps to labels; instructions in the loop header block (before
+//     the first branch/terminator) that are pure and non-trapping with
+//     operands not defined in the loop are hoisted to the preheader (just
+//     before the header label).  The header must have a fallthrough
+//     preheader and no jump into it from outside the loop.  When the loop
+//     body cannot mutate heap state (no calls, builtins, method calls,
+//     stores, channel sends, iterator steps or builder mutations), a
+//     zero-argument `.length()` method call or `list_length` on a
+//     loop-invariant receiver is hoisted as well, which lifts the string
+//     length out of scalar byte loops (`while i < s.length()`).  The pass
+//     runs to a bounded fixed point (4 rounds) so chains of invariant
+//     instructions hoist together.
+//   - No SSA/MIR, SROA, inlining, strength reduction, boundary-check
 //     elimination or TCO here; those belong to later Phase 2 work.
 
 module stage1_opt
@@ -3148,6 +3161,22 @@ function stage1_opt_dce_body(body: [Stage1XirInstr], kinds: [Stage1XirScalarKind
     return Stage1OptBodyResult(body: kept, changed: removed)
 }
 
+// ---------------------------------------------------------------- nop elimination
+
+function stage1_opt_nop_body(body: [Stage1XirInstr]) -> Stage1OptBodyResult {
+    let mutable out: [Stage1XirInstr] = []
+    let mutable changed = false
+    let mutable i = 0
+    while i < body.length() {
+        when body[i] is {
+            Stage1XirInstr.i_nop => { changed = true }
+            _ => { out.push(body[i]) }
+        }
+        i += 1
+    }
+    return Stage1OptBodyResult(body: out, changed: changed)
+}
+
 // ---------------------------------------------------------------- trivial jump cleanup
 
 // True when `label` occurs among consecutive label instructions immediately
@@ -3792,60 +3821,467 @@ function stage1_opt_cse_body(body: [Stage1XirInstr], kinds: [Stage1XirScalarKind
     return Stage1OptBodyResult(body: out, changed: changed)
 }
 
+// ---------------------------------------------------------------- loop-invariant code motion
+
+record Stage1OptLoop {
+    lo_header: integer,
+    lo_end: integer,
+}
+
+function stage1_opt_jump_target(instr: Stage1XirInstr) -> Option<integer> {
+    when instr is {
+        Stage1XirInstr.i_jump(label: l) => { return Option.some(value: l) }
+        Stage1XirInstr.i_jump_if_false(payload: p) => { return Option.some(value: p.label) }
+        Stage1XirInstr.i_jump_if_true(payload: p) => { return Option.some(value: p.label) }
+        _ => { }
+    }
+    return Option.none
+}
+
+function stage1_opt_any_jump_target(instr: Stage1XirInstr) -> Option<integer> {
+    when instr is {
+        Stage1XirInstr.i_jump(label: l) => { return Option.some(value: l) }
+        Stage1XirInstr.i_jump_if_false(payload: p) => { return Option.some(value: p.label) }
+        Stage1XirInstr.i_jump_if_true(payload: p) => { return Option.some(value: p.label) }
+        Stage1XirInstr.i_jump_if_throw(label: l) => { return Option.some(value: l) }
+        _ => { }
+    }
+    return Option.none
+}
+
+// Natural loops from backward jumps to labels; loops sharing a header are
+// merged (multi-latch) and sorted by size ascending so inner loops come first.
+function stage1_opt_find_loops(body: [Stage1XirInstr]) -> [Stage1OptLoop] {
+    let mutable label_index: {integer: integer} = {}
+    let mutable i = 0
+    while i < body.length() {
+        when body[i] is {
+            Stage1XirInstr.i_label(label: l) => { maps.set(label_index, l, i) }
+            _ => { }
+        }
+        i += 1
+    }
+    let mutable loops: [Stage1OptLoop] = []
+    i = 0
+    while i < body.length() {
+        when stage1_opt_jump_target(body[i]) is {
+            Option.some(value: target) => {
+                when maps.get(label_index, target) is {
+                    Option.some(value: h) => {
+                        if h <= i then {
+                            let mutable found = false
+                            let mutable j = 0
+                            while j < loops.length() {
+                                if loops[j].lo_header == h then {
+                                    found = true
+                                    if i > loops[j].lo_end then {
+                                        loops[j] = Stage1OptLoop(lo_header: h, lo_end: i)
+                                    }
+                                }
+                                j += 1
+                            }
+                            if not found then {
+                                loops.push(Stage1OptLoop(lo_header: h, lo_end: i))
+                            }
+                        }
+                    }
+                    Option.none => { }
+                }
+            }
+            Option.none => { }
+        }
+        i += 1
+    }
+    let mutable k = 1
+    while k < loops.length() {
+        let cur = loops[k]
+        let mutable j = k - 1
+        while j >= 0 and (loops[j].lo_end - loops[j].lo_header) > (cur.lo_end - cur.lo_header) {
+            loops[j + 1] = loops[j]
+            j -= 1
+        }
+        loops[j + 1] = cur
+        k += 1
+    }
+    return loops
+}
+
+// True when the instruction can be hoisted out of a loop header: pure
+// scalar ops that cannot trap, plus zero-argument `.length()` and
+// `list_length` (which are invariant when the loop cannot mutate heap state).
+function stage1_opt_hoistable(instr: Stage1XirInstr, kinds: [Stage1XirScalarKind], allow_float: boolean) -> boolean {
+    if stage1_opt_can_remove_when_dead(instr, kinds, allow_float) then {
+        return true
+    }
+    when instr is {
+        Stage1XirInstr.i_method_call(payload: p) => {
+            return p.name == "length" and p.args.length() == 0
+        }
+        Stage1XirInstr.i_typed_list_length(payload: _p) => { return true }
+        _ => { }
+    }
+    return false
+}
+
+// True when any instruction in [h, e] may mutate heap state (calls, builtins,
+// method calls, stores, channel sends, iterator steps, builder mutations).
+function stage1_opt_loop_may_mutate(body: [Stage1XirInstr], h: integer, e: integer) -> boolean {
+    let mutable k = h
+    while k <= e {
+        when body[k] is {
+            Stage1XirInstr.i_call(payload: _p) => { return true }
+            Stage1XirInstr.i_call_closure(payload: _p) => { return true }
+            Stage1XirInstr.i_builtin(payload: _p) => { return true }
+            Stage1XirInstr.i_method_call(payload: p) => {
+                // Zero-argument `.length()` is a pure read (hoistable).
+                if not (p.name == "length" and p.args.length() == 0) then {
+                    return true
+                }
+            }
+            Stage1XirInstr.i_inline_asm(payload: _p) => { return true }
+            Stage1XirInstr.i_index_set(payload: _p) => { return true }
+            Stage1XirInstr.i_typed_index_set(payload: _p) => { return true }
+            Stage1XirInstr.i_field_set(payload: _p) => { return true }
+            Stage1XirInstr.i_typed_field_set(payload: _p) => { return true }
+            Stage1XirInstr.i_member_set(payload: _p) => { return true }
+            Stage1XirInstr.i_box_set(payload: _p) => { return true }
+            Stage1XirInstr.i_channel_send(payload: _p) => { return true }
+            Stage1XirInstr.i_set_global(payload: _p) => { return true }
+            Stage1XirInstr.i_iter_step(payload: _p) => { return true }
+            Stage1XirInstr.i_typed_builder_append_char(payload: _p) => { return true }
+            Stage1XirInstr.i_typed_builder_clear(payload: _p) => { return true }
+            _ => { }
+        }
+        k += 1
+    }
+    return false
+}
+
+function stage1_opt_licm_body(body: [Stage1XirInstr], kinds: [Stage1XirScalarKind], allow_float: boolean) -> Stage1OptBodyResult {
+    let mutable current = body
+    let mutable any_changed = false
+    let mutable round = 0
+    let mutable keep_going = true
+    while keep_going and round < 4 {
+        round += 1
+        let loops = stage1_opt_find_loops(current)
+        let mutable changed_this_round = false
+        let mutable li = 0
+        while li < loops.length() {
+            let lp = loops[li]
+            let h = lp.lo_header
+            let e = lp.lo_end
+            let mutable has_preheader = h > 0
+            if has_preheader and stage1_opt_is_block_end(current[h - 1]) then {
+                has_preheader = false
+            }
+            let mutable header_label = 0
+            let mutable is_label = false
+            when current[h] is {
+                Stage1XirInstr.i_label(label: l) => { header_label = l; is_label = true }
+                _ => { }
+            }
+            if has_preheader and is_label then {
+                let mutable outside_entry = false
+                let mutable j = 0
+                while j < current.length() {
+                    if j < h or j > e then {
+                        when stage1_opt_any_jump_target(current[j]) is {
+                            Option.some(value: t) => {
+                                if t == header_label then { outside_entry = true }
+                            }
+                            Option.none => { }
+                        }
+                    }
+                    j += 1
+                }
+                if not outside_entry then {
+                    let mutable header_end = h + 1
+                    while header_end <= e and not stage1_opt_is_block_end(current[header_end]) {
+                        header_end += 1
+                    }
+                    let may_mutate = stage1_opt_loop_may_mutate(current, h, e)
+                    let mutable loop_defs: {integer: integer} = {}
+                    let mutable k = h
+                    while k <= e {
+                        let ud = stage1_opt_uses_defs(current[k])
+                        let mutable di = 0
+                        while di < ud.defs.length() {
+                            let d = ud.defs[di]
+                            when maps.get(loop_defs, d) is {
+                                Option.some(value: c) => { maps.set(loop_defs, d, c + 1) }
+                                Option.none => { maps.set(loop_defs, d, 1) }
+                            }
+                            di += 1
+                        }
+                        k += 1
+                    }
+                    let mutable hoisted: [Stage1XirInstr] = []
+                    let mutable remove_indices: {integer: integer} = {}
+                    k = h + 1
+                    while k < header_end {
+                        let instr = current[k]
+                        let mutable ok = stage1_opt_hoistable(instr, kinds, allow_float)
+                        if ok and may_mutate then {
+                            // `.length()` / list_length may observe heap mutation.
+                            when instr is {
+                                Stage1XirInstr.i_method_call(payload: _p) => { ok = false }
+                                Stage1XirInstr.i_typed_list_length(payload: _p) => { ok = false }
+                                _ => { }
+                            }
+                        }
+                        if ok then {
+                            let ud = stage1_opt_uses_defs(instr)
+                            let mutable di = 0
+                            while di < ud.defs.length() {
+                                let d = ud.defs[di]
+                                when maps.get(loop_defs, d) is {
+                                    Option.some(value: c) => { if c != 1 then { ok = false } }
+                                    Option.none => { ok = false }
+                                }
+                                // A hoisted definition must not change a value
+                                // the loop reads before this instruction.
+                                let mutable j = h
+                                while j < k {
+                                    let udj = stage1_opt_uses_defs(current[j])
+                                    let mutable uj = 0
+                                    while uj < udj.uses.length() {
+                                        if udj.uses[uj] == d then { ok = false }
+                                        uj += 1
+                                    }
+                                    j += 1
+                                }
+                                di += 1
+                            }
+                            let mutable ui = 0
+                            while ui < ud.uses.length() {
+                                if maps.contains_key(loop_defs, ud.uses[ui]) then { ok = false }
+                                ui += 1
+                            }
+                        }
+                        if ok then {
+                            hoisted.push(instr)
+                            maps.set(remove_indices, k, 1)
+                        }
+                        k += 1
+                    }
+                    if hoisted.length() > 0 then {
+                        let mutable out: [Stage1XirInstr] = []
+                        let mutable idx = 0
+                        while idx < current.length() {
+                            if idx == h then {
+                                let mutable hi = 0
+                                while hi < hoisted.length() {
+                                    out.push(hoisted[hi])
+                                    hi += 1
+                                }
+                            }
+                            if not maps.contains_key(remove_indices, idx) then {
+                                out.push(current[idx])
+                            }
+                            idx += 1
+                        }
+                        current = out
+                        changed_this_round = true
+                        any_changed = true
+                        li = loops.length()
+                    }
+                }
+            }
+            li += 1
+        }
+        if not changed_this_round then {
+            keep_going = false
+        }
+    }
+    return Stage1OptBodyResult(body: current, changed: any_changed)
+}
+
+// ---------------------------------------------------------------- pass selection
+
+// Canonical pass names in pipeline order.  `stage1_opt_optimize_program_selected`
+// accepts any subset; an empty list selects every pass.
+constant STAGE1_OPT_PASS_NAMES: [string] = [
+    "const_fold",
+    "copy_prop",
+    "thread_jumps",
+    "simplify_branches",
+    "cse",
+    "licm",
+    "nop_elim",
+    "unreachable_elim",
+    "dce",
+    "fallthrough_jump",
+    "dead_label",
+]
+
+function stage1_opt_pass_names() -> [string] {
+    let mutable out: [string] = []
+    let mutable i = 0
+    while i < STAGE1_OPT_PASS_NAMES.length() {
+        out.push(STAGE1_OPT_PASS_NAMES[i])
+        i += 1
+    }
+    return out
+}
+
+function stage1_opt_pass_names_text() -> string {
+    let mutable out = new_string_builder()
+    let mutable i = 0
+    while i < STAGE1_OPT_PASS_NAMES.length() {
+        if i > 0 then {
+            out.append(", ")
+        }
+        out.append(STAGE1_OPT_PASS_NAMES[i])
+        i += 1
+    }
+    return out.to_string()
+}
+
+function stage1_opt_validate_passes(passes: [string]) -> Result<unit, string> {
+    let mutable i = 0
+    while i < passes.length() {
+        let name = passes[i]
+        let mutable known = false
+        let mutable j = 0
+        while j < STAGE1_OPT_PASS_NAMES.length() {
+            if STAGE1_OPT_PASS_NAMES[j] == name then {
+                known = true
+            }
+            j += 1
+        }
+        if not known then {
+            return Result.error(problem: "unknown optimization pass `" + name + "` (known: " + stage1_opt_pass_names_text() + ")")
+        }
+        i += 1
+    }
+    return Result.ok(value: ())
+}
+
+function stage1_opt_pass_selection(passes: [string]) -> {string: boolean} {
+    let mutable sel: {string: boolean} = {}
+    if passes.length() == 0 then {
+        let mutable i = 0
+        while i < STAGE1_OPT_PASS_NAMES.length() {
+            maps.set(sel, STAGE1_OPT_PASS_NAMES[i], true)
+            i += 1
+        }
+        return sel
+    }
+    let mutable i = 0
+    while i < passes.length() {
+        maps.set(sel, passes[i], true)
+        i += 1
+    }
+    return sel
+}
+
+function stage1_opt_selected(sel: {string: boolean}, name: string) -> boolean {
+    when maps.get(sel, name) is {
+        Option.some(value: on) => { return on }
+        Option.none => { return false }
+    }
+    return false
+}
+
 // ---------------------------------------------------------------- pipeline / public API
 
-function stage1_opt_optimize_body(body: [Stage1XirInstr], kinds: [Stage1XirScalarKind], slots: integer, allow_float: boolean) -> Stage1OptBodyResult {
+function stage1_opt_optimize_body_selected(body: [Stage1XirInstr], kinds: [Stage1XirScalarKind], slots: integer, allow_float: boolean, sel: {string: boolean}) -> Stage1OptBodyResult {
     let mutable current = body
     let mutable any_changed = false
     let mutable iteration = 0
     let mutable keep_going = true
     while keep_going and iteration < 8 {
-        let const_result = stage1_opt_constant_body(current, kinds, allow_float)
-        current = const_result.body
-        if const_result.changed then {
-            any_changed = true
+        let mutable round_changed = false
+        if stage1_opt_selected(sel, "const_fold") then {
+            let r = stage1_opt_constant_body(current, kinds, allow_float)
+            current = r.body
+            if r.changed then {
+                any_changed = true
+                round_changed = true
+            }
         }
-        let copy_result = stage1_opt_copy_body(current, kinds)
-        current = copy_result.body
-        if copy_result.changed then {
-            any_changed = true
+        if stage1_opt_selected(sel, "copy_prop") then {
+            let r = stage1_opt_copy_body(current, kinds)
+            current = r.body
+            if r.changed then {
+                any_changed = true
+                round_changed = true
+            }
         }
-        let thread_result = stage1_opt_thread_body(current)
-        current = thread_result.body
-        if thread_result.changed then {
-            any_changed = true
+        if stage1_opt_selected(sel, "thread_jumps") then {
+            let r = stage1_opt_thread_body(current)
+            current = r.body
+            if r.changed then {
+                any_changed = true
+                round_changed = true
+            }
         }
-        let branch_result = stage1_opt_branch_body(current, kinds)
-        current = branch_result.body
-        if branch_result.changed then {
-            any_changed = true
+        if stage1_opt_selected(sel, "simplify_branches") then {
+            let r = stage1_opt_branch_body(current, kinds)
+            current = r.body
+            if r.changed then {
+                any_changed = true
+                round_changed = true
+            }
         }
-        let cse_result = stage1_opt_cse_body(current, kinds, allow_float)
-        current = cse_result.body
-        if cse_result.changed then {
-            any_changed = true
+        if stage1_opt_selected(sel, "cse") then {
+            let r = stage1_opt_cse_body(current, kinds, allow_float)
+            current = r.body
+            if r.changed then {
+                any_changed = true
+                round_changed = true
+            }
         }
-        let unreachable_result = stage1_opt_unreachable_body(current)
-        current = unreachable_result.body
-        if unreachable_result.changed then {
-            any_changed = true
+        if stage1_opt_selected(sel, "licm") then {
+            let r = stage1_opt_licm_body(current, kinds, allow_float)
+            current = r.body
+            if r.changed then {
+                any_changed = true
+                round_changed = true
+            }
         }
-        let dce_result = stage1_opt_dce_body(current, kinds, slots, allow_float)
-        current = dce_result.body
-        if dce_result.changed then {
-            any_changed = true
+        if stage1_opt_selected(sel, "nop_elim") then {
+            let r = stage1_opt_nop_body(current)
+            current = r.body
+            if r.changed then {
+                any_changed = true
+                round_changed = true
+            }
         }
-        let jump_result = stage1_opt_jump_cleanup_body(current)
-        current = jump_result.body
-        if jump_result.changed then {
-            any_changed = true
+        if stage1_opt_selected(sel, "unreachable_elim") then {
+            let r = stage1_opt_unreachable_body(current)
+            current = r.body
+            if r.changed then {
+                any_changed = true
+                round_changed = true
+            }
         }
-        let label_result = stage1_opt_dead_label_body(current)
-        current = label_result.body
-        if label_result.changed then {
-            any_changed = true
+        if stage1_opt_selected(sel, "dce") then {
+            let r = stage1_opt_dce_body(current, kinds, slots, allow_float)
+            current = r.body
+            if r.changed then {
+                any_changed = true
+                round_changed = true
+            }
         }
-        if const_result.changed or copy_result.changed or thread_result.changed or branch_result.changed or cse_result.changed or unreachable_result.changed or dce_result.changed or jump_result.changed or label_result.changed then {
+        if stage1_opt_selected(sel, "fallthrough_jump") then {
+            let r = stage1_opt_jump_cleanup_body(current)
+            current = r.body
+            if r.changed then {
+                any_changed = true
+                round_changed = true
+            }
+        }
+        if stage1_opt_selected(sel, "dead_label") then {
+            let r = stage1_opt_dead_label_body(current)
+            current = r.body
+            if r.changed then {
+                any_changed = true
+                round_changed = true
+            }
+        }
+        if round_changed then {
             iteration += 1
         } else {
             keep_going = false
@@ -3854,8 +4290,14 @@ function stage1_opt_optimize_body(body: [Stage1XirInstr], kinds: [Stage1XirScala
     return Stage1OptBodyResult(body: current, changed: any_changed)
 }
 
-function stage1_opt_optimize_func(f: Stage1XirFunc, allow_float: boolean) -> Stage1XirFunc {
-    let result = stage1_opt_optimize_body(f.xbody, f.xslot_kinds, f.xnslots, allow_float)
+function stage1_opt_optimize_body(body: [Stage1XirInstr], kinds: [Stage1XirScalarKind], slots: integer, allow_float: boolean) -> Stage1OptBodyResult {
+    let mutable no_passes: [string] = []
+    let sel = stage1_opt_pass_selection(no_passes)
+    return stage1_opt_optimize_body_selected(body, kinds, slots, allow_float, sel)
+}
+
+function stage1_opt_optimize_func_selected(f: Stage1XirFunc, allow_float: boolean, sel: {string: boolean}) -> Stage1XirFunc {
+    let result = stage1_opt_optimize_body_selected(f.xbody, f.xslot_kinds, f.xnslots, allow_float, sel)
     if not result.changed then {
         return f
     }
@@ -3872,22 +4314,35 @@ function stage1_opt_optimize_func(f: Stage1XirFunc, allow_float: boolean) -> Sta
         xnaked: f.xnaked)
 }
 
-function stage1_opt_optimize_program(prog: Stage1XirProgram, profile: string) -> Stage1XirProgram {
+function stage1_opt_optimize_func(f: Stage1XirFunc, allow_float: boolean) -> Stage1XirFunc {
+    let mutable no_passes: [string] = []
+    let sel = stage1_opt_pass_selection(no_passes)
+    return stage1_opt_optimize_func_selected(f, allow_float, sel)
+}
+
+function stage1_opt_optimize_program_selected(prog: Stage1XirProgram, profile: string, passes: [string]) -> Stage1XirProgram {
     if profile == "debug" then {
         return prog
     }
     if profile != "release" then {
         stage1_opt_fail("unknown profile `" + profile + "` (expected debug or release)")
     }
+    when stage1_opt_validate_passes(passes) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: message) => {
+            stage1_opt_fail(message)
+        }
+    }
+    let sel = stage1_opt_pass_selection(passes)
     let allow_float = not stage1_opt_program_touches_fp_env(prog)
     let mutable functions: [Stage1XirFunc] = []
     let mutable i = 0
     while i < prog.functions.length() {
-        functions.push(stage1_opt_optimize_func(prog.functions[i], allow_float))
+        functions.push(stage1_opt_optimize_func_selected(prog.functions[i], allow_float, sel))
         i += 1
     }
     let init_kinds: [Stage1XirScalarKind] = []
-    let init_result = stage1_opt_optimize_body(prog.init_body, init_kinds, prog.init_slots, allow_float)
+    let init_result = stage1_opt_optimize_body_selected(prog.init_body, init_kinds, prog.init_slots, allow_float, sel)
     return Stage1XirProgram(
         functions: functions,
         globals: prog.globals,
@@ -3898,4 +4353,9 @@ function stage1_opt_optimize_program(prog: Stage1XirProgram, profile: string) ->
         choices: prog.choices,
         global_asm: prog.global_asm,
         main_name: prog.main_name)
+}
+
+function stage1_opt_optimize_program(prog: Stage1XirProgram, profile: string) -> Stage1XirProgram {
+    let mutable no_passes: [string] = []
+    return stage1_opt_optimize_program_selected(prog, profile, no_passes)
 }
