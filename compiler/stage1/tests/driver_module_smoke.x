@@ -83,7 +83,7 @@ function main() {
     let mutable diags: [Stage1DriverJsonDiagnostic] = []
     diags.push(stage1_driver.json_error_diag("f.x", 1, 2, "msg"))
     testing.equal(stage1_driver.json_render(false, diags),
-        `{"ok":false,"diagnostics":[{"file":"f.x","line":1,"column":2,"severity":"error","message":"msg"}]}` + "\n",
+        `{"ok":false,"diagnostics":[{"file":"f.x","line":1,"column":2,"severity":"error","message":"msg","code":"XINT999","category":"internal"}]}` + "\n",
         "smoke: json render")
     testing.equal(stage1_driver.env_normalize_arch("x86_64"), "amd64", "smoke: arch normalize")
     let values = stage1_driver.env_values()

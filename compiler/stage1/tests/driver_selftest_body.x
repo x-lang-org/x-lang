@@ -237,15 +237,15 @@ function main() {}
 
 function driver_test_error_format_edge_cases() {
     let source = "abc\n"
-    let unpositioned = Stage1DriverError(message: "boom", line: 0, column: 0)
+    let unpositioned = Stage1DriverError(message: "boom", line: 0, column: 0, phase: "")
     testing.equal(stage1_driver_format_error("demo.x", source, unpositioned),
         "demo.x: error: boom\n",
         "unpositioned error formatting")
-    let out_of_range = Stage1DriverError(message: "oops", line: 99, column: 1)
+    let out_of_range = Stage1DriverError(message: "oops", line: 99, column: 1, phase: "")
     testing.equal(stage1_driver_format_error("demo.x", source, out_of_range),
         "demo.x:99:1: error: oops\n",
         "out-of-range error omits source line")
-    let clamped = Stage1DriverError(message: "clamp", line: 1, column: 999)
+    let clamped = Stage1DriverError(message: "clamp", line: 1, column: 999, phase: "")
     testing.equal(stage1_driver_format_error("demo.x", source, clamped),
         "demo.x:1:999: error: clamp\n  abc\n     ^\n",
         "caret clamped to line length")
@@ -303,8 +303,54 @@ function driver_test_cli_helpers() {
     diags.push(stage1_driver_json_error_diag("f.x", 2, 11,
         `bad "quote" \ slash` + "\nline2"))
     testing.equal(stage1_driver_json_render(false, diags),
-        `{"ok":false,"diagnostics":[{"file":"f.x","line":2,"column":11,"severity":"error","message":"bad \"quote\" \\ slash\nline2"}]}` + "\n",
+        `{"ok":false,"diagnostics":[{"file":"f.x","line":2,"column":11,"severity":"error","message":"bad \"quote\" \\ slash\nline2","code":"XINT999","category":"internal"}]}` + "\n",
         "json render error diagnostic")
+    // Xdiag classification parity: known message templates map to stable codes
+    // with help; unknown messages fall back by phase like Xdiag.classify.
+    let cls_unknown = stage1_driver_xdiag_classify("unknown name `does_not_exist`", "lower")
+    testing.equal(cls_unknown.code, "XLOW018", "xdiag classify unknown name code")
+    testing.equal(cls_unknown.category, "name", "xdiag classify unknown name category")
+    testing.equal(cls_unknown.help,
+        "Declare the name before using it, or check its spelling and imports.",
+        "xdiag classify unknown name help")
+    let cls_parse = stage1_driver_xdiag_classify("expected keyword `then` here, but found identifier", "parse")
+    testing.equal(cls_parse.code, "XPRS001", "xdiag classify parse expected token")
+    testing.equal(cls_parse.category, "parse", "xdiag classify parse expected token category")
+    let cls_fallback = stage1_driver_xdiag_classify("some unknown failure", "io")
+    testing.equal(cls_fallback.code, "XIO001", "xdiag fallback io code")
+    testing.equal(cls_fallback.category, "io", "xdiag fallback io category")
+    testing.equal(cls_fallback.help, "Check that the file path exists and is readable.",
+        "xdiag fallback io help")
+    let cls_wrapped = stage1_driver_xdiag_classify(
+        "in module `m` (C:\\x\\m.x): unknown name `foo`", "lower")
+    testing.equal(cls_wrapped.code, "XLOW018", "xdiag unwraps module wrapper")
+    let cls_vet = stage1_driver_xdiag_classify(
+        "mixed `<<`/`>>` and `+`/`-` without parentheses; `+`/`-` bind tighter than shifts in X; add parentheses to make the grouping explicit",
+        "vet")
+    testing.equal(cls_vet.code, "XVET001", "xdiag vet warning code")
+    testing.equal(cls_vet.category, "vet", "xdiag vet warning category")
+    testing.equal(cls_vet.help, "Add parentheses to make the intended grouping explicit.",
+        "xdiag vet warning help")
+    let mutable cls_diags: [Stage1DriverJsonDiagnostic] = []
+    cls_diags.push(stage1_driver_json_error_diag("u.x", 2, 11, "unknown name `nope`"))
+    let cls_json = stage1_driver_json_render(false, cls_diags)
+    testing.is_true(strings.contains(cls_json, "\"code\":\"XLOW018\""),
+        "json render classification code")
+    testing.is_true(strings.contains(cls_json, "\"category\":\"name\""),
+        "json render classification category")
+    testing.is_true(strings.contains(cls_json, "\"help\":\"Declare the name before using it, or check its spelling and imports.\""),
+        "json render classification help")
+    testing.is_true(strings.ends_with(cls_json, "]}}\n"), "json render classification terminator")
+    let dup_msg = "interface `G` is declared more than once (first declaration at line 1, column 1)"
+    let dup_cls = stage1_driver_xdiag_classify(dup_msg, "interface")
+    testing.equal(dup_cls.code, "XIFC018", "xdiag duplicate interface code")
+    let mutable dup_diags: [Stage1DriverJsonDiagnostic] = []
+    dup_diags.push(stage1_driver_json_error_diag("d.x", 5, 1, dup_msg))
+    let dup_json = stage1_driver_json_render(false, dup_diags)
+    testing.is_true(strings.contains(dup_json, "\"code\":\"XIFC018\""),
+        "json render duplicate interface code")
+    testing.is_true(strings.contains(dup_json, "\"related\":[{{\"file\":\"d.x\",\"line\":1,\"column\":1,\"message\":\"first declaration is here\"}}]"),
+        "json render duplicate interface related")
 
     // Environment value computation.
     testing.equal(stage1_driver_env_normalize_arch(""), "unknown", "arch empty")

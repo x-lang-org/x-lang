@@ -327,7 +327,7 @@ function stage1_cli_hooks_pipeline_lower(
         Result.ok(value: res) => { return Result.ok(value: res.xir) }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    return Result.error(problem: Stage1DriverError(message: "unreachable", line: 0, column: 0))
+    return Result.error(problem: stage1_driver_error("unreachable", 0, 0))
 }
 
 // Facts hook: per-function pipeline facts JSON (`x-stage1-facts-v1`).

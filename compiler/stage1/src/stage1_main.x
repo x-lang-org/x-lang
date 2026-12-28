@@ -1497,7 +1497,7 @@ function stage1_main_handle_emit(command: string, rest: [string]) {
 function stage1_main_check_fail_pattern(arg: string, message: string, json: boolean) {
     if json then {
         let mutable diags: [Stage1DriverJsonDiagnostic] = []
-        diags.push(stage1_driver.json_error_diag(arg, 0, 0, message))
+        diags.push(stage1_driver.json_error_diag_phase(arg, 0, 0, message, "cli"))
         stage1_main_write_stdout(stage1_driver.json_render(false, diags))
     } else {
         stage1_main_write_stderr("x check: " + message + "\n")
@@ -1563,7 +1563,7 @@ function stage1_main_handle_check(rest: [string]) {
                                 line = 0
                                 column = 0
                             }
-                            diagnostics.push(stage1_driver.json_error_diag(file, line, column, e.message))
+                            diagnostics.push(stage1_driver.json_error_diag_phase(file, line, column, e.message, e.phase))
                         } else {
                             stage1_main_write_stderr(stage1_driver.format_error(file, source, e))
                         }
@@ -1574,7 +1574,7 @@ function stage1_main_handle_check(rest: [string]) {
                 had_missing = true
                 let message = file + ": " + e.message
                 if parsed.json then {
-                    diagnostics.push(stage1_driver.json_error_diag(file, 0, 0, message))
+                    diagnostics.push(stage1_driver.json_error_diag_phase(file, 0, 0, message, "io"))
                 } else {
                     stage1_main_write_stderr("x: " + message + "\n")
                 }
@@ -2111,15 +2111,19 @@ function stage1_main_handle_work(rest: [string]) {
 
 // ---------------------------------------------------------------- build / run
 
-function stage1_main_json_fail(file: string, line: integer, column: integer, message: string) {
+function stage1_main_json_fail_phase(file: string, line: integer, column: integer, message: string, phase: string) {
     let mutable diags: [Stage1DriverJsonDiagnostic] = []
-    diags.push(stage1_driver_json_error_diag(file, line, column, message))
+    diags.push(stage1_driver_json_error_diag_phase(file, line, column, message, phase))
     stage1_main_write_stdout(stage1_driver_json_render(false, diags))
+}
+
+function stage1_main_json_fail(file: string, line: integer, column: integer, message: string) {
+    stage1_main_json_fail_phase(file, line, column, message, "lower")
 }
 
 function stage1_main_build_fail_io(file: string, message: string, json: boolean) {
     if json then {
-        stage1_main_json_fail(file, 0, 0, message)
+        stage1_main_json_fail_phase(file, 0, 0, message, "io")
     } else {
         stage1_main_write_stderr("x: " + message + "\n")
     }
@@ -2128,7 +2132,7 @@ function stage1_main_build_fail_io(file: string, message: string, json: boolean)
 
 function stage1_main_build_fail_pattern(pattern: string, message: string, json: boolean) {
     if json then {
-        stage1_main_json_fail(pattern, 0, 0, message)
+        stage1_main_json_fail_phase(pattern, 0, 0, message, "cli")
     } else {
         stage1_main_write_stderr("x build: " + message + "\n")
     }
@@ -2358,7 +2362,7 @@ function stage1_main_build_emit_exe(file: string, base: string, out_opt: Option<
     if rc != 0 then {
         let message_text = "C compiler exited with status " + string(rc)
         if parsed.json then {
-            stage1_main_json_fail(file, 0, 0, message_text)
+            stage1_main_json_fail_phase(file, 0, 0, message_text, "build")
             os.exit(rc)
         }
         stage1_main_write_stderr("x: " + message_text + "\n")
@@ -2401,7 +2405,7 @@ function stage1_main_backend_report_error(file: string, source: string, e: Stage
             line = 0
             column = 0
         }
-        stage1_main_json_fail(file, line, column, e.message)
+        stage1_main_json_fail_phase(file, line, column, e.message, e.phase)
     } else {
         stage1_main_write_stderr(stage1_driver_format_error(file, source, e))
     }
@@ -2691,7 +2695,7 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
             }
             Result.error(problem: message) => {
                 if parsed.json then {
-                    stage1_main_json_fail(file, 0, 0, message)
+                    stage1_main_json_fail_phase(file, 0, 0, message, "native")
                 } else {
                     stage1_main_write_stderr(file + ": error: " + message + "\n")
                 }
@@ -2737,7 +2741,7 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
             }
             Result.error(problem: message) => {
                 if parsed.json then {
-                    stage1_main_json_fail(file, 0, 0, message)
+                    stage1_main_json_fail_phase(file, 0, 0, message, "native")
                 } else {
                     stage1_main_write_stderr(file + ": error: " + message + "\n")
                 }
@@ -2752,7 +2756,7 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
             }
             Result.error(problem: message) => {
                 if parsed.json then {
-                    stage1_main_json_fail(file, 0, 0, message)
+                    stage1_main_json_fail_phase(file, 0, 0, message, "native")
                 } else {
                     stage1_main_write_stderr(file + ": error: " + message + "\n")
                 }
@@ -2766,7 +2770,7 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
         }
         Result.error(problem: message) => {
             if parsed.json then {
-                stage1_main_json_fail(file, 0, 0, message)
+                stage1_main_json_fail_phase(file, 0, 0, message, "native")
             } else {
                 stage1_main_write_stderr(file + ": error: " + message + "\n")
             }
@@ -4231,7 +4235,7 @@ function stage1_main_handle_vet(rest: [string]) {
             Result.error(problem: e) => {
                 had_missing = true
                 let message = file + ": " + e.message
-                diagnostics.push(stage1_driver_json_error_diag(file, 0, 0, message))
+                diagnostics.push(stage1_driver_json_error_diag_phase(file, 0, 0, message, "io"))
                 if not parsed.json then {
                     stage1_main_write_stderr("x: " + message + "\n")
                 }

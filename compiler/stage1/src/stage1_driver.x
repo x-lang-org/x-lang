@@ -89,6 +89,17 @@ record Stage1DriverError {
     message: string,
     line: integer,
     column: integer,
+    phase: string,
+}
+
+// Constructor defaults: phase "" lets the Xdiag classifier fall back to
+// XINT999/internal exactly like Xdiag.error_diag without ~phase.
+function stage1_driver_error(message: string, line: integer, column: integer) -> Stage1DriverError {
+    return Stage1DriverError(message: message, line: line, column: column, phase: "")
+}
+
+function stage1_driver_error_phase(message: string, line: integer, column: integer, phase: string) -> Stage1DriverError {
+    return Stage1DriverError(message: message, line: line, column: column, phase: phase)
 }
 
 // ---------------------------------------------------------------- formatting
@@ -151,37 +162,41 @@ function stage1_driver_lower_source_with_dirs(source: string, extra_dirs: [strin
                                     return Result.ok(value: xir)
                                 }
                                 Result.error(problem: e) => {
-                                    return Result.error(problem: Stage1DriverError(
-                                        message: e.message,
-                                        line: e.line,
-                                        column: e.column))
+                                    return Result.error(problem: stage1_driver_error_phase(
+                                        e.message,
+                                        e.line,
+                                        e.column,
+                                        "lower"))
                                 }
                             }
                         }
                         Result.error(problem: e) => {
-                            return Result.error(problem: Stage1DriverError(
-                                message: e.message,
-                                line: e.line,
-                                column: e.column))
+                            return Result.error(problem: stage1_driver_error_phase(
+                                e.message,
+                                e.line,
+                                e.column,
+                                "interface"))
                         }
                     }
                 }
                 Result.error(problem: e) => {
-                    return Result.error(problem: Stage1DriverError(
-                        message: e.message,
-                        line: e.line,
-                        column: e.column))
+                    return Result.error(problem: stage1_driver_error_phase(
+                        e.message,
+                        e.line,
+                        e.column,
+                        "load"))
                 }
             }
         }
         Result.error(problem: e) => {
-            return Result.error(problem: Stage1DriverError(
-                message: e.message,
-                line: e.line,
-                column: e.column))
+            return Result.error(problem: stage1_driver_error_phase(
+                e.message,
+                e.line,
+                e.column,
+                "parse"))
         }
     }
-    return Result.error(problem: Stage1DriverError(message: "unreachable", line: 0, column: 0))
+    return Result.error(problem: stage1_driver_error("unreachable", 0, 0))
 }
 
 function stage1_driver_lower_source(source: string) -> Result<Stage1XirProgram, Stage1DriverError> {
@@ -198,17 +213,14 @@ function stage1_driver_compile_source(source: string) -> Result<string, Stage1Dr
                 let c = stage1_codegen_emit_program(xir)
                 return Result.ok(value: c)
             } catch err: Stage1CodegenError {
-                return Result.error(problem: Stage1DriverError(
-                    message: err.message,
-                    line: 0,
-                    column: 0))
+                return Result.error(problem: stage1_driver_error(err.message, 0, 0))
             }
         }
         Result.error(problem: e) => {
             return Result.error(problem: e)
         }
     }
-    return Result.error(problem: Stage1DriverError(message: "unreachable", line: 0, column: 0))
+    return Result.error(problem: stage1_driver_error("unreachable", 0, 0))
 }
 
 // Alias with an explicit `--emit-c` flavour for CLI callers.
@@ -222,12 +234,9 @@ function stage1_driver_codegen(xir: Stage1XirProgram) -> Result<string, Stage1Dr
     try {
         return Result.ok(value: stage1_codegen_emit_program(xir))
     } catch err: Stage1CodegenError {
-        return Result.error(problem: Stage1DriverError(
-            message: err.message,
-            line: 0,
-            column: 0))
+        return Result.error(problem: stage1_driver_error(err.message, 0, 0))
     }
-    return Result.error(problem: Stage1DriverError(message: "unreachable", line: 0, column: 0))
+    return Result.error(problem: stage1_driver_error("unreachable", 0, 0))
 }
 
 // ---------------------------------------------------------------- FTLC pipeline driver API
@@ -446,27 +455,24 @@ function stage1_driver_load_program(source: string, extra_dirs: [string]) -> Res
                             return Result.ok(value: loaded)
                         }
                         Result.error(problem: e) => {
-                            return Result.error(problem: Stage1DriverError(
-                                message: e.message, line: e.line, column: e.column))
+                            return Result.error(problem: stage1_driver_error_phase(e.message, e.line, e.column, "interface"))
                         }
                     }
                 }
                 Result.error(problem: e) => {
-                    return Result.error(problem: Stage1DriverError(
-                        message: e.message, line: e.line, column: e.column))
+                    return Result.error(problem: stage1_driver_error_phase(e.message, e.line, e.column, "load"))
                 }
             }
         }
         Result.error(problem: e) => {
-            return Result.error(problem: Stage1DriverError(
-                message: e.message, line: e.line, column: e.column))
+            return Result.error(problem: stage1_driver_error_phase(e.message, e.line, e.column, "parse"))
         }
     }
-    return Result.error(problem: Stage1DriverError(message: "unreachable", line: 0, column: 0))
+    return Result.error(problem: stage1_driver_error("unreachable", 0, 0))
 }
 
 function stage1_driver_pipeline_error(err: Stage1PipelineError) -> Stage1DriverError {
-    return Stage1DriverError(message: stage1_pipeline.error_text(err), line: 0, column: 0)
+    return stage1_driver_error(stage1_pipeline.error_text(err), 0, 0)
 }
 
 // Apply a canonical pipeline to an already-lowered XIR program.  HIR
@@ -482,9 +488,8 @@ function stage1_driver_pipeline_apply(xir: Stage1XirProgram, canonical: string, 
             effective = "release"
         }
     } else if profile != "" then {
-        return Result.error(problem: Stage1DriverError(
-            message: "unknown profile `" + profile + "` (expected debug or release)",
-            line: 0, column: 0))
+        return Result.error(problem: stage1_driver_error(
+            "unknown profile `" + profile + "` (expected debug or release)", 0, 0))
     }
     if effective == "legacy" or effective == "debug" then {
         return Result.ok(value: Stage1DriverPipelineResult(
@@ -502,8 +507,8 @@ function stage1_driver_pipeline_apply(xir: Stage1XirProgram, canonical: string, 
         try {
             out = stage1_opt.optimize_program(xir, "release")
         } catch err: Stage1OptError {
-            return Result.error(problem: Stage1DriverError(
-                message: "XIR optimize: " + err.message, line: 0, column: 0))
+            return Result.error(problem: stage1_driver_error(
+                "XIR optimize: " + err.message, 0, 0))
         }
         return Result.ok(value: Stage1DriverPipelineResult(
             xir: out,
@@ -521,8 +526,8 @@ function stage1_driver_pipeline_apply(xir: Stage1XirProgram, canonical: string, 
         try {
             out = stage1_opt.optimize_program_selected(xir, "release", passes)
         } catch err: Stage1OptError {
-            return Result.error(problem: Stage1DriverError(
-                message: "XIR optimize: " + err.message, line: 0, column: 0))
+            return Result.error(problem: stage1_driver_error(
+                "XIR optimize: " + err.message, 0, 0))
         }
         return Result.ok(value: Stage1DriverPipelineResult(
             xir: out,
@@ -592,12 +597,11 @@ function stage1_driver_pipeline_apply(xir: Stage1XirProgram, canonical: string, 
         }
     }
     if effective == "hir" or effective == "hir-release" then {
-        return Result.error(problem: Stage1DriverError(
-            message: "pipeline `" + effective + "` requires the AST frontend (use stage1_driver_pipeline_compile)",
-            line: 0, column: 0))
+        return Result.error(problem: stage1_driver_error(
+            "pipeline `" + effective + "` requires the AST frontend (use stage1_driver_pipeline_compile)", 0, 0))
     }
-    return Result.error(problem: Stage1DriverError(
-        message: "unknown pipeline `" + canonical + "`", line: 0, column: 0))
+    return Result.error(problem: stage1_driver_error(
+        "unknown pipeline `" + canonical + "`", 0, 0))
 }
 
 // Full frontend + middle-end pipeline from a loaded AST program.
@@ -606,13 +610,12 @@ function stage1_driver_pipeline_compile_ast(program: Stage1AstProgram, pipeline:
     when stage1_driver_pipeline_resolve(pipeline) is {
         Result.ok(value: c) => { canonical = c }
         Result.error(problem: message) => {
-            return Result.error(problem: Stage1DriverError(message: message, line: 0, column: 0))
+            return Result.error(problem: stage1_driver_error(message, 0, 0))
         }
     }
     if profile != "" and profile != "debug" and profile != "release" then {
-        return Result.error(problem: Stage1DriverError(
-            message: "unknown profile `" + profile + "` (expected debug or release)",
-            line: 0, column: 0))
+        return Result.error(problem: stage1_driver_error(
+            "unknown profile `" + profile + "` (expected debug or release)", 0, 0))
     }
     if canonical == "hir" or canonical == "hir-release" then {
         // Baseline instruction count comes from the legacy lowering of the
@@ -633,9 +636,9 @@ function stage1_driver_pipeline_compile_ast(program: Stage1AstProgram, pipeline:
         when stage1_hir.from_ast(program) is {
             Result.ok(value: built) => { hir = built }
             Result.error(problem: e) => {
-                return Result.error(problem: Stage1DriverError(
-                    message: "HIR: " + stage1_hir.error_text(e),
-                    line: e.line, column: e.column))
+                return Result.error(problem: stage1_driver_error_phase(
+                    "HIR: " + stage1_hir.error_text(e),
+                    e.line, e.column, "lower"))
             }
         }
         let optimize = canonical == "hir-release"
@@ -674,8 +677,8 @@ function stage1_driver_pipeline_compile_ast(program: Stage1AstProgram, pipeline:
     when stage1_lower.lower_program_result(program) is {
         Result.ok(value: lowered) => { xir = lowered }
         Result.error(problem: e) => {
-            return Result.error(problem: Stage1DriverError(
-                message: e.message, line: e.line, column: e.column))
+            return Result.error(problem: stage1_driver_error_phase(
+                e.message, e.line, e.column, "lower"))
         }
     }
     return stage1_driver_pipeline_apply(xir, canonical, profile)
@@ -691,7 +694,7 @@ function stage1_driver_pipeline_compile(source: string, extra_dirs: [string], pi
             return Result.error(problem: e)
         }
     }
-    return Result.error(problem: Stage1DriverError(message: "unreachable", line: 0, column: 0))
+    return Result.error(problem: stage1_driver_error("unreachable", 0, 0))
 }
 
 function stage1_driver_lower_source_with_pipeline(source: string, extra_dirs: [string], pipeline: string, profile: string) -> Result<Stage1XirProgram, Stage1DriverError> {
@@ -703,7 +706,7 @@ function stage1_driver_lower_source_with_pipeline(source: string, extra_dirs: [s
             return Result.error(problem: e)
         }
     }
-    return Result.error(problem: Stage1DriverError(message: "unreachable", line: 0, column: 0))
+    return Result.error(problem: stage1_driver_error("unreachable", 0, 0))
 }
 
 function stage1_driver_compile_source_with_pipeline(source: string, extra_dirs: [string], pipeline: string, profile: string) -> Result<string, Stage1DriverError> {
@@ -715,7 +718,7 @@ function stage1_driver_compile_source_with_pipeline(source: string, extra_dirs: 
             return Result.error(problem: e)
         }
     }
-    return Result.error(problem: Stage1DriverError(message: "unreachable", line: 0, column: 0))
+    return Result.error(problem: stage1_driver_error("unreachable", 0, 0))
 }
 
 // ---------------------------------------------------------------- facts JSON
@@ -873,8 +876,8 @@ function stage1_driver_facts_json(source: string, source_label: string, extra_di
     when stage1_lower.lower_program_result(program) is {
         Result.ok(value: lowered) => { input_xir = lowered }
         Result.error(problem: e) => {
-            return Result.error(problem: Stage1DriverError(
-                message: e.message, line: e.line, column: e.column))
+            return Result.error(problem: stage1_driver_error_phase(
+                e.message, e.line, e.column, "lower"))
         }
     }
     let mutable result = Stage1DriverPipelineResult(
@@ -959,7 +962,7 @@ function stage1_driver_cache_compile(source: string, extra_dirs: [string], pipel
     when stage1_driver_pipeline_resolve(pipeline) is {
         Result.ok(value: c) => { canonical = c }
         Result.error(problem: message) => {
-            return Result.error(problem: Stage1DriverError(message: message, line: 0, column: 0))
+            return Result.error(problem: stage1_driver_error(message, 0, 0))
         }
     }
     let mutable eff_profile = profile
@@ -980,8 +983,8 @@ function stage1_driver_cache_compile(source: string, extra_dirs: [string], pipel
     when stage1_cache.incremental_cache_new(cache_root, cache_kind) is {
         Result.ok(value: handle) => { cache = handle }
         Result.error(problem: e) => {
-            return Result.error(problem: Stage1DriverError(
-                message: "cache: " + e.message, line: 0, column: 0))
+            return Result.error(problem: stage1_driver_error(
+                "cache: " + e.message, 0, 0))
         }
     }
     let mutable lookup_status = "miss"
@@ -1177,7 +1180,7 @@ function stage1_driver_diff_opt_source(source: string, source_label: string, ext
     when stage1_driver_pipeline_resolve(pipeline) is {
         Result.ok(value: c) => { canonical = c }
         Result.error(problem: message) => {
-            return Result.error(problem: Stage1DriverError(message: message, line: 0, column: 0))
+            return Result.error(problem: stage1_driver_error(message, 0, 0))
         }
     }
     let mutable debug_c = ""
@@ -1194,8 +1197,8 @@ function stage1_driver_diff_opt_source(source: string, source_label: string, ext
     when filesystem.temporary_directory() is {
         Result.ok(value: dir) => { temp_dir = dir }
         Result.error(problem: e) => {
-            return Result.error(problem: Stage1DriverError(
-                message: "cannot create temporary directory: " + e.message, line: 0, column: 0))
+            return Result.error(problem: stage1_driver_error(
+                "cannot create temporary directory: " + e.message, 0, 0))
         }
     }
     let debug_c_file = path.join([temp_dir, "debug.c"])
@@ -1491,21 +1494,911 @@ function stage1_driver_version_text() -> string {
 
 // ---------------------------------------------------------------- JSON diagnostics
 
+// ---- begin Xdiag rules ported from compiler/lib/xdiag.ml ----
+// Generated table: 189 rules in registration order (first match wins).
+constant STAGE1_DRIVER_XDIAG_CODES: [string] = [
+    "XVET001", "XVET002", "XVET003", "XVET004", "XVET005", "XVET006", "XCLI001", "XCLI002", "XCLI003", "XCLI004",
+    "XCLI005", "XCLI006", "XCLI007", "XBLD001", "XIO001", "XLEX001", "XLEX002", "XLEX003", "XLEX004", "XLEX005",
+    "XLEX006", "XLEX007", "XLEX008", "XLEX009", "XLEX010", "XLEX011", "XLEX012", "XLEX013", "XLEX014", "XLEX015",
+    "XLEX016", "XLEX017", "XLEX018", "XLEX021", "XLEX019", "XLEX020", "XLEX022", "XLEX023", "XLEX024", "XLEX025",
+    "XLEX026", "XLEX027", "XLEX028", "XLEX029", "XLEX030", "XLEX031", "XLEX032", "XLEX033", "XLEX034", "XPRS001",
+    "XPRS002", "XPRS003", "XPRS004", "XPRS005", "XPRS006", "XPRS007", "XPRS008", "XPRS009", "XPRS010", "XPRS011",
+    "XPRS012", "XPRS013", "XPRS014", "XPRS015", "XPRS016", "XPRS017", "XPRS018", "XPRS019", "XPRS020", "XPRS021",
+    "XPRS022", "XPRS023", "XPRS024", "XPRS025", "XPRS026", "XIFC001", "XIFC002", "XIFC003", "XIFC004", "XIFC005",
+    "XIFC006", "XIFC008", "XIFC007", "XIFC009", "XIFC010", "XIFC011", "XIFC012", "XIFC013", "XIFC014", "XIFC015",
+    "XIFC016", "XIFC017", "XIFC018", "XTYP001", "XMOD001", "XMOD002", "XMOD003", "XMOD004", "XMOD005", "XMOD006",
+    "XMOD007", "XMOD008", "XMOD009", "XMOD010", "XMOD011", "XMOD012", "XMOD013", "XMOD014", "XMOD015", "XLOW001",
+    "XLOW002", "XLOW003", "XLOW004", "XLOW005", "XLOW006", "XLOW007", "XLOW008", "XLOW009", "XLOW010", "XLOW011",
+    "XLOW012", "XLOW013", "XLOW014", "XLOW015", "XLOW016", "XLOW017", "XLOW018", "XLOW019", "XLOW020", "XLOW021",
+    "XLOW022", "XLOW023", "XLOW024", "XLOW025", "XLOW026", "XLOW027", "XLOW028", "XLOW029", "XLOW030", "XLOW031",
+    "XLOW032", "XLOW033", "XLOW034", "XLOW035", "XLOW036", "XLOW037", "XLOW038", "XLOW039", "XLOW040", "XLOW041",
+    "XLOW042", "XLOW043", "XLOW044", "XLOW045", "XLOW046", "XLOW047", "XLOW048", "XLOW049", "XLOW050", "XLOW051",
+    "XLOW052", "XLOW053", "XLOW054", "XLOW055", "XLOW056", "XLOW057", "XLOW058", "XLOW059", "XLOW060", "XLOW061",
+    "XLOW062", "XLOW063", "XLOW064", "XLOW065", "XLOW066", "XLOW067", "XLOW068", "XLOW069", "XLOW070", "XLOW071",
+    "XLOW072", "XLOW073", "XLOW074", "XLOW075", "XLOW076", "XLOW077", "XLOW078", "XLOW079", "XINT001"
+]
+
+constant STAGE1_DRIVER_XDIAG_CATS: [string] = [
+    "vet", "vet", "vet", "vet", "vet", "vet", "cli", "cli", "cli", "cli",
+    "cli", "cli", "cli", "build", "io", "lex", "lex", "lex", "lex", "lex",
+    "lex", "lex", "lex", "lex", "lex", "lex", "lex", "lex", "lex", "lex",
+    "lex", "lex", "lex", "lex", "lex", "lex", "lex", "lex", "lex", "lex",
+    "lex", "lex", "lex", "lex", "lex", "lex", "lex", "lex", "lex", "parse",
+    "parse", "parse", "parse", "parse", "parse", "parse", "parse", "parse", "parse", "parse",
+    "parse", "parse", "parse", "parse", "parse", "parse", "parse", "parse", "parse", "parse",
+    "parse", "parse", "parse", "parse", "parse", "interface", "interface", "interface", "interface", "interface",
+    "interface", "interface", "interface", "interface", "interface", "interface", "interface", "interface", "interface", "interface",
+    "interface", "interface", "interface", "type", "module", "module", "module", "module", "module", "module",
+    "module", "module", "module", "module", "module", "module", "module", "module", "module", "name",
+    "mutability", "mutability", "mutability", "mutability", "type", "type", "type", "type", "call", "call",
+    "name", "call", "call", "call", "call", "call", "name", "name", "type", "call",
+    "type", "name", "name", "type", "call", "call", "type", "call", "mutability", "mutability",
+    "call", "asm", "asm", "asm", "asm", "asm", "asm", "asm", "asm", "asm",
+    "asm", "asm", "name", "call", "call", "call", "control", "control", "control", "pattern",
+    "pattern", "pattern", "pattern", "call", "call", "mutability", "control", "control", "control", "name",
+    "name", "name", "type", "name", "entry", "control", "control", "pattern", "name", "name",
+    "name", "name", "name", "asm", "asm", "entry", "pattern", "pattern", "internal"
+]
+
+constant STAGE1_DRIVER_XDIAG_HELP: [string] = [
+    "Add parentheses to make the intended grouping explicit.", "Add parentheses to make the intended grouping explicit.", "Add parentheses to make the intended grouping explicit.", "Add parentheses to make the intended grouping explicit.",
+    "Compare one relation at a time and combine the results with `and`.", "Remove the unreachable statement or restructure the control flow.", "", "",
+    "", "", "", "",
+    "Pass a `.x` file path or a package pattern that matches at least one source file.", "Run `x build -n` or `x build -x` to inspect the C compiler command; the X frontend already succeeded.", "Check that the file path exists and is readable.", "Write the ASCII X keyword or operator instead of a mathematical symbol.",
+    "", "", "", "",
+    "", "", "Write exactly two hexadecimal digits after `\\x`, for example `\\x41`.", "",
+    "", "", "Add the closing `\"` before the end of the literal.", "Close the string literal before the line break.",
+    "", "Add `*/` to close the block comment.", "", "Add `'` to close the character literal.",
+    "Add a closing backtick to end the raw string.", "", "", "",
+    "", "Use `until` for an exclusive bound or `through` for an inclusive bound; slices are `from start until/through end`.", "Use `+=` or `-=` instead of `++`/`--`.", "Replace the old notation with the X spelling named in the message.",
+    "Replace the old notation with the X spelling named in the message.", "Replace the old notation with the X spelling named in the message.", "Replace the old notation with the X spelling named in the message.", "Replace the old notation with the X spelling named in the message.",
+    "Replace the old notation with the X spelling named in the message.", "Replace the old notation with the X spelling named in the message.", "Replace the old notation with the X spelling named in the message.", "",
+    "Remove or replace the character; the message names the Unicode code point.", "Check the token at this position; the message names the expected token and the token that was found.", "", "",
+    "", "", "", "",
+    "", "", "Add the missing `}}` to close this construct.", "Add the missing `}}` to close this construct.",
+    "Add the missing `}}` to close this construct.", "", "Add the missing `}}` to close this construct.", "Add the missing `}}` to close this construct.",
+    "Add the missing `)` to close the variant field list.", "Add the missing `}}` to close this construct.", "", "",
+    "", "", "", "",
+    "Use `when value is {{ pattern -> ... }}` instead.", "Rewrite the declaration with the current X keyword named in the message.", "", "",
+    "", "", "", "",
+    "", "", "", "Add the missing method to the `<Interface>Impl` record or remove the interface implementation convention.",
+    "", "", "", "",
+    "", "", "", "",
+    "Remove or rename the duplicate interface declaration.", "Convert the value explicitly with `as <type>`, or change the expected type.", "Export the symbol from its module or import the module that provides it.", "",
+    "", "", "", "",
+    "", "", "Check the import path and the `-I` module search directories.", "",
+    "", "", "", "",
+    "", "Choose a new name or wrap the declaration in an inner block.", "Declare the binding with `let mutable` or remove the assignment.", "Declare the binding with `let mutable` or remove the assignment.",
+    "Constants cannot be reassigned; use a `let mutable` binding.", "Mark the method `mutable self` if it must modify `self`.", "", "",
+    "", "", "", "Pass the number of arguments named in the message; named arguments use `name: value`.",
+    "", "", "", "",
+    "", "Pass every required parameter or give the parameter a default value.", "Declare the name before using it, or check its spelling and imports.", "",
+    "", "", "", "",
+    "Use one of the variants declared by this choice type.", "", "", "",
+    "", "", "Declare the receiver with `let mutable` or make the method non-mutating.", "Mark the method `mutable self` if it must modify `self`.",
+    "", "", "", "",
+    "", "", "", "",
+    "", "", "", "",
+    "", "", "", "",
+    "", "", "", "",
+    "", "", "", "",
+    "", "", "", "",
+    "", "", "", "Move the referenced constant above this declaration.",
+    "", "", "Define `function main() {{ ... }}` as the program entry point.", "",
+    "", "", "", "",
+    "", "", "", "",
+    "", "`main` takes no parameters; read arguments with `argument_integer`.", "", "",
+    "This is an internal compiler invariant failure; please report the input file."
+]
+
+constant STAGE1_DRIVER_XDIAG_MA: [integer] = [
+    1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2,
+    2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2, 2, 1,
+    1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 2, 1, 1,
+    1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2
+]
+
+constant STAGE1_DRIVER_XDIAG_MB: [integer] = [
+    0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 3, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0,
+    0, 0, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1,
+    0, 0, 0, 0, 0, 1, 3, 0, 0, 1, 0, 0, 0, 0, 1, 1,
+    0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0,
+    0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+    0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 3, 0, 0,
+    0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0
+]
+
+constant STAGE1_DRIVER_XDIAG_MC: [integer] = [
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1,
+    0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1,
+    0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+]
+
+constant STAGE1_DRIVER_XDIAG_NA: [string] = [
+    "mixed `<<`/`>>` and `+`/`-` without parentheses",
+    "mixed bitwise `&`/`^`/`|` and shift `<<`/`>>` without parentheses",
+    "mixed comparison and bitwise `&`/`^`/`|` without parentheses",
+    "mixed `and` and `or` without parentheses",
+    "comparison operators cannot be chained in X",
+    "unreachable statement after `",
+    "empty package pattern",
+    "directory `",
+    "`",
+    "invalid package pattern `",
+    "` is not an X source file",
+    "`",
+    "no X source files matched `",
+    "C compiler exited with status ",
+    "No such file or directory",
+    "the mathematical symbol U+",
+    "an underscore in a number must sit between two digits",
+    "this number needs at least one digit after its base prefix",
+    "this integer literal is too large for a 64-bit integer",
+    "a decimal integer may start with 0 only when it is just 0",
+    "this float literal is not valid",
+    "this escape sequence is incomplete",
+    "needs exactly two hexadecimal digits",
+    "needs exactly ",
+    "this Unicode escape is not a valid Unicode scalar value",
+    "is not an escape sequence; use one of",
+    "this string literal is not closed; add a closing",
+    "a string literal cannot cross a line; close it before the line break",
+    "string interpolation is missing its closing",
+    "this block comment is not closed; add `*/`",
+    "a character literal cannot cross a line; close it with",
+    "this character literal is not closed; add",
+    "this raw string is not closed; add a closing backtick",
+    "a character literal must contain exactly one character before `'`",
+    "a character literal must contain exactly one character",
+    "a character literal must stay on one line",
+    "a single `}}` in a string is not allowed; write `}}}}` for a literal brace",
+    "is not X notation; use `until` (exclusive) or `through` (inclusive)",
+    "write `x += 1` or `x -= 1`",
+    "use the word `and` instead of `&&`",
+    "use the word `or` instead of `||`",
+    "use `!=` for not-equal comparisons",
+    "use `.` instead of `::` to name a member",
+    "X has no `:=`; declare a binding with `let name = value`",
+    "use `channel.send(value)` and `channel.receive()` instead of `<-`",
+    "X has no `&^` operator; combine `&` and `~` explicitly",
+    "use the word `not` instead of `!` (X keeps `!=` for not-equal)",
+    "cannot appear outside a string or character literal",
+    "is not part of the X language here",
+    "expected ",
+    "expected `>` to close the type arguments, found `>=`",
+    "expected a literal",
+    "an asm string literal cannot contain interpolation",
+    "inline asm `",
+    "expected `outputs:`, `inputs:`, or `clobbers:` in inline asm",
+    "a one-element tuple with a trailing comma is not part of X",
+    "a tuple binding needs at least one name",
+    "an empty pattern `()` is not supported",
+    "this block is not closed; add `}}`",
+    "this `when` block is not closed; add `}}`",
+    "this `wait for any` block is not closed; add `}}`",
+    "labels belong only before `while`, `loop`, or `for` loops",
+    "this record declaration is not closed; add `}}`",
+    "this choice declaration is not closed; add `}}`",
+    "this variant field list is not closed; add `)`",
+    "this interface declaration is not closed; add `}}`",
+    "`naked` applies only to function declarations",
+    "`module` cannot be exported",
+    "`import` cannot be exported",
+    "an import path string cannot contain interpolation",
+    "`asm` cannot be exported",
+    "global asm accepts only a template string",
+    "X does not provide `if let`; use `when` with explicit patterns instead",
+    "is old X syntax;",
+    "a `module` line belongs at the top of the file, before imports and declarations",
+    "declares type parameter `",
+    "must declare `self` as its first parameter",
+    "has duplicate parameter `",
+    "parameter count mismatch (interface has",
+    "receiver mismatch at parameter",
+    "receiver mutability mismatch (interface expects",
+    "return type mismatch (interface expects",
+    "type mismatch (interface expects",
+    "does not implement interface `",
+    "has a `where` constraint for `",
+    "` constraint with no bound type",
+    "has more than one `where` constraint for",
+    "cannot take type arguments; write",
+    "takes no type arguments but got",
+    "type `",
+    "declares method `",
+    "declares `self` more than once",
+    "is declared more than once (first declaration at line",
+    "expects `",
+    "is private (not exported)",
+    "unknown module `",
+    "has no type named `",
+    "has no function named `",
+    "has no symbol named `",
+    "has no constant named `",
+    "has no choice type named `",
+    "unknown module `",
+    "unknown module `",
+    "duplicate module basename found",
+    "circular import involving module `",
+    "module name `",
+    "cannot read module `",
+    "declares itself as `",
+    "is already used by another import",
+    "is already declared in this block; choose a new name",
+    "cannot change `",
+    "cannot assign to `",
+    "cannot assign to constant `",
+    "this method was not declared with `mutable self`",
+    "unknown basic type `",
+    "a union type cannot be used here directly",
+    "a union type needs at least one member",
+    "empty union type",
+    "takes positional arguments only",
+    " expects ",
+    "unknown built-in function `",
+    "positional arguments must come before named arguments",
+    "too many arguments for ",
+    " has no parameter named `",
+    "the argument for `",
+    "missing argument `",
+    "unknown name `",
+    "`self` can only be used inside a method",
+    "`as` needs a single target type, not a union",
+    "Channel creation takes no arguments",
+    "is a choice type; construct a variant with",
+    "unknown function or type `",
+    "choice `",
+    "cannot send on a receive-only",
+    "channel `.send(value)` takes a positional argument",
+    "channel `.send(value)` expects exactly one value argument",
+    "cannot receive from a send-only",
+    "channel `.receive()` takes no arguments",
+    "changes its receiver, but",
+    "method changes `self`, but this method is not declared with `mutable self`",
+    " needs ",
+    "`naked_asm` can only be used inside a `naked function`",
+    "asm in a naked function cannot have operands or clobbers",
+    "an asm output constraint cannot be empty",
+    "an asm output constraint must start with",
+    "an inline asm output must be a mutable variable",
+    "inline asm output `",
+    "inline asm output cannot target a captured mutable variable",
+    "unknown inline asm output variable `",
+    "an asm input constraint cannot be empty",
+    "an inline asm operand must be an integer, float, boolean, or character",
+    "an asm clobber cannot be empty",
+    "an anonymous function cannot declare `self`",
+    "anonymous functions with default parameter values are not supported yet",
+    "has default parameters and cannot be used as a function value yet",
+    "record methods cannot be used as first-class function values yet",
+    "`break`/`continue` can only be used inside a loop",
+    "no enclosing loop is labeled `",
+    "a `for` loop has one or two binding names",
+    "a string pattern cannot contain interpolation",
+    "must be a qualified type.variant name",
+    "write a constructor pattern as",
+    "unknown choice type `",
+    "has no field named `",
+    "too many positional fields for variant `",
+    "the left side of an assignment must be",
+    "a label can only be attached to a",
+    "`concurrently` can only appear inside a function body",
+    "`wait for any` needs at least one clause",
+    "is declared more than once in this module",
+    "constant `",
+    "constant `",
+    "cyclic type alias involving `",
+    "unknown type `",
+    "the program needs a `main` function",
+    "`let` binding is only allowed with `receive()`",
+    "a `wait for any` clause must be a channel",
+    "is bound twice in a pattern",
+    "is a built-in name and cannot be redeclared",
+    "field `",
+    "method `",
+    "variant `",
+    "field `",
+    "a naked function needs at least one asm statement",
+    "a naked function body may contain only asm statements",
+    "`main` must not take parameters",
+    "a `when` branch needs at least one pattern",
+    "all patterns in one `when` branch must bind the same set of names",
+    "internal: "
+]
+
+constant STAGE1_DRIVER_XDIAG_NB: [string] = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "` does not exist",
+    "` is not a directory",
+    "",
+    "",
+    "` does not exist",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "hexadecimal digits",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    " here, but found ",
+    "",
+    "",
+    "",
+    "is specified more than once",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "`",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "record has",
+    "missing method",
+    "is not one of its type parameters",
+    "where",
+    "",
+    "",
+    "",
+    "type argument",
+    "more than once",
+    "",
+    "",
+    " but got `",
+    "",
+    " in type `",
+    "",
+    "",
+    "",
+    "",
+    "",
+    " in pattern",
+    "`",
+    "",
+    "",
+    "collides between",
+    "",
+    "",
+    "",
+    "",
+    " because ",
+    " because ",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    " argument",
+    "",
+    "",
+    "",
+    "",
+    "is given more than once",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "has no variant named `",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "field",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "must be declared with `let mutable`",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    " in pattern",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "cannot refer to itself",
+    "before it is defined; move",
+    "",
+    "`",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "appears twice in record `",
+    "appears twice in record `",
+    "appears twice in choice `",
+    "appears twice in variant `",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+]
+
+constant STAGE1_DRIVER_XDIAG_NC: [string] = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "more than once",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "but got",
+    "",
+    "",
+    "",
+    " for an explicit conversion",
+    "",
+    "module",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "module",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "is not declared with `let mutable`",
+    "is not declared with `let mutable`",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    " given",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "construct it with",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+]
+
+constant STAGE1_DRIVER_XDIAG_COUNT: integer = 189
+// ---- end Xdiag rules ported from compiler/lib/xdiag.ml ----
+
+record Stage1DriverXdiagClassification {
+    code: string,
+    category: string,
+    help: string,
+}
+
+record Stage1DriverJsonRelated {
+    file: string,
+    line: integer,
+    column: integer,
+    message: string,
+}
+
 record Stage1DriverJsonDiagnostic {
     file: string,
     line: integer,
     column: integer,
     severity: string,
     message: string,
+    code: string,
+    category: string,
+    help: string,
+    related: [Stage1DriverJsonRelated],
 }
 
-function stage1_driver_json_error_diag(file: string, line: integer, column: integer, message: string) -> Stage1DriverJsonDiagnostic {
+function stage1_driver_xdiag_classification(code: string, category: string, help: string) -> Stage1DriverXdiagClassification {
+    return Stage1DriverXdiagClassification(code: code, category: category, help: help)
+}
+
+function stage1_driver_xdiag_fallback(phase: string) -> Stage1DriverXdiagClassification {
+    if phase == "parse" or phase == "lex" then {
+        return stage1_driver_xdiag_classification("XPRS999", "parse", "")
+    }
+    if phase == "load" or phase == "import" then {
+        return stage1_driver_xdiag_classification("XMOD999", "module", "")
+    }
+    if phase == "interface" then {
+        return stage1_driver_xdiag_classification("XIFC999", "interface", "")
+    }
+    if phase == "lower" then {
+        return stage1_driver_xdiag_classification("XLOW999", "lower", "")
+    }
+    if phase == "vet" then {
+        return stage1_driver_xdiag_classification("XVET999", "vet", "")
+    }
+    if phase == "io" then {
+        return stage1_driver_xdiag_classification("XIO001", "io", "Check that the file path exists and is readable.")
+    }
+    if phase == "cli" then {
+        return stage1_driver_xdiag_classification("XCLI999", "cli", "")
+    }
+    if phase == "build" then {
+        return stage1_driver_xdiag_classification("XBLD999", "build", "")
+    }
+    return stage1_driver_xdiag_classification("XINT999", "internal", "")
+}
+
+// Strips the "in module `<name>` (<path>): " wrapper added by the stdlib
+// loader, exactly like compiler/lib/xdiag.ml `unwrap_module_wrapper`.
+function stage1_driver_xdiag_unwrap(message: string) -> string {
+    if strings.starts_with(message, "in module `") then {
+        when strings.find(message, "): ") is {
+            Option.some(value: index) => {
+                return message[from index + 3 until message.length()]
+            }
+            Option.none => { }
+        }
+    }
+    return message
+}
+
+function stage1_driver_xdiag_check(kind: integer, message: string, needle: string) -> boolean {
+    if kind == 1 then {
+        return strings.contains(message, needle)
+    }
+    if kind == 2 then {
+        return strings.starts_with(message, needle)
+    }
+    if kind == 3 then {
+        return strings.ends_with(message, needle)
+    }
+    return true
+}
+
+function stage1_driver_xdiag_rule_matches(index: integer, message: string) -> boolean {
+    if STAGE1_DRIVER_XDIAG_MA[index] != 0 then {
+        if not stage1_driver_xdiag_check(STAGE1_DRIVER_XDIAG_MA[index], message, STAGE1_DRIVER_XDIAG_NA[index]) then {
+            return false
+        }
+    }
+    if STAGE1_DRIVER_XDIAG_MB[index] != 0 then {
+        if not stage1_driver_xdiag_check(STAGE1_DRIVER_XDIAG_MB[index], message, STAGE1_DRIVER_XDIAG_NB[index]) then {
+            return false
+        }
+    }
+    if STAGE1_DRIVER_XDIAG_MC[index] != 0 then {
+        if not stage1_driver_xdiag_check(STAGE1_DRIVER_XDIAG_MC[index], message, STAGE1_DRIVER_XDIAG_NC[index]) then {
+            return false
+        }
+    }
+    return true
+}
+
+// Classifies a diagnostic message like compiler/lib/xdiag.ml `classify`.
+function stage1_driver_xdiag_classify(message: string, phase: string) -> Stage1DriverXdiagClassification {
+    let msg = stage1_driver_xdiag_unwrap(message)
+    let mutable i = 0
+    while i < STAGE1_DRIVER_XDIAG_COUNT {
+        if stage1_driver_xdiag_rule_matches(i, msg) then {
+            return stage1_driver_xdiag_classification(STAGE1_DRIVER_XDIAG_CODES[i], STAGE1_DRIVER_XDIAG_CATS[i], STAGE1_DRIVER_XDIAG_HELP[i])
+        }
+        i += 1
+    }
+    return stage1_driver_xdiag_fallback(phase)
+}
+
+// Parses a decimal integer at `start` in `text`; returns (value, next_index)
+// or (-1, start) on failure.  Used for the XIFC018 related location.
+function stage1_driver_xdiag_parse_int_at(text: string, start: integer) -> (integer, integer) {
+    let n = text.length()
+    let mutable i = start
+    while i < n and text[i] == ' ' {
+        i += 1
+    }
+    let mutable digits = 0
+    let mutable value = 0
+    while i < n and text[i] >= '0' and text[i] <= '9' {
+        value = value * 10 + ((text[i] as integer) - 48)
+        digits += 1
+        i += 1
+    }
+    if digits == 0 then {
+        return (-1, start)
+    }
+    return (value, i)
+}
+
+// Mirrors compiler/lib/xdiag.ml `related_from_message`: an XIFC018 message
+// naming "first declaration at line <L>, column <C>)" yields one related
+// location with the same file.
+function stage1_driver_xdiag_related_from_message(file: string, message: string) -> [Stage1DriverJsonRelated] {
+    let mutable items: [Stage1DriverJsonRelated] = []
+    when strings.find(message, "first declaration at line ") is {
+        Option.some(value: index) => {
+            let marker = "first declaration at line "
+            let start = index + marker.length()
+            when stage1_driver_xdiag_parse_int_at(message, start) is {
+                (line, after_line) => {
+                    if line >= 0 then {
+                        let marker = ", column "
+                        if strings.starts_with(message[from after_line until message.length()], marker) then {
+                            when stage1_driver_xdiag_parse_int_at(message, after_line + marker.length()) is {
+                                (column, after_col) => {
+                                    if column >= 0 and after_col < message.length() and message[after_col] == ')' then {
+                                        items.push(Stage1DriverJsonRelated(file: file, line: line, column: column, message: "first declaration is here"))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Option.none => { }
+    }
+    return items
+}
+
+function stage1_driver_json_error_diag_phase(file: string, line: integer, column: integer, message: string, phase: string) -> Stage1DriverJsonDiagnostic {
+    let cls = stage1_driver_xdiag_classify(message, phase)
     return Stage1DriverJsonDiagnostic(
         file: file,
         line: line,
         column: column,
         severity: "error",
-        message: message)
+        message: message,
+        code: cls.code,
+        category: cls.category,
+        help: cls.help,
+        related: stage1_driver_xdiag_related_from_message(file, message))
+}
+
+function stage1_driver_json_error_diag(file: string, line: integer, column: integer, message: string) -> Stage1DriverJsonDiagnostic {
+    return stage1_driver_json_error_diag_phase(file, line, column, message, "")
 }
 
 // Escapes a string exactly like compiler/lib/xcli_json.ml `escape`.
@@ -1543,6 +2436,20 @@ function stage1_driver_json_escape(text: string) -> string {
     return out.to_string()
 }
 
+function stage1_driver_json_related_item(item: Stage1DriverJsonRelated) -> string {
+    let mutable out = new_string_builder()
+    out.append("{{\"file\":\"")
+    out.append(stage1_driver_json_escape(item.file))
+    out.append("\",\"line\":")
+    out.append(string(item.line))
+    out.append(",\"column\":")
+    out.append(string(item.column))
+    out.append(",\"message\":\"")
+    out.append(stage1_driver_json_escape(item.message))
+    out.append("\"}}")
+    return out.to_string()
+}
+
 function stage1_driver_json_diagnostic(diag: Stage1DriverJsonDiagnostic) -> string {
     let mutable out = new_string_builder()
     out.append("{{\"file\":\"")
@@ -1555,7 +2462,29 @@ function stage1_driver_json_diagnostic(diag: Stage1DriverJsonDiagnostic) -> stri
     out.append(stage1_driver_json_escape(diag.severity))
     out.append("\",\"message\":\"")
     out.append(stage1_driver_json_escape(diag.message))
-    out.append("\"}}")
+    out.append("\",\"code\":\"")
+    out.append(stage1_driver_json_escape(diag.code))
+    out.append("\",\"category\":\"")
+    out.append(stage1_driver_json_escape(diag.category))
+    out.append("\"")
+    if diag.help != "" then {
+        out.append(",\"help\":\"")
+        out.append(stage1_driver_json_escape(diag.help))
+        out.append("\"")
+    }
+    if diag.related.length() > 0 then {
+        out.append(",\"related\":[")
+        let mutable ri = 0
+        while ri < diag.related.length() {
+            if ri > 0 then {
+                out.append(",")
+            }
+            out.append(stage1_driver_json_related_item(diag.related[ri]))
+            ri += 1
+        }
+        out.append("]")
+    }
+    out.append("}}")
     return out.to_string()
 }
 
@@ -7603,12 +8532,17 @@ function stage1_driver_vet_is_parenthesized(data: Bytes, starts: [integer], pos:
 }
 
 function stage1_driver_vet_warn(file: string, mutable diags: [Stage1DriverJsonDiagnostic], pos: Stage1AstPos, message: string) {
+    let cls = stage1_driver_xdiag_classify(message, "vet")
     diags.push(Stage1DriverJsonDiagnostic(
         file: file,
         line: pos.line,
         column: pos.column,
         severity: "warning",
-        message: message))
+        message: message,
+        code: cls.code,
+        category: cls.category,
+        help: cls.help,
+        related: stage1_driver_xdiag_related_from_message(file, message)))
 }
 
 function stage1_driver_vet_visit_literal(file: string, data: Bytes, starts: [integer], mutable diags: [Stage1DriverJsonDiagnostic], lit: Stage1AstLiteral) {
@@ -8012,8 +8946,8 @@ function stage1_driver_vet_source(file: string, source: string) -> Stage1DriverV
         }
         Result.error(problem: e) => {
             let mutable ds: [Stage1DriverJsonDiagnostic] = []
-            ds.push(stage1_driver_json_error_diag(file, e.line, e.column, e.message))
-            let err = Stage1DriverError(message: e.message, line: e.line, column: e.column)
+            ds.push(stage1_driver_json_error_diag_phase(file, e.line, e.column, e.message, "parse"))
+            let err = stage1_driver_error_phase(e.message, e.line, e.column, "parse")
             return Stage1DriverVetResult(
                 had_problem: true,
                 diagnostics: ds,
@@ -8841,7 +9775,7 @@ function stage1_driver_doc_source(file: string, source: string, is_all: boolean)
             return Stage1DriverDocResult.doc_ok(markdown: stage1_driver_doc_render(file, source, program, is_all))
         }
         Result.error(problem: e) => {
-            let err = Stage1DriverError(message: e.message, line: e.line, column: e.column)
+            let err = stage1_driver_error_phase(e.message, e.line, e.column, "parse")
             return Stage1DriverDocResult.doc_parse_failed(error_text: stage1_driver_format_error(file, source, err))
         }
     }
@@ -11667,8 +12601,8 @@ function stage1_fmt_format_source(source: string) -> Result<string, Stage1Driver
     let src = stage1_driver_normalize_newlines(source)
     when stage1_lexer_scan_source(src) is {
         Result.error(problem: e) => {
-            return Result.error(problem: Stage1DriverError(
-                message: e.message, line: e.line, column: e.column))
+            return Result.error(problem: stage1_driver_error_phase(
+                e.message, e.line, e.column, "parse"))
         }
         Result.ok(value: scan) => {
             let tokens = stage1_layout_apply_layout(scan.tokens)
@@ -11697,8 +12631,8 @@ function stage1_fmt_format_source(source: string) -> Result<string, Stage1Driver
                     let parsed_program = stage1_parser_parse_program_tokens(vt)
                     let _unused = parsed_program
                 } catch err: Stage1ParseError {
-                    return Result.error(problem: Stage1DriverError(
-                        message: err.message, line: err.line, column: err.column))
+                    return Result.error(problem: stage1_driver_error_phase(
+                        err.message, err.line, err.column, "parse"))
                 }
             }
             try {
@@ -11771,12 +12705,12 @@ function stage1_fmt_format_source(source: string) -> Result<string, Stage1Driver
                 }
                 return Result.ok(value: s[from 0 until n] + "\n")
             } catch err: Stage1FmtError {
-                return Result.error(problem: Stage1DriverError(
-                    message: err.message, line: err.line, column: err.column))
+                return Result.error(problem: stage1_driver_error_phase(
+                    err.message, err.line, err.column, "parse"))
             }
         }
     }
-    return Result.error(problem: Stage1DriverError(message: "unreachable", line: 0, column: 0))
+    return Result.error(problem: stage1_driver_error("unreachable", 0, 0))
 }
 
 // ---- diff output (bin/x.ml print_fmt_diff) -------------------------------
