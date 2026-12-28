@@ -264,17 +264,27 @@ def run_cli_parity(stage1_exe: pathlib.Path, xbin: pathlib.Path,
     else:
         print(f"  ok version --short matches stage0 ({norm_text(s1.stdout).strip()!r})", flush=True)
 
-    # help / no-arg usage / command help topics.
+    # help / no-arg usage / command help topics.  Stage1 general usage is
+    # aligned with stage0's `x help` (byte-for-byte); `emit-c` is a stage1
+    # command topic only (stage0's general help does not list it).
     help_res = run_cmd([stage1_exe, "help"], cwd=ROOT, env=env, timeout=timeout)
     help_text = norm_text(help_res.stdout)
-    required_tokens = ["Usage:", *CLI_HELP_COMMANDS]
+    help0 = run_cmd([xbin, "help"], cwd=ROOT, env=env, timeout=timeout)
+    required_tokens = ["Usage:", "xir", "check", "env", "version", "help"]
     if help_res.returncode != 0:
         note_failure(f"stage1 help failed (rc={help_res.returncode}): {tail(help_res.stdout + help_res.stderr)}")
+    elif help0.returncode != 0:
+        note_failure(f"stage0 help failed (rc={help0.returncode}): {tail(help0.stdout + help0.stderr)}")
     elif any(token not in help_text for token in required_tokens):
         missing = [t for t in required_tokens if t not in help_text]
         note_failure(f"stage1 help missing tokens {missing}: {help_text[:200]!r}")
+    elif norm_bytes(help_res.stdout) != norm_bytes(help0.stdout):
+        note_failure(
+            "stage1 help differs from stage0 help: "
+            f"stage0={norm_text(help0.stdout)[:200]!r} stage1={help_text[:200]!r}"
+        )
     else:
-        print("  ok help exits 0 and mentions emit-c/xir/check/env/version/help", flush=True)
+        print("  ok help exits 0 and matches stage0 byte-for-byte (LF-normalized)", flush=True)
 
     noarg = run_cmd([stage1_exe], cwd=ROOT, env=env, timeout=timeout)
     if noarg.returncode != 0 or norm_bytes(noarg.stdout) != norm_bytes(help_res.stdout):

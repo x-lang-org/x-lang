@@ -65,97 +65,94 @@ import time
 // ---------------------------------------------------------------- help text
 
 function stage1_main_usage_text() -> string {
-    return `
-X language compiler (stage1 X frontend -> XIR -> C23 backend)
-
-Usage:
-  x build <file.x> [options]
-  x build <pattern> [options]
-  x run <file.x> [options] [-- args...]
-  x bench <file.x> [options]
-  x profile <file.x> [options]
-  x emit-c <file.x> [-o out.c]
-  x xir <file.x> [-o out.xir]
-  x check <file.x>... [options]
-  x env [NAME...] [--json]
-  x test [paths...] [options]
-  x list [path] [--json]
-  x list -m [--json]
-  x clean [--dry-run]
-  x init [dir] [--force]
-  x new <dir> [--force]
-  x vet [-C <dir>] <file.x>... [--json]
-  x doc <file.x> [-o out.md] [--all]
-  x fmt [options] [file.x ...]
-  x mod <subcommand> [options]
-  x work <subcommand> [options]
-  x diff-opt <file.x> [options] [-- args...]
-  x cc [options] <file...>
-  x ar [options] <operation> <archive> [members...]
-  x nm [options] <file...>
-  x objdump [options] <file...>
-  x strip [options] <file...>
-  x go <command> [arguments]
-  x zig <command> [options]
-  x cargo <command> [options]
-  x rustc [options] <file.rs>
-  x rustfmt [options] [file.rs ...]
-  x clippy [options] [-- args...]
-  x rustdoc [options] <file.rs>
-  x version [--short]
-  x help [command]
-
-Commands:
-  build     Compile an X source file or package pattern to exe/C23/XIR
-  run       Compile and run an X source file
-  bench     Time repeated runs of a compiled X program (whole-program timing)
-  profile   Report compile/run phase timing breakdown for an X program
-  emit-c    Emit C23 source for an X source file (no C compiler invoked)
-  xir       Print or write the XIR for an X source file
-  check     Run the frontend only (parse, imports, interfaces, lower)
-  env       Print resolved toolchain environment values
-  test      Compile and run X test programs (*_test.x)
-  list      List standard library modules, .x files, or the x.mod module
-  clean     Remove the resolved XCACHE directory
-  init      Create a minimal main.x and x.mod project in a directory
-  new       Create a new directory containing main.x and x.mod
-  vet       Run conservative static checks on X source files
-  doc       Generate Markdown API documentation from an X source file
-  fmt       Format X source code in the canonical style (xfmt)
-  mod       Manage x.mod module manifests (init, tidy)
-  work      Manage x.work workspace manifests (init, use)
-  diff-opt  Compare -O0 and -O3 execution results for an X program
-  cc        C compiler driver (forwards to the host C compiler)
-  ar        Create/list/extract static libraries (native ar)
-  nm        List object-file symbols (native nm)
-  objdump   Display object-file headers, symbols and disassembly (native)
-  strip     Remove debug sections from object files (native)
-  go        Go toolchain driver (build/run/test/fmt/vet/doc/env/mod/work/...)
-  zig       Zig toolchain driver (build/test/fmt/init/targets/env/cc/ar/...)
-  cargo     Rust toolchain driver (new/build/check/run/test/fmt/clippy/pkg/...)
-  rustc     Rust compiler driver (forwards to the host rustc)
-  rustfmt   Rust formatter (forwards to the host rustfmt)
-  clippy    Rust linter (alias of cargo clippy)
-  rustdoc   Rust documentation generator (forwards to the host rustdoc)
-  version   Print compiler version
-  help      Show general or command-specific help
-
-Global options:
-  -h, --help              Show help (also: x <command> --help)
-  -V, --version           Print compiler version (alias of x version)
-  -v, --verbose           Verbose mode
-  -q, --quiet             Quiet mode
-  --color=auto|always|never
-                          Color output mode
-
-Environment:
-  X_CC      C compiler command (default: cc on Unix, "zig cc" on Windows)
-  X_CFLAGS  extra C compiler flags appended to the default -std=c23 -O3
-  X_STDLIB  standard library root (default: <XROOT>/stdlib)
-  X_CACHE   cache directory reported by x env (default: <XROOT>/.xcache)
-
-Run x help <command> for command-specific options.
-`
+    return "\n" +
+        "X language compiler (OCaml frontend -> XIR -> C23 backend)\n" +
+        "\n" +
+        "Usage:\n" +
+        "  x build <file.x> [options]\n" +
+        "  x build <pattern> [options]\n" +
+        "  x run <file.x> [options] [-- args...]\n" +
+        "  x bench <file.x> [options]\n" +
+        "  x profile <file.x> [options]\n" +
+        "  x diff-opt <file.x> [options] [-- args...]\n" +
+        "  x xir <file.x>\n" +
+        "  x check <file.x>... [options]\n" +
+        "  x env [NAME...] [--json]\n" +
+        "  x test [paths...] [options]\n" +
+        "  x list [path] [--json]\n" +
+        "  x list -m [--json]\n" +
+        "  x clean [--dry-run]\n" +
+        "  x init [dir] [--force]\n" +
+        "  x new <dir> [--force]\n" +
+        "  x vet [-C <dir>] <file.x>... [--json]\n" +
+        "  x doc <file.x> [-o out.md] [--all]\n" +
+        "  x fmt [options] [file.x ...]\n" +
+        "  x mod <subcommand> [options]\n" +
+        "  x work <subcommand> [options]\n" +
+        "  x cc [options] <file...>\n" +
+        "  x ar [options] <operation> <archive> [members...]\n" +
+        "  x nm [options] <file...>\n" +
+        "  x objdump [options] <file...>\n" +
+        "  x strip [options] <file...>\n" +
+        "  x go <command> [arguments]\n" +
+        "  x zig <command> [options]\n" +
+        "  x cargo <command> [options]\n" +
+        "  x rustc [options] <file.rs>\n" +
+        "  x rustfmt [options] [file.rs ...]\n" +
+        "  x clippy [options] [-- args...]\n" +
+        "  x rustdoc [options] <file.rs>\n" +
+        "  x version [--short]\n" +
+        "  x help [command]\n" +
+        "\n" +
+        "Commands:\n" +
+        "  build     Compile an X source file or package pattern to exe/C23/XIR\n" +
+        "  run       Compile and run an X source file\n" +
+        "  bench     Time repeated runs of a compiled X program (whole-program timing)\n" +
+        "  profile   Report compile/run phase timing breakdown for an X program\n" +
+        "  diff-opt  Compare -O0 and -O3 execution results for an X program\n" +
+        "  xir       Print the XIR for an X source file\n" +
+        "  check     Run the frontend only (parse, imports, interfaces, lower)\n" +
+        "  env       Print resolved toolchain environment values\n" +
+        "  test      Compile and run X test programs (*_test.x)\n" +
+        "  list      List standard library modules, .x files, or the x.mod module\n" +
+        "  clean     Remove the resolved XCACHE directory\n" +
+        "  init      Create a minimal main.x and x.mod project in a directory\n" +
+        "  new       Create a new directory containing main.x and x.mod\n" +
+        "  vet       Run conservative static checks on X source files\n" +
+        "  doc       Generate Markdown API documentation from an X source file\n" +
+        "  fmt       Format X source code in the canonical style (xfmt)\n" +
+        "  mod       Manage x.mod module manifests (init, tidy)\n" +
+        "  work      Manage x.work workspace manifests (init, use)\n" +
+        "  cc        C compiler driver (forwards to the host C compiler)\n" +
+        "  ar        Create/list/extract static libraries (native ar)\n" +
+        "  nm        List object-file symbols (native nm)\n" +
+        "  objdump   Display object-file headers, symbols and disassembly (native)\n" +
+        "  strip     Remove debug sections from object files (native)\n" +
+        "  go        Go toolchain driver (build/run/test/fmt/vet/doc/env/mod/work/...)\n" +
+        "  zig       Zig toolchain driver (build/test/fmt/init/targets/env/cc/ar/...)\n" +
+        "  cargo     Rust toolchain driver (new/build/check/run/test/fmt/clippy/pkg/...)\n" +
+        "  rustc     Rust compiler driver (forwards to the host rustc)\n" +
+        "  rustfmt   Rust formatter (forwards to the host rustfmt)\n" +
+        "  clippy    Rust linter (alias of cargo clippy)\n" +
+        "  rustdoc   Rust documentation generator (forwards to the host rustdoc)\n" +
+        "  version   Print compiler version\n" +
+        "  help      Show general or command-specific help\n" +
+        "\n" +
+        "Global options:\n" +
+        "  -h, --help              Show help (also: x <command> --help)\n" +
+        "  -V, --version           Print compiler version (alias of x version)\n" +
+        "  -v, --verbose           Verbose mode\n" +
+        "  -q, --quiet             Quiet mode\n" +
+        "  --color=auto|always|never\n" +
+        "                          Color output mode\n" +
+        "\n" +
+        "Environment:\n" +
+        "  X_CC      C compiler command (default: cc on Unix, \"zig cc\" on Windows)\n" +
+        "  X_CFLAGS  extra C compiler flags appended to the default -std=c23 -O3\n" +
+        "  X_STDLIB  standard library root (default: <XROOT>/stdlib)\n" +
+        "  X_CACHE   cache directory reported by `x env XCACHE` (default: <XROOT>/.xcache)\n" +
+        "\n" +
+        "Run `x help <command>` for command-specific options.\n"
 }
 
 function stage1_main_build_help() -> string {
@@ -1004,30 +1001,28 @@ function stage1_main_new_help() -> string {
 }
 
 function stage1_main_version_help() -> string {
-    return `
-Usage:
-  x version [--short]
-
-Print the compiler version.  Stage1 X prints the plain version as
-"x 0.1.0 (stage1 X)".
-
-Options:
-  --short                 Print only the version number (e.g. 0.1.0)
-  -h, --help              Show this help
-`
+    return "\n" +
+        "Usage:\n" +
+        "  x version [--short]\n" +
+        "\n" +
+        "Print the compiler version.\n" +
+        "\n" +
+        "Options:\n" +
+        "  --short                 Print only the version number (e.g. 0.1.0)\n" +
+        "  -h, --help              Show this help\n"
 }
 
 function stage1_main_help_help() -> string {
-    return `
-Usage:
-  x help [command]
-
-Show general help, or help for one command.
-
-Commands:
-  build, run, bench, profile, emit-c, xir, check, env, test, list, clean, init,
-  new, vet, doc, fmt, mod, work, version, help
-`
+    return "\n" +
+        "Usage:\n" +
+        "  x help [command]\n" +
+        "\n" +
+        "Show general help, or help for one command.\n" +
+        "\n" +
+        "Commands:\n" +
+        "  build, run, bench, profile, diff-opt, xir, check, env, test, list, clean,\n" +
+        "  init, new, vet, doc, fmt, mod, work, cc, ar, nm, objdump, strip, go, zig,\n" +
+        "  cargo, rustc, rustfmt, clippy, rustdoc, version, help\n"
 }
 
 function stage1_main_help_for(command: string) -> Option<string> {

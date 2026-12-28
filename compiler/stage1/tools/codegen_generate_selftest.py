@@ -32,12 +32,62 @@ tests/codegen_fixture_diff.x and tools/codegen_diff.py).
 from __future__ import annotations
 
 import pathlib
+import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 STAGE1 = HERE.parent
 SRC = STAGE1 / "src"
 TESTS = STAGE1 / "tests"
+
+
+def rewrite_qualified_calls(line: str) -> str:
+    """Rewrite `stage1_x.fn(...)` module-qualified calls to the flattened
+    `stage1_x_fn(...)` names used after bundling.  String literals, raw
+    strings, and line comments are left untouched."""
+    out: list[str] = []
+    i = 0
+    n = len(line)
+    while i < n:
+        ch = line[i]
+        if ch == "\"":
+            j = i + 1
+            while j < n:
+                if line[j] == "\\":
+                    j += 2
+                    continue
+                if line[j] == "\"":
+                    j += 1
+                    break
+                j += 1
+            out.append(line[i:j])
+            i = j
+            continue
+        if ch == "`":
+            j = i + 1
+            while j < n:
+                if line[j] == "\\":
+                    j += 2
+                    continue
+                if line[j] == "`":
+                    j += 1
+                    break
+                j += 1
+            out.append(line[i:j])
+            i = j
+            continue
+        if ch == "/" and i + 1 < n and line[i + 1] == "/":
+            out.append(line[i:])
+            break
+        m = re.match(r"stage1_[a-z_]+\.[A-Za-z_][A-Za-z0-9_]*", line[i:])
+        if m and (i == 0 or not (line[i - 1].isalnum() or line[i - 1] == "_")):
+            text = m.group(0)
+            out.append(text.replace(".", "_", 1))
+            i += len(text)
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
 
 
 def stripped_module(path: pathlib.Path, expected_module: str) -> str:
@@ -50,7 +100,7 @@ def stripped_module(path: pathlib.Path, expected_module: str) -> str:
             continue
         if line.startswith("import "):
             continue
-        out.append(line)
+        out.append(rewrite_qualified_calls(line))
     if not seen_module:
         raise SystemExit(f"{path}: missing `module {expected_module}` line")
     return "\n".join(out).strip("\n")
