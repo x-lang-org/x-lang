@@ -653,10 +653,11 @@ class Suite:
         require(len(lines) >= 3 and lines[2].strip() == "^", "missing caret line")
 
     def check_check_json_errors(self) -> None:
-        for args, source, line, col, needle in (
-            (["check", "--json", str(BAD_PARSE)], BAD_PARSE, 2, 13, "expected keyword `then`"),
+        for args, source, line, col, needle, expected_code, expected_category in (
+            (["check", "--json", str(BAD_PARSE)], BAD_PARSE, 2, 13,
+             "expected keyword `then`", "XPRS001", "parse"),
             (["check", str(BAD_LOWER), "--message-format=json"], BAD_LOWER, 6, 13,
-             "expects `integer` but got `string`"),
+             "expects `integer` but got `string`", "XTYP001", "type"),
         ):
             result = self.x(args, env=self.base_env)
             expect_eq(result.returncode, 1, f"x {' '.join(args)} exit")
@@ -670,12 +671,17 @@ class Suite:
             expect_eq(len(diags), 1, "diagnostics count")
             diag = diags[0]
             expect_eq(list(diag.keys()),
-                      ["file", "line", "column", "severity", "message"], "diag keys")
+                      ["file", "line", "column", "severity", "message",
+                       "code", "category", "help"], "diag keys")
             expect_eq(diag["file"], str(source), "diag file")
             expect_eq(diag["line"], line, "diag line")
             expect_eq(diag["column"], col, "diag column")
             expect_eq(diag["severity"], "error", "diag severity")
             require(needle in diag["message"], f"diag message: {diag['message']!r}")
+            expect_eq(diag["code"], expected_code, "diag code")
+            expect_eq(diag["category"], expected_category, "diag category")
+            require(isinstance(diag["help"], str) and diag["help"] != "",
+                    f"diag help: {diag['help']!r}")
 
     def check_check_multiple(self) -> None:
         ok_many = self.x(["check", str(HELLO), str(ARGS)], env=self.base_env)
@@ -796,12 +802,15 @@ class Suite:
         expect_eq(parsed["ok"], False, "build json ok")
         diag = parsed["diagnostics"][0]
         expect_eq(list(diag.keys()),
-                  ["file", "line", "column", "severity", "message"], "build diag keys")
+                  ["file", "line", "column", "severity", "message",
+                   "code", "category", "help"], "build diag keys")
         expect_eq(diag["file"], str(BAD_PARSE), "build diag file")
         expect_eq((diag["line"], diag["column"]), (2, 13), "build diag position")
         expect_eq(diag["severity"], "error", "build diag severity")
         require("expected keyword `then`" in diag["message"],
                 f"build diag message: {diag['message']!r}")
+        expect_eq(diag["code"], "XPRS001", "build diag code")
+        expect_eq(diag["category"], "parse", "build diag category")
 
         lower_res = self.x(
             ["build", str(BAD_LOWER), "--message-format=json"], env=self.base_env
@@ -1867,10 +1876,12 @@ class Suite:
                   "vet json top-level keys")
         expect_eq(payload["ok"], False, "vet json warn ok")
         expect_eq(len(payload["diagnostics"]), 6, "vet json warn count")
+        vet_codes = ["XVET001", "XVET003", "XVET004", "XVET005", "XVET002", "XVET006"]
         for index, diag in enumerate(payload["diagnostics"]):
             expect_eq(
                 list(diag.keys()),
-                ["file", "line", "column", "severity", "message"],
+                ["file", "line", "column", "severity", "message",
+                 "code", "category", "help"],
                 "vet json diag keys",
             )
             expect_eq(diag["file"], str(VET_WARN), "vet json diag file")
@@ -1878,6 +1889,10 @@ class Suite:
             expect_eq((diag["line"], diag["column"]),
                       [(2, 13), (3, 13), (4, 13), (5, 13), (6, 13), (8, 5)][index],
                       "vet json diag position")
+            expect_eq(diag["code"], vet_codes[index], "vet json diag code")
+            expect_eq(diag["category"], "vet", "vet json diag category")
+            require(isinstance(diag["help"], str) and diag["help"] != "",
+                    f"vet json diag help: {diag['help']!r}")
 
         alias = self.x(
             ["vet", str(VET_WARN), "--message-format=json"], env=self.base_env

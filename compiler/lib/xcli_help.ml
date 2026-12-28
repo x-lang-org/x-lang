@@ -113,7 +113,13 @@ Options:
   -j, --jobs <n>          Pipeline worker limit (positive integer; overrides
                           X_JOBS; also --jobs=<n>)
   --native                Select the in-process x86_64 native backend
-  --legacy-c              Select the C23 backend (legacy oracle)
+  --legacy-c              Select the C23 backend (legacy oracle; default)
+  --emit-llvm <file.ll>   Emit LLVM IR text for the program (also
+                          --emit-llvm=<file.ll>)
+  --jit                   Run the program through the JIT backend
+  --interp                Run the program through the pure-X interpreter
+  --gc <name>             Select the GC: lxr (default), zgc, greentea, or
+                          datas (also --gc=<name>)
   -I <dir>                Add <dir> to the X module import search path
                           (searched before the standard library roots;
                           repeatable)
@@ -219,6 +225,10 @@ Options (accepted before --):
                           Optimization level: 0, 1, 2, 3, or s (default: 3)
   -g, --debug             Add -g to the C compiler command
   --release               Use the default release optimization level (3)
+  --jit                   Run the program through the JIT backend
+  --interp                Run the program through the pure-X interpreter
+  --gc <name>             Select the GC: lxr (default), zgc, greentea, or
+                          datas (also --gc=<name>)
   -a                      Force rebuild (bypass cache lookup)
   --cache                 Reuse cached compiled artifacts under <X_CACHE>/stage0
   --no-cache              Disable cache lookup/store

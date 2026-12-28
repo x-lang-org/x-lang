@@ -706,7 +706,7 @@ let handle_build g rest =
   let emit_c = ref None in
   let emit_xir = ref None in
   let emit_kind = ref Emit_exe in
-  let native = ref true in
+  let native = ref false in
   let cc = ref (Xcli_env.cc_command ()) in
   let cflags = ref (Xcli_env.cflags ()) in
   let opt = ref "3" in
@@ -724,6 +724,10 @@ let handle_build g rest =
   let jobs = ref None in
   let cache_on = ref (default_cache_enabled ()) in
   let force_rebuild = ref false in
+  let emit_llvm = ref None in
+  let jit = ref false in
+  let interp = ref false in
+  let gc = ref Xcli_hooks.default_gc in
   let add_include v =
     if v = "" then fail_cmd "build" "option `-I` requires a non-empty directory";
     if not (is_existing_dir v) then
@@ -836,6 +840,47 @@ let handle_build g rest =
                     | "--legacy-c" :: tl ->
                         native := false;
                         parse tl
+                    | "--emit-llvm" :: v :: tl ->
+                        emit_llvm := Some v;
+                        parse tl
+                    | "--emit-llvm" :: [] ->
+                        fail_cmd "build" "option `--emit-llvm` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"--emit-llvm=" tok -> (
+                        match strip_prefix ~prefix:"--emit-llvm=" tok with
+                        | Some v ->
+                            emit_llvm := Some v;
+                            parse tl
+                        | None -> parse tl)
+                    | "--jit" :: tl ->
+                        jit := true;
+                        parse tl
+                    | "--interp" :: tl ->
+                        interp := true;
+                        parse tl
+                    | "--gc" :: v :: tl -> (
+                        match Xcli_hooks.parse_gc v with
+                        | Some g ->
+                            gc := g;
+                            parse tl
+                        | None ->
+                            fail_cmd "build"
+                              (Printf.sprintf
+                                 "invalid --gc value `%s` (expected lxr, zgc, greentea, or datas)"
+                                 v))
+                    | "--gc" :: [] -> fail_cmd "build" "option `--gc` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"--gc=" tok -> (
+                        match strip_prefix ~prefix:"--gc=" tok with
+                        | Some v -> (
+                            match Xcli_hooks.parse_gc v with
+                            | Some g ->
+                                gc := g;
+                                parse tl
+                            | None ->
+                                fail_cmd "build"
+                                  (Printf.sprintf
+                                     "invalid --gc value `%s` (expected lxr, zgc, greentea, or datas)"
+                                     v))
+                        | None -> parse tl)
                     | "--emit" :: v :: tl ->
                         emit_kind := parse_emit_kind v;
                         parse tl
@@ -959,6 +1004,12 @@ let handle_build g rest =
     fail_cmd "build" "--facts requires a single input file";
   let pipeline_name, pipeline_passes = resolve_pipeline ~cmd:"build" !pipeline in
   let _ = (pipeline_name, pipeline_passes) in
+  Xcli_hooks.select_gc !gc;
+  if !emit_llvm <> None && !jit then
+    fail_cmd "build" "cannot combine --emit-llvm with --jit";
+  if !emit_llvm <> None && !interp then
+    fail_cmd "build" "cannot combine --emit-llvm with --interp";
+  if !jit && !interp then fail_cmd "build" "cannot combine --jit with --interp";
   let emit_only =
     match !emit_kind with Emit_c | Emit_xir -> true | _ -> false
   in
@@ -1004,6 +1055,40 @@ let handle_build g rest =
       run_pipeline_for_cli ~cmd:"build" ~source:file ~pipeline:!pipeline
         ~facts:!facts ?jobs:!jobs xir
     in
+    (match !emit_llvm with
+     | Some p -> (
+         match Xcli_hooks.hooks.emit_llvm xir with
+         | Some text ->
+             if not !dry_run then write_file p text;
+             raise Exit
+         | None ->
+             let msg = Xcli_hooks.unavailable_message ~backend:"LLVM" ~stage:"stage0" in
+             if !json then begin
+               json_diag_dump ~phase:"native" 0 0 msg;
+               exit 1
+             end else begin
+               Printf.eprintf "%s: error: %s\n" file msg;
+               exit 1
+             end)
+     | None -> ());
+    if !jit || !interp then begin
+      let backend = if !jit then "JIT" else "interpreter" in
+      let result =
+        if !jit then Xcli_hooks.hooks.jit_run xir []
+        else Xcli_hooks.hooks.interp_run xir []
+      in
+      match result with
+      | Some code -> exit code
+      | None ->
+          let msg = Xcli_hooks.unavailable_message ~backend ~stage:"stage0" in
+          if !json then begin
+            json_diag_dump ~phase:"native" 0 0 msg;
+            exit 1
+          end else begin
+            Printf.eprintf "%s: error: %s\n" file msg;
+            exit 1
+          end
+    end;
     let xir_text = lazy (Xir.dump_program xir) in
     (match !emit_xir with
      | Some p -> if not !dry_run then write_file p (Lazy.force xir_text)
@@ -1235,6 +1320,7 @@ let handle_build g rest =
                  | _ -> ()))
     )
   with
+  | Exit -> ()
   | Xir_pipeline.Pipeline_error msg ->
       if !json then begin
         json_diag_dump ~phase:"pipeline" 0 0 msg;
@@ -1313,6 +1399,9 @@ let handle_run g rest =
   let jobs = ref None in
   let cache_on = ref (default_cache_enabled ()) in
   let force_rebuild = ref false in
+  let jit = ref false in
+  let interp = ref false in
+  let gc = ref Xcli_hooks.default_gc in
   let add_include v =
     if v = "" then fail_cmd "run" "option `-I` requires a non-empty directory";
     if not (is_existing_dir v) then
@@ -1430,6 +1519,36 @@ let handle_run g rest =
                     | "--release" :: tl ->
                         opt := "3";
                         parse tl
+                    | "--jit" :: tl ->
+                        jit := true;
+                        parse tl
+                    | "--interp" :: tl ->
+                        interp := true;
+                        parse tl
+                    | "--gc" :: v :: tl -> (
+                        match Xcli_hooks.parse_gc v with
+                        | Some g ->
+                            gc := g;
+                            parse tl
+                        | None ->
+                            fail_cmd "run"
+                              (Printf.sprintf
+                                 "invalid --gc value `%s` (expected lxr, zgc, greentea, or datas)"
+                                 v))
+                    | "--gc" :: [] -> fail_cmd "run" "option `--gc` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"--gc=" tok -> (
+                        match strip_prefix ~prefix:"--gc=" tok with
+                        | Some v -> (
+                            match Xcli_hooks.parse_gc v with
+                            | Some g ->
+                                gc := g;
+                                parse tl
+                            | None ->
+                                fail_cmd "run"
+                                  (Printf.sprintf
+                                     "invalid --gc value `%s` (expected lxr, zgc, greentea, or datas)"
+                                     v))
+                        | None -> parse tl)
                     | tok :: _ when is_option tok ->
                         fail_cmd "run" (Printf.sprintf "unknown option `%s`" tok)
                     | tok :: tl -> (
@@ -1444,6 +1563,8 @@ let handle_run g rest =
   in
   parse rest;
   let _ = resolve_pipeline ~cmd:"run" !pipeline in
+  Xcli_hooks.select_gc !gc;
+  if !jit && !interp then fail_cmd "run" "cannot combine --jit with --interp";
   List.iter Stdlib_loader.add_search_dir !includes;
   let file =
     match !file with Some f -> f | None -> fail_cmd "run" "missing input file"
@@ -1465,6 +1586,19 @@ let handle_run g rest =
       run_pipeline_for_cli ~cmd:"run" ~source:file ~pipeline:!pipeline
         ~facts:!facts ?jobs:!jobs xir
     in
+    if !jit || !interp then begin
+      let backend = if !jit then "JIT" else "interpreter" in
+      let result =
+        if !jit then Xcli_hooks.hooks.jit_run xir extra_args
+        else Xcli_hooks.hooks.interp_run xir extra_args
+      in
+      match result with
+      | Some code -> exit code
+      | None ->
+          Printf.eprintf "%s: error: %s\n" file
+            (Xcli_hooks.unavailable_message ~backend ~stage:"stage0");
+          exit 1
+    end;
     let c = Codegen.emit_program xir in
     let exe = Filename.temp_file "xrun" (if Sys.win32 then ".exe" else "") in
     let cache_ctx =
