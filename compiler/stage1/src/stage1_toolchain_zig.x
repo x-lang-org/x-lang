@@ -1,0 +1,554 @@
+// X stage1 self-hosting compiler: pure-X Zig toolchain driver
+// (module stage1_toolchain_zig)
+//
+// Pure-X mirror of compiler/lib/xcli_toolchain_zig.ml: `x zig <command>`.
+// Native commands: init, targets, env (fallback), zen, version (fallback).
+// build/build-exe/build-lib/build-obj/test/run/fmt/cc/ar/ast-check/
+// translate-c forward to the host `zig` tool (PATH or X_ZIG).
+
+module stage1_toolchain_zig
+
+import bytes
+import filesystem
+import os
+import path
+import strings
+import time
+import stage1_toolchain_util
+
+function stage1_toolchain_zig_help() -> string {
+    return `
+Usage:
+  x zig <command> [options]
+
+Zig toolchain driver.  init, targets, zen, version and env (fallback) are
+implemented natively in X; build commands forward to the host zig tool.
+
+Commands:
+  build        Build project from build.zig
+  build-exe    Create executable from source or object files
+  build-lib    Create library from source or object files
+  build-obj    Create object from source or object files
+  test         Perform build steps and run unit tests
+  run          Create executable and run it
+  fmt          Reformat Zig source files
+  init         Initialize a Zig project (build.zig, build.zig.zon, src/)
+  targets      List supported targets and CPUs
+  env          Print Zig environment information
+  zen          Print a random Zig zen line
+  cc           C compiler driver (forwards to zig cc)
+  ar           Archive tool (forwards to zig ar)
+  ast-check    Parse and validate Zig source syntax
+  translate-c  Convert C code to Zig code
+  version      Print the Zig version
+  help         Show help for a command
+
+Run x zig help <command> or x zig <command> --help for details.
+`
+}
+
+function stage1_toolchain_zig_cmd_help(sub: string) -> string {
+    if sub == "build" then {
+        return `
+Usage:
+  x zig build [steps] [options]
+
+Build project from build.zig.  Options: -Dname[=value] (user options),
+--prefix <dir>, --summary <mode>, --verbose, --release=fast|safe|small|tiny,
+--debug, --cache-dir <dir>, --global-cache-dir <dir>, -j <n>.  Forwards to
+the host zig tool; requires build.zig in the current directory.
+`
+    }
+    if sub == "build-exe" then {
+        return `
+Usage:
+  x zig build-exe [options] <source...>
+
+Create an executable from Zig source files.  Common options: -o <path>,
+--name <name>, -O Debug|ReleaseSafe|ReleaseFast|ReleaseSmall, -target <t>,
+--emit-llvm-ir, -femit-bin[=path], -lc, -l<lib>, -L <dir>, -I <dir>,
+--main-mod-path <dir>, -M<name>=<path>.  Forwards to the host zig tool.
+`
+    }
+    if sub == "build-lib" then {
+        return `
+Usage:
+  x zig build-lib [options] <source...>
+
+Create a library from Zig source files.  Common options: -o <path>,
+--name <name>, -O <mode>, -target <t>, -dynamic, -static, --emit-llvm-ir,
+-lc, -l<lib>, -L <dir>, -I <dir>.  Forwards to the host zig tool.
+`
+    }
+    if sub == "build-obj" then {
+        return `
+Usage:
+  x zig build-obj [options] <source...>
+
+Create an object file from Zig source files.  Common options: -o <path>,
+--name <name>, -O <mode>, -target <t>, -femit-asm, -femit-llvm-ir,
+-femit-llvm-bc.  Forwards to the host zig tool.
+`
+    }
+    if sub == "test" then {
+        return `
+Usage:
+  x zig test [options] <source...>
+
+Perform build steps and run unit tests.  Common options: --test-filter <s>,
+--test-no-exec, -O <mode>, -target <t>, --test-cmd <cmd>, -lc.  Forwards to
+the host zig tool.
+`
+    }
+    if sub == "run" then {
+        return `
+Usage:
+  x zig run [options] <source...> [-- args...]
+
+Create an executable and run it.  Arguments after -- are passed to the
+program.  Forwards to the host zig tool.
+`
+    }
+    if sub == "fmt" then {
+        return `
+Usage:
+  x zig fmt [options] <file...>
+
+Reformat Zig source files.  Options: --check, --stdin, --ast-check,
+--exclude <path>, --color <mode>.  Forwards to the host zig tool.
+`
+    }
+    if sub == "init" then {
+        return `
+Usage:
+  x zig init [options]
+
+Initialize a Zig project in the current directory: creates build.zig,
+build.zig.zon and src/main.zig.  Implemented natively in X.  Options:
+  --name <name>   Project name (default: directory name)
+  -h, --help      Show this help
+`
+    }
+    if sub == "targets" then {
+        return `
+Usage:
+  x zig targets [--json]
+
+List supported targets (architectures, operating systems, ABIs) and CPU
+features.  Implemented natively in X; --json prints a JSON object.
+`
+    }
+    if sub == "env" then {
+        return `
+Usage:
+  x zig env
+
+Print Zig environment information (zig_exe, lib_dir, std_dir, version,
+target, global_cache_dir).  Uses the host zig env when available and
+falls back to a native report.
+`
+    }
+    if sub == "zen" then {
+        return `
+Usage:
+  x zig zen
+
+Print a random Zig zen line.  Implemented natively in X.
+`
+    }
+    if sub == "cc" then {
+        return `
+Usage:
+  x zig cc [options] <file...>
+
+C compiler driver (forwards to zig cc).  See x cc --help for the common
+C driver flags supported by x cc.
+`
+    }
+    if sub == "ar" then {
+        return `
+Usage:
+  x zig ar [options] <operation> <archive> [members...]
+
+Archive tool.  Forwards to zig ar (or use x ar for the native X
+implementation).
+`
+    }
+    if sub == "ast-check" then {
+        return `
+Usage:
+  x zig ast-check [options] <file.zig>
+
+Parse and validate Zig source syntax.  Forwards to the host zig tool.
+`
+    }
+    if sub == "translate-c" then {
+        return `
+Usage:
+  x zig translate-c [options] <file.c>
+
+Convert C code to Zig code.  Forwards to the host zig tool.
+`
+    }
+    if sub == "version" then {
+        return `
+Usage:
+  x zig version
+
+Print the Zig version (host zig version when available, else the X
+toolchain's recorded baseline).
+`
+    }
+    return stage1_toolchain_zig_help()
+}
+
+function stage1_toolchain_zig_fail(message: string) {
+    stage1_toolchain_util_write_stderr("x zig: " + message + "\n" + stage1_toolchain_zig_help() + "\n")
+    os.exit(2)
+}
+
+function stage1_toolchain_zig_tool() -> string {
+    return stage1_toolchain_util_tool_env("X_ZIG", "zig")
+}
+
+function stage1_toolchain_zig_forward(sub: string, args: [string]) -> integer {
+    let prog = stage1_toolchain_zig_tool()
+    let mutable argv: [string] = [sub]
+    let mutable i = 0
+    while i < args.length() {
+        argv.push(args[i])
+        i += 1
+    }
+    return stage1_toolchain_util_forward("zig " + sub, "zig tool", "X_ZIG", prog, argv)
+}
+
+function stage1_toolchain_zig_list_contains(items: [string], value: string) -> boolean {
+    let mutable i = 0
+    while i < items.length() {
+        if items[i] == value then {
+            return true
+        }
+        i += 1
+    }
+    return false
+}
+
+// ---------------------------------------------------------------- zig init
+
+function stage1_toolchain_zig_fingerprint(name: string) -> string {
+    let checksum = stage1_toolchain_util_crc32_string(name)
+    let mutable id = (checksum ^ 0x5A5A5A5A) & 0xFFFFFFFF
+    if id == 0 or id == 0xFFFFFFFF then {
+        id = 1
+    }
+    return "0x" + stage1_toolchain_util_hex32(checksum) + stage1_toolchain_util_hex32(id)
+}
+
+function stage1_toolchain_zig_build_zig(name: string) -> string {
+    let mutable out = new_string_builder()
+    out.append("const std = @import(\"std\");\n\n")
+    out.append("pub fn build(b: *std.Build) void {{\n")
+    out.append("    const target = b.standardTargetOptions(.{{}});\n")
+    out.append("    const optimize = b.standardOptimizeOption(.{{}});\n\n")
+    out.append("    const exe = b.addExecutable(.{{\n")
+    out.append("        .name = \"" + name + "\",\n")
+    out.append("        .root_module = b.createModule(.{{\n")
+    out.append("            .root_source_file = b.path(\"src/main.zig\"),\n")
+    out.append("            .target = target,\n")
+    out.append("            .optimize = optimize,\n")
+    out.append("        }}),\n")
+    out.append("    }});\n")
+    out.append("    b.installArtifact(exe);\n\n")
+    out.append("    const run_cmd = b.addRunArtifact(exe);\n")
+    out.append("    run_cmd.step.dependOn(b.getInstallStep());\n")
+    out.append("    run_cmd.addPassthruArgs();\n")
+    out.append("    const run_step = b.step(\"run\", \"Run the app\");\n")
+    out.append("    run_step.dependOn(&run_cmd.step);\n\n")
+    out.append("    const unit_tests = b.addTest(.{{\n")
+    out.append("        .root_module = b.createModule(.{{\n")
+    out.append("            .root_source_file = b.path(\"src/main.zig\"),\n")
+    out.append("            .target = target,\n")
+    out.append("            .optimize = optimize,\n")
+    out.append("        }}),\n")
+    out.append("    }});\n")
+    out.append("    const run_unit_tests = b.addRunArtifact(unit_tests);\n")
+    out.append("    const test_step = b.step(\"test\", \"Run unit tests\");\n")
+    out.append("    test_step.dependOn(&run_unit_tests.step);\n")
+    out.append("}}\n")
+    return out.to_string()
+}
+
+function stage1_toolchain_zig_build_zig_zon(name: string) -> string {
+    let mutable out = new_string_builder()
+    out.append(".{{\n")
+    out.append("    .name = ." + name + ",\n")
+    out.append("    .version = \"0.0.0\",\n")
+    out.append("    .fingerprint = " + stage1_toolchain_zig_fingerprint(name) + ",\n")
+    out.append("    .minimum_zig_version = \"0.17.1\",\n")
+    out.append("    .dependencies = .{{}},\n")
+    out.append("    .paths = .{{\n")
+    out.append("        \"build.zig\",\n")
+    out.append("        \"build.zig.zon\",\n")
+    out.append("        \"src\",\n")
+    out.append("    }},\n")
+    out.append("}}\n")
+    return out.to_string()
+}
+
+function stage1_toolchain_zig_main_zig(name: string) -> string {
+    let mutable out = new_string_builder()
+    out.append("const std = @import(\"std\");\n\n")
+    out.append("pub fn main() void {{\n")
+    out.append("    std.debug.print(\"hello from " + name + "\\n\", .{{}});\n")
+    out.append("}}\n\n")
+    out.append("test \"basic\" {{\n")
+    out.append("    try std.testing.expect(1 + 1 == 2);\n")
+    out.append("}}\n")
+    return out.to_string()
+}
+
+function stage1_toolchain_zig_init(args: [string]) {
+    let mutable name = ""
+    let mutable has_name = false
+    let mutable json = false
+    let mutable i = 0
+    while i < args.length() {
+        let a = args[i]
+        if a == "-h" or a == "--help" then {
+            stage1_toolchain_util_write_stdout(stage1_toolchain_zig_cmd_help("init"))
+            os.exit(0)
+        } else if a == "--json" then {
+            json = true
+            i += 1
+        } else if a == "--name" then {
+            if i + 1 >= args.length() then {
+                stage1_toolchain_zig_fail("option `--name` requires a value")
+            }
+            name = args[i + 1]
+            has_name = true
+            i += 2
+        } else if strings.starts_with(a, "--name=") then {
+            name = a[from 7 until a.length()]
+            has_name = true
+            i += 1
+        } else if strings.starts_with(a, "-") then {
+            stage1_toolchain_zig_fail("unknown option `" + a + "`")
+        } else {
+            stage1_toolchain_zig_fail("unexpected argument `" + a + "`")
+        }
+    }
+    if not has_name then {
+        let mutable cwd = "."
+        when os.current_directory() is {
+            Result.ok(value: d) => {
+                cwd = d
+            }
+            Result.error(problem: _) => { }
+        }
+        name = stage1_toolchain_util_sanitize_module_path(stage1_toolchain_util_basename(cwd))
+    }
+    if filesystem.is_file("build.zig") or filesystem.is_file("build.zig.zon") or filesystem.is_file("src/main.zig") then {
+        let msg = "file already exists: build.zig"
+        if json then {
+            stage1_toolchain_util_write_stdout(stage1_toolchain_util_json_object([("ok", stage1_toolchain_util_json_bool(false)), ("error", stage1_toolchain_util_json_string(msg))]))
+        } else {
+            stage1_toolchain_util_write_stderr("x zig init: " + msg + "\n")
+        }
+        os.exit(1)
+    }
+    if not filesystem.is_directory("src") then {
+        when filesystem.create_directory("src") is {
+            Result.ok(value: _) => { }
+            Result.error(problem: e) => {
+                stage1_toolchain_util_fail_io("zig", "cannot create project files: " + e.message)
+            }
+        }
+    }
+    when stage1_toolchain_util_write_text("build.zig", stage1_toolchain_zig_build_zig(name)) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: message) => {
+            stage1_toolchain_util_fail_io("zig", "cannot create project files: " + message)
+        }
+    }
+    when stage1_toolchain_util_write_text("build.zig.zon", stage1_toolchain_zig_build_zig_zon(name)) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: message) => {
+            stage1_toolchain_util_fail_io("zig", "cannot create project files: " + message)
+        }
+    }
+    when stage1_toolchain_util_write_text("src/main.zig", stage1_toolchain_zig_main_zig(name)) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: message) => {
+            stage1_toolchain_util_fail_io("zig", "cannot create project files: " + message)
+        }
+    }
+    if json then {
+        stage1_toolchain_util_write_stdout(stage1_toolchain_util_json_object([("ok", stage1_toolchain_util_json_bool(true)), ("name", stage1_toolchain_util_json_string(name)), ("files", stage1_toolchain_util_json_strings(["build.zig", "build.zig.zon", "src/main.zig"]))]))
+    } else {
+        stage1_toolchain_util_write_stdout("zig init: created build.zig, build.zig.zon, src/main.zig for `" + name + "`\n")
+    }
+    os.exit(0)
+}
+
+// ---------------------------------------------------------------- zig targets
+
+constant STAGE1_TOOLCHAIN_ZIG_ARCHS: [string] = ["x86_64", "x86", "aarch64", "arm", "riscv64", "riscv32", "wasm32", "wasm64", "powerpc64", "powerpc", "s390x", "mips64", "mips", "loongarch64", "sparc64", "hexagon", "avr", "msp430", "xtensa", "arc", "csky", "ve", "spirv32", "spirv64"]
+constant STAGE1_TOOLCHAIN_ZIG_OSES: [string] = ["windows", "linux", "macos", "freebsd", "netbsd", "openbsd", "dragonfly", "solaris", "illumos", "haiku", "wasi", "emscripten", "freestanding", "uefi", "fuchsia", "serenity", "hermit", "aix", "plan9", "hurd", "rtems", "nto", "visionos", "ios", "tvos", "watchos"]
+constant STAGE1_TOOLCHAIN_ZIG_ABIS: [string] = ["gnu", "musl", "msvc", "gnueabi", "gnueabihf", "musleabi", "musleabihf", "eabi", "eabihf", "none", "android", "code16", "gnuabin32", "gnuabi64", "gnux32", "muslabin32", "muslabi64", "ohos", "simulator", "softfloat"]
+
+function stage1_toolchain_zig_targets(args: [string]) {
+    let mutable json = false
+    let mutable i = 0
+    while i < args.length() {
+        let a = args[i]
+        if a == "--json" then {
+            json = true
+            i += 1
+        } else if a == "-h" or a == "--help" then {
+            stage1_toolchain_util_write_stdout(stage1_toolchain_zig_cmd_help("targets"))
+            os.exit(0)
+        } else if strings.starts_with(a, "-") then {
+            stage1_toolchain_zig_fail("unknown option `" + a + "`")
+        } else {
+            stage1_toolchain_zig_fail("unexpected argument `" + a + "`")
+        }
+    }
+    let total = STAGE1_TOOLCHAIN_ZIG_ARCHS.length() * STAGE1_TOOLCHAIN_ZIG_OSES.length() * STAGE1_TOOLCHAIN_ZIG_ABIS.length()
+    if json then {
+        stage1_toolchain_util_write_stdout(stage1_toolchain_util_json_object([("ok", stage1_toolchain_util_json_bool(true)), ("archs", stage1_toolchain_util_json_strings(STAGE1_TOOLCHAIN_ZIG_ARCHS)), ("os", stage1_toolchain_util_json_strings(STAGE1_TOOLCHAIN_ZIG_OSES)), ("abis", stage1_toolchain_util_json_strings(STAGE1_TOOLCHAIN_ZIG_ABIS)), ("count", stage1_toolchain_util_json_int(total))]))
+    } else {
+        stage1_toolchain_util_write_stdout("Targets:\n\n  Architectures: " + strings.join(STAGE1_TOOLCHAIN_ZIG_ARCHS, ", ") + "\n\n  Operating systems: " + strings.join(STAGE1_TOOLCHAIN_ZIG_OSES, ", ") + "\n\n  ABIs: " + strings.join(STAGE1_TOOLCHAIN_ZIG_ABIS, ", ") + "\n\n")
+        stage1_toolchain_util_write_stdout("  Total triples: " + string(total) + "\n")
+    }
+    os.exit(0)
+}
+
+// ---------------------------------------------------------------- env / zen / version
+
+function stage1_toolchain_zig_env(args: [string]) {
+    let mutable i = 0
+    while i < args.length() {
+        let a = args[i]
+        if a == "-h" or a == "--help" then {
+            stage1_toolchain_util_write_stdout(stage1_toolchain_zig_cmd_help("env"))
+            os.exit(0)
+        } else if strings.starts_with(a, "-") then {
+            stage1_toolchain_zig_fail("unknown option `" + a + "`")
+        } else {
+            stage1_toolchain_zig_fail("unexpected argument `" + a + "`")
+        }
+    }
+    let prog = stage1_toolchain_zig_tool()
+    when stage1_toolchain_util_which(prog) is {
+        Option.some(value: _) => {
+            let code = stage1_toolchain_zig_forward("env", [])
+            os.exit(code)
+        }
+        Option.none => { }
+    }
+    stage1_toolchain_util_write_stdout(".{{\n    .zig_exe = null,\n    .lib_dir = null,\n    .std_dir = null,\n    .global_cache_dir = null,\n    .version = \"0.17.1\",\n    .target = \"x86_64-windows-gnu\",\n}}\n")
+    os.exit(0)
+}
+
+constant STAGE1_TOOLCHAIN_ZIG_ZEN: [string] = ["Keep it simple.", "Simplicity is the ultimate sophistication.", "One step at a time.", "Make it work, make it right, make it fast.", "The best code is no code.", "Measure twice, cut once.", "Small steps, steady progress.", "Clarity beats cleverness.", "Done is better than perfect.", "Read the error message."]
+
+function stage1_toolchain_zig_zen(args: [string]) {
+    let mutable i = 0
+    while i < args.length() {
+        let a = args[i]
+        if a == "-h" or a == "--help" then {
+            stage1_toolchain_util_write_stdout(stage1_toolchain_zig_cmd_help("zen"))
+            os.exit(0)
+        } else if strings.starts_with(a, "-") then {
+            stage1_toolchain_zig_fail("unknown option `" + a + "`")
+        } else {
+            stage1_toolchain_zig_fail("unexpected argument `" + a + "`")
+        }
+    }
+    let idx = (time.monotonic().nanoseconds / 1000000000) % STAGE1_TOOLCHAIN_ZIG_ZEN.length()
+    stage1_toolchain_util_write_stdout(STAGE1_TOOLCHAIN_ZIG_ZEN[idx] + "\n")
+    os.exit(0)
+}
+
+function stage1_toolchain_zig_version(args: [string]) {
+    let mutable i = 0
+    while i < args.length() {
+        let a = args[i]
+        if a == "-h" or a == "--help" then {
+            stage1_toolchain_util_write_stdout(stage1_toolchain_zig_cmd_help("version"))
+            os.exit(0)
+        } else {
+            stage1_toolchain_zig_fail("unexpected argument `" + a + "`")
+        }
+    }
+    let prog = stage1_toolchain_zig_tool()
+    when stage1_toolchain_util_which(prog) is {
+        Option.some(value: _) => {
+            let code = stage1_toolchain_zig_forward("version", [])
+            os.exit(code)
+        }
+        Option.none => { }
+    }
+    stage1_toolchain_util_write_stdout("0.17.1\n")
+    os.exit(0)
+}
+
+// ---------------------------------------------------------------- dispatch
+
+function stage1_toolchain_zig_main(args: [string]) {
+    if args.length() == 0 then {
+        stage1_toolchain_util_write_stdout(stage1_toolchain_zig_help())
+        os.exit(0)
+    }
+    let sub = args[0]
+    if sub == "-h" or sub == "--help" then {
+        stage1_toolchain_util_write_stdout(stage1_toolchain_zig_help())
+        os.exit(0)
+    }
+    let mutable rest: [string] = []
+    let mutable i = 1
+    while i < args.length() {
+        rest.push(args[i])
+        i += 1
+    }
+    if sub == "help" then {
+        if rest.length() == 0 then {
+            stage1_toolchain_util_write_stdout(stage1_toolchain_zig_help())
+        } else {
+            stage1_toolchain_util_write_stdout(stage1_toolchain_zig_cmd_help(rest[0]))
+        }
+        os.exit(0)
+    } else if sub == "init" then {
+        stage1_toolchain_zig_init(rest)
+    } else if sub == "targets" then {
+        stage1_toolchain_zig_targets(rest)
+    } else if sub == "env" then {
+        stage1_toolchain_zig_env(rest)
+    } else if sub == "zen" then {
+        stage1_toolchain_zig_zen(rest)
+    } else if sub == "version" then {
+        stage1_toolchain_zig_version(rest)
+    } else if sub == "build" then {
+        if stage1_toolchain_zig_list_contains(rest, "--help") or stage1_toolchain_zig_list_contains(rest, "-h") then {
+            stage1_toolchain_util_write_stdout(stage1_toolchain_zig_cmd_help("build"))
+            os.exit(0)
+        }
+        if not filesystem.is_file("build.zig") then {
+            stage1_toolchain_util_write_stderr("x zig build: no build.zig found in the current directory (run `x zig init` first)\n")
+            os.exit(1)
+        }
+        let code = stage1_toolchain_zig_forward("build", rest)
+        os.exit(code)
+    } else if sub == "build-exe" or sub == "build-lib" or sub == "build-obj" or sub == "test" or sub == "run" or sub == "fmt" or sub == "cc" or sub == "ar" or sub == "ast-check" or sub == "translate-c" then {
+        if stage1_toolchain_zig_list_contains(rest, "--help") or stage1_toolchain_zig_list_contains(rest, "-h") then {
+            stage1_toolchain_util_write_stdout(stage1_toolchain_zig_cmd_help(sub))
+            os.exit(0)
+        }
+        let code = stage1_toolchain_zig_forward(sub, rest)
+        os.exit(code)
+    } else if strings.starts_with(sub, "-") then {
+        stage1_toolchain_zig_fail("unknown option `" + sub + "`")
+    } else {
+        stage1_toolchain_zig_fail("unknown command `" + sub + "` (expected build, build-exe, build-lib, build-obj, test, run, fmt, init, targets, env, zen, cc, ar, ast-check, translate-c, version, or help)")
+    }
+}
