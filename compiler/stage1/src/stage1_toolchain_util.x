@@ -24,6 +24,17 @@ import time
 
 // ---------------------------------------------------------------- strings
 
+function stage1_toolchain_util_list_contains(items: [string], value: string) -> boolean {
+    let mutable i = 0
+    while i < items.length() {
+        if items[i] == value then {
+            return true
+        }
+        i += 1
+    }
+    return false
+}
+
 function stage1_toolchain_util_starts_with(text: string, prefix: string) -> boolean {
     return strings.starts_with(text, prefix)
 }
