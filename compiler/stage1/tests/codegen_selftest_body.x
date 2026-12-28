@@ -78,14 +78,14 @@ function codegen_test_meta_program() -> Stage1XirProgram {
 }
 
 function codegen_test_runtime_payload() {
-    testing.equal(STAGE1_RUNTIME_C.length(), 822271, "runtime payload length")
+    testing.equal(STAGE1_RUNTIME_C.length(), 836647, "runtime payload length")
     testing.equal(STAGE1_UNICODE_DATA.length(), 253520, "unicode payload length")
-    testing.equal(codegen_test_djb2(STAGE1_RUNTIME_C), 1419037964, "runtime payload hash")
+    testing.equal(codegen_test_djb2(STAGE1_RUNTIME_C), 2048595896, "runtime payload hash")
     testing.equal(codegen_test_djb2(STAGE1_UNICODE_DATA), 1413362468, "unicode payload hash")
     testing.equal(STAGE1_RUNTIME_C[from 0 until 30], "\n/* X language runtime (C23). ", "runtime payload start")
     testing.equal(STAGE1_UNICODE_DATA[from 0 until 30], "\n/* Unicode 16.0.0 tables (gen", "unicode payload start")
     // A backtick-containing C message crosses one of the X split pieces.
-    testing.equal(STAGE1_RUNTIME_C[from 31513 until 31543], "ptr(closure_v)) x_panic(\"`conc", "runtime backtick split piece")
+    testing.equal(STAGE1_RUNTIME_C[from 31694 until 31724], "ptr(closure_v)) x_panic(\"`conc", "runtime backtick split piece")
 }
 
 function codegen_test_metadata() {
@@ -161,7 +161,7 @@ int main(int argc, char **argv) {
 `
     let expected = prefix + expected_suffix
     testing.equal(c, expected, "simple program exact C output")
-    testing.equal(c.length(), 1077020, "simple program C length")
+    testing.equal(c.length(), 1091396, "simple program C length")
     testing.equal(stage1_codegen_emit_program(prog), c, "emit_program deterministic")
 }
 

@@ -531,6 +531,33 @@ let emit_program (prog : Xir.program) : string =
       prog.global_asm;
     emitln ""
   end;
+  let structural_mutators : (string, bool) Hashtbl.t = Hashtbl.create 31 in
+  List.iter (fun f -> Hashtbl.replace structural_mutators f.Xir.xname false) prog.functions;
+  let instr_direct_structural_mutator = function
+    | MethodCall (_, _, name, _) -> name = "push" || name = "pop" || name = "clear"
+    | IndexSet _ | TypedIndexSet _ | IterNew _ | IterStep _ | InlineAsm _ | CallClosure _ -> true
+    | Call (_, name, _) ->
+        (match Hashtbl.find_opt structural_mutators name with Some b -> b | None -> true)
+    | _ -> false
+  in
+  let changed = ref true in
+  while !changed do
+    changed := false;
+    List.iter
+      (fun f ->
+         let m = List.exists instr_direct_structural_mutator f.xbody in
+         match Hashtbl.find_opt structural_mutators f.xname with
+         | Some old when old = m -> ()
+         | _ -> Hashtbl.replace structural_mutators f.xname m; changed := true)
+      prog.functions
+  done;
+  let instr_invalidates_list_caches = function
+    | MethodCall (_, _, name, _) -> name = "push" || name = "pop" || name = "clear"
+    | IndexSet _ | IterNew _ | IterStep _ | InlineAsm _ | CallClosure _ -> true
+    | Call (_, name, _) ->
+        (match Hashtbl.find_opt structural_mutators name with Some b -> b | None -> true)
+    | _ -> false
+  in
   let string_cache_slots_for kinds body =
     let tbl = Hashtbl.create 7 in
     List.iter
@@ -541,20 +568,59 @@ let emit_program (prog : Xir.program) : string =
       body;
     List.sort compare (Hashtbl.fold (fun k _ acc -> k :: acc) tbl [])
   in
-  let list_cache_slots_for kinds body =
+  let list_cache_entries_for kinds body =
     let tbl = Hashtbl.create 7 in
-    if List.exists (function Call _ | CallClosure _ -> true | _ -> false) body then []
+    let conflicts = Hashtbl.create 3 in
+    let add o k =
+      match Hashtbl.find_opt tbl o with
+      | None -> Hashtbl.replace tbl o k
+      | Some old when old = k -> ()
+      | Some _ -> Hashtbl.replace conflicts o ()
+    in
+    let arr = Array.of_list body in
+    let n = Array.length arr in
+    let label_pos = Hashtbl.create 17 in
+    Array.iteri (fun i ins -> match ins with Label l -> Hashtbl.replace label_pos l i | _ -> ()) arr;
+    let in_loop = Array.make n false in
+    for i = 0 to n - 1 do
+      let target =
+        match arr.(i) with
+        | Jump l | JumpIfFalse (_, l) | JumpIfTrue (_, l) | JumpIfThrow l -> Hashtbl.find_opt label_pos l
+        | _ -> None
+      in
+      match target with
+      | Some t when t <= i ->
+          for k = t to i do in_loop.(k) <- true done
+      | _ -> ()
+    done;
+    let has_call_in_loop = ref false in
+    for i = 0 to n - 1 do
+      if in_loop.(i) then
+        match arr.(i) with
+        | Call (_, name, _) ->
+            (match Hashtbl.find_opt structural_mutators name with
+             | Some false -> ()
+             | _ -> has_call_in_loop := true)
+        | CallClosure _ -> has_call_in_loop := true
+        | _ -> ()
+    done;
+    if !has_call_in_loop then []
     else begin
-    List.iter
-      (function
-        | TypedIndexGet (d, o, i) when kind_at kinds o = SKUnknown && kind_at kinds i = SKInt && kind_at kinds d <> SKUnknown ->
-            Hashtbl.replace tbl o ()
-        | TypedIndexSet (o, i, v) when kind_at kinds o = SKUnknown && kind_at kinds i = SKInt && kind_at kinds v <> SKUnknown ->
-            Hashtbl.replace tbl o ()
-        | _ -> ())
-      body;
-    List.sort compare (Hashtbl.fold (fun k _ acc -> k :: acc) tbl [])
+      List.iter
+        (function
+          | TypedIndexGet (d, o, i) when kind_at kinds o = SKUnknown && kind_at kinds i = SKInt && kind_at kinds d <> SKUnknown ->
+              add o (let c = kind_at kinds d in if c = SKInt then 1 else if c = SKFloat then 2 else if c = SKBool then 3 else 4)
+          | TypedIndexSet (o, i, v) when kind_at kinds o = SKUnknown && kind_at kinds i = SKInt && kind_at kinds v <> SKUnknown ->
+              add o (let c = kind_at kinds v in if c = SKInt then 1 else if c = SKFloat then 2 else if c = SKBool then 3 else 4)
+          | _ -> ())
+        body;
+      let pairs = Hashtbl.fold (fun o k acc -> if Hashtbl.mem conflicts o then acc else (o, k) :: acc) tbl [] in
+      let sorted = List.sort (fun (a, _) (b, _) -> compare a b) pairs in
+      sorted
     end
+  in
+  let list_cache_slots_for kinds body =
+    List.map fst (list_cache_entries_for kinds body)
   in
   let builder_cache_slots kinds body =
     let tbl = Hashtbl.create 7 in
@@ -580,7 +646,7 @@ let emit_program (prog : Xir.program) : string =
       (builder_cache_slots kinds body);
     List.iter
       (fun sl ->
-         emitln (Printf.sprintf "  XList *xlc_p_%d = NULL; int xlc_k_%d = 0; size_t xlc_len_%d = 0; void *xlc_data_%d = NULL;" sl sl sl sl))
+         emitln (Printf.sprintf "  XList *xlc_p_%d = NULL; size_t xlc_len_%d = 0; void *xlc_data_%d = NULL;" sl sl sl))
       (list_cache_slots_for kinds body)
   in
   let list_invalidate_all slots =
@@ -590,11 +656,7 @@ let emit_program (prog : Xir.program) : string =
   let list_invalidate_defs slots defs =
     String.concat " " (List.filter_map (fun s -> if List.mem s slots then Some (list_invalidate_slot s) else None) defs)
   in
-  let list_is_mutating = function
-    | Call _ | Builtin _ | MethodCall _ | CallClosure _ | InlineAsm _ | IndexSet _ | IndexGet _
-    | ChannelSend _ | ChannelReceive _ | IterNew _ | IterStep _ | MakeClosure _ -> true
-    | _ -> false
-  in
+
   let fn_names = Hashtbl.create 31 in
   let fn_indices = Hashtbl.create 31 in
   List.iteri
@@ -878,7 +940,10 @@ let emit_program (prog : Xir.program) : string =
         let both_float = ka = SKFloat && kb = SKFloat in
         let is_cmp = List.mem op [ "=="; "!="; "<"; "<="; ">"; ">=" ] in
         let handled = ref false in
-        if both_int && kd = SKBool && is_cmp then begin
+        if op = "in" && ka = SKInt && kb = SKUnknown then begin
+          assign_value d SKBool (Printf.sprintf "x_in_op_i64_bool(ti[%d], t[%d])" a b2);
+          handled := true
+        end else if both_int && kd = SKBool && is_cmp then begin
           let cop =
             match op with
             | "==" -> "==" | "!=" -> "!=" | "<" -> "<" | "<=" -> "<="
@@ -1018,11 +1083,25 @@ let emit_program (prog : Xir.program) : string =
         emit_rooted (List.map (slot_boxed kinds) xs) (fun arr ->
             assign_xval d (Printf.sprintf "x_make_tuple(%d, %s)" (List.length xs) arr))
     | IndexGet (d, o, i) ->
-        emit_rooted [ slot_boxed kinds o; slot_boxed kinds i ] (fun arr ->
-            assign_xval d (Printf.sprintf "x_index_get(%s[0], %s[1])" arr arr))
+        if kind_at kinds i = SKInt && kind_at kinds o = SKUnknown then begin
+          if kd_of d = SKInt then
+            p (Printf.sprintf "  ti[%d] = x_index_get_i64_i64(t[%d], ti[%d]);" d o i)
+          else
+            assign_value d SKUnknown (Printf.sprintf "x_index_get_i64_key(t[%d], ti[%d])" o i)
+        end else
+          emit_rooted [ slot_boxed kinds o; slot_boxed kinds i ] (fun arr ->
+              assign_xval d (Printf.sprintf "x_index_get(%s[0], %s[1])" arr arr))
     | IndexSet (o, i, v) ->
-        emit_rooted [ slot_boxed kinds o; slot_boxed kinds i; slot_boxed kinds v ] (fun arr ->
-            p (Printf.sprintf "  x_index_set(%s[0], %s[1], %s[2]);" arr arr arr))
+        if kind_at kinds i = SKInt && kind_at kinds o = SKUnknown then begin
+          match kind_at kinds v with
+          | SKInt -> p (Printf.sprintf "  x_index_set_i64_i64(t[%d], ti[%d], ti[%d]);" o i v)
+          | SKUnknown -> p (Printf.sprintf "  x_index_set_i64_key(t[%d], ti[%d], t[%d]);" o i v)
+          | SKFloat -> p (Printf.sprintf "  x_index_set_i64_key(t[%d], ti[%d], x_double(tf[%d]));" o i v)
+          | SKChar -> p (Printf.sprintf "  x_index_set_i64_key(t[%d], ti[%d], x_char(tc[%d]));" o i v)
+          | SKBool -> p (Printf.sprintf "  x_index_set_i64_key(t[%d], ti[%d], x_bool(tb[%d]));" o i v)
+        end else
+          emit_rooted [ slot_boxed kinds o; slot_boxed kinds i; slot_boxed kinds v ] (fun arr ->
+              p (Printf.sprintf "  x_index_set(%s[0], %s[1], %s[2]);" arr arr arr))
     | TypedIndexGet (d, o, i) ->
         if kind_at kinds i = SKInt && kind_at kinds o = SKUnknown then begin
           let dk = kd_of d in
@@ -1044,8 +1123,8 @@ let emit_program (prog : Xir.program) : string =
                        ("K_BLIST", Printf.sprintf "(((uint8_t *)xlc_data_%d)[(size_t)ti[%d]] != 0)" o i,
                         Printf.sprintf "x_list_tget_bool(t[%d], ti[%d])" o i, "tb")
                  in
-                 p (Printf.sprintf "  { if (__builtin_expect(xlc_p_%d == NULL, 0)) { XVal xv_l = t[%d]; if (xv_is_ptr(xv_l)) { XObj *lo = (XObj *)x_ptr_value(xv_l); int k = (int)X_KIND(lo); if (X_IS_LIST_KIND(k)) { XList *ll = (XList *)lo; xlc_p_%d = ll; xlc_k_%d = k; xlc_len_%d = ll->len; xlc_data_%d = (void *)ll->items; } } }" o o o o o o);
-                 p (Printf.sprintf "    if (__builtin_expect(xlc_p_%d != NULL && xlc_k_%d == %s && (uint64_t)ti[%d] < (uint64_t)xlc_len_%d, 1)) { %s[%d] = %s; } else { %s %s[%d] = %s; } }" o o expected_kind i o store d expr all_list_inv store d slow_expr)
+                 p (Printf.sprintf "  { if (__builtin_expect(xlc_p_%d == NULL, 0)) { XVal xv_l = t[%d]; if (xv_is_ptr(xv_l)) { XObj *lo = (XObj *)x_ptr_value(xv_l); if (X_KIND(lo) == %s) { XList *ll = (XList *)lo; xlc_p_%d = ll; xlc_len_%d = ll->len; xlc_data_%d = (void *)ll->items; } } }" o o expected_kind o o o);
+                 p (Printf.sprintf "    if (__builtin_expect(xlc_p_%d != NULL && (uint64_t)ti[%d] < (uint64_t)xlc_len_%d, 1)) { %s[%d] = %s; } else { %s %s[%d] = %s; } }" o i o store d expr all_list_inv store d slow_expr)
                end else begin
                  let slow_expr =
                    match dk with
@@ -1076,14 +1155,15 @@ let emit_program (prog : Xir.program) : string =
                   | SKChar -> ("K_CLIST", Printf.sprintf "((uint32_t *)xlc_data_%d)[(size_t)ti[%d]] = tc[%d]" o i v, Printf.sprintf "x_list_tset_char(t[%d], ti[%d], tc[%d])" o i v)
                   | _ -> ("K_BLIST", Printf.sprintf "((uint8_t *)xlc_data_%d)[(size_t)ti[%d]] = (uint8_t)(tb[%d] ? 1 : 0)" o i v, Printf.sprintf "x_list_tset_bool(t[%d], ti[%d], tb[%d])" o i v)
                 in
-                p (Printf.sprintf "  { if (__builtin_expect(xlc_p_%d == NULL, 0)) { XVal xv_l = t[%d]; if (xv_is_ptr(xv_l)) { XObj *lo = (XObj *)x_ptr_value(xv_l); int k = (int)X_KIND(lo); if (X_IS_LIST_KIND(k)) { XList *ll = (XList *)lo; xlc_p_%d = ll; xlc_k_%d = k; xlc_len_%d = ll->len; xlc_data_%d = (void *)ll->items; } } }" o o o o o o);
-                p (Printf.sprintf "    if (__builtin_expect(xlc_p_%d != NULL && xlc_k_%d == %s && (uint64_t)ti[%d] < (uint64_t)xlc_len_%d, 1)) { %s; } else { %s %s; } }" o o expected_kind i o expr all_list_inv slow_expr)
+                p (Printf.sprintf "  { if (__builtin_expect(xlc_p_%d == NULL, 0)) { XVal xv_l = t[%d]; if (xv_is_ptr(xv_l)) { XObj *lo = (XObj *)x_ptr_value(xv_l); if (X_KIND(lo) == %s) { XList *ll = (XList *)lo; xlc_p_%d = ll; xlc_len_%d = ll->len; xlc_data_%d = (void *)ll->items; } } }" o o expected_kind o o o);
+                p (Printf.sprintf "    if (__builtin_expect(xlc_p_%d != NULL && (uint64_t)ti[%d] < (uint64_t)xlc_len_%d, 1)) { %s; } else { %s %s; } }" o i o expr all_list_inv slow_expr)
               end else begin
-                match kind_at kinds v with
-                | SKInt -> p (Printf.sprintf "  x_list_tset_int(t[%d], ti[%d], ti[%d]);" o i v)
-                | SKFloat -> p (Printf.sprintf "  x_list_tset_f64(t[%d], ti[%d], tf[%d]);" o i v)
-                | SKChar -> p (Printf.sprintf "  x_list_tset_char(t[%d], ti[%d], tc[%d]);" o i v)
-                | _ -> p (Printf.sprintf "  x_list_tset_bool(t[%d], ti[%d], tb[%d]);" o i v)
+                (match kind_at kinds v with
+                 | SKInt -> p (Printf.sprintf "  x_list_tset_int(t[%d], ti[%d], ti[%d]);" o i v)
+                 | SKFloat -> p (Printf.sprintf "  x_list_tset_f64(t[%d], ti[%d], tf[%d]);" o i v)
+                 | SKChar -> p (Printf.sprintf "  x_list_tset_char(t[%d], ti[%d], tc[%d]);" o i v)
+                 | _ -> p (Printf.sprintf "  x_list_tset_bool(t[%d], ti[%d], tb[%d]);" o i v));
+                if all_list_inv <> "" then p ("  " ^ all_list_inv)
               end
           | SKUnknown ->
               p (Printf.sprintf "  x_list_set_i64(t[%d], ti[%d], %s);" o i (slot_boxed kinds v));
@@ -1488,7 +1568,7 @@ let emit_program (prog : Xir.program) : string =
     if list_slots <> [] then begin
       let inv_defs = list_invalidate_defs list_slots xdefs in
       if inv_defs <> "" then p ("  " ^ inv_defs);
-      if list_is_mutating instr then p ("  " ^ list_invalidate_all list_slots)
+      if instr_invalidates_list_caches instr then p ("  " ^ list_invalidate_all list_slots)
     end;
     List.iter
       (fun s -> p (Printf.sprintf "  t[%d] = 0;" s))

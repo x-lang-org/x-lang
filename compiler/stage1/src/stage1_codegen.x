@@ -595,37 +595,280 @@ function stage1_codegen_string_cache_slots_for(kinds: [Stage1XirScalarKind], bod
     return stage1_codegen_sort_ints(used)
 }
 
-function stage1_codegen_list_cache_slots_for(kinds: [Stage1XirScalarKind], body: [Stage1XirInstr]) -> [integer] {
+record Stage1CodegenMutator {
+    name: string,
+    mutates: boolean,
+}
+
+record Stage1CodegenListCacheEntry {
+    slot: integer,
+    kind: integer,
+}
+
+record Stage1CodegenLabelPos {
+    label: integer,
+    index: integer,
+}
+
+function stage1_codegen_mutator_find(items: [Stage1CodegenMutator], name: string) -> Option<Stage1CodegenMutator> {
     let mutable i = 0
-    while i < body.length() {
+    while i < items.length() {
+        if items[i].name == name then {
+            return Option.some(value: items[i])
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+function stage1_codegen_mutator_set(items: [Stage1CodegenMutator], name: string, mutates: boolean) -> [Stage1CodegenMutator] {
+    let mutable out: [Stage1CodegenMutator] = []
+    let mutable found = false
+    let mutable i = 0
+    while i < items.length() {
+        if items[i].name == name then {
+            if not found then {
+                out.push(Stage1CodegenMutator(name: name, mutates: mutates))
+                found = true
+            }
+        } else {
+            out.push(items[i])
+        }
+        i += 1
+    }
+    if not found then {
+        out.push(Stage1CodegenMutator(name: name, mutates: mutates))
+    }
+    return out
+}
+
+function stage1_codegen_label_pos_find(items: [Stage1CodegenLabelPos], label: integer) -> Option<integer> {
+    let mutable i = 0
+    while i < items.length() {
+        if items[i].label == label then {
+            return Option.some(value: items[i].index)
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+function stage1_codegen_instr_direct_structural_mutator(instr: Stage1XirInstr, mutators: [Stage1CodegenMutator]) -> boolean {
+    when instr is {
+        Stage1XirInstr.i_method_call(payload: p) => {
+            return p.name == "push" or p.name == "pop" or p.name == "clear"
+        }
+        Stage1XirInstr.i_index_set(payload: _p) => { return true }
+        Stage1XirInstr.i_typed_index_set(payload: _p) => { return true }
+        Stage1XirInstr.i_iter_new(payload: _p) => { return true }
+        Stage1XirInstr.i_iter_step(payload: _p) => { return true }
+        Stage1XirInstr.i_inline_asm(payload: _p) => { return true }
+        Stage1XirInstr.i_call_closure(payload: _p) => { return true }
+        Stage1XirInstr.i_call(payload: p) => {
+            when stage1_codegen_mutator_find(mutators, p.name) is {
+                Option.some(value: entry) => { return entry.mutates }
+                Option.none => { return true }
+            }
+        }
+        _ => { return false }
+    }
+    return false
+}
+
+function stage1_codegen_compute_mutators(prog: Stage1XirProgram) -> [Stage1CodegenMutator] {
+    let mutable mutators: [Stage1CodegenMutator] = []
+    let mutable i = 0
+    while i < prog.functions.length() {
+        mutators.push(Stage1CodegenMutator(name: prog.functions[i].xname, mutates: false))
+        i += 1
+    }
+    let mutable changed = true
+    while changed {
+        changed = false
+        i = 0
+        while i < prog.functions.length() {
+            let f = prog.functions[i]
+            let mutable m = false
+            let mutable j = 0
+            while j < f.xbody.length() {
+                if stage1_codegen_instr_direct_structural_mutator(f.xbody[j], mutators) then {
+                    m = true
+                }
+                j += 1
+            }
+            when stage1_codegen_mutator_find(mutators, f.xname) is {
+                Option.some(value: entry) => {
+                    if entry.mutates != m then {
+                        mutators = stage1_codegen_mutator_set(mutators, f.xname, m)
+                        changed = true
+                    }
+                }
+                Option.none => {
+                    mutators = stage1_codegen_mutator_set(mutators, f.xname, m)
+                    changed = true
+                }
+            }
+            i += 1
+        }
+    }
+    return mutators
+}
+
+function stage1_codegen_instr_invalidates_lists(instr: Stage1XirInstr, mutators: [Stage1CodegenMutator]) -> boolean {
+    when instr is {
+        Stage1XirInstr.i_method_call(payload: p) => {
+            return p.name == "push" or p.name == "pop" or p.name == "clear"
+        }
+        Stage1XirInstr.i_index_set(payload: _p) => { return true }
+        Stage1XirInstr.i_iter_new(payload: _p) => { return true }
+        Stage1XirInstr.i_iter_step(payload: _p) => { return true }
+        Stage1XirInstr.i_inline_asm(payload: _p) => { return true }
+        Stage1XirInstr.i_call_closure(payload: _p) => { return true }
+        Stage1XirInstr.i_call(payload: p) => {
+            when stage1_codegen_mutator_find(mutators, p.name) is {
+                Option.some(value: entry) => { return entry.mutates }
+                Option.none => { return true }
+            }
+        }
+        _ => { return false }
+    }
+    return false
+}
+
+function stage1_codegen_list_entry_add(mutable entries: [Stage1CodegenListCacheEntry], mutable conflicts: [integer], slot: integer, kind: integer) {
+    let mutable found = -1
+    let mutable i = 0
+    while i < entries.length() {
+        if entries[i].slot == slot then {
+            found = i
+            break
+        }
+        i += 1
+    }
+    if found < 0 then {
+        entries.push(Stage1CodegenListCacheEntry(slot: slot, kind: kind))
+    } else if entries[found].kind != kind and not stage1_codegen_list_contains_int(conflicts, slot) then {
+        conflicts.push(slot)
+    }
+}
+
+function stage1_codegen_list_cache_entries_for(kinds: [Stage1XirScalarKind], body: [Stage1XirInstr], mutators: [Stage1CodegenMutator]) -> [Stage1CodegenListCacheEntry] {
+    let n = body.length()
+    let mutable label_pos: [Stage1CodegenLabelPos] = []
+    let mutable i = 0
+    while i < n {
         when body[i] is {
-            Stage1XirInstr.i_call(payload: _p) => { return [] }
-            Stage1XirInstr.i_call_closure(payload: _p) => { return [] }
+            Stage1XirInstr.i_label(label: label) => {
+                label_pos.push(Stage1CodegenLabelPos(label: label, index: i))
+            }
             _ => { }
         }
         i += 1
     }
-    let mutable used: [integer] = []
+    let mutable in_loop: [boolean] = []
     i = 0
-    while i < body.length() {
+    while i < n {
+        in_loop.push(false)
+        i += 1
+    }
+    i = 0
+    while i < n {
+        let mutable target_label = -1
+        when body[i] is {
+            Stage1XirInstr.i_jump(label: label) => { target_label = label }
+            Stage1XirInstr.i_jump_if_false(payload: p) => { target_label = p.label }
+            Stage1XirInstr.i_jump_if_true(payload: p) => { target_label = p.label }
+            Stage1XirInstr.i_jump_if_throw(label: label) => { target_label = label }
+            _ => { }
+        }
+        if target_label >= 0 then {
+            when stage1_codegen_label_pos_find(label_pos, target_label) is {
+                Option.some(value: t) => {
+                    if t <= i then {
+                        let mutable k = t
+                        while k <= i {
+                            in_loop[k] = true
+                            k += 1
+                        }
+                    }
+                }
+                Option.none => { }
+            }
+        }
+        i += 1
+    }
+    let mutable has_call_in_loop = false
+    i = 0
+    while i < n {
+        if in_loop[i] then {
+            when body[i] is {
+                Stage1XirInstr.i_call(payload: p) => {
+                    when stage1_codegen_mutator_find(mutators, p.name) is {
+                        Option.some(value: entry) => {
+                            if entry.mutates then { has_call_in_loop = true }
+                        }
+                        Option.none => { has_call_in_loop = true }
+                    }
+                }
+                Stage1XirInstr.i_call_closure(payload: _p) => { has_call_in_loop = true }
+                _ => { }
+            }
+        }
+        i += 1
+    }
+    if has_call_in_loop then { return [] }
+    let mutable entries: [Stage1CodegenListCacheEntry] = []
+    let mutable conflicts: [integer] = []
+    i = 0
+    while i < n {
         when body[i] is {
             Stage1XirInstr.i_typed_index_get(payload: p) => {
                 let ok = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.obj)) == 0 and stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.index)) == 1 and stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.dst)) != 0
-                if ok and not stage1_codegen_list_contains_int(used, p.obj) then {
-                    used.push(p.obj)
+                if ok then {
+                    stage1_codegen_list_entry_add(entries, conflicts, p.obj, stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.dst)))
                 }
             }
             Stage1XirInstr.i_typed_index_set(payload: p) => {
                 let ok = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.obj)) == 0 and stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.index)) == 1 and stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.value)) != 0
-                if ok and not stage1_codegen_list_contains_int(used, p.obj) then {
-                    used.push(p.obj)
+                if ok then {
+                    stage1_codegen_list_entry_add(entries, conflicts, p.obj, stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.value)))
                 }
             }
             _ => { }
         }
         i += 1
     }
-    return stage1_codegen_sort_ints(used)
+    let mutable arr: [Stage1CodegenListCacheEntry] = []
+    i = 0
+    while i < entries.length() {
+        if not stage1_codegen_list_contains_int(conflicts, entries[i].slot) then {
+            arr.push(entries[i])
+        }
+        i += 1
+    }
+    i = 1
+    while i < arr.length() {
+        let key = arr[i]
+        let mutable j = i - 1
+        while j >= 0 and arr[j].slot > key.slot {
+            arr[j + 1] = arr[j]
+            j -= 1
+        }
+        arr[j + 1] = key
+        i += 1
+    }
+    return arr
+}
+
+function stage1_codegen_list_cache_slots_for(kinds: [Stage1XirScalarKind], body: [Stage1XirInstr], mutators: [Stage1CodegenMutator]) -> [integer] {
+    let entries = stage1_codegen_list_cache_entries_for(kinds, body, mutators)
+    let mutable out: [integer] = []
+    let mutable i = 0
+    while i < entries.length() {
+        out.push(entries[i].slot)
+        i += 1
+    }
+    return out
 }
 
 function stage1_codegen_builder_cache_slots_for(kinds: [Stage1XirScalarKind], body: [Stage1XirInstr]) -> [integer] {
@@ -658,7 +901,7 @@ function stage1_codegen_builder_cache_slots_for(kinds: [Stage1XirScalarKind], bo
     return stage1_codegen_sort_ints(used)
 }
 
-function stage1_codegen_emit_cache_decls(mutable out: StringBuilder, kinds: [Stage1XirScalarKind], body: [Stage1XirInstr]) {
+function stage1_codegen_emit_cache_decls(mutable out: StringBuilder, kinds: [Stage1XirScalarKind], body: [Stage1XirInstr], mutators: [Stage1CodegenMutator]) {
     let strings = stage1_codegen_string_cache_slots_for(kinds, body)
     let mutable i = 0
     while i < strings.length() {
@@ -673,11 +916,11 @@ function stage1_codegen_emit_cache_decls(mutable out: StringBuilder, kinds: [Sta
         stage1_codegen_line(out, "  XVal xbuildv_" + s + " = XV_NONE; XBuilder *xbuildp_" + s + " = NULL;")
         i += 1
     }
-    let lists = stage1_codegen_list_cache_slots_for(kinds, body)
+    let lists = stage1_codegen_list_cache_slots_for(kinds, body, mutators)
     i = 0
     while i < lists.length() {
         let s = string(lists[i])
-        stage1_codegen_line(out, "  XList *xlc_p_" + s + " = NULL; int xlc_k_" + s + " = 0; size_t xlc_len_" + s + " = 0; void *xlc_data_" + s + " = NULL;")
+        stage1_codegen_line(out, "  XList *xlc_p_" + s + " = NULL; size_t xlc_len_" + s + " = 0; void *xlc_data_" + s + " = NULL;")
         i += 1
     }
 }
@@ -690,25 +933,6 @@ function stage1_codegen_list_inv_all(slots: [integer]) -> string {
         i += 1
     }
     return stage1_codegen_join_strings(parts, " ")
-}
-
-function stage1_codegen_list_is_mutating(instr: Stage1XirInstr) -> boolean {
-    when instr is {
-        Stage1XirInstr.i_call(payload: _p) => { return true }
-        Stage1XirInstr.i_builtin(payload: _p) => { return true }
-        Stage1XirInstr.i_method_call(payload: _p) => { return true }
-        Stage1XirInstr.i_call_closure(payload: _p) => { return true }
-        Stage1XirInstr.i_inline_asm(payload: _p) => { return true }
-        Stage1XirInstr.i_index_set(payload: _p) => { return true }
-        Stage1XirInstr.i_index_get(payload: _p) => { return true }
-        Stage1XirInstr.i_channel_send(payload: _p) => { return true }
-        Stage1XirInstr.i_channel_receive(payload: _p) => { return true }
-        Stage1XirInstr.i_iter_new(payload: _p) => { return true }
-        Stage1XirInstr.i_iter_step(payload: _p) => { return true }
-        Stage1XirInstr.i_make_closure(payload: _p) => { return true }
-        _ => { return false }
-    }
-    return false
 }
 
 function stage1_codegen_str_alias_find(items: [Stage1CodegenStrAlias], slot: integer) -> Option<Stage1CodegenStrAlias> {
@@ -2020,6 +2244,7 @@ record Stage1CodegenState {
     program_may_throw: boolean,
     str_alias: [Stage1CodegenStrAlias],
     list_slots: [integer],
+    mutators: [Stage1CodegenMutator],
 }
 
 function stage1_codegen_lookup_func_index(functions: [Stage1XirFunc], name: string) -> Option<integer> {
@@ -2298,7 +2523,10 @@ function stage1_codegen_emit_instr(mutable st: Stage1CodegenState, mutable out: 
             let op = p.op
             let is_cmp = op == "==" or op == "!=" or op == "<" or op == "<=" or op == ">" or op == ">="
             let mutable handled = false
-            if both_int and kdc == 3 and is_cmp then {
+            if op == "in" and kac == 1 and kbc == 0 then {
+                stage1_codegen_assign_value(out, kinds, d, Stage1XirScalarKind.sk_bool, "x_in_op_i64_bool(ti[" + sa + "], t[" + sb + "])")
+                handled = true
+            } else if both_int and kdc == 3 and is_cmp then {
                 stage1_codegen_line(out, "  tb[" + sd + "] = (ti[" + sa + "] " + op + " ti[" + sb + "]);")
                 handled = true
             } else if both_float and kdc == 3 and is_cmp then {
@@ -2545,21 +2773,58 @@ function stage1_codegen_emit_instr(mutable st: Stage1CodegenState, mutable out: 
             stage1_codegen_rooted_close(out, exprs)
         }
         Stage1XirInstr.i_index_get(payload: p) => {
-            let mutable exprs: [string] = []
-            exprs.push(stage1_codegen_slot_boxed(kinds, p.obj))
-            exprs.push(stage1_codegen_slot_boxed(kinds, p.index))
-            let arr = stage1_codegen_rooted_open(out, exprs)
-            stage1_codegen_assign_xval(out, kinds, p.dst, "x_index_get(" + arr + "[0], " + arr + "[1])")
-            stage1_codegen_rooted_close(out, exprs)
+            let o = p.obj
+            let idx = p.index
+            let so = string(o)
+            let si = string(idx)
+            let i_is_int = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, idx)) == 1
+            let o_is_unknown = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, o)) == 0
+            if i_is_int and o_is_unknown then {
+                if stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.dst)) == 1 then {
+                    stage1_codegen_line(out, "  ti[" + string(p.dst) + "] = x_index_get_i64_i64(t[" + so + "], ti[" + si + "]);")
+                } else {
+                    stage1_codegen_assign_value(out, kinds, p.dst, Stage1XirScalarKind.sk_unknown, "x_index_get_i64_key(t[" + so + "], ti[" + si + "])")
+                }
+            } else {
+                let mutable exprs: [string] = []
+                exprs.push(stage1_codegen_slot_boxed(kinds, o))
+                exprs.push(stage1_codegen_slot_boxed(kinds, idx))
+                let arr = stage1_codegen_rooted_open(out, exprs)
+                stage1_codegen_assign_xval(out, kinds, p.dst, "x_index_get(" + arr + "[0], " + arr + "[1])")
+                stage1_codegen_rooted_close(out, exprs)
+            }
         }
         Stage1XirInstr.i_index_set(payload: p) => {
-            let mutable exprs: [string] = []
-            exprs.push(stage1_codegen_slot_boxed(kinds, p.obj))
-            exprs.push(stage1_codegen_slot_boxed(kinds, p.index))
-            exprs.push(stage1_codegen_slot_boxed(kinds, p.value))
-            let arr = stage1_codegen_rooted_open(out, exprs)
-            stage1_codegen_line(out, "  x_index_set(" + arr + "[0], " + arr + "[1], " + arr + "[2]);")
-            stage1_codegen_rooted_close(out, exprs)
+            let o = p.obj
+            let idx = p.index
+            let v = p.value
+            let so = string(o)
+            let si = string(idx)
+            let sv = string(v)
+            let i_is_int = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, idx)) == 1
+            let o_is_unknown = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, o)) == 0
+            if i_is_int and o_is_unknown then {
+                let vkc = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, v))
+                if vkc == 1 then {
+                    stage1_codegen_line(out, "  x_index_set_i64_i64(t[" + so + "], ti[" + si + "], ti[" + sv + "]);")
+                } else if vkc == 0 then {
+                    stage1_codegen_line(out, "  x_index_set_i64_key(t[" + so + "], ti[" + si + "], t[" + sv + "]);")
+                } else if vkc == 2 then {
+                    stage1_codegen_line(out, "  x_index_set_i64_key(t[" + so + "], ti[" + si + "], x_double(tf[" + sv + "]));")
+                } else if vkc == 4 then {
+                    stage1_codegen_line(out, "  x_index_set_i64_key(t[" + so + "], ti[" + si + "], x_char(tc[" + sv + "]));")
+                } else {
+                    stage1_codegen_line(out, "  x_index_set_i64_key(t[" + so + "], ti[" + si + "], x_bool(tb[" + sv + "]));")
+                }
+            } else {
+                let mutable exprs: [string] = []
+                exprs.push(stage1_codegen_slot_boxed(kinds, o))
+                exprs.push(stage1_codegen_slot_boxed(kinds, idx))
+                exprs.push(stage1_codegen_slot_boxed(kinds, v))
+                let arr = stage1_codegen_rooted_open(out, exprs)
+                stage1_codegen_line(out, "  x_index_set(" + arr + "[0], " + arr + "[1], " + arr + "[2]);")
+                stage1_codegen_rooted_close(out, exprs)
+            }
         }
         Stage1XirInstr.i_typed_index_get(payload: p) => {
             let d = p.dst
@@ -2600,8 +2865,8 @@ function stage1_codegen_emit_instr(mutable st: Stage1CodegenState, mutable out: 
                         store = "tb"
                     }
                     if stage1_codegen_list_contains_int(st.list_slots, o) then {
-                        stage1_codegen_line(out, "  {{ if (__builtin_expect(xlc_p_" + so + " == NULL, 0)) {{ XVal xv_l = t[" + so + "]; if (xv_is_ptr(xv_l)) {{ XObj *lo = (XObj *)x_ptr_value(xv_l); int k = (int)X_KIND(lo); if (X_IS_LIST_KIND(k)) {{ XList *ll = (XList *)lo; xlc_p_" + so + " = ll; xlc_k_" + so + " = k; xlc_len_" + so + " = ll->len; xlc_data_" + so + " = (void *)ll->items; }} }} }}")
-                        stage1_codegen_line(out, "    if (__builtin_expect(xlc_p_" + so + " != NULL && xlc_k_" + so + " == " + expected_kind + " && (uint64_t)ti[" + si + "] < (uint64_t)xlc_len_" + so + ", 1)) {{ " + store + "[" + sd + "] = " + expr + "; }} else {{ " + all_list_inv + " " + store + "[" + sd + "] = " + slow_expr + "; }} }}")
+                        stage1_codegen_line(out, "  {{ if (__builtin_expect(xlc_p_" + so + " == NULL, 0)) {{ XVal xv_l = t[" + so + "]; if (xv_is_ptr(xv_l)) {{ XObj *lo = (XObj *)x_ptr_value(xv_l); if (X_KIND(lo) == " + expected_kind + ") {{ XList *ll = (XList *)lo; xlc_p_" + so + " = ll; xlc_len_" + so + " = ll->len; xlc_data_" + so + " = (void *)ll->items; }} }} }}")
+                        stage1_codegen_line(out, "    if (__builtin_expect(xlc_p_" + so + " != NULL && (uint64_t)ti[" + si + "] < (uint64_t)xlc_len_" + so + ", 1)) {{ " + store + "[" + sd + "] = " + expr + "; }} else {{ " + all_list_inv + " " + store + "[" + sd + "] = " + slow_expr + "; }} }}")
                     } else {
                         stage1_codegen_assign_value(out, kinds, d, dk, slow_expr)
                     }
@@ -2652,10 +2917,13 @@ function stage1_codegen_emit_instr(mutable st: Stage1CodegenState, mutable out: 
                         slow_expr = "x_list_tset_bool(t[" + so + "], ti[" + si + "], tb[" + sv + "])"
                     }
                     if stage1_codegen_list_contains_int(st.list_slots, o) then {
-                        stage1_codegen_line(out, "  {{ if (__builtin_expect(xlc_p_" + so + " == NULL, 0)) {{ XVal xv_l = t[" + so + "]; if (xv_is_ptr(xv_l)) {{ XObj *lo = (XObj *)x_ptr_value(xv_l); int k = (int)X_KIND(lo); if (X_IS_LIST_KIND(k)) {{ XList *ll = (XList *)lo; xlc_p_" + so + " = ll; xlc_k_" + so + " = k; xlc_len_" + so + " = ll->len; xlc_data_" + so + " = (void *)ll->items; }} }} }}")
-                        stage1_codegen_line(out, "    if (__builtin_expect(xlc_p_" + so + " != NULL && xlc_k_" + so + " == " + expected_kind + " && (uint64_t)ti[" + si + "] < (uint64_t)xlc_len_" + so + ", 1)) {{ " + expr + "; }} else {{ " + all_list_inv + " " + slow_expr + "; }} }}")
+                        stage1_codegen_line(out, "  {{ if (__builtin_expect(xlc_p_" + so + " == NULL, 0)) {{ XVal xv_l = t[" + so + "]; if (xv_is_ptr(xv_l)) {{ XObj *lo = (XObj *)x_ptr_value(xv_l); if (X_KIND(lo) == " + expected_kind + ") {{ XList *ll = (XList *)lo; xlc_p_" + so + " = ll; xlc_len_" + so + " = ll->len; xlc_data_" + so + " = (void *)ll->items; }} }} }}")
+                        stage1_codegen_line(out, "    if (__builtin_expect(xlc_p_" + so + " != NULL && (uint64_t)ti[" + si + "] < (uint64_t)xlc_len_" + so + ", 1)) {{ " + expr + "; }} else {{ " + all_list_inv + " " + slow_expr + "; }} }}")
                     } else {
                         stage1_codegen_line(out, "  " + slow_expr + ";")
+                        if all_list_inv != "" then {
+                            stage1_codegen_line(out, "  " + all_list_inv)
+                        }
                     }
                 } else {
                     stage1_codegen_line(out, "  x_list_set_i64(t[" + so + "], ti[" + si + "], " + stage1_codegen_slot_boxed(kinds, v) + ");")
@@ -3356,7 +3624,7 @@ function stage1_codegen_emit_instr(mutable st: Stage1CodegenState, mutable out: 
         if inv_defs != "" then {
             stage1_codegen_line(out, "  " + inv_defs)
         }
-        if stage1_codegen_list_is_mutating(instr) then {
+        if stage1_codegen_instr_invalidates_lists(instr, st.mutators) then {
             stage1_codegen_line(out, "  " + all_list_inv)
         }
     }
@@ -3412,7 +3680,8 @@ function stage1_codegen_emit_program(prog: Stage1XirProgram) -> string {
         const_string_globals: analysis.const_string_globals,
         program_may_throw: analysis.program_may_throw,
         str_alias: [],
-        list_slots: [])
+        list_slots: [],
+        mutators: stage1_codegen_compute_mutators(prog))
     let nglobals = prog.globals.length()
     let mutable nglobals_max = nglobals
     if nglobals_max < 1 then {
@@ -3542,9 +3811,9 @@ function stage1_codegen_emit_program(prog: Stage1XirProgram) -> string {
         init_kinds.push(Stage1XirScalarKind.sk_unknown)
         k += 1
     }
-    stage1_codegen_emit_cache_decls(out, init_kinds, prog.init_body)
+    stage1_codegen_emit_cache_decls(out, init_kinds, prog.init_body, st.mutators)
     st.str_alias = []
-    st.list_slots = stage1_codegen_list_cache_slots_for(init_kinds, prog.init_body)
+    st.list_slots = stage1_codegen_list_cache_slots_for(init_kinds, prog.init_body, st.mutators)
     let mutable init_field_slots = stage1_codegen_field_table_new()
     i = 0
     while i < prog.init_body.length() {
@@ -3621,9 +3890,9 @@ function stage1_codegen_emit_program(prog: Stage1XirProgram) -> string {
                 }
                 b += 1
             }
-            stage1_codegen_emit_cache_decls(out, f.xslot_kinds, f.xbody)
+            stage1_codegen_emit_cache_decls(out, f.xslot_kinds, f.xbody, st.mutators)
             st.str_alias = []
-            st.list_slots = stage1_codegen_list_cache_slots_for(f.xslot_kinds, f.xbody)
+            st.list_slots = stage1_codegen_list_cache_slots_for(f.xslot_kinds, f.xbody, st.mutators)
             j = 0
             while j < f.xparams.length() {
                 let slot = f.xparams[j]

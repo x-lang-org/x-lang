@@ -17,50 +17,30 @@ function advance(mutable bodies: [Planet], dt: float, steps: integer) {
         let mutable i = 0
         while i < nbodies {
             let mutable a = bodies[i]
-            let ax = a.x
-            let ay = a.y
-            let az = a.z
-            let amass = a.mass
-            let mutable avx = a.vx
-            let mutable avy = a.vy
-            let mutable avz = a.vz
             let mutable j = i + 1
             while j < nbodies {
                 let mutable b = bodies[j]
-                let bx = b.x
-                let by = b.y
-                let bz = b.z
-                let bmass = b.mass
-                let dx = ax - bx
-                let dy = ay - by
-                let dz = az - bz
+                let dx = a.x - b.x
+                let dy = a.y - b.y
+                let dz = a.z - b.z
                 let distance = sqrt(dx * dx + dy * dy + dz * dz)
                 let mag = dt / (distance * distance * distance)
-                avx -= dx * bmass * mag
-                avy -= dy * bmass * mag
-                avz -= dz * bmass * mag
-                b.vx += dx * amass * mag
-                b.vy += dy * amass * mag
-                b.vz += dz * amass * mag
+                a.vx -= dx * b.mass * mag
+                a.vy -= dy * b.mass * mag
+                a.vz -= dz * b.mass * mag
+                b.vx += dx * a.mass * mag
+                b.vy += dy * a.mass * mag
+                b.vz += dz * a.mass * mag
                 j += 1
             }
-            a.vx = avx
-            a.vy = avy
-            a.vz = avz
             i += 1
         }
         i = 0
         while i < nbodies {
             let mutable b = bodies[i]
-            let bx = b.x
-            let by = b.y
-            let bz = b.z
-            let bvx = b.vx
-            let bvy = b.vy
-            let bvz = b.vz
-            b.x = bx + dt * bvx
-            b.y = by + dt * bvy
-            b.z = bz + dt * bvz
+            b.x += dt * b.vx
+            b.y += dt * b.vy
+            b.z += dt * b.vz
             i += 1
         }
         step += 1
