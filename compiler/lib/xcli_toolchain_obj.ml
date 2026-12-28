@@ -650,6 +650,8 @@ let strip_coff ~strip_all data =
       Buffer.add_string out hdr_placeholder;
       let sec_start = Buffer.length out - nsec * 40 in
       (* symbols *)
+      (* COFF symbol records are 18 bytes each; auxiliary records follow their
+         symbol and are copied verbatim. *)
       let kept_syms = ref [] in
       List.iter
         (fun (s : coff_symbol) ->
@@ -659,6 +661,7 @@ let strip_coff ~strip_all data =
              else if s.csym_secnum < 0 && s.csym_secnum <> -1 then
                (* section symbol for a removed section *)
                String.length s.csym_name > 0 && s.csym_name.[0] = '.'
+             else if s.csym_secnum = -1 && s.csym_name = "@feat.00" then true
              else if strip_all && s.csym_sclass = 3 then true
              else false
            in
@@ -724,9 +727,13 @@ let strip_coff ~strip_all data =
            Bytes.set rec16 14 (Char.chr (s.csym_type land 255));
            Bytes.set rec16 15 (Char.chr ((s.csym_type lsr 8) land 255));
            Bytes.set rec16 16 (Char.chr s.csym_sclass);
-           Bytes.set rec16 17 '\000';
+           Bytes.set rec16 17 (Char.chr (s.csym_naux land 255));
            Buffer.add_bytes out rec16;
-           incr sym_count)
+           sym_count := !sym_count + 1 + s.csym_naux;
+           let aux_src = co.co_symptr + (s.csym_index + 1) * 18 in
+           let aux_len = s.csym_naux * 18 in
+           if aux_len > 0 && aux_src + aux_len <= n then
+             Buffer.add_string out (String.sub data aux_src aux_len))
         kept_syms;
       (* string table: keep the original table (offsets remain valid) *)
       let strtab = coff_strtab data in
