@@ -5,24 +5,15 @@
 
 // Maps uppercase and lowercase IUB nucleotide symbols to their uppercase
 // complements; other characters are left unchanged.
-constant COMPLEMENT_TABLE = "                                                                 TVGH  CD  M KN   YSAABW R       TVGH  CD  M KN   YSAABW R      "
-
-function complement(ch: character) -> character {
-    let code = ch as integer
-    if code >= 0 and code < 128 then {
-        let mapped = COMPLEMENT_TABLE[code]
-        if mapped != ' ' then {
-            return mapped
-        }
-    }
-    return ch
-}
+constant COMPLEMENT_TABLE = "\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x20\x21\x22\x23\x24\x25\x26\x27\x28\x29\x2a\x2b\x2c\x2d\x2e\x2f\x30\x31\x32\x33\x34\x35\x36\x37\x38\x39\x3a\x3b\x3c\x3d\x3e\x3f\x40\x54\x56\x47\x48\x45\x46\x43\x44\x49\x4a\x4d\x4c\x4b\x4e\x4f\x50\x51\x59\x53\x41\x41\x42\x57\x58\x52\x5a\x5b\x5c\x5d\x5e\x5f\x60\x54\x56\x47\x48\x65\x66\x43\x44\x69\x6a\x4d\x6c\x4b\x4e\x6f\x70\x71\x59\x53\x41\x41\x42\x57\x78\x52\x7a\x7b\x7c\x7d\x7e\x7f"
 
 function main() {
     let data: string = read_stdin_all()
     let total = data.length()
     let mutable pos = 0
-    let mutable line = new_string_builder()
+    let table = COMPLEMENT_TABLE
+    let mutable out = new_string_builder()
+    let mutable chunk = 0
 
     while pos < total {
         if data[pos] != '>' then {
@@ -60,19 +51,32 @@ function main() {
         while i >= seq_start {
             let ch = data[i]
             if ch != '\n' and ch != '\r' then {
-                line.append_char(complement(ch))
+                let code = ch as integer
+                let mutable outch = ch
+                if code < 128 then { outch = table[code] }
+                out.append_char(outch)
                 col += 1
                 if col == 60 then {
-                    print(line.to_string())
-                    line.clear()
+                    out.append_char('\n')
                     col = 0
+                    chunk += 61
+                    if chunk >= 131072 then {
+                        write_string(out)
+                        out.clear()
+                        chunk = 0
+                    }
                 }
             }
             i -= 1
         }
         if col > 0 then {
-            print(line.to_string())
-            line.clear()
+            out.append_char('\n')
+            chunk += 1
+        }
+        if chunk > 0 then {
+            write_string(out)
+            out.clear()
+            chunk = 0
         }
         pos = seq_end
     }

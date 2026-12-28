@@ -8,7 +8,7 @@
 // `Runtime_source.source` and `Unicode_data.source` from compiler/lib/*.ml
 // (the characters between the `{xc|` and `|xc}` delimiters), so stage1 codegen
 // emits byte-identical C translation units:
-//   STAGE1_RUNTIME_C: 816713 chars (73 raw-string pieces)
+//   STAGE1_RUNTIME_C: 822271 chars (73 raw-string pieces)
 //   STAGE1_UNICODE_DATA: 253520 chars (1 raw-string pieces)
 // Payloads are ASCII with LF line endings and start with a newline because
 // OCaml's raw string delimiter is followed immediately by a line break.
@@ -142,8 +142,9 @@ static inline uint16_t x_tag(XVal v) { return (uint16_t)(v >> 48); }
 static inline bool xv_is_double(XVal v) { return x_tag(v) < XV_TAG_PTR; }
 static inline bool xv_is_ptr(XVal v) { return x_tag(v) == XV_TAG_PTR; }
 static inline XVal x_double_from_bits(uint64_t bits) {
-  if (__builtin_expect((bits & 0x7FF0000000000000ULL) == 0x7FF0000000000000ULL
-      && (bits & 0x000FFFFFFFFFFFFFULL) != 0, 0)) {
+  /* Only NaNs whose sign/exponent/payload top bits collide with the tag
+     range (bits >= 0xFFF8000000000000) must be canonicalized. */
+  if (__builtin_expect(bits >= 0xFFF8000000000000ULL, 0)) {
     return XV_CANONICAL_NAN;
   }
   return bits;
@@ -225,7 +226,17 @@ typedef struct XMap {
   uint8_t *used;
   size_t cap;
   size_t len;
+  XVal cache_key;
+  size_t cache_slot;
+  bool cache_valid;
 } XMap;
+
+#define X_CHOICE_SINGLETON_CAP 128
+typedef struct XChoiceSingleton {
+  uint64_t key;
+  XVal value;
+} XChoiceSingleton;
+static XChoiceSingleton x_choice_singletons[X_CHOICE_SINGLETON_CAP];
 
 typedef struct XRange {
   XObj h;
@@ -748,6 +759,8 @@ static void x_gc(void) {
     if (ts->throw_active) x_mark_val(ts->throw_value);
   }
   for (size_t i = 0; i < x_n_globals; i++) x_mark_val(x_globals[i]);
+  for (int i = 0; i < X_CHOICE_SINGLETON_CAP; i++)
+    if (x_choice_singletons[i].key) x_mark_val(x_choice_singletons[i].value);
   for (int i = 0; i < 32; i++) if (x_ffi_cb_used[i]) x_mark_val(x_ffi_cb_closures[i]);
   for (int i = 0; i < X_MAX_THREAD_HANDLES; i++) {
     if (!x_thread_handles[i].used) continue;
@@ -849,7 +862,8 @@ static void *x_alloc_raw(size_t size) {
   } else {
     p = x_bump(aligned);
   }
-  memset(p, 0, aligned);
+  /* Object constructors initialize every field; payload buffers are managed
+     separately, so zeroing the whole allocation is redundant. */
   x_since_gc += aligned;
   x_live_bytes += aligned;
   x_total_alloc_bytes += aligned;
@@ -1335,6 +1349,20 @@ static XVal x_make_string(const char *data, size_t len) {
   return x_ptr_val(s);
 }
 
+static XVal x_make_string_owned(char *buf, size_t len, size_t cap) {
+  if (cap < len + 1) cap = len + 1;
+  buf[len] = '\0';
+  bool ascii = true;
+  for (size_t i = 0; i < len; i++) if ((unsigned char)buf[i] >= 0x80u) { ascii = false; break; }
+  XStr *s = (XStr *)x_obj_alloc(sizeof(XStr));
+  s->h.info = X_INFO(K_STRING, 0);
+  s->data = buf;
+  s->len = len;
+  s->ascii = ascii;
+  x_payload_add(cap);
+  return x_ptr_val(s);
+}
+
 static bool x_try_string(XVal v, XStr **out) {
   if (xv_is_ptr(v)) {
     XObj *o = (XObj *)x_ptr_value(v);
@@ -1655,6 +1683,18 @@ static XVal x_list_item_boxed(XList *l, size_t i) {
 /* Maps                                                                */
 /* ------------------------------------------------------------------ */
 
+static inline uint64_t x_map_hash_key(XVal key) {
+  if (__builtin_expect(x_tag(key) == XV_TAG_INT, 1))
+    return x_mix64((uint64_t)x_small_int_value(key) ^ 0x9e3779b97f4a7c15ULL);
+  return x_hash_val(key);
+}
+
+static inline bool x_map_key_eq(XVal a, XVal b) {
+  if (__builtin_expect(a == b, 1)) return true;
+  if (x_tag(a) == XV_TAG_INT && x_tag(b) == XV_TAG_INT) return false;
+  return x_equal_val(a, b);
+}
+
 static void x_map_rehash(XMap *m, size_t ncap) {
   XVal *nk = (XVal *)calloc(ncap, sizeof(XVal));
   XVal *nv = (XVal *)calloc(ncap, sizeof(XVal));
@@ -1674,6 +1714,9 @@ static void x_map_rehash(XMap *m, size_t ncap) {
   free(m->keys); free(m->vals); free(m->used);
   x_payload_sub(old_bytes);
   m->keys = nk; m->vals = nv; m->used = nu; m->cap = ncap;
+  m->cache_valid = false;
+  m->cache_key = XV_NONE;
+  m->cache_slot = 0;
   x_payload_add(ncap * (2 * sizeof(XVal) + 1));
 }
 
@@ -1683,24 +1726,51 @@ static void x_map_put(XMap *m, XVal key, XVal val) {
     while ((m->len + 1) * 2 > ncap) ncap *= 2;
     x_map_rehash(m, ncap);
   }
+  if (__builtin_expect(m->cache_valid && m->cache_key == key, 1)) {
+    size_t s = m->cache_slot;
+    if (__builtin_expect(m->used[s] && x_map_key_eq(m->keys[s], key), 1)) {
+      m->vals[s] = val;
+      return;
+    }
+    m->cache_valid = false;
+  }
   size_t mask = m->cap - 1;
-  size_t i = (size_t)(x_hash_val(key) & mask);
+  size_t i = (size_t)(x_map_hash_key(key) & mask);
   while (m->used[i]) {
-    if (x_equal_val(m->keys[i], key)) { m->vals[i] = val; return; }
+    if (x_map_key_eq(m->keys[i], key)) {
+      m->vals[i] = val;
+      m->cache_valid = true;
+      m->cache_key = key;
+      m->cache_slot = i;
+      return;
+    }
     i = (i + 1) & mask;
   }
   m->used[i] = 1;
   m->keys[i] = key;
   m->vals[i] = val;
   m->len++;
+  m->cache_valid = true;
+  m->cache_key = key;
+  m->cache_slot = i;
 }
 
 static size_t x_map_find(XMap *m, XVal key, bool *found) {
   if (m->cap == 0) { *found = false; return 0; }
+  if (__builtin_expect(m->cache_valid && m->cache_key == key, 1)) {
+    *found = true;
+    return m->cache_slot;
+  }
   size_t mask = m->cap - 1;
-  size_t i = (size_t)(x_hash_val(key) & mask);
+  size_t i = (size_t)(x_map_hash_key(key) & mask);
   while (m->used[i]) {
-    if (x_equal_val(m->keys[i], key)) { *found = true; return i; }
+    if (x_map_key_eq(m->keys[i], key)) {
+      *found = true;
+      m->cache_valid = true;
+      m->cache_key = key;
+      m->cache_slot = i;
+      return i;
+    }
     i = (i + 1) & mask;
   }
   *found = false;
@@ -1711,6 +1781,7 @@ static XVal x_make_map(int n, const XVal *keys, const XVal *vals) {
   XMap *m = (XMap *)x_obj_alloc(sizeof(XMap));
   m->h.info = X_INFO(K_MAP, 0);
   m->keys = NULL; m->vals = NULL; m->used = NULL; m->cap = 0; m->len = 0;
+  m->cache_key = XV_NONE; m->cache_slot = 0; m->cache_valid = false;
   size_t want = 16;
   while (want < (size_t)(n * 2 + 2)) want *= 2;
   x_map_rehash(m, want);
@@ -1761,6 +1832,23 @@ static XVal x_record_new(int type_id, int n, const XVal *vals) {
 }
 
 static XVal x_choice_new(int type_id, int variant, int n, const XVal *vals) {
+  if (n == 0) {
+    uint64_t raw = (((uint64_t)(uint32_t)type_id) << 32) | (uint32_t)variant;
+    uint64_t key = raw + 1ULL;
+    size_t mask = X_CHOICE_SINGLETON_CAP - 1;
+    size_t h = (size_t)((key * 11400714819323198485ULL) >> 57) & mask;
+    while (x_choice_singletons[h].key != 0) {
+      if (x_choice_singletons[h].key == key) return x_choice_singletons[h].value;
+      h = (h + 1) & mask;
+    }
+    XObj *so = x_obj_alloc(sizeof(XObj));
+    so->info = X_INFO(K_CHOICE, variant);
+    x_set_obj_type_id(so, (uint32_t)type_id);
+    XVal sv = x_ptr_val(so);
+    x_choice_singletons[h].key = key;
+    x_choice_singletons[h].value = sv;
+    return sv;
+  }
   XObj *o = x_obj_alloc(sizeof(XObj) + (size_t)n * sizeof(XVal));
   o->info = X_INFO(K_CHOICE, variant);
   x_set_obj_type_id(o, (uint32_t)type_id);
@@ -1958,6 +2046,11 @@ X_FORCE_INLINE XVal x_index_get(XVal objv, XVal idxv) {
       XStr *s = (XStr *)o;
       if (__builtin_expect(s->ascii && (uint64_t)i < (uint64_t)s->len, 1))
         return x_char((uint32_t)(uint8_t)s->data[(size_t)i]);
+    } else if (__builtin_expect(k == K_MAP, 0)) {
+      XMap *m = (XMap *)o;
+      bool found = false;
+      size_t slot = x_map_find(m, idxv, &found);
+      if (__builtin_expect(found, 1)) return m->vals[slot];
     }
   }
   return x_index_get_slow(objv, idxv);
@@ -1988,13 +2081,17 @@ static XVal x_index_set_slow(XVal objv, XVal idxv, XVal v) {
 X_FORCE_INLINE void x_index_set(XVal objv, XVal idxv, XVal v) {
   if (__builtin_expect(xv_is_ptr(objv) && x_tag(idxv) == XV_TAG_INT, 1)) {
     XObj *o = (XObj *)x_ptr_value(objv);
-    if (__builtin_expect(X_KIND(o) == K_LIST, 1)) {
+    int k = (int)X_KIND(o);
+    if (__builtin_expect(k == K_LIST, 1)) {
       XList *l = (XList *)o;
       int64_t i = x_small_int_value(idxv);
       if (__builtin_expect((uint64_t)i < (uint64_t)l->len, 1)) {
         l->items[(size_t)i] = v;
         return;
       }
+    } else if (__builtin_expect(k == K_MAP, 0)) {
+      x_map_put((XMap *)o, idxv, v);
+      return;
     }
   }
   (void)x_index_set_slow(objv, idxv, v);
@@ -2192,14 +2289,29 @@ X_FORCE_INLINE XVal x_string_get_i64(XVal objv, int64_t i) {
   return x_string_get_i64_slow(objv, i);
 }
 
+static uint32_t x_string_get_char_i64_slow(XVal objv, int64_t i) {
+  return x_char_value(x_string_get_i64(objv, i));
+}
+
+X_FORCE_INLINE uint32_t x_string_get_char_i64(XVal objv, int64_t i) {
+  if (__builtin_expect(xv_is_ptr(objv), 1)) {
+    XObj *o = (XObj *)x_ptr_value(objv);
+    if (__builtin_expect(X_KIND(o) == K_STRING, 1)) {
+      XStr *s = (XStr *)o;
+      if (__builtin_expect(s->ascii && (uint64_t)i < (uint64_t)s->len, 1))
+        return (uint32_t)(uint8_t)s->data[(size_t)i];
+    }
+  }
+  return x_string_get_char_i64_slow(objv, i);
+}
+
 static XVal x_slice_get(XVal objv, XVal startv, XVal stopv, int stop_kind) {
   if (!xv_is_ptr(objv)) x_panic("slicing needs a list or string");
-  objv = x_list_genericize(objv);
   XObj *o = (XObj *)x_ptr_value(objv);
   int kind = (int)X_KIND(o);
-  if (kind != K_LIST && kind != K_STRING) x_panic("slicing needs a list or string");
+  if (!X_IS_LIST_KIND(kind) && kind != K_STRING) x_panic("slicing needs a list or string");
   size_t total;
-  if (kind == K_LIST) total = ((XList *)o)->len;
+  if (X_IS_LIST_KIND(kind)) total = ((XList *)o)->len;
   else {
     XStr *sx = (XStr *)o;
     total = sx->ascii ? sx->len : x_utf8_len(sx->data, sx->len);
@@ -2225,11 +2337,25 @@ static XVal x_slice_get(XVal objv, XVal startv, XVal stopv, int stop_kind) {
       end = (size_t)e + 1;
     }
   }
-  if (kind == K_LIST) {
+  if (X_IS_LIST_KIND(kind)) {
     XList *l = (XList *)o;
     if (start > end || end > l->len) x_panic("slice bounds are out of range");
     size_t n = end - start;
-    return x_make_list((int)n, n ? l->items + start : NULL);
+    if (kind == K_LIST) return x_make_list((int)n, n ? l->items + start : NULL);
+    size_t es = x_list_elem_size(kind);
+    void *buf = NULL;
+    if (n > 0) {
+      buf = malloc(n * es);
+      if (!buf) x_panic("out of memory");
+      memcpy(buf, (char *)l->items + start * es, n * es);
+    }
+    XList *out = (XList *)x_obj_alloc(sizeof(XList));
+    out->h.info = X_INFO(kind, 0);
+    out->items = (XVal *)buf;
+    out->len = n;
+    out->cap = n;
+    if (n > 0) x_payload_add(n * es);
+    return x_ptr_val(out);
   } else {
     XStr *s = (XStr *)o;
     size_t b0 = s->ascii ? start : x_utf8_offset(s->data, s->len, start);
@@ -2243,6 +2369,14 @@ static XVal x_make_iter(XVal src);
 
 static XVal x_in_op(XVal left, XVal right) {
   if (!xv_is_ptr(right)) x_panic("` + "`" + `in` + "`" + ` needs a list, map, string, or range on the right");
+  {
+    XObj *ro = (XObj *)x_ptr_value(right);
+    if (__builtin_expect(X_KIND(ro) == K_MAP, 0)) {
+      bool found = false;
+      x_map_find((XMap *)ro, left, &found);
+      return x_bool(found);
+    }
+  }
   right = x_list_genericize(right);
   XObj *o = (XObj *)x_ptr_value(right);
   switch (X_KIND(o)) {
@@ -2624,14 +2758,13 @@ static XVal x_concat_strings(XVal a, XVal b) {
   XStr *sa = x_require_string(a, "string concatenation needs strings");
   XStr *sb = x_require_string(b, "string concatenation needs strings");
   size_t n = sa->len + sb->len;
+  if (n + 1 < sa->len) x_panic("string too large");
   char *tmp = (char *)malloc(n + 1);
   if (!tmp) x_panic("out of memory");
   if (sa->len) memcpy(tmp, sa->data, sa->len);
   if (sb->len) memcpy(tmp + sa->len, sb->data, sb->len);
   tmp[n] = '\0';
-  XVal out = x_make_string(tmp, n);
-  free(tmp);
-  return out;
+  return x_make_string_owned(tmp, n, n + 1);
 }
 
 /* ------------------------------------------------------------------ */
@@ -3122,6 +3255,15 @@ static XVal x_builtin_print(int n, const XVal *args) {
       fputc('\n', stdout);
       return XV_UNIT;
     }
+    if (xv_is_ptr(args[0])) {
+      XObj *o = (XObj *)x_ptr_value(args[0]);
+      if (X_KIND(o) == K_BUILDER) {
+        XBuilder *bb = (XBuilder *)o;
+        if (bb->len) fwrite(bb->data, 1, bb->len, stdout);
+        fputc('\n', stdout);
+        return XV_UNIT;
+      }
+    }
   }
   XBuf b = {0};
   for (int i = 0; i < n; i++) {
@@ -3135,6 +3277,14 @@ static XVal x_builtin_print(int n, const XVal *args) {
 }
 
 static XVal x_builtin_write_string(XVal v) {
+  if (xv_is_ptr(v)) {
+    XObj *o = (XObj *)x_ptr_value(v);
+    if (X_KIND(o) == K_BUILDER) {
+      XBuilder *bb = (XBuilder *)o;
+      if (bb->len) fwrite(bb->data, 1, bb->len, stdout);
+      return XV_UNIT;
+    }
+  }
   XStr *s = x_require_string(v, "write_string needs a string");
   if (s->len) fwrite(s->data, 1, s->len, stdout);
   return XV_UNIT;
@@ -3246,24 +3396,47 @@ static XVal x_builtin_argument_string(XVal idx_v, XVal fallback) {
 }
 
 static XVal x_builtin_read_stdin_all(void) {
-  size_t cap = 65536;
+  size_t hint = 0;
+  bool is_regular = false;
+#ifdef _WIN32
+  struct _stat64 st;
+  if (_fstat64(_fileno(stdin), &st) == 0 && (st.st_mode & _S_IFREG)) {
+    is_regular = true;
+    if (st.st_size > 0) hint = (size_t)st.st_size;
+  }
+#else
+  struct stat st;
+  if (fstat(fileno(stdin), &st) == 0 && S_ISREG(st.st_mode)) {
+    is_regular = true;
+    if (st.st_size > 0) hint = (size_t)st.st_size;
+  }
+#endif
+  size_t cap = is_regular ? hint + 1 : 65536;
+  if (cap < 16) cap = 16;
   size_t len = 0;
   char *buf = (char *)malloc(cap);
   if (!buf) x_panic("out of memory");
   for (;;) {
-    if (len == cap) {
-      cap *= 2;
-      char *nb = (char *)realloc(buf, cap);
+    if (is_regular && len >= hint) break;
+    if (len + 1 >= cap) {
+      size_t ncap = cap < 65536 ? 65536 : cap * 2;
+      char *nb = (char *)realloc(buf, ncap);
       if (!nb) { free(buf); x_panic("out of memory"); }
       buf = nb;
+      cap = ncap;
     }
-    size_t got = fread(buf + len, 1, cap - len, stdin);
+    size_t want = cap - len - 1;
+    if (is_regular && want > hint - len) want = hint - len;
+    size_t got = fread(buf + len, 1, want, stdin);
     len += got;
     if (got == 0) break;
+    if (got < want) break;
   }
-  XVal s = x_make_string(buf, len);
-  free(buf);
-  return s;
+  if (cap != len + 1) {
+    char *nb = (char *)realloc(buf, len + 1);
+    if (nb) { buf = nb; cap = len + 1; }
+  }
+  return x_make_string_owned(buf, len, cap);
 }
 
 static XVal x_builtin_pad_left(XVal text_v, XVal width_v, XVal pad_v) {
@@ -4220,7 +4393,6 @@ static XVal x_method_call_id(XVal recv, int id, int nargs, const XVal *args) {
           XBuilder *b = (XBuilder *)o;
           if (__builtin_expect(b->len + 2 <= b->cap, 1)) {
             b->data[b->len++] = (char)(unsigned char)iv;
-            b->data[b->len] = '\0';
           } else {
             char c = (char)(unsigned char)iv;
             x_builder_append_bytes(b, &c, 1);
@@ -4305,12 +4477,10 @@ X_FORCE_INLINE void x_builder_append_code(XBuilder *b, uint32_t cp) {
   if (__builtin_expect(cp < 128U, 1)) {
     if (__builtin_expect(b->len + 2 <= b->cap, 1)) {
       b->data[b->len++] = (char)cp;
-      b->data[b->len] = '\0';
       return;
     }
     x_builder_reserve(b, 1);
     b->data[b->len++] = (char)cp;
-    b->data[b->len] = '\0';
     return;
   }
   char tmp[4];

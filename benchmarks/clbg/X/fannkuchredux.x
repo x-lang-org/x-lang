@@ -1,14 +1,9 @@
 // CLBG benchmark: fannkuch-redux (X language)
 
-function maximum(a: integer, b: integer) -> integer {
-    if a > b then { return a }
-    return b
-}
-
 function fannkuch(n: integer) {
-    let mutable perm = []
-    let mutable perm1 = []
-    let mutable count = []
+    let mutable perm: [integer] = []
+    let mutable perm1: [integer] = []
+    let mutable count: [integer] = []
     let mutable i = 0
     while i < n {
         perm.push(0)
@@ -18,8 +13,8 @@ function fannkuch(n: integer) {
     }
 
     let mutable max_flips_count = 0
-    let mutable perm_count = 0
     let mutable checksum = 0
+    let mutable sign = 1
     let mutable r = n
 
     loop {
@@ -35,23 +30,23 @@ function fannkuch(n: integer) {
         let mutable flips_count = 0
         let mutable k = perm[0]
         while k != 0 {
-            let k2 = (k + 1) >> 1
-            i = 0
-            while i < k2 {
-                let temp = perm[i]
-                perm[i] = perm[k - i]
-                perm[k - i] = temp
-                i += 1
+            let mutable lo = 0
+            let mutable hi = k
+            while lo < hi {
+                let temp = perm[lo]
+                perm[lo] = perm[hi]
+                perm[hi] = temp
+                lo += 1
+                hi -= 1
             }
             flips_count += 1
             k = perm[0]
         }
-        max_flips_count = maximum(max_flips_count, flips_count)
-        if perm_count % 2 == 0 then {
-            checksum += flips_count
-        } else {
-            checksum -= flips_count
+        if flips_count > max_flips_count then {
+            max_flips_count = flips_count
         }
+        checksum += sign * flips_count
+        sign = -sign
 
         let mutable next_ready = false
         while not next_ready {
@@ -63,9 +58,8 @@ function fannkuch(n: integer) {
             let perm0 = perm1[0]
             i = 0
             while i < r {
-                let j = i + 1
-                perm1[i] = perm1[j]
-                i = j
+                perm1[i] = perm1[i + 1]
+                i += 1
             }
             perm1[r] = perm0
             count[r] = count[r] - 1
@@ -75,7 +69,6 @@ function fannkuch(n: integer) {
                 r += 1
             }
         }
-        perm_count += 1
     }
 }
 
