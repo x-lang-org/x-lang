@@ -14,7 +14,7 @@ cd formal
 lake build
 ```
 
-`lean-toolchain` 固定为 `leanprover/lean4:v4.37.1`。已在本机用 Lean 4.37.1 / Lake 5.0.0 完整构建通过（`lake build`，301 jobs），无 `sorry`、无 `admit`、无自定义公理；`XDesign.lean` 汇总导入全部 143 个 `Lang*`/`Stdlib*` 模块（5 个 `Lang*` + 138 个 `Stdlib*`，外加 `Stage1XIR` 与原有 `Core`/`TM`/`Turing`/`Feasibility`），共 **26,733 个 `theorem` 声明**（其中 `Stdlib*` 文件 26,587 个）。构建输出中仅有 Lean 核心库的弃用/未使用 simp 参数/未使用变量/linter 风格警告，不影响证明检查。
+`lean-toolchain` 固定为 `leanprover/lean4:v4.37.1`。已在本机用 Lean 4.37.1 / Lake 5.0.0 完整构建通过（`lake build`，307 jobs），无 `sorry`、无 `admit`、无自定义公理；`XDesign.lean` 汇总导入全部 143 个 `Lang*`/`Stdlib*` 模块（5 个 `Lang*` + 138 个 `Stdlib*`，外加 `Stage1XIR`、`FTLCPipelineSoundness`、`GCFourAlgorithms`、`XIRInterpAndLowering` 与原有 `Core`/`TM`/`Turing`/`Feasibility`），共 **27,038 个 `theorem` 声明**（新增三轮证明模块合计 278 定理：FTLCPipelineSoundness 91 + GCFourAlgorithms 163 + XIRInterpAndLowering 24）。构建输出中仅有 Lean 核心库的弃用/未使用 simp 参数/未使用变量/linter 风格警告，不影响证明检查。
 
 检查公理依赖（可选）：
 
@@ -98,6 +98,9 @@ lake env lean /tmp/axioms.lean
 | `XDesign/StdlibTesting.lean` | 测试断言 `testing`（stage0 闭包模块）：`Outcome` 通过/失败、`is_true`/`is_false`/`equal`/`not_equal`/`is_none`/`is_some` 的通过充要条件与失败消息分支、`natAbsDiff` 与 `closeEnoughNat` 容差定律（对称/反身/零容差/单调）、`runAll` 断言序列短路与全通过定律 37 定理 |
 | `XDesign/StdlibOS.lean` | 进程环境与平台描述 `os`（stage0 闭包模块）：`Env` 查找顺序、`os_environment_present`/`_or`/`_equals` 契约、`set` 遮蔽与重复设置、`remove` 同名全部删除、`Platform` 字段与 `is_windows`/`is_linux`/`is_macos`/`is_unix` 判别及互斥定律 29 定理 |
 | `XDesign/Stage1XIR.lean` | Stage1 XIR 模型（`compiler/stage1/src/stage1_xir.x`）：`ScalarKind` 编码/未知回退、16 类代表指令、`Func`/`Program`、确定性文本渲染 `instrText`/`renderInstrs`/`renderFunction`/`renderProgram`、槽位范围/标签解析/局部类型种类检查 `WellFormedFunc`/`WellFormedProgram`、检查器可靠完备、渲染追加/长度律与加宽保持 49 定理 |
+| `XDesign/FTLCPipelineSoundness.lean` | FTLC 风格多级 IR（HIR→MIR→SSA→LIR→XIR）与 6 个核心优化 pass（`nop_elim`/`unreachable_elim`/`fallthrough_jump`/`local_const_fold`/`simplify_branches`/`dead_pure`）：`Program` 块 CFG + 无界 `Int` 环境语义、每个 pass 语义保持与组合 `optPipeline_sound`、层级 lowering 语义保持 `hirToMir_sound`/`mirToSsa_sound`/`ssaToLir_sound`/`lirToXir_sound`/`hirToXir_sound`、SSA 定义点编号与去噪 91 定理 |
+| `XDesign/GCFourAlgorithms.lean` | 四种 GC 状态机（ZGC 染色指针/读屏障、Go Green Tea 页级标记、.NET DATAS 动态预算、LXR 引用计数+区域收集）：通用 `Reachable`/`MarkClosed`/`markFixpoint`/`sweepHeap` 可达性/无悬垂/标记终止、各算法安全与终止定理（`zgc_collect_safe`/`greenTea_collect_safe`/`datas_collect_safe`/`lxrRegion_collect_safe` 等）、默认 GC 策略恒为 LXR 的 `GcPolicy` 不变量 163 定理 |
+| `XDesign/XIRInterpAndLowering.lean` | XIR 归纳操作语义 `XirExec`/`XirProgramExec` 与 `xirExec_iff_runFuel` 解释器对齐、Debug/Release 观测等价 `debug_release_equiv`、抽象 LLVM/x86-64 AOT 语义一致 `llvm_aot_semantic_consistency`/`x86_aot_semantic_consistency` 与 JIT 一致、Stage0→Stage1→Stage2 抽象自举固定点 `bootstrap_fixed_point` 24 定理 |
 | `XDesign/StdlibBytesMore.lean` | `bytes` 深化：`findSub` 完备/最小/无匹配充要、`bcompare` 序定律、join/包含/ASCII 大小写折叠、trim/endsWith/cutPrefix、`countSub` 计数 50 定理 |
 | `XDesign/StdlibFormatParseMore.lean` | `format`/`parse` 深化：`format_integer`/`format_padded_integer`/`format_fixed`/`format_scientific` 基与位宽守卫、输出字母表/补零/符号律（含 `"00-42"` 源码怪癖）、`parse_integer` 错误种类/message/code 细化、`parse_boolean`/`parse_character`/`parse_float` 模型与 `floatSyntax` 兼容等价 50 定理 |
 | `XDesign/StdlibBigintMore.lean` | `bigint` 深化：有符号包装/序完整性、`gcd`/`lcm` 除子/正性/最大公因数律、奇偶、`bigint_mag_mul_add_small`、2–36 进制数字编码/解析验证/往返 49 定理 |
