@@ -25,6 +25,7 @@ import path
 import pathx
 import process
 import time
+import zigposixapi
 
 // ---- platform extension trait interfaces ----
 
@@ -524,18 +525,15 @@ function os3x_pidfd_new(pid: integer) -> PidFd {
 }
 
 // PidFd is a Linux pidfd wrapper; X models it as the target pid.  kill sends
-// SIGKILL through the POSIX kill primitive (unsupported on Windows, where the
-// primitive reports ErrorKind.unsupported).  try_wait/wait have no portable
-// waitpid-by-pid primitive, so they keep the documented non-blocking fallback.
+// SIGKILL through zigposixapi.kill (the existing pure-X wrapper over the POSIX
+// kill primitive; unsupported on Windows, where it reports
+// ErrorKind.unsupported).  try_wait/wait have no portable waitpid-by-pid
+// primitive, so they keep the documented non-blocking fallback.
 function os3x_pidfd_kill(fd: PidFd) -> Result<unit, Error> {
     if fd.pid <= 0 then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_input, message: "os3x: pidfd kill needs a positive pid"))
     }
-    let (status, payload) = _runtime_posix_kill(fd.pid, 9)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: ())
+    return zigposixapi.kill(fd.pid, 9)
 }
 
 function os3x_pidfd_try_wait(fd: PidFd) -> Result<Option<integer>, Error> {
