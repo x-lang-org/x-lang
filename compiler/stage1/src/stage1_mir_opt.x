@@ -152,7 +152,7 @@
 //     operations evaluate both operands before the instruction, so there is no
 //     short-circuit difference).  Safe absorbing/right-neutral/idempotence
 //     identities are applied as listed in pass 1b; constant-left neutral
-//     forms, strength reduction and reassociation are not.
+//     forms and reassociation are not (strength reduction is pass 8).
 //   - Float constants (wave 6) are tracked structurally (block-local and
 //     single-definition global) and used only for exact, bit-preserving folds:
 //     unary neg/pos, ordered comparisons, int->float (round-to-nearest-even)
@@ -173,9 +173,35 @@
 //     destination value, which is killed like any other definition.
 //
 // Safety / conservative limitations (prototype scope):
-//   - No interprocedural optimization, no inlining, no constant return
-//     propagation; call sites are never removed, added, retargeted or changed
-//     in arity/argument kinds.
+//   - Strength reduction (pass 8): non-constant int `x / d` and `x % d` with
+//     constant d = +/-2^k (k in 1..62; -1 and INT64_MIN excluded) become
+//     non-trapping shift/mask/add/sub sequences with fresh int temporaries
+//     appended to the value table; non-constant int `x * 2` becomes `x + x`
+//     (checked add traps exactly when checked mul by 2 overflows).  Checked
+//     `x * 2^k` for k > 1 is not rewritten to `shl` because `shl` wraps on
+//     overflow while checked `mul` traps.
+//   - LICM (pass 9): natural loops are found from dominance back edges;
+//     reducible loops whose header has exactly one outside predecessor
+//     (preheader) that dominates the header are considered.  Pure,
+//     provably non-trapping instructions (DCE predicate; copies and calls are
+//     never hoisted) whose destination has exactly one definition in the
+//     whole function (and is not a parameter) and whose operands are either
+//     loop-invariant or already hoisted are moved to the end of the preheader
+//     block.  Speculative execution on paths that skip the loop is safe
+//     because hoisted instructions cannot trap or have side effects.  The
+//     pass runs in bounded rounds (8) so hoisting chains converge.
+//   - Small-function inlining (pass 10): `mi_call(dst, callee, args)` is
+//     inlined when the callee is a single-block, value-returning function of
+//     at most 6 instructions with no calls, at 1..4 call sites in the program.
+//     The callee value table is cloned with fresh value ids appended to the
+//     caller's table; arguments are copied into the cloned parameter values,
+//     instructions are remapped by the value-id offset, and the callee return
+//     value is copied into the call destination.  Trap and exception behavior
+//     are preserved because the instruction sequence is executed unchanged at
+//     the call site.  Recursive/multi-block/unit-returning callees are not
+//     inlined.
+//   - No constant return propagation; call sites are never retargeted or
+//     changed in arity/argument kinds (except removal by inlining).
 //   - No SSA/phi construction, no value renumbering, no liveness beyond
 //     "destination used anywhere in the function" for DCE.  Unreachable blocks
 //     are dropped; otherwise block labels and the relative order of kept
@@ -213,6 +239,7 @@
 
 module stage1_mir_opt
 
+import maps
 import stage1_mir
 
 // ---------------------------------------------------------------- state
@@ -1756,6 +1783,953 @@ function stage1_mir_opt_merge_blocks(blocks: [Stage1MirBlock]) -> [Stage1MirBloc
     return cur
 }
 
+// ---------------------------------------------------------------- strength reduction
+
+function stage1_mir_opt_is_pow2(d: integer) -> boolean {
+    if d < 2 then {
+        return false
+    }
+    return (d & (d - 1)) == 0
+}
+
+function stage1_mir_opt_pow2_log2(d: integer) -> integer {
+    let mutable k = 0
+    let mutable v = d
+    while v > 1 {
+        v = v >> 1
+        k += 1
+    }
+    return k
+}
+
+function stage1_mir_opt_new_int_value(mutable values: [Stage1MirValue]) -> integer {
+    let id = values.length()
+    values.push(Stage1MirValue(mv_id: id, mv_kind: Stage1MirKind.mk_int))
+    return id
+}
+
+// x / d with d = 2^k (k in 1..62) as arithmetic shifts.  bias = (x >> 63) &
+// (d - 1) rounds negative non-multiples toward zero; x + bias cannot overflow
+// (x >= 0 adds 0, x < 0 adds at most 2^62 - 1 and stays <= 2^62 - 2), so the
+// checked add never traps.  Negative divisors compute q = x / d and negate
+// (|q| <= 2^62, so the neg cannot trap).
+function stage1_mir_opt_expand_div_pow2(mutable values: [Stage1MirValue], dst: integer, x: integer, d: integer, k: integer, negative: boolean) -> [Stage1MirInstr] {
+    let mutable out: [Stage1MirInstr] = []
+    let c63 = stage1_mir_opt_new_int_value(values)
+    let t_sign = stage1_mir_opt_new_int_value(values)
+    let c_mask = stage1_mir_opt_new_int_value(values)
+    let t_bias = stage1_mir_opt_new_int_value(values)
+    let t_sum = stage1_mir_opt_new_int_value(values)
+    let c_k = stage1_mir_opt_new_int_value(values)
+    out.push(Stage1MirInstr.mi_const_int(dst: c63, value: 63))
+    out.push(Stage1MirInstr.mi_binary(dst: t_sign, op: Stage1MirBinaryOp.mb_shr, left: x, right: c63))
+    out.push(Stage1MirInstr.mi_const_int(dst: c_mask, value: d - 1))
+    out.push(Stage1MirInstr.mi_binary(dst: t_bias, op: Stage1MirBinaryOp.mb_bitand, left: t_sign, right: c_mask))
+    out.push(Stage1MirInstr.mi_binary(dst: t_sum, op: Stage1MirBinaryOp.mb_add, left: x, right: t_bias))
+    out.push(Stage1MirInstr.mi_const_int(dst: c_k, value: k))
+    if negative then {
+        let t_q = stage1_mir_opt_new_int_value(values)
+        out.push(Stage1MirInstr.mi_binary(dst: t_q, op: Stage1MirBinaryOp.mb_shr, left: t_sum, right: c_k))
+        out.push(Stage1MirInstr.mi_unary(dst: dst, op: Stage1MirUnaryOp.mu_neg, src: t_q))
+    } else {
+        out.push(Stage1MirInstr.mi_binary(dst: dst, op: Stage1MirBinaryOp.mb_shr, left: t_sum, right: c_k))
+    }
+    return out
+}
+
+// x % d with |d| = 2^k: bias = (x >> 63) & (d - 1);
+// r = ((x + bias) & (d - 1)) - bias.  Both the checked add and the checked
+// sub are provably overflow-free for all int64 x.
+function stage1_mir_opt_expand_rem_pow2(mutable values: [Stage1MirValue], dst: integer, x: integer, d: integer) -> [Stage1MirInstr] {
+    let mutable out: [Stage1MirInstr] = []
+    let c63 = stage1_mir_opt_new_int_value(values)
+    let t_sign = stage1_mir_opt_new_int_value(values)
+    let c_mask = stage1_mir_opt_new_int_value(values)
+    let t_bias = stage1_mir_opt_new_int_value(values)
+    let t_sum = stage1_mir_opt_new_int_value(values)
+    let t_low = stage1_mir_opt_new_int_value(values)
+    out.push(Stage1MirInstr.mi_const_int(dst: c63, value: 63))
+    out.push(Stage1MirInstr.mi_binary(dst: t_sign, op: Stage1MirBinaryOp.mb_shr, left: x, right: c63))
+    out.push(Stage1MirInstr.mi_const_int(dst: c_mask, value: d - 1))
+    out.push(Stage1MirInstr.mi_binary(dst: t_bias, op: Stage1MirBinaryOp.mb_bitand, left: t_sign, right: c_mask))
+    out.push(Stage1MirInstr.mi_binary(dst: t_sum, op: Stage1MirBinaryOp.mb_add, left: x, right: t_bias))
+    out.push(Stage1MirInstr.mi_binary(dst: t_low, op: Stage1MirBinaryOp.mb_bitand, left: t_sum, right: c_mask))
+    out.push(Stage1MirInstr.mi_binary(dst: dst, op: Stage1MirBinaryOp.mb_sub, left: t_low, right: t_bias))
+    return out
+}
+
+// Strength reduction pass over a MIR function:
+//   - non-constant int `x / d` and `x % d` for d = +/-2^k (k in 1..62;
+//     -1 and INT64_MIN excluded) become non-trapping shift/mask/add/sub
+//     sequences with fresh int temporaries appended to the value table;
+//   - non-constant int `x * 2` becomes `x + x` (checked add traps exactly when
+//     checked mul by 2 overflows, so trap behavior is preserved).
+// Checked `x * 2^k` for k > 1 is deliberately NOT rewritten to `shl`: shl
+// wraps on overflow while checked mul traps.
+function stage1_mir_opt_strength_reduce_func(func: Stage1MirFunc) -> Stage1MirFunc {
+    let nvals = func.mf_values.length()
+    let mutable values = stage1_mir_opt_copy_values(func.mf_values)
+    let kinds = stage1_mir_opt_kinds_of(values)
+    let mutable is_param = stage1_mir_opt_bool_list(nvals, false)
+    let mutable def_counts = stage1_mir_opt_int_list(nvals, 0)
+    let mutable pi = 0
+    while pi < func.mf_params.length() {
+        let pv = func.mf_params[pi].mp_value
+        if pv >= 0 and pv < nvals then {
+            is_param[pv] = true
+            def_counts[pv] += 1
+        }
+        pi += 1
+    }
+    let mutable bi = 0
+    while bi < func.mf_blocks.length() {
+        let blk = func.mf_blocks[bi]
+        let mutable ii = 0
+        while ii < blk.mb_instrs.length() {
+            when stage1_mir.instr_def(blk.mb_instrs[ii]) is {
+                Option.some(value: d) => {
+                    if d >= 0 and d < nvals then {
+                        def_counts[d] += 1
+                    }
+                }
+                Option.none => { }
+            }
+            ii += 1
+        }
+        bi += 1
+    }
+    let mutable ghas = stage1_mir_opt_bool_list(nvals, false)
+    let mutable gconst = stage1_mir_opt_int_list(nvals, 0)
+    bi = 0
+    while bi < func.mf_blocks.length() {
+        let blk = func.mf_blocks[bi]
+        let mutable ii = 0
+        while ii < blk.mb_instrs.length() {
+            when blk.mb_instrs[ii] is {
+                Stage1MirInstr.mi_const_int(dst: d, value: v) => {
+                    if d >= 0 and d < nvals and def_counts[d] == 1 then {
+                        ghas[d] = true
+                        gconst[d] = v
+                    }
+                }
+                _ => { }
+            }
+            ii += 1
+        }
+        bi += 1
+    }
+    let mutable changed = false
+    let mutable new_blocks: [Stage1MirBlock] = []
+    bi = 0
+    while bi < func.mf_blocks.length() {
+        let blk = func.mf_blocks[bi]
+        let mutable local_const: {integer: integer} = {}
+        let mutable out: [Stage1MirInstr] = []
+        let mutable ii = 0
+        while ii < blk.mb_instrs.length() {
+            let instr = blk.mb_instrs[ii]
+            let mutable handled = false
+            let mutable is_const = false
+            when instr is {
+                Stage1MirInstr.mi_const_int(dst: d, value: v) => {
+                    maps.set(local_const, d, v)
+                    is_const = true
+                }
+                _ => { }
+            }
+            if not is_const then {
+                when instr is {
+                    Stage1MirInstr.mi_binary(dst: d, op: op, left: l, right: r) => {
+                        let kd = stage1_mir.kind_code(kinds[d])
+                        let kl = stage1_mir.kind_code(kinds[l])
+                        let kr = stage1_mir.kind_code(kinds[r])
+                        if kd == 1 and kl == 1 and kr == 1 then {
+                            let lknown = maps.contains_key(local_const, l) or ghas[l]
+                            let mutable rknown = false
+                            let mutable rv = 0
+                            when maps.get(local_const, r) is {
+                                Option.some(value: cv) => { rknown = true; rv = cv }
+                                Option.none => {
+                                    if ghas[r] then {
+                                        rknown = true
+                                        rv = gconst[r]
+                                    }
+                                }
+                            }
+                            if not lknown and rknown then {
+                                when op is {
+                                    Stage1MirBinaryOp.mb_div => {
+                                        if rv >= 2 and stage1_mir_opt_is_pow2(rv) then {
+                                            let k = stage1_mir_opt_pow2_log2(rv)
+                                            let seq = stage1_mir_opt_expand_div_pow2(values, d, l, rv, k, false)
+                                            let mutable si = 0
+                                            while si < seq.length() {
+                                                out.push(seq[si])
+                                                si += 1
+                                            }
+                                            handled = true
+                                            changed = true
+                                        } else if rv <= -2 then {
+                                            if rv != stage1_mir_opt_int64_min() then {
+                                                let ad = -rv
+                                                if stage1_mir_opt_is_pow2(ad) then {
+                                                    let k = stage1_mir_opt_pow2_log2(ad)
+                                                    let seq = stage1_mir_opt_expand_div_pow2(values, d, l, ad, k, true)
+                                                    let mutable si = 0
+                                                    while si < seq.length() {
+                                                        out.push(seq[si])
+                                                        si += 1
+                                                    }
+                                                    handled = true
+                                                    changed = true
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Stage1MirBinaryOp.mb_rem => {
+                                        if rv >= 2 and stage1_mir_opt_is_pow2(rv) then {
+                                            let seq = stage1_mir_opt_expand_rem_pow2(values, d, l, rv)
+                                            let mutable si = 0
+                                            while si < seq.length() {
+                                                out.push(seq[si])
+                                                si += 1
+                                            }
+                                            handled = true
+                                            changed = true
+                                        } else if rv <= -2 then {
+                                            if rv != stage1_mir_opt_int64_min() then {
+                                                let ad = -rv
+                                                if stage1_mir_opt_is_pow2(ad) then {
+                                                    let seq = stage1_mir_opt_expand_rem_pow2(values, d, l, ad)
+                                                    let mutable si = 0
+                                                    while si < seq.length() {
+                                                        out.push(seq[si])
+                                                        si += 1
+                                                    }
+                                                    handled = true
+                                                    changed = true
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Stage1MirBinaryOp.mb_mul => {
+                                        if rv == 2 then {
+                                            out.push(Stage1MirInstr.mi_binary(dst: d, op: Stage1MirBinaryOp.mb_add, left: l, right: l))
+                                            handled = true
+                                            changed = true
+                                        }
+                                    }
+                                    _ => { }
+                                }
+                            }
+                        }
+                    }
+                    _ => { }
+                }
+                if not handled then {
+                    out.push(instr)
+                }
+                when stage1_mir.instr_def(instr) is {
+                    Option.some(value: d) => { maps.remove(local_const, d) }
+                    Option.none => { }
+                }
+            } else {
+                out.push(instr)
+            }
+            ii += 1
+        }
+        new_blocks.push(Stage1MirBlock(mb_label: blk.mb_label, mb_instrs: out, mb_term: blk.mb_term))
+        bi += 1
+    }
+    if not changed then {
+        return func
+    }
+    return Stage1MirFunc(
+        mf_name: func.mf_name,
+        mf_params: func.mf_params,
+        mf_values: values,
+        mf_blocks: new_blocks,
+        mf_ret_kind: func.mf_ret_kind)
+}
+
+// ---------------------------------------------------------------- loop-invariant code motion
+
+record Stage1MirOptLoop {
+    ml_header: integer,
+    ml_blocks: [boolean],
+    ml_size: integer,
+}
+
+function stage1_mir_opt_licm_dominators(preds: [[integer]]) -> [[boolean]] {
+    let n = preds.length()
+    let mutable dom: [[boolean]] = []
+    let mutable b = 0
+    while b < n {
+        if b == 0 then {
+            let mutable row = stage1_mir_opt_bool_list(n, false)
+            row[0] = true
+            dom.push(row)
+        } else {
+            dom.push(stage1_mir_opt_bool_list(n, true))
+        }
+        b += 1
+    }
+    let mutable changed = true
+    let mutable iter = 0
+    let max_iter = n * n + n + 32
+    while changed and iter < max_iter {
+        changed = false
+        b = 1
+        while b < n {
+            let mutable row = stage1_mir_opt_bool_list(n, true)
+            let p_list = preds[b]
+            if p_list.length() == 0 then {
+                row = stage1_mir_opt_bool_list(n, false)
+            } else {
+                let first_row = dom[p_list[0]]
+                let mutable j = 0
+                while j < n {
+                    row[j] = first_row[j]
+                    j += 1
+                }
+                let mutable pi = 1
+                while pi < p_list.length() {
+                    let prow = dom[p_list[pi]]
+                    j = 0
+                    while j < n {
+                        row[j] = row[j] and prow[j]
+                        j += 1
+                    }
+                    pi += 1
+                }
+                row[b] = true
+            }
+            let old_row = dom[b]
+            let mutable same = true
+            let mutable j2 = 0
+            while j2 < n {
+                if row[j2] != old_row[j2] then {
+                    same = false
+                }
+                j2 += 1
+            }
+            if not same then {
+                dom[b] = row
+                changed = true
+            }
+            b += 1
+        }
+        iter += 1
+    }
+    return dom
+}
+
+// Hoists pure, provably non-trapping instructions (DCE predicate; never
+// copies or calls) whose destination has exactly one definition in the whole
+// function (and is not a parameter), whose operands are either loop-invariant
+// (no definition in the loop) or defined by instructions already hoisted in
+// this pass, into the unique outside predecessor (preheader) of the loop
+// header.  Requires the loop to be reducible (every loop block dominated by
+// the header) and the header to have exactly one outside predecessor that
+// dominates it.  Speculative execution on paths through the preheader that
+// skip the loop is safe because hoisted instructions cannot trap or have side
+// effects.  The MIR must-defined rule guarantees every use of a single-def
+// value is dominated by that definition, so hoisting the definition to the
+// preheader (which dominates the header and every loop block) keeps every use
+// valid.  Runs to a bounded fixed point (8 rounds).
+function stage1_mir_opt_licm_func(func: Stage1MirFunc) -> Stage1MirFunc {
+    let n = func.mf_blocks.length()
+    if n < 2 then {
+        return func
+    }
+    let nvals = func.mf_values.length()
+    let kinds = stage1_mir_opt_kinds_of(func.mf_values)
+    let mutable label_index: {integer: integer} = {}
+    let mutable bi = 0
+    while bi < n {
+        maps.set(label_index, func.mf_blocks[bi].mb_label, bi)
+        bi += 1
+    }
+    let mutable succs: [[integer]] = []
+    let mutable preds: [[integer]] = []
+    bi = 0
+    while bi < n {
+        succs.push([])
+        preds.push([])
+        bi += 1
+    }
+    bi = 0
+    while bi < n {
+        when func.mf_blocks[bi].mb_term is {
+            Option.some(value: term) => {
+                let targets = stage1_mir.term_targets(term)
+                let mutable ti = 0
+                while ti < targets.length() {
+                    when maps.get(label_index, targets[ti]) is {
+                        Option.some(value: t) => {
+                            let mutable srow = succs[bi]
+                            if not stage1_mir_opt_int_list_has(srow, t) then {
+                                srow.push(t)
+                                succs[bi] = srow
+                                let mutable prow = preds[t]
+                                prow.push(bi)
+                                preds[t] = prow
+                            }
+                        }
+                        Option.none => { }
+                    }
+                    ti += 1
+                }
+            }
+            Option.none => { }
+        }
+        bi += 1
+    }
+    let dom = stage1_mir_opt_licm_dominators(preds)
+    let mutable loops: [Stage1MirOptLoop] = []
+    let mutable u = 0
+    while u < n {
+        let srow = succs[u]
+        let mutable si = 0
+        while si < srow.length() {
+            let h = srow[si]
+            if dom[u][h] then {
+                let mutable in_loop = stage1_mir_opt_bool_list(n, false)
+                in_loop[h] = true
+                let mutable stack: [integer] = []
+                if not in_loop[u] then {
+                    in_loop[u] = true
+                    stack.push(u)
+                }
+                while stack.length() > 0 {
+                    let b = stack[stack.length() - 1]
+                    stack.pop()
+                    let prow = preds[b]
+                    let mutable pi = 0
+                    while pi < prow.length() {
+                        let p = prow[pi]
+                        if not in_loop[p] then {
+                            in_loop[p] = true
+                            stack.push(p)
+                        }
+                        pi += 1
+                    }
+                }
+                let mutable found = -1
+                let mutable li = 0
+                while li < loops.length() {
+                    if loops[li].ml_header == h then {
+                        found = li
+                    }
+                    li += 1
+                }
+                if found >= 0 then {
+                    let old = loops[found].ml_blocks
+                    let mutable merged = stage1_mir_opt_bool_list(n, false)
+                    let mutable size = 0
+                    let mutable k = 0
+                    while k < n {
+                        if old[k] or in_loop[k] then {
+                            merged[k] = true
+                            size += 1
+                        }
+                        k += 1
+                    }
+                    loops[found] = Stage1MirOptLoop(ml_header: h, ml_blocks: merged, ml_size: size)
+                } else {
+                    let mutable size = 0
+                    let mutable k = 0
+                    while k < n {
+                        if in_loop[k] then {
+                            size += 1
+                        }
+                        k += 1
+                    }
+                    loops.push(Stage1MirOptLoop(ml_header: h, ml_blocks: in_loop, ml_size: size))
+                }
+            }
+            si += 1
+        }
+        u += 1
+    }
+    if loops.length() == 0 then {
+        return func
+    }
+    let mutable a = 1
+    while a < loops.length() {
+        let cur = loops[a]
+        let mutable b = a - 1
+        while b >= 0 and (loops[b].ml_size > cur.ml_size or (loops[b].ml_size == cur.ml_size and loops[b].ml_header > cur.ml_header)) {
+            loops[b + 1] = loops[b]
+            b -= 1
+        }
+        loops[b + 1] = cur
+        a += 1
+    }
+    let mutable is_param = stage1_mir_opt_bool_list(nvals, false)
+    let mutable total_defs = stage1_mir_opt_int_list(nvals, 0)
+    let mutable pi = 0
+    while pi < func.mf_params.length() {
+        let pv = func.mf_params[pi].mp_value
+        if pv >= 0 and pv < nvals then {
+            is_param[pv] = true
+            total_defs[pv] += 1
+        }
+        pi += 1
+    }
+    bi = 0
+    while bi < n {
+        let blk = func.mf_blocks[bi]
+        let mutable ii = 0
+        while ii < blk.mb_instrs.length() {
+            when stage1_mir.instr_def(blk.mb_instrs[ii]) is {
+                Option.some(value: d) => {
+                    if d >= 0 and d < nvals then {
+                        total_defs[d] += 1
+                    }
+                }
+                Option.none => { }
+            }
+            ii += 1
+        }
+        bi += 1
+    }
+    let mutable blocks: [Stage1MirBlock] = []
+    bi = 0
+    while bi < n {
+        blocks.push(func.mf_blocks[bi])
+        bi += 1
+    }
+    let mutable any_changed = false
+    let mutable round = 0
+    let mutable keep = true
+    while keep and round < 8 {
+        round += 1
+        let mutable changed_this = false
+        let mutable li = 0
+        while li < loops.length() {
+            let lp = loops[li]
+            let h = lp.ml_header
+            let mutable reducible = true
+            let mutable k = 0
+            while k < n {
+                if lp.ml_blocks[k] and not dom[k][h] then {
+                    reducible = false
+                }
+                k += 1
+            }
+            let mutable outside_count = 0
+            let mutable preheader = -1
+            let prow = preds[h]
+            let mutable pi2 = 0
+            while pi2 < prow.length() {
+                let p = prow[pi2]
+                if not lp.ml_blocks[p] then {
+                    outside_count += 1
+                    preheader = p
+                }
+                pi2 += 1
+            }
+            if reducible and outside_count == 1 and preheader >= 0 and dom[h][preheader] then {
+                let mutable loop_defs = stage1_mir_opt_int_list(nvals, 0)
+                k = 0
+                while k < n {
+                    if lp.ml_blocks[k] then {
+                        let blk = blocks[k]
+                        let mutable ii = 0
+                        while ii < blk.mb_instrs.length() {
+                            when stage1_mir.instr_def(blk.mb_instrs[ii]) is {
+                                Option.some(value: d) => {
+                                    if d >= 0 and d < nvals then {
+                                        loop_defs[d] += 1
+                                    }
+                                }
+                                Option.none => { }
+                            }
+                            ii += 1
+                        }
+                    }
+                    k += 1
+                }
+                let mutable hoisted: [Stage1MirInstr] = []
+                let mutable hoisted_vals = stage1_mir_opt_bool_list(nvals, false)
+                k = 0
+                while k < n {
+                    if lp.ml_blocks[k] then {
+                        let blk = blocks[k]
+                        let mutable kept: [Stage1MirInstr] = []
+                        let mutable ii = 0
+                        while ii < blk.mb_instrs.length() {
+                            let instr = blk.mb_instrs[ii]
+                            let mutable ok = false
+                            when instr is {
+                                Stage1MirInstr.mi_copy(dst: _d, src: _s) => { ok = false }
+                                Stage1MirInstr.mi_call(dst: _dst, callee: _c, args: _a) => { ok = false }
+                                _ => {
+                                    if stage1_mir_opt_can_remove_when_dead(instr, kinds) then {
+                                        ok = true
+                                    }
+                                }
+                            }
+                            if ok then {
+                                when stage1_mir.instr_def(instr) is {
+                                    Option.some(value: d) => {
+                                        if d < 0 or d >= nvals or is_param[d] or total_defs[d] != 1 or loop_defs[d] != 1 then {
+                                            ok = false
+                                        } else {
+                                            let uses = stage1_mir.instr_uses(instr)
+                                            let mutable ui = 0
+                                            while ui < uses.length() {
+                                                let uval = uses[ui]
+                                                if uval < 0 or uval >= nvals then {
+                                                    ok = false
+                                                } else if loop_defs[uval] > 0 and not hoisted_vals[uval] then {
+                                                    ok = false
+                                                }
+                                                ui += 1
+                                            }
+                                        }
+                                    }
+                                    Option.none => { ok = false }
+                                }
+                            }
+                            if ok then {
+                                when stage1_mir.instr_def(instr) is {
+                                    Option.some(value: d) => {
+                                        hoisted_vals[d] = true
+                                        loop_defs[d] = 0
+                                    }
+                                    Option.none => { }
+                                }
+                                hoisted.push(instr)
+                                changed_this = true
+                            } else {
+                                kept.push(instr)
+                            }
+                            ii += 1
+                        }
+                        blocks[k] = Stage1MirBlock(mb_label: blk.mb_label, mb_instrs: kept, mb_term: blk.mb_term)
+                    }
+                    k += 1
+                }
+                if hoisted.length() > 0 then {
+                    let pblk = blocks[preheader]
+                    let mutable p_instrs: [Stage1MirInstr] = []
+                    let mutable pi3 = 0
+                    while pi3 < pblk.mb_instrs.length() {
+                        p_instrs.push(pblk.mb_instrs[pi3])
+                        pi3 += 1
+                    }
+                    let mutable hi = 0
+                    while hi < hoisted.length() {
+                        p_instrs.push(hoisted[hi])
+                        hi += 1
+                    }
+                    blocks[preheader] = Stage1MirBlock(mb_label: pblk.mb_label, mb_instrs: p_instrs, mb_term: pblk.mb_term)
+                    any_changed = true
+                }
+            }
+            li += 1
+        }
+        if not changed_this then {
+            keep = false
+        }
+    }
+    if not any_changed then {
+        return func
+    }
+    return Stage1MirFunc(
+        mf_name: func.mf_name,
+        mf_params: func.mf_params,
+        mf_values: func.mf_values,
+        mf_blocks: blocks,
+        mf_ret_kind: func.mf_ret_kind)
+}
+
+// ---------------------------------------------------------------- small-function inlining
+
+record Stage1MirOptInlineFunc {
+    ifn_func: Stage1MirFunc,
+    ifn_inlined: integer,
+}
+
+record Stage1MirOptInlinePass {
+    ip_program: Stage1MirProgram,
+    ip_inlined: integer,
+}
+
+function stage1_mir_opt_inline_max_instrs() -> integer {
+    return 6
+}
+
+function stage1_mir_opt_inline_max_call_sites() -> integer {
+    return 4
+}
+
+function stage1_mir_opt_total_call_sites(prog: Stage1MirProgram) -> integer {
+    let mutable count = 0
+    let mutable fi = 0
+    while fi < prog.mir_functions.length() {
+        let f = prog.mir_functions[fi]
+        let mutable bi = 0
+        while bi < f.mf_blocks.length() {
+            let blk = f.mf_blocks[bi]
+            let mutable ii = 0
+            while ii < blk.mb_instrs.length() {
+                when blk.mb_instrs[ii] is {
+                    Stage1MirInstr.mi_call(dst: _d, callee: _c, args: _a) => { count += 1 }
+                    _ => { }
+                }
+                ii += 1
+            }
+            bi += 1
+        }
+        fi += 1
+    }
+    return count
+}
+
+function stage1_mir_opt_call_site_counts(prog: Stage1MirProgram) -> {string: integer} {
+    let mutable counts: {string: integer} = {}
+    let mutable fi = 0
+    while fi < prog.mir_functions.length() {
+        let f = prog.mir_functions[fi]
+        let mutable bi = 0
+        while bi < f.mf_blocks.length() {
+            let blk = f.mf_blocks[bi]
+            let mutable ii = 0
+            while ii < blk.mb_instrs.length() {
+                when blk.mb_instrs[ii] is {
+                    Stage1MirInstr.mi_call(dst: _d, callee: c, args: _a) => {
+                        let mutable n = 0
+                        when maps.get(counts, c) is {
+                            Option.some(value: existing) => { n = existing }
+                            Option.none => { }
+                        }
+                        maps.set(counts, c, n + 1)
+                    }
+                    _ => { }
+                }
+                ii += 1
+            }
+            bi += 1
+        }
+        fi += 1
+    }
+    return counts
+}
+
+function stage1_mir_opt_call_count(counts: {string: integer}, name: string) -> integer {
+    when maps.get(counts, name) is {
+        Option.some(value: n) => { return n }
+        Option.none => { }
+    }
+    return 0
+}
+
+function stage1_mir_opt_callee_eligible(callee: Stage1MirFunc, call_sites: integer) -> boolean {
+    if call_sites < 1 or call_sites > stage1_mir_opt_inline_max_call_sites() then {
+        return false
+    }
+    if callee.mf_blocks.length() != 1 then {
+        return false
+    }
+    if not stage1_mir.kind_is_value(callee.mf_ret_kind) then {
+        return false
+    }
+    let blk = callee.mf_blocks[0]
+    if blk.mb_instrs.length() > stage1_mir_opt_inline_max_instrs() then {
+        return false
+    }
+    let mutable ret_ok = false
+    when blk.mb_term is {
+        Option.some(value: term) => {
+            when term is {
+                Stage1MirTerminator.mt_return(value: rv) => {
+                    when rv is {
+                        Option.some(value: _v) => { ret_ok = true }
+                        Option.none => { }
+                    }
+                }
+                _ => { }
+            }
+        }
+        Option.none => { }
+    }
+    if not ret_ok then {
+        return false
+    }
+    let mutable ii = 0
+    while ii < blk.mb_instrs.length() {
+        when blk.mb_instrs[ii] is {
+            Stage1MirInstr.mi_call(dst: _d, callee: _c, args: _a) => { return false }
+            _ => { }
+        }
+        ii += 1
+    }
+    return true
+}
+
+function stage1_mir_opt_map_instr(instr: Stage1MirInstr, base: integer) -> Stage1MirInstr {
+    when instr is {
+        Stage1MirInstr.mi_const_int(dst: d, value: v) => {
+            return Stage1MirInstr.mi_const_int(dst: base + d, value: v)
+        }
+        Stage1MirInstr.mi_const_bool(dst: d, value: v) => {
+            return Stage1MirInstr.mi_const_bool(dst: base + d, value: v)
+        }
+        Stage1MirInstr.mi_const_float_bits(dst: d, bits: b) => {
+            return Stage1MirInstr.mi_const_float_bits(dst: base + d, bits: b)
+        }
+        Stage1MirInstr.mi_copy(dst: d, src: s) => {
+            return Stage1MirInstr.mi_copy(dst: base + d, src: base + s)
+        }
+        Stage1MirInstr.mi_unary(dst: d, op: op, src: s) => {
+            return Stage1MirInstr.mi_unary(dst: base + d, op: op, src: base + s)
+        }
+        Stage1MirInstr.mi_binary(dst: d, op: op, left: l, right: r) => {
+            return Stage1MirInstr.mi_binary(dst: base + d, op: op, left: base + l, right: base + r)
+        }
+        Stage1MirInstr.mi_convert(dst: d, src: s, op: op) => {
+            return Stage1MirInstr.mi_convert(dst: base + d, src: base + s, op: op)
+        }
+        Stage1MirInstr.mi_call(dst: _dst, callee: _c, args: _a) => {
+            return instr
+        }
+    }
+    return instr
+}
+
+function stage1_mir_opt_find_callee(callees: [Stage1MirFunc], name: string) -> Option<Stage1MirFunc> {
+    let mutable i = 0
+    while i < callees.length() {
+        if callees[i].mf_name == name then {
+            return Option.some(value: callees[i])
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+function stage1_mir_opt_inline_func(func: Stage1MirFunc, callees: [Stage1MirFunc], counts: {string: integer}) -> Stage1MirOptInlineFunc {
+    let mutable values = stage1_mir_opt_copy_values(func.mf_values)
+    let mutable inlined = 0
+    let mutable new_blocks: [Stage1MirBlock] = []
+    let mutable bi = 0
+    while bi < func.mf_blocks.length() {
+        let blk = func.mf_blocks[bi]
+        let mutable new_instrs: [Stage1MirInstr] = []
+        let mutable ii = 0
+        while ii < blk.mb_instrs.length() {
+            let instr = blk.mb_instrs[ii]
+            let mutable handled = false
+            when instr is {
+                Stage1MirInstr.mi_call(dst: dst, callee: callee_name, args: args) => {
+                    let mutable dst_ok = false
+                    let mutable dst_id = 0
+                    when dst is {
+                        Option.some(value: d) => { dst_ok = true; dst_id = d }
+                        Option.none => { }
+                    }
+                    if dst_ok then {
+                        when stage1_mir_opt_find_callee(callees, callee_name) is {
+                            Option.some(value: callee) => {
+                                let cs = stage1_mir_opt_call_count(counts, callee_name)
+                                if stage1_mir_opt_callee_eligible(callee, cs) and args.length() == callee.mf_params.length() then {
+                                    let callee_nvals = callee.mf_values.length()
+                                    let base = values.length()
+                                    let mutable callee_kinds: [Stage1MirKind] = []
+                                    let mutable ki = 0
+                                    while ki < callee_nvals {
+                                        callee_kinds.push(Stage1MirKind.mk_unknown)
+                                        ki += 1
+                                    }
+                                    ki = 0
+                                    while ki < callee_nvals {
+                                        let v = callee.mf_values[ki]
+                                        if v.mv_id >= 0 and v.mv_id < callee_nvals then {
+                                            callee_kinds[v.mv_id] = v.mv_kind
+                                        }
+                                        ki += 1
+                                    }
+                                    ki = 0
+                                    while ki < callee_nvals {
+                                        values.push(Stage1MirValue(mv_id: base + ki, mv_kind: callee_kinds[ki]))
+                                        ki += 1
+                                    }
+                                    let mutable pi = 0
+                                    while pi < callee.mf_params.length() {
+                                        let pv = callee.mf_params[pi].mp_value
+                                        new_instrs.push(Stage1MirInstr.mi_copy(dst: base + pv, src: args[pi]))
+                                        pi += 1
+                                    }
+                                    let cblk = callee.mf_blocks[0]
+                                    let mutable ci = 0
+                                    while ci < cblk.mb_instrs.length() {
+                                        new_instrs.push(stage1_mir_opt_map_instr(cblk.mb_instrs[ci], base))
+                                        ci += 1
+                                    }
+                                    let mutable ret_val = -1
+                                    when cblk.mb_term is {
+                                        Option.some(value: term) => {
+                                            when term is {
+                                                Stage1MirTerminator.mt_return(value: rv) => {
+                                                    when rv is {
+                                                        Option.some(value: v) => { ret_val = v }
+                                                        Option.none => { }
+                                                    }
+                                                }
+                                                _ => { }
+                                            }
+                                        }
+                                        Option.none => { }
+                                    }
+                                    if ret_val >= 0 then {
+                                        new_instrs.push(Stage1MirInstr.mi_copy(dst: dst_id, src: base + ret_val))
+                                        inlined += 1
+                                        handled = true
+                                    }
+                                }
+                            }
+                            Option.none => { }
+                        }
+                    }
+                }
+                _ => { }
+            }
+            if not handled then {
+                new_instrs.push(instr)
+            }
+            ii += 1
+        }
+        new_blocks.push(Stage1MirBlock(mb_label: blk.mb_label, mb_instrs: new_instrs, mb_term: blk.mb_term))
+        bi += 1
+    }
+    let out = Stage1MirFunc(
+        mf_name: func.mf_name,
+        mf_params: func.mf_params,
+        mf_values: values,
+        mf_blocks: new_blocks,
+        mf_ret_kind: func.mf_ret_kind)
+    return Stage1MirOptInlineFunc(ifn_func: out, ifn_inlined: inlined)
+}
+
+function stage1_mir_opt_inline_program_once(prog: Stage1MirProgram) -> Stage1MirOptInlinePass {
+    let counts = stage1_mir_opt_call_site_counts(prog)
+    let mutable new_funcs: [Stage1MirFunc] = []
+    let mutable total = 0
+    let mutable fi = 0
+    while fi < prog.mir_functions.length() {
+        let r = stage1_mir_opt_inline_func(prog.mir_functions[fi], prog.mir_functions, counts)
+        new_funcs.push(r.ifn_func)
+        total += r.ifn_inlined
+        fi += 1
+    }
+    return Stage1MirOptInlinePass(
+        ip_program: Stage1MirProgram(mir_functions: new_funcs, mir_main: prog.mir_main),
+        ip_inlined: total)
+}
+
 // ---------------------------------------------------------------- program optimization
 
 function stage1_mir_opt_round_limit(func: Stage1MirFunc) -> integer {
@@ -1913,17 +2887,19 @@ function stage1_mir_opt_function_round(func: Stage1MirFunc) -> Stage1MirFunc {
 }
 
 function stage1_mir_opt_function(func: Stage1MirFunc) -> Stage1MirFunc {
-    let max_rounds = stage1_mir_opt_round_limit(func)
-    let mutable cur = func
+    let reduced = stage1_mir_opt_strength_reduce_func(func)
+    let max_rounds = stage1_mir_opt_round_limit(reduced)
+    let mutable cur = reduced
     let mutable rounds = 0
     let mutable done = false
     while not done and rounds < max_rounds {
-        let next = stage1_mir_opt_function_round(cur)
+        let r1 = stage1_mir_opt_function_round(cur)
+        let r2 = stage1_mir_opt_licm_func(r1)
         rounds += 1
-        if stage1_mir.dump_function(next) == stage1_mir.dump_function(cur) then {
+        if stage1_mir.dump_function(r2) == stage1_mir.dump_function(cur) then {
             done = true
         }
-        cur = next
+        cur = r2
     }
     return cur
 }
@@ -1935,16 +2911,33 @@ function stage1_mir_opt_optimize_program(program: Stage1MirProgram) -> Result<St
             return Result.error(problem: e)
         }
     }
-    let mutable funcs: [Stage1MirFunc] = []
-    let mutable i = 0
-    while i < program.mir_functions.length() {
-        funcs.push(stage1_mir_opt_function(program.mir_functions[i]))
-        i += 1
+    let max_iters = stage1_mir_opt_total_call_sites(program) + 4
+    let mutable cur = program
+    let mutable it = 0
+    let mutable done = false
+    while not done and it < max_iters {
+        it += 1
+        let pass = stage1_mir_opt_inline_program_once(cur)
+        let mutable funcs: [Stage1MirFunc] = []
+        let mutable changed_opt = false
+        let mutable i = 0
+        while i < pass.ip_program.mir_functions.length() {
+            let f = pass.ip_program.mir_functions[i]
+            let nf = stage1_mir_opt_function(f)
+            if stage1_mir.dump_function(nf) != stage1_mir.dump_function(f) then {
+                changed_opt = true
+            }
+            funcs.push(nf)
+            i += 1
+        }
+        cur = Stage1MirProgram(mir_functions: funcs, mir_main: pass.ip_program.mir_main)
+        if pass.ip_inlined == 0 and not changed_opt then {
+            done = true
+        }
     }
-    let out = Stage1MirProgram(mir_functions: funcs, mir_main: program.mir_main)
-    when stage1_mir.verify_program(out) is {
+    when stage1_mir.verify_program(cur) is {
         Result.ok(value: _) => {
-            return Result.ok(value: out)
+            return Result.ok(value: cur)
         }
         Result.error(problem: e) => {
             return Result.error(problem: e)

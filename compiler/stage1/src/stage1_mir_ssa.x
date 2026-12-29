@@ -76,7 +76,17 @@
 //     distinct CFG predecessor label (no duplicates, unknowns or omissions);
 //   - dominance: every instruction/terminator use is dominated by its
 //     definition (or appears later in the same block); every phi incoming
-//     value is defined by a block dominating the incoming predecessor edge.
+//     value is defined by a block dominating the incoming predecessor edge;
+//   - dominator tree validation: the computed dominance matrix must be
+//     reflexive, entry-dominated, antisymmetric and transitive, satisfy the
+//     CFG fixed-point equation dom[b][a] == (a == b or every predecessor p
+//     of b dominates a), and agree exactly with the ancestor-or-self closure
+//     of the unique immediate-dominator tree rooted at the entry block
+//     (`verify_dom_tree`, called from `verify_func_body`);
+//   - phi validation: every phi destination has a scalar value kind and a
+//     non-empty incoming list, one entry per distinct CFG predecessor (no
+//     duplicates, unknowns or omissions), matching incoming kinds, and every
+//     incoming value is defined and dominates the predecessor edge.
 //
 // Evaluators (test/equivalence helpers):
 //   The module contains two small deterministic interpreters:
@@ -1159,6 +1169,140 @@ function stage1_mir_ssa_check_use(func: Stage1MirSsaFunc, block_index: integer, 
     }
 }
 
+// Validates the dominator relation matrix computed over the CFG:
+//   - reflexivity (every block dominates itself), entry dominance (block 0
+//     dominates every reachable block, and only block 0 dominates block 0),
+//     antisymmetry and transitivity of the strict dominance order;
+//   - the dominator fixed-point equation: for b > 0, dom[b][a] holds iff a == b
+//     or every CFG predecessor p of b satisfies dom[p][a];
+//   - immediate-dominator existence/uniqueness through the dominator tree:
+//     every non-root block has exactly one parent, parents strictly dominate
+//     children, the tree rooted at 0 covers every block, and dom[b][a] equals
+//     "a is an ancestor of b (or a == b)" in the tree.
+// Throws ssa_construction_failed with a "dominance verification" message on
+// any violation.  Called from verify_func_body after computing `dom`.
+function stage1_mir_ssa_verify_dom_tree(dom: [[boolean]], preds: [[integer]], labels: [integer], func_name: string) {
+    let n = dom.length()
+    let mutable b = 0
+    while b < n {
+        if dom[b].length() != n then {
+            throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: dom row " + string(b) + " has wrong width")
+        }
+        if not dom[b][b] then {
+            throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: block L" + string(labels[b]) + " does not dominate itself")
+        }
+        if not dom[b][0] then {
+            throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: entry does not dominate block L" + string(labels[b]))
+        }
+        if b == 0 then {
+            let mutable a = 0
+            while a < n {
+                if a != 0 and dom[0][a] then {
+                    throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: block L" + string(labels[a]) + " dominates the entry")
+                }
+                a += 1
+            }
+        } else {
+            let mutable a = 0
+            while a < n {
+                let expected = (a == b) or (preds[b].length() > 0 and stage1_mir_ssa_dom_all_preds(dom, preds[b], a))
+                if dom[b][a] != expected then {
+                    throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: dom[" + string(labels[b]) + "][" + string(labels[a]) + "] violates the fixed-point equation")
+                }
+                a += 1
+            }
+        }
+        b += 1
+    }
+    // Antisymmetry and transitivity of the strict dominance order.
+    b = 0
+    while b < n {
+        let mutable a = 0
+        while a < n {
+            if a != b and dom[b][a] and dom[a][b] then {
+                throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: blocks L" + string(labels[a]) + " and L" + string(labels[b]) + " dominate each other")
+            }
+            if dom[b][a] then {
+                let mutable c = 0
+                while c < n {
+                    if dom[a][c] and not dom[b][c] then {
+                        throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: dominance is not transitive at L" + string(labels[b]) + "/L" + string(labels[a]) + "/L" + string(labels[c]))
+                    }
+                    c += 1
+                }
+            }
+            a += 1
+        }
+        b += 1
+    }
+    // Immediate dominator tree: unique parent per non-root block.
+    let children = stage1_mir_ssa_build_dom_children(dom, func_name)
+    let mutable parent: [integer] = stage1_mir_ssa_int_list(n, -1)
+    let mutable total_children = 0
+    b = 0
+    while b < n {
+        let kids = children[b]
+        let mutable ki = 0
+        while ki < kids.length() {
+            let c = kids[ki]
+            if c < 0 or c >= n or c == b then {
+                throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: malformed dominator-tree child " + string(c) + " of block L" + string(labels[b]))
+            }
+            if parent[c] != -1 then {
+                throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: block L" + string(labels[c]) + " has multiple immediate dominators")
+            }
+            parent[c] = b
+            total_children += 1
+            ki += 1
+        }
+        b += 1
+    }
+    if total_children != n - 1 then {
+        throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: dominator tree has " + string(total_children) + " edges, expected " + string(n - 1))
+    }
+    b = 1
+    while b < n {
+        if parent[b] < 0 then {
+            throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: block L" + string(labels[b]) + " has no immediate dominator")
+        }
+        b += 1
+    }
+    // The dom matrix must equal the ancestor-or-self closure of the tree.
+    b = 0
+    while b < n {
+        let mutable anc: [boolean] = stage1_mir_ssa_bool_list(n, false)
+        let mutable cur = b
+        let mutable hops = 0
+        while cur != -1 and hops <= n {
+            anc[cur] = true
+            cur = parent[cur]
+            hops += 1
+        }
+        if cur != -1 then {
+            throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: cycle in dominator tree at block L" + string(labels[b]))
+        }
+        let mutable a = 0
+        while a < n {
+            if dom[b][a] != anc[a] then {
+                throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: dom[" + string(labels[b]) + "][" + string(labels[a]) + "] disagrees with the dominator tree")
+            }
+            a += 1
+        }
+        b += 1
+    }
+}
+
+function stage1_mir_ssa_dom_all_preds(dom: [[boolean]], p_list: [integer], a: integer) -> boolean {
+    let mutable pi = 0
+    while pi < p_list.length() {
+        if not dom[p_list[pi]][a] then {
+            return false
+        }
+        pi += 1
+    }
+    return true
+}
+
 function stage1_mir_ssa_verify_func_body(prog: Stage1MirSsaProgram, func: Stage1MirSsaFunc) {
     let fname = func.sf_name
     let nb = func.sf_blocks.length()
@@ -1236,6 +1380,12 @@ function stage1_mir_ssa_verify_func_body(prog: Stage1MirSsaProgram, func: Stage1
                 throw Stage1MirSsaError.ssa_invalid_value(func: fname, value: phi.sp_dst)
             }
             let dst_kind = kinds[phi.sp_dst]
+            if not stage1_mir.kind_is_value(dst_kind) then {
+                throw Stage1MirSsaError.ssa_kind_mismatch(func: fname, block: blabel, what: "phi destination", expected: "scalar value kind", actual: stage1_mir.kind_text(dst_kind))
+            }
+            if phi.sp_incoming.length() == 0 then {
+                throw Stage1MirSsaError.ssa_construction_failed(func: fname, message: "dominance verification: phi v" + string(phi.sp_dst) + " in block L" + string(blabel) + " has no incoming entries")
+            }
             stage1_mir_ssa_note_def(fname, phi.sp_dst, i, -1, nvals, defined, def_block, def_pos)
             let mutable ai = 0
             while ai < phi.sp_incoming.length() {
@@ -1389,6 +1539,7 @@ function stage1_mir_ssa_verify_func_body(prog: Stage1MirSsaProgram, func: Stage1
 
     // Dominance.
     let dom = stage1_mir_ssa_dominators(preds)
+    stage1_mir_ssa_verify_dom_tree(dom, preds, labels, fname)
 
     // Second pass: instruction/terminator uses dominated by definitions.
     i = 0
@@ -1436,6 +1587,9 @@ function stage1_mir_ssa_verify_func_body(prog: Stage1MirSsaProgram, func: Stage1
                 }
                 let db = def_block[arg.spa_value]
                 if not dom[pred_bi][db] then {
+                    throw Stage1MirSsaError.ssa_phi_use_not_dominated(func: fname, block: blabel, pred: arg.spa_pred, value: arg.spa_value)
+                }
+                if arg.spa_value == phi.sp_dst and pred_bi != i and not dom[pred_bi][i] then {
                     throw Stage1MirSsaError.ssa_phi_use_not_dominated(func: fname, block: blabel, pred: arg.spa_pred, value: arg.spa_value)
                 }
                 ai += 1
