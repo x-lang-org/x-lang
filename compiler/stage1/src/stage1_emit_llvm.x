@@ -2879,12 +2879,22 @@ function stage1_emit_llvm_append_c_string(mutable out: StringBuilder, text: stri
 function stage1_emit_llvm_string_global_text(index: integer, text: string) -> string {
     let data = bytes.from_string(text)
     let nbytes = bytes.length(data)
+    let mutable ascii_flag = 1
+    let mutable ai = 0
+    while ai < text.length() {
+        if (text[ai] as integer) >= 128 then {
+            ascii_flag = 0
+        }
+        ai += 1
+    }
     let mutable out = new_string_builder()
     out.append("@x_str_")
     out.append(string(index))
-    out.append(" = private unnamed_addr constant {{ i64, [")
+    out.append(" = private unnamed_addr constant {{ i64, i64, [")
     out.append(string(nbytes))
     out.append(" x i8] }} {{ i64 ")
+    out.append(string(ascii_flag))
+    out.append(", i64 ")
     out.append(string(nbytes))
     out.append(", [")
     out.append(string(nbytes))
@@ -3031,6 +3041,15 @@ bb.ret.pos:
 function stage1_emit_llvm_string_length_helper_text() -> string {
     return `define internal i64 @x_native_string_length(ptr %s) {
 entry:
+  %lflagp = getelementptr i8, ptr %s, i64 -8
+  %lflag = load i64, ptr %lflagp
+  %lflag1 = and i64 %lflag, 1
+  %lisascii = icmp ne i64 %lflag1, 0
+  br i1 %lisascii, label %bb.asciilen, label %bb.full
+bb.asciilen:
+  %alen = load i64, ptr %s
+  ret i64 %alen
+bb.full:
   %lp = load ptr, ptr @x_str_len_last_ptr
   %same = icmp eq ptr %lp, %s
   br i1 %same, label %bb.hit, label %bb.miss
@@ -3065,20 +3084,24 @@ bb.exit:
 }
 
 // Byte allocator for heap strings.  @x_str_alloc(size) allocates `size` bytes
-// via libc @calloc (zero-initialized) and traps on allocation failure.  It is
-// emitted only when a heap-allocating string operation (concat, slice,
-// int/char formatting) is used; the string helpers below share it.
+// of string payload plus an 8-byte prefix holding the string flags (bit 0 =
+// ASCII-only) and returns a pointer to the `{ i64 len; bytes at +8 }` view
+// (flags live at ptr-8).  Traps on allocation failure.  It is emitted only
+// when a heap-allocating string operation (concat, slice, int/char formatting)
+// is used; the string helpers below share it.
 function stage1_emit_llvm_str_alloc_helper_text() -> string {
     return `define internal ptr @x_str_alloc(i64 %size) {
 entry:
-  %raw = call ptr @calloc(i64 1, i64 %size)
+  %total = add i64 %size, 8
+  %raw = call ptr @calloc(i64 1, i64 %total)
   %is_null = icmp eq ptr %raw, null
   br i1 %is_null, label %bb.trap, label %bb.ok
 bb.trap:
   call void @llvm.trap()
   unreachable
 bb.ok:
-  ret ptr %raw
+  %sp = getelementptr i8, ptr %raw, i64 8
+  ret ptr %sp
 }
 `
 }
@@ -3091,6 +3114,19 @@ bb.ok:
 function stage1_emit_llvm_string_offset_helper_text() -> string {
     return `define internal i64 @x_native_string_offset(ptr %s, i64 %cp) {
 entry:
+  %oflagp = getelementptr i8, ptr %s, i64 -8
+  %oflag = load i64, ptr %oflagp
+  %oflag1 = and i64 %oflag, 1
+  %oisascii = icmp ne i64 %oflag1, 0
+  br i1 %oisascii, label %bb.ascii.off, label %bb.full
+bb.ascii.off:
+  %alen = load i64, ptr %s
+  %alt0 = icmp slt i64 %cp, 0
+  %age = icmp sge i64 %cp, %alen
+  %aoob = or i1 %alt0, %age
+  %aoff = select i1 %aoob, i64 %alen, i64 %cp
+  ret i64 %aoff
+bb.full:
   %len_ptr = getelementptr i8, ptr %s, i64 0
   %len = load i64, ptr %len_ptr
   %data = getelementptr i8, ptr %s, i64 8
@@ -3153,6 +3189,25 @@ bb.exit:
 function stage1_emit_llvm_string_get_helper_text() -> string {
     return `define internal i64 @x_native_string_get(ptr %s, i64 %index) {
 entry:
+  %gflagp = getelementptr i8, ptr %s, i64 -8
+  %gflag = load i64, ptr %gflagp
+  %gflag1 = and i64 %gflag, 1
+  %gisascii = icmp ne i64 %gflag1, 0
+  br i1 %gisascii, label %bb.ascii.check, label %bb.full
+bb.ascii.check:
+  %alen_ptr = getelementptr i8, ptr %s, i64 0
+  %alen = load i64, ptr %alen_ptr
+  %aneg = icmp slt i64 %index, 0
+  %age = icmp sge i64 %index, %alen
+  %abad = or i1 %aneg, %age
+  br i1 %abad, label %bb.trap, label %bb.ascii.ret
+bb.ascii.ret:
+  %adata = getelementptr i8, ptr %s, i64 8
+  %aelem = getelementptr i8, ptr %adata, i64 %index
+  %abyte = load i8, ptr %aelem
+  %az = zext i8 %abyte to i64
+  ret i64 %az
+bb.full:
   %len_ptr = getelementptr i8, ptr %s, i64 0
   %len = load i64, ptr %len_ptr
   %data = getelementptr i8, ptr %s, i64 8
@@ -3475,6 +3530,13 @@ entry:
 bb.alloc:
   %raw = call ptr @x_str_alloc(i64 %size)
   store i64 %sum, ptr %raw
+  %a_flagp = getelementptr i8, ptr %a, i64 -8
+  %a_flag = load i64, ptr %a_flagp
+  %b_flagp = getelementptr i8, ptr %b, i64 -8
+  %b_flag = load i64, ptr %b_flagp
+  %r_flag = and i64 %a_flag, %b_flag
+  %r_flagp = getelementptr i8, ptr %raw, i64 -8
+  store i64 %r_flag, ptr %r_flagp
   %a_data = getelementptr i8, ptr %a, i64 8
   %b_data = getelementptr i8, ptr %b, i64 8
   %out_data = getelementptr i8, ptr %raw, i64 8
@@ -3573,6 +3635,11 @@ bb.alloc:
 bb.alloc.ok:
   %raw = call ptr @x_str_alloc(i64 %size)
   store i64 %byte_len, ptr %raw
+  %s_flagp = getelementptr i8, ptr %s, i64 -8
+  %s_flag = load i64, ptr %s_flagp
+  %s_flag1 = and i64 %s_flag, 1
+  %r_flagp = getelementptr i8, ptr %raw, i64 -8
+  store i64 %s_flag1, ptr %r_flagp
   %src_base = getelementptr i8, ptr %data, i64 %b0
   %out_data = getelementptr i8, ptr %raw, i64 8
   br label %bb.copy
@@ -3633,6 +3700,8 @@ bb.alloc:
   %size = add i64 %nlen, 8
   %raw = call ptr @x_str_alloc(i64 %size)
   store i64 %nlen, ptr %raw
+  %r_flagp = getelementptr i8, ptr %raw, i64 -8
+  store i64 1, ptr %r_flagp
   %out = getelementptr i8, ptr %raw, i64 8
   br label %bb.copy
 bb.copy:
@@ -3678,6 +3747,8 @@ bb.ge3:
 bb.len1:
   %raw1 = call ptr @x_str_alloc(i64 9)
   store i64 1, ptr %raw1
+  %r1_flagp = getelementptr i8, ptr %raw1, i64 -8
+  store i64 1, ptr %r1_flagp
   %o1 = getelementptr i8, ptr %raw1, i64 8
   %c1 = trunc i64 %norm to i8
   store i8 %c1, ptr %o1
@@ -4202,37 +4273,39 @@ function stage1_emit_llvm_read_stdin_helper_text() -> string {
 entry:
   %mode = call i32 @_setmode(i32 0, i32 32768)
   %fp = call ptr @__acrt_iob_func(i32 0)
-  %bufp = alloca ptr
+  %basep = alloca ptr
   %lenp = alloca i64
   %capp = alloca i64
-  %b0 = call ptr @calloc(i64 1, i64 65536)
+  %b0 = call ptr @calloc(i64 1, i64 1048592)
   %bnull = icmp eq ptr %b0, null
   br i1 %bnull, label %bb.trap, label %init
 init:
-  store ptr %b0, ptr %bufp
+  store ptr %b0, ptr %basep
   store i64 0, ptr %lenp
-  store i64 65536, ptr %capp
+  store i64 1048576, ptr %capp
   br label %loop
 loop:
   %len = load i64, ptr %lenp
   %cap = load i64, ptr %capp
-  %need = add i64 %len, 65536
+  %need = add i64 %len, 1048576
   %too = icmp sgt i64 %need, %cap
   br i1 %too, label %grow, label %read
 grow:
   %cap2 = mul i64 %cap, 2
-  %buf = load ptr, ptr %bufp
-  %nb = call ptr @realloc(ptr %buf, i64 %cap2)
+  %base = load ptr, ptr %basep
+  %total2 = add i64 %cap2, 16
+  %nb = call ptr @realloc(ptr %base, i64 %total2)
   %nbnull = icmp eq ptr %nb, null
   br i1 %nbnull, label %bb.trap, label %grow.ok
 grow.ok:
-  store ptr %nb, ptr %bufp
+  store ptr %nb, ptr %basep
   store i64 %cap2, ptr %capp
   br label %loop
 read:
-  %rbuf = load ptr, ptr %bufp
-  %dst = getelementptr i8, ptr %rbuf, i64 %len
-  %n = call i64 @fread(ptr %dst, i64 1, i64 65536, ptr %fp)
+  %base2 = load ptr, ptr %basep
+  %data = getelementptr i8, ptr %base2, i64 16
+  %dst = getelementptr i8, ptr %data, i64 %len
+  %n = call i64 @fread(ptr %dst, i64 1, i64 1048576, ptr %fp)
   %zero = icmp eq i64 %n, 0
   br i1 %zero, label %done, label %more
 more:
@@ -4241,14 +4314,28 @@ more:
   br label %loop
 done:
   %final_len = load i64, ptr %lenp
-  %size = add i64 %final_len, 8
-  %raw = call ptr @x_str_alloc(i64 %size)
-  store i64 %final_len, ptr %raw
-  %outdata = getelementptr i8, ptr %raw, i64 8
-  %src = load ptr, ptr %bufp
-  call void @memcpy(ptr %outdata, ptr %src, i64 %final_len)
-  call void @free(ptr %src)
-  ret ptr %raw
+  %base3 = load ptr, ptr %basep
+  %hdr = getelementptr i8, ptr %base3, i64 8
+  store i64 %final_len, ptr %hdr
+  %d3 = getelementptr i8, ptr %base3, i64 16
+  br label %scan
+scan:
+  %i = phi i64 [ 0, %done ], [ %i1, %scan.body ]
+  %all = phi i1 [ true, %done ], [ %allnext, %scan.body ]
+  %scan_done = icmp sge i64 %i, %final_len
+  br i1 %scan_done, label %finish, label %scan.body
+scan.body:
+  %ep = getelementptr i8, ptr %d3, i64 %i
+  %ch = load i8, ptr %ep
+  %ok = icmp ult i8 %ch, 128
+  %allnext = and i1 %all, %ok
+  %i1 = add i64 %i, 1
+  br label %scan
+finish:
+  %flag = zext i1 %all to i64
+  store i64 %flag, ptr %base3
+  %ret = getelementptr i8, ptr %base3, i64 8
+  ret ptr %ret
 bb.trap:
   call void @llvm.trap()
   unreachable
@@ -4592,6 +4679,7 @@ entry:
   br label %loop
 loop:
   %i = phi i64 [ 0, %entry ], [ %inext, %body ]
+  %all = phi i1 [ true, %entry ], [ %allnext, %body ]
   %done = icmp sge i64 %i, %len
   br i1 %done, label %exit, label %body
 body:
@@ -4599,9 +4687,14 @@ body:
   %ch = load i8, ptr %sp
   %tp = getelementptr i8, ptr %out, i64 %i
   store i8 %ch, ptr %tp
+  %ok = icmp ult i8 %ch, 128
+  %allnext = and i1 %all, %ok
   %inext = add i64 %i, 1
   br label %loop
 exit:
+  %flag = zext i1 %all to i64
+  %r_flagp = getelementptr i8, ptr %raw, i64 -8
+  store i64 %flag, ptr %r_flagp
   ret ptr %raw
 }
 `
@@ -4623,6 +4716,8 @@ entry:
   %size = add i64 %n64, 8
   %raw = call ptr @x_str_alloc(i64 %size)
   store i64 %n64, ptr %raw
+  %r_flagp = getelementptr i8, ptr %raw, i64 -8
+  store i64 1, ptr %r_flagp
   %out = getelementptr i8, ptr %raw, i64 8
   br label %loop
 loop:
@@ -4653,6 +4748,8 @@ entry:
   %size = add i64 %n64, 8
   %raw = call ptr @x_str_alloc(i64 %size)
   store i64 %n64, ptr %raw
+  %r_flagp = getelementptr i8, ptr %raw, i64 -8
+  store i64 1, ptr %r_flagp
   %out = getelementptr i8, ptr %raw, i64 8
   br label %loop
 loop:
@@ -6414,12 +6511,24 @@ function stage1_emit_llvm_emit_to_string_value(
         mod_st.uses_bool_strings = true
         let v = stage1_emit_llvm_emit_load(out, st, fn, p.src)
         let nz = stage1_emit_llvm_emit_icmp_bool(out, st, "ne", v, "0")
+        let tp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(tp)
+        out.append(" = getelementptr i8, ptr @x_bool_str_true, i64 8\n")
+        let fp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(fp)
+        out.append(" = getelementptr i8, ptr @x_bool_str_false, i64 8\n")
         let sel = stage1_emit_llvm_fresh_temp(st)
         out.append("  ")
         out.append(sel)
         out.append(" = select i1 ")
         out.append(nz)
-        out.append(", ptr @x_bool_str_true, ptr @x_bool_str_false\n")
+        out.append(", ptr ")
+        out.append(tp)
+        out.append(", ptr ")
+        out.append(fp)
+        out.append("\n")
         let ri = stage1_emit_llvm_fresh_temp(st)
         out.append("  ")
         out.append(ri)
@@ -6485,6 +6594,222 @@ function stage1_emit_llvm_emit_to_string_value(
     stage1_emit_llvm_emit_store(out, fn, p.dst, uri)
 }
 
+function stage1_emit_llvm_emit_string_get_fast(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    obj_ptr: string,
+    idx_v: string) -> string {
+    let neg = stage1_emit_llvm_emit_icmp_bool(out, st, "slt", idx_v, "0")
+    let len = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(len)
+    out.append(" = load i64, ptr ")
+    out.append(obj_ptr)
+    out.append("\n")
+    let ge = stage1_emit_llvm_emit_icmp_bool(out, st, "sge", idx_v, len)
+    let bad = stage1_emit_llvm_emit_bool_bin(out, st, "or", neg, ge)
+    let check = stage1_emit_llvm_fresh_block(st, "strget.chk")
+    let slow = stage1_emit_llvm_fresh_block(st, "strget.slow")
+    let direct = stage1_emit_llvm_fresh_block(st, "strget.direct")
+    let merge = stage1_emit_llvm_fresh_block(st, "strget.merge")
+    out.append("  br i1 ")
+    out.append(bad)
+    out.append(", label %bb.trap, label %")
+    out.append(check)
+    out.append("\n")
+    out.append(check)
+    out.append(":\n")
+    let fp = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(fp)
+    out.append(" = getelementptr i8, ptr ")
+    out.append(obj_ptr)
+    out.append(", i64 -8\n")
+    let flag = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(flag)
+    out.append(" = load i64, ptr ")
+    out.append(fp)
+    out.append("\n")
+    let f1 = stage1_emit_llvm_emit_bin_inst(out, st, "and", "i64", flag, "1")
+    let isa = stage1_emit_llvm_emit_icmp_bool(out, st, "ne", f1, "0")
+    out.append("  br i1 ")
+    out.append(isa)
+    out.append(", label %")
+    out.append(direct)
+    out.append(", label %")
+    out.append(slow)
+    out.append("\n")
+    out.append(direct)
+    out.append(":\n")
+    let data = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(data)
+    out.append(" = getelementptr i8, ptr ")
+    out.append(obj_ptr)
+    out.append(", i64 8\n")
+    let ep = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(ep)
+    out.append(" = getelementptr i8, ptr ")
+    out.append(data)
+    out.append(", i64 ")
+    out.append(idx_v)
+    out.append("\n")
+    let b = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(b)
+    out.append(" = load i8, ptr ")
+    out.append(ep)
+    out.append("\n")
+    let z = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(z)
+    out.append(" = zext i8 ")
+    out.append(b)
+    out.append(" to i64\n")
+    out.append("  br label %")
+    out.append(merge)
+    out.append("\n")
+    out.append(slow)
+    out.append(":\n")
+    let sv = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(sv)
+    out.append(" = call i64 @x_native_string_get(ptr ")
+    out.append(obj_ptr)
+    out.append(", i64 ")
+    out.append(idx_v)
+    out.append(")\n")
+    out.append("  br label %")
+    out.append(merge)
+    out.append("\n")
+    out.append(merge)
+    out.append(":\n")
+    let r = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(r)
+    out.append(" = phi i64 [ ")
+    out.append(z)
+    out.append(", %")
+    out.append(direct)
+    out.append(" ], [ ")
+    out.append(sv)
+    out.append(", %")
+    out.append(slow)
+    out.append(" ]\n")
+    st.uses_trap = true
+    mod_st.uses_string_get = true
+    return r
+}
+
+function stage1_emit_llvm_emit_builder_append_char_fast(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    bptr: string,
+    cp: string) {
+    let len = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(len)
+    out.append(" = load i64, ptr ")
+    out.append(bptr)
+    out.append("\n")
+    let cap_ptr = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(cap_ptr)
+    out.append(" = getelementptr i8, ptr ")
+    out.append(bptr)
+    out.append(", i64 8\n")
+    let cap = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(cap)
+    out.append(" = load i64, ptr ")
+    out.append(cap_ptr)
+    out.append("\n")
+    let len1 = stage1_emit_llvm_emit_bin_inst(out, st, "add", "i64", len, "1")
+    let room = stage1_emit_llvm_emit_icmp_bool(out, st, "slt", len1, cap)
+    let cp0 = stage1_emit_llvm_emit_icmp_bool(out, st, "sge", cp, "0")
+    let cp1 = stage1_emit_llvm_emit_icmp_bool(out, st, "slt", cp, "128")
+    let isascii = stage1_emit_llvm_emit_bool_bin(out, st, "and", cp0, cp1)
+    let fast = stage1_emit_llvm_emit_bool_bin(out, st, "and", room, isascii)
+    let flabel = stage1_emit_llvm_fresh_block(st, "bappend.fast")
+    let slabel = stage1_emit_llvm_fresh_block(st, "bappend.slow")
+    let mlabel = stage1_emit_llvm_fresh_block(st, "bappend.merge")
+    out.append("  br i1 ")
+    out.append(fast)
+    out.append(", label %")
+    out.append(flabel)
+    out.append(", label %")
+    out.append(slabel)
+    out.append("\n")
+    out.append(flabel)
+    out.append(":\n")
+    let dptrp = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(dptrp)
+    out.append(" = getelementptr i8, ptr ")
+    out.append(bptr)
+    out.append(", i64 16\n")
+    let dptr = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(dptr)
+    out.append(" = load ptr, ptr ")
+    out.append(dptrp)
+    out.append("\n")
+    let p = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(p)
+    out.append(" = getelementptr i8, ptr ")
+    out.append(dptr)
+    out.append(", i64 ")
+    out.append(len)
+    out.append("\n")
+    let b = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(b)
+    out.append(" = trunc i64 ")
+    out.append(cp)
+    out.append(" to i8\n")
+    out.append("  store i8 ")
+    out.append(b)
+    out.append(", ptr ")
+    out.append(p)
+    out.append("\n")
+    out.append("  store i64 ")
+    out.append(len1)
+    out.append(", ptr ")
+    out.append(bptr)
+    out.append("\n")
+    let np = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(np)
+    out.append(" = getelementptr i8, ptr ")
+    out.append(dptr)
+    out.append(", i64 ")
+    out.append(len1)
+    out.append("\n")
+    out.append("  store i8 0, ptr ")
+    out.append(np)
+    out.append("\n")
+    out.append("  br label %")
+    out.append(mlabel)
+    out.append("\n")
+    out.append(slabel)
+    out.append(":\n")
+    out.append("  call void @x_builder_append_char(ptr ")
+    out.append(bptr)
+    out.append(", i64 ")
+    out.append(cp)
+    out.append(")\n")
+    out.append("  br label %")
+    out.append(mlabel)
+    out.append("\n")
+    out.append(mlabel)
+    out.append(":\n")
+}
+
 function stage1_emit_llvm_emit_typed_string_get(
     mutable out: StringBuilder,
     mutable st: Stage1EmitLlvmState,
@@ -6523,8 +6848,6 @@ function stage1_emit_llvm_emit_typed_string_get(
             "instruction i_typed_string_get cannot store its result in float slot t" + string(p.dst)
             + " in function '" + fn.xname + "'")
     }
-    mod_st.uses_string_get = true
-    mod_st.uses_string_offset = true
     let obj_v = stage1_emit_llvm_emit_load(out, st, fn, p.obj)
     let obj_ptr = stage1_emit_llvm_fresh_temp(st)
     out.append("  ")
@@ -6533,14 +6856,7 @@ function stage1_emit_llvm_emit_typed_string_get(
     out.append(obj_v)
     out.append(" to ptr\n")
     let idx_v = stage1_emit_llvm_emit_load(out, st, fn, p.index)
-    let r = stage1_emit_llvm_fresh_temp(st)
-    out.append("  ")
-    out.append(r)
-    out.append(" = call i64 @x_native_string_get(ptr ")
-    out.append(obj_ptr)
-    out.append(", i64 ")
-    out.append(idx_v)
-    out.append(")\n")
+    let r = stage1_emit_llvm_emit_string_get_fast(out, st, mod_st, obj_ptr, idx_v)
     stage1_emit_llvm_emit_store(out, fn, p.dst, r)
 }
 
@@ -7717,8 +8033,6 @@ function stage1_emit_llvm_emit_index_get(
     stage1_emit_llvm_check_slot(fn, fn_index, instr_index, obj, desc + " obj")
     stage1_emit_llvm_check_slot(fn, fn_index, instr_index, index, desc + " index")
     if stage1_emit_llvm_slot_is_string(st.slot_is_string, obj) then {
-        mod_st.uses_string_get = true
-        mod_st.uses_string_offset = true
         let ov = stage1_emit_llvm_emit_load(out, st, fn, obj)
         let op = stage1_emit_llvm_fresh_temp(st)
         out.append("  ")
@@ -7727,14 +8041,7 @@ function stage1_emit_llvm_emit_index_get(
         out.append(ov)
         out.append(" to ptr\n")
         let iv = stage1_emit_llvm_emit_load(out, st, fn, index)
-        let r = stage1_emit_llvm_fresh_temp(st)
-        out.append("  ")
-        out.append(r)
-        out.append(" = call i64 @x_native_string_get(ptr ")
-        out.append(op)
-        out.append(", i64 ")
-        out.append(iv)
-        out.append(")\n")
+        let r = stage1_emit_llvm_emit_string_get_fast(out, st, mod_st, op, iv)
         stage1_emit_llvm_bits_to_float_slot(out, st, fn, dst, r)
         return
     }
@@ -7892,12 +8199,24 @@ function stage1_emit_llvm_value_to_string_ptr(
         mod_st.uses_bool_strings = true
         let v = stage1_emit_llvm_emit_load(out, st, fn, slot)
         let nz = stage1_emit_llvm_emit_icmp_bool(out, st, "ne", v, "0")
+        let tp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(tp)
+        out.append(" = getelementptr i8, ptr @x_bool_str_true, i64 8\n")
+        let fp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(fp)
+        out.append(" = getelementptr i8, ptr @x_bool_str_false, i64 8\n")
         let sel = stage1_emit_llvm_fresh_temp(st)
         out.append("  ")
         out.append(sel)
         out.append(" = select i1 ")
         out.append(nz)
-        out.append(", ptr @x_bool_str_true, ptr @x_bool_str_false\n")
+        out.append(", ptr ")
+        out.append(tp)
+        out.append(", ptr ")
+        out.append(fp)
+        out.append("\n")
         return sel
     }
     if stage1_emit_llvm_kind_is_char(sk) then {
@@ -8178,11 +8497,7 @@ function stage1_emit_llvm_emit_method_call(
         out.append(ov)
         out.append(" to ptr\n")
         let v = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
-        out.append("  call void @x_builder_append_char(ptr ")
-        out.append(op)
-        out.append(", i64 ")
-        out.append(v)
-        out.append(")\n")
+        stage1_emit_llvm_emit_builder_append_char_fast(out, st, mod_st, op, v)
         stage1_emit_llvm_emit_store_imm(out, fn, p.dst, "0")
         return
     }
@@ -8827,11 +9142,17 @@ function stage1_emit_llvm_emit_instr(
                     fn.xname, fn_index, instr_index,
                     "string constant is missing from the module string pool in function '" + fn.xname + "'")
             }
+            let sp = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(sp)
+            out.append(" = getelementptr i8, ptr @x_str_")
+            out.append(string(idx))
+            out.append(", i64 8\n")
             let t = stage1_emit_llvm_fresh_temp(st)
             out.append("  ")
             out.append(t)
-            out.append(" = ptrtoint ptr @x_str_")
-            out.append(string(idx))
+            out.append(" = ptrtoint ptr ")
+            out.append(sp)
             out.append(" to i64\n")
             stage1_emit_llvm_emit_store(out, fn, p.dst, t)
             st.slot_is_string[p.dst] = true
@@ -9008,11 +9329,7 @@ function stage1_emit_llvm_emit_instr(
             out.append(ov)
             out.append(" to ptr\n")
             let vv = stage1_emit_llvm_emit_load(out, st, fn, p.value)
-            out.append("  call void @x_builder_append_char(ptr ")
-            out.append(op)
-            out.append(", i64 ")
-            out.append(vv)
-            out.append(")\n")
+            stage1_emit_llvm_emit_builder_append_char_fast(out, st, mod_st, op, vv)
             stage1_emit_llvm_emit_store_imm(out, fn, p.dst, "0")
         }
         Stage1XirInstr.i_typed_builder_to_string(payload: p) => {
@@ -9788,8 +10105,8 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
         out.append("@x_large_str_ptr = internal global ptr null\n")
         out.append("@x_large_str_ascii = internal global i64 0\n")
         if mod_st.uses_bool_strings then {
-            out.append("@x_bool_str_true = private unnamed_addr constant {{ i64, [4 x i8] }} {{ i64 4, [4 x i8] c\"true\" }}, align 8\n")
-            out.append("@x_bool_str_false = private unnamed_addr constant {{ i64, [5 x i8] }} {{ i64 5, [5 x i8] c\"false\" }}, align 8\n")
+            out.append("@x_bool_str_true = private unnamed_addr constant {{ i64, i64, [4 x i8] }} {{ i64 1, i64 4, [4 x i8] c\"true\" }}, align 8\n")
+            out.append("@x_bool_str_false = private unnamed_addr constant {{ i64, i64, [5 x i8] }} {{ i64 1, i64 5, [5 x i8] c\"false\" }}, align 8\n")
         }
         if uses_print or mod_st.uses_write_string then {
             out.append("@x_nl = private unnamed_addr constant [1 x i8] c\"\\0A\"\n")

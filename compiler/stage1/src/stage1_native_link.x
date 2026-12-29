@@ -339,7 +339,8 @@ function stage1_native_link_pe_heap_stub(
     return stub
 }
 
-function stage1_native_link_pe_at(program: Stage1XirProgram, base_rva: integer, is_release: boolean = false) -> Result<Stage1NativeLinkOutput, Stage1NativeLinkError> {
+function stage1_native_link_pe_at(mutable program: Stage1XirProgram, base_rva: integer, is_release: boolean = false) -> Result<Stage1NativeLinkOutput, Stage1NativeLinkError> {
+    program = stage1_native.prune_program(program)
     if base_rva <= 0 or (base_rva % STAGE1_NATIVE_LINK_SECTION_ALIGNMENT) != 0 then {
         return Result.error(problem: Stage1NativeLinkError(
             kind: Stage1NativeLinkErrorKind.nle_unsupported,
