@@ -1,10 +1,9 @@
 // X stage1 runtime-core pure-X deterministic OS/process/environment model
 // (module stage1_xrt_os)
 //
-// STATUS: NOT WIRED.  This module is a standalone, deterministic pure-X model
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone, deterministic pure-X model
 // of the `_runtime_os_*` and `_runtime_process_*` primitive families from
-// `compiler/lib/runtime_source.ml`.  Nothing in the compiler, stage1
-// self-hosting compiler, or stdlib imports it yet; it is only exercised by
+// `compiler/lib/runtime_source.ml`.  Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is only exercised by
 // `compiler/stage1/tests/xrt_os_smoke.x`.  It performs NO real OS, process,
 // filesystem, environment, clock, or signal operations, does not replace any
 // C symbol, and does not change the compiler or runtime.
@@ -49,7 +48,7 @@
 //                                             process state, bad env case mode
 //     os_other                      12       reserved
 //
-// Runtime mapping table (all entries STATUS: NOT WIRED).  Model functions
+// Runtime mapping table (all entries wired through the pure-X runtime assembly, Round 3).  Model functions
 // take `state` explicitly; runtime functions use host state implicitly.
 // Where the model differs, the difference is called out below and in
 // "Simulation limits".

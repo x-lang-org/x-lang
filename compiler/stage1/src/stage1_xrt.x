@@ -1,6 +1,6 @@
 // X stage1 runtime-core pure-X helpers (module stage1_xrt)
 //
-// STATUS: NOT WIRED.  This module is a standalone foundation for a future
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone foundation for a future
 // X-implemented runtime substrate (moving away from the embedded C runtime).
 // Nothing in the compiler, stage1 self-hosting compiler, or stdlib imports it
 // yet; it is only exercised by `compiler/stage1/tests/xrt_module_smoke.x`,

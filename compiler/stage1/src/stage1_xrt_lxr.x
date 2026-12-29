@@ -1,10 +1,9 @@
 // X stage1 runtime-core pure-X LXR-style garbage collector prototype
 // (module stage1_xrt_lxr)
 //
-// STATUS: NOT WIRED.  This module is a standalone, deterministic pure-X
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone, deterministic pure-X
 // simulation of the LXR collector ("Low-Latency, High-Throughput Garbage
-// Collection", Zhao, Blackburn, McKinley, PLDI 2022).  Nothing in the
-// compiler, stage1 self-hosting compiler, or stdlib imports it yet; it is
+// Collection", Zhao, Blackburn, McKinley, PLDI 2022).  Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is
 // only exercised by `compiler/stage1/tests/xrt_lxr_smoke.x`.  It is separate
 // from the simple mark-sweep baseline (`stage1_xrt_alloc.x`) and the
 // ZGC-style prototype (`stage1_xrt_zgc.x`).

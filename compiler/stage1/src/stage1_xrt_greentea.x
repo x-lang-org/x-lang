@@ -1,10 +1,9 @@
 // X stage1 runtime-core pure-X Green Tea GC prototype (module stage1_xrt_greentea)
 //
-// STATUS: NOT WIRED.  This module is a standalone, deterministic pure-X
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone, deterministic pure-X
 // prototype modelling Go's Green Tea garbage collector (the span-based,
 // locality-aware parallel marker that was a Go 1.25 experiment and became the
-// default in Go 1.26).  Nothing in the compiler, stage1 self-hosting compiler,
-// or stdlib imports it yet; it is only exercised by
+// default in Go 1.26).  Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is only exercised by
 // `compiler/stage1/tests/xrt_greentea_smoke.x` and
 // `compiler/stage1/tests/xrt_gc_wave8_smoke.x`.
 //

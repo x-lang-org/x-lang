@@ -1,11 +1,10 @@
 // X stage1 runtime-core pure-X ZGC-style garbage collector prototype
 // (module stage1_xrt_zgc)
 //
-// STATUS: NOT WIRED.  This module is a standalone, deterministic pure-X
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone, deterministic pure-X
 // simulation of a ZGC-style collector (region-based heap, colored pointers,
 // load barriers, concurrent mark/relocate/remap phases, and a generational
-// young/old extension modelled on JEP 439).  Nothing in the compiler, stage1
-// self-hosting compiler, or stdlib imports it yet; it is only exercised by
+// young/old extension modelled on JEP 439).  Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is only exercised by
 // `compiler/stage1/tests/xrt_zgc_smoke.x` and
 // `compiler/stage1/tests/xrt_gc_wave8_smoke.x`.  It is deliberately separate from
 // the simpler mark-sweep prototype in `stage1_xrt_alloc.x`.
@@ -271,7 +270,7 @@
 //     consistency and, in IDLE, exact completeness of old->young entries.
 //
 // Honest simplifications and limits:
-//   - Simulation only; not wired to the compiler/runtime.  There are no real
+//   - Simulation only; wired into the pure-X runtime assembly (Round 3), not to the compiler/runtime.  There are no real
 //     threads, safepoints, barriers in generated code, or concurrent
 //     mutators.  "Concurrency" is interleaving explicit step calls and
 //     barrier calls between them.

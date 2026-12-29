@@ -1,7 +1,7 @@
 // X stage1 runtime-core pure-X binary32/binary64 bit-pattern conversion
 // prototype (module stage1_xrt_binary)
 //
-// STATUS: NOT WIRED.  This module is a standalone pure-X companion to
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone pure-X companion to
 // `compiler/stage1/src/stage1_xrt.x` implementing the four
 // `_runtime_binary_*` primitives from `compiler/lib/runtime_source.ml`:
 //   _runtime_binary_f32_bits_from_double
@@ -92,7 +92,7 @@
 // callers that want to reject out-of-range patterns instead.
 //
 // Honest limitations:
-//   - Prototype only, not wired into the runtime, compiler, or stdlib.
+//   - Wired into the pure-X runtime assembly (Round 3); not yet wired into the C runtime, compiler, or stdlib.
 //   - Binary32 arithmetic is out of scope; only bit conversion is provided.
 //     Binary32 values are represented as binary64 floats.
 //   - Rounding is implemented with exact integer bit arithmetic rather than

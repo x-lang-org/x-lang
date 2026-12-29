@@ -1,10 +1,9 @@
 // X stage1 runtime-core pure-X I/O primitives prototype (module stage1_xrt_io)
 //
-// STATUS: NOT WIRED.  This module is a standalone, deterministic pure-X model
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone, deterministic pure-X model
 // of the `_runtime_io_*` C runtime primitive family (stdin/stdout/stderr,
 // read, write, seek, tell, eof, error, clear_error, ungetc, flush, close,
-// is_closed, read_line, from_fd, fd).  Nothing in the compiler, stage1
-// self-hosting compiler, or stdlib imports it yet; it is only exercised by
+// is_closed, read_line, from_fd, fd).  Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is only exercised by
 // `compiler/stage1/tests/xrt_io_smoke.x`.  It performs NO real OS/file/socket
 // I/O, does not replace any C symbol, and does not change the compiler or
 // runtime.  Handles are table indices into ordinary X records/lists, not OS
@@ -23,7 +22,7 @@
 //     instead.
 //   - Single-threaded; callers must mutate tables only through this API.
 //
-// Runtime mapping table (all entries STATUS: NOT WIRED):
+// Runtime mapping table (all entries wired through the pure-X runtime assembly, Round 3):
 //
 //   C runtime primitive                         pure-X replacement
 //   ------------------------------------------  -----------------------------------------
@@ -259,7 +258,7 @@
 //     per-stream counter.
 //
 // Explicit deviations and honest limits:
-//   - Simulation only; NOT WIRED to the compiler/runtime.  No real OS files,
+//   - Simulation only; wired into the pure-X runtime assembly (Round 3), not to the compiler/runtime.  No real OS files,
 //     terminals, sockets, pipes, PTYs, or descriptors are touched; handles
 //     cannot be passed to native code or `_runtime_io_*`.  Backing X lists
 //     consume far more host memory than the modeled byte counts.

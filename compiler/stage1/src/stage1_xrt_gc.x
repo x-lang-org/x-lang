@@ -1,12 +1,17 @@
 // X stage1 runtime-core pure-X GC selection layer (module stage1_xrt_gc)
 //
-// STATUS: NOT WIRED.  This module is the selectable/default-GC policy layer
-// for the pure-X runtime GC prototypes.  It does not implement a collector
+// WIRED (Round 3).  This module is the selectable/default-GC policy layer for
+// the pure-X runtime GC implementations.  It does not implement a collector
 // itself; it names the available collectors, exposes deterministic metadata
 // for each one, and resolves a requested GC name against a configurable
-// default selection.  Nothing in the compiler, stage1 self-hosting compiler,
-// or stdlib imports it yet; it is only exercised by
-// `compiler/stage1/tests/xrt_gc_smoke.x`.
+// default selection.  It is the policy source consumed by
+// `stage1_xrt_gc_facade.x` (which instantiates the selected collector and
+// exposes allocation, root registration, barriers, collection and stats) and
+// by the pure-X XIR interpreter (`stage1_interp.x`), whose default GC is
+// `interp_default_gc_name()` == `kind_name(default_kind())`.  Earlier smoke
+// coverage lives in `compiler/stage1/tests/xrt_gc_smoke.x`; the end-to-end
+// default/switch/reclamation proof is
+// `compiler/stage1/tests/xrt_gc_interp_selftest.x`.
 //
 // Available collectors (all pure-X prototypes under compiler/stage1/src):
 //   gck_marksweep  stage1_xrt_alloc.x       simple stop-the-world mark-sweep baseline

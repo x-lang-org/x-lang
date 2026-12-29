@@ -1,10 +1,9 @@
 // X stage1 runtime-core pure-X floating-point environment model
 // (module stage1_xrt_fenv)
 //
-// STATUS: NOT WIRED.  This module is a standalone, deterministic pure-X model
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone, deterministic pure-X model
 // of the `_runtime_fenv_*` primitive family from
-// `compiler/lib/runtime_source.ml`.  Nothing in the compiler, stage1
-// self-hosting compiler, or stdlib imports it yet; it is only exercised by
+// `compiler/lib/runtime_source.ml`.  Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is only exercised by
 // `compiler/stage1/tests/xrt_fenv_smoke.x`.
 //
 // IMPORTANT: this is a deterministic software MODEL, not real hardware
@@ -156,7 +155,7 @@
 // "stage1_xrt_fenv: ".
 //
 // Honest limitations:
-//   - Deterministic model only; not wired and not real hardware fenv.  No
+//   - Deterministic model only; wired into the pure-X runtime assembly (Round 3), not real hardware fenv.  No
 //     host rounding-mode changes, no FP exceptions/traps/SIGFPE, no signaling
 //     NaN behavior, and no interaction with actual float arithmetic or libm.
 //   - Trap enable bits, platform fenv representations, and the

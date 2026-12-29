@@ -1,9 +1,9 @@
 // X stage1 pure-X Bytes primitives (module stage1_xrt_bytes_api)
 //
-// STATUS: NOT WIRED.  This module is a standalone pure-X replacement
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone pure-X replacement
 // prototype for the 12 `_runtime_bytes_*` C runtime primitives plus the
 // stdlib-level byte operations that the `bytes` module composes from them.
-// Nothing in the compiler, stage1 compiler, or stdlib imports it yet; it is
+// Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is
 // exercised by `compiler/stage1/tests/xrt_bytes_api_smoke.x`.
 //
 // Implementation constraints:

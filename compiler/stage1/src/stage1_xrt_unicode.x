@@ -1,8 +1,7 @@
 // X stage1 runtime-core pure-X Unicode/UTF prototype (module stage1_xrt_unicode)
 //
-// STATUS: NOT WIRED.  This module is a standalone, pure-X prototype for a
-// future X-implemented runtime's Unicode/UTF substrate.  Nothing in the
-// compiler, stage1 self-hosting compiler, or stdlib imports it yet; it is
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone, pure-X prototype for a
+// future X-implemented runtime's Unicode/UTF substrate.  Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is
 // only exercised by `compiler/stage1/tests/xrt_unicode_smoke.x`.
 //
 // Design constraints:

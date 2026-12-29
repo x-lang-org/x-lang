@@ -1,6 +1,6 @@
 // X stage1 pure-X runtime bytes primitives (module stage1_xrt_bytes_primitives)
 //
-// STATUS: NOT WIRED.  This module is a standalone pure-X replacement prototype
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone pure-X replacement prototype
 // for the 12 `_runtime_bytes_*` C runtime primitives used by the `bytes`
 // stdlib module (and transitively by the rest of the stdlib).  Nothing in the
 // compiler, stage1 self-hosting compiler, or stdlib imports it yet, and no C
@@ -77,35 +77,35 @@
 //
 //   C runtime symbol              Pure-X function                        Semantics and error mapping                                      Status
 //   ----------------------------  -------------------------------------  ---------------------------------------------------------------  --------------------------
-//   _runtime_bytes_new            prim_bytes_new(capacity = 0)           Result<bytes, error>; capacity 0..1073741824 else capacity       implemented prototype; NOT WIRED
+//   _runtime_bytes_new            prim_bytes_new(capacity = 0)           Result<bytes, error>; capacity 0..1073741824 else capacity       implemented prototype; wired (Round 3)
 //                                                                         error; length 0; capacity max(capacity, 16)
-//   _runtime_bytes_from_string    prim_bytes_from_string(text)           total; UTF-8 bytes of text; embedded NUL preserved;              implemented prototype; NOT WIRED
+//   _runtime_bytes_from_string    prim_bytes_from_string(text)           total; UTF-8 bytes of text; embedded NUL preserved;              implemented prototype; wired (Round 3)
 //                                                                         capacity max(byte_length + 1, 16)
-//   _runtime_bytes_to_string      prim_bytes_to_string(data)             Result<string, error>; strict UTF-8 validation; invalid ->       implemented prototype; NOT WIRED
+//   _runtime_bytes_to_string      prim_bytes_to_string(data)             Result<string, error>; strict UTF-8 validation; invalid ->       implemented prototype; wired (Round 3)
 //                                                                         "bytes.to_string: bytes are not valid UTF-8"; NUL preserved
-//   _runtime_bytes_length         prim_bytes_length(data)                total; logical byte count                                      implemented prototype; NOT WIRED
-//   _runtime_bytes_get            prim_bytes_get(data, index)            Result<integer, error>; byte 0..255 when 0 <= index < length;    implemented prototype; NOT WIRED
+//   _runtime_bytes_length         prim_bytes_length(data)                total; logical byte count                                      implemented prototype; wired (Round 3)
+//   _runtime_bytes_get            prim_bytes_get(data, index)            Result<integer, error>; byte 0..255 when 0 <= index < length;    implemented prototype; wired (Round 3)
 //                                                                         otherwise "byte index is out of range"; stdlib bytes.get maps
 //                                                                         Ok -> Some(value) and error -> None after its own bounds check
-//   _runtime_bytes_set            prim_bytes_set(mutable data, index,     Result<unit, error>; bounds checked before value (runtime order); implemented prototype; NOT WIRED
+//   _runtime_bytes_set            prim_bytes_set(mutable data, index,     Result<unit, error>; bounds checked before value (runtime order); implemented prototype; wired (Round 3)
 //                                  value)                                 index error, then value 0..255 error; failed call leaves
 //                                                                         buffer unchanged
-//   _runtime_bytes_copy           prim_bytes_copy(data)                  total; independent copy of all logical bytes; capacity           implemented prototype; NOT WIRED
+//   _runtime_bytes_copy           prim_bytes_copy(data)                  total; independent copy of all logical bytes; capacity           implemented prototype; wired (Round 3)
 //                                                                         max(length + 1, 16)
-//   _runtime_bytes_slice          prim_bytes_slice(data, start, stop)    Result<bytes, error>; half-open byte range [start, stop),        implemented prototype; NOT WIRED
+//   _runtime_bytes_slice          prim_bytes_slice(data, start, stop)    Result<bytes, error>; half-open byte range [start, stop),        implemented prototype; wired (Round 3)
 //                                                                         0 <= start <= stop <= length else slice bounds error;
 //                                                                         independent copy; capacity max((stop - start) + 1, 16);
 //                                                                         raw bytes, may split a UTF-8 sequence
-//   _runtime_bytes_clear          prim_bytes_clear(mutable data)         total; length becomes 0; capacity retained; old bytes dropped    implemented prototype; NOT WIRED
-//   _runtime_bytes_append_byte    prim_bytes_append_byte(mutable data,   Result<unit, error>; value 0..255 else value error; appends one   implemented prototype; NOT WIRED
+//   _runtime_bytes_clear          prim_bytes_clear(mutable data)         total; length becomes 0; capacity retained; old bytes dropped    implemented prototype; wired (Round 3)
+//   _runtime_bytes_append_byte    prim_bytes_append_byte(mutable data,   Result<unit, error>; value 0..255 else value error; appends one   implemented prototype; wired (Round 3)
 //                                  value)                                 byte and grows capacity by the policy above
-//   _runtime_bytes_append_bytes   prim_bytes_append_bytes(mutable data,  total; appends all logical bytes of other; self-append            implemented prototype; NOT WIRED
+//   _runtime_bytes_append_bytes   prim_bytes_append_bytes(mutable data,  total; appends all logical bytes of other; self-append            implemented prototype; wired (Round 3)
 //                                  other)                                 (data and other the same buffer) duplicates contents once;
 //                                                                         capacity grows as needed
-//   _runtime_bytes_append_string  prim_bytes_append_string(mutable data, total; appends UTF-8 bytes of text; embedded NUL preserved;      implemented prototype; NOT WIRED
+//   _runtime_bytes_append_string  prim_bytes_append_string(mutable data, total; appends UTF-8 bytes of text; embedded NUL preserved;      implemented prototype; wired (Round 3)
 //                                  text)                                  capacity grows as needed
 //
-// Extra prototype helpers (NOT C runtime symbols, NOT WIRED):
+// Extra prototype helpers (NOT C runtime symbols; wired in the pure-X runtime assembly):
 //   prim_bytes_capacity(data) -> integer          // logical capacity metadata
 //   prim_bytes_is_empty(data) -> boolean          // length == 0
 //   prim_bytes_utf8_valid(data) -> boolean        // strict UTF-8 validity
@@ -146,7 +146,7 @@
 //     append_bytes handles self-append when both arguments reference the same
 //     buffer; callers must not create aliasing buffers by copying fields
 //     directly.
-//   - NOT WIRED: no compiler, stage1, or stdlib integration; no C symbol is
+//   - Wired into the pure-X runtime assembly (Round 3) through stage1_interp_builtins.x / stage1_interp.x; no C symbol is
 //     replaced; no performance or coverage claims are made.
 
 module stage1_xrt_bytes_primitives
