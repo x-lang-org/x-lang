@@ -118,6 +118,23 @@
 //   lookup_corrupt  metadata/content/size/hash/UTF-8 verification failed;
 //                   payload none; misses += 1 and corruptions += 1; the
 //                   corrupt `<root>/<kind>/<key>` directory is removed on a
+//                   later load/store; also raised when `input.meta` is
+//                   missing, unparsable or disagrees with the requested key
+//   lookup_invalidated  a recorded dependency hash no longer matches the
+//                   dependency file on disk; payload none; misses += 1 and
+//                   the stale entry directory is removed
+//
+// Persistent input metadata (`input.meta`, written beside `entry.meta` and
+// `content.bin` on every incremental store) records the serialized
+// `Stage1IncrementalInputMeta`: header `x-stage1-cache-input 1`, key, build
+// id, source hash, profile, target, flags, and dependency `(name, hash)`
+// pairs.  `incremental_store_*_with_deps` / `incremental_load_*_with_deps`
+// extend the key domain with the sorted dependency list (`stage1-incremental-
+// deps-v1`) and verify each dependency file hash on load;
+// `incremental_invalidate` removes one entry, `incremental_purge` removes all
+// key-shaped entries under `<root>/<kind>`, `incremental_has_entry` checks
+// entry.meta + content.bin + input.meta consistency without loading the
+// payload, and `incremental_read_input_meta` returns the persisted metadata.
 //                   best-effort basis so the next store starts clean.  This
 //                   treats corruption as a cache miss instead of a fatal
 //                   error and appends the cleanup outcome to the diagnostic.
@@ -139,6 +156,7 @@ module stage1_cache
 import bytes
 import errors
 import filesystem
+import hex
 import os
 import path
 import sha256
@@ -869,6 +887,7 @@ choice Stage1IncrementalLookupStatus {
     lookup_hit,
     lookup_miss,
     lookup_corrupt,
+    lookup_invalidated,
 }
 
 // Inputs that fully determine an incremental compilation cache key.  `flags`
@@ -924,6 +943,28 @@ record Stage1IncrementalStoreResult {
     key: string,
     entry: Stage1CacheEntry,
     entry_path: string,
+}
+
+// One content dependency of an incremental cache entry.  `dep_name` is a
+// file path (or logical dependency name) and `dep_hash` is its 64-character
+// lowercase SHA-256 hex digest at store time.
+record Stage1IncrementalDependency {
+    dep_name: string,
+    dep_hash: string,
+}
+
+// Persisted metadata for an incremental entry (`input.meta`): the key inputs
+// that produced the entry key plus the dependency digests recorded at store
+// time.  Stored alongside `entry.meta` and `content.bin`; verified on every
+// load so stale or mismatched metadata is detected as corruption/invalidation.
+record Stage1IncrementalInputMeta {
+    im_key: string,
+    im_build_id: string,
+    im_source_hash: string,
+    im_profile: string,
+    im_target: string,
+    im_flags: [string],
+    im_deps: [Stage1IncrementalDependency],
 }
 
 // ---------------------------------------------------------------- incremental validation
@@ -1043,6 +1084,7 @@ function stage1_cache_incremental_status_text(status: Stage1IncrementalLookupSta
         Stage1IncrementalLookupStatus.lookup_hit => { return "hit" }
         Stage1IncrementalLookupStatus.lookup_miss => { return "miss" }
         Stage1IncrementalLookupStatus.lookup_corrupt => { return "corrupt" }
+        Stage1IncrementalLookupStatus.lookup_invalidated => { return "invalidated" }
     }
     return "unknown"
 }
@@ -1090,9 +1132,402 @@ function stage1_cache_incremental_entry_dir(cache: Stage1IncrementalCache, input
 
 // Stores raw bytes under the key derived from `input`.  Existing entries for
 // the same key are overwritten atomically-ish via the generic write helpers.
-function stage1_cache_incremental_store_bytes(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, data: Bytes) -> Result<Stage1IncrementalStoreResult, Stage1CacheError> {
+// ---------------------------------------------------------------- incremental metadata
+
+function stage1_cache_incremental_input_meta_path(dir: string) -> string {
+    return path.join([dir, "input.meta"])
+}
+
+function stage1_cache_incremental_hex_field(text: string) -> string {
+    return hex.encode(bytes.from_string(text))
+}
+
+function stage1_cache_incremental_unhex_field(text: string) -> Result<string, Stage1CacheError> {
+    when hex.decode(text) is {
+        Result.ok(value: data) => {
+            when bytes.to_string(data) is {
+                Result.ok(value: decoded) => { return Result.ok(value: decoded) }
+                Result.error(problem: e) => {
+                    return Result.error(problem: stage1_cache_error(
+                        kind: Stage1CacheErrorKind.cache_corrupt,
+                        message: "invalid cache input metadata: " + e.message))
+                }
+            }
+        }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_corrupt,
+                message: "invalid cache input metadata hex field: " + e.message))
+        }
+    }
+    return Result.error(problem: stage1_cache_error(
+        kind: Stage1CacheErrorKind.cache_corrupt,
+        message: "invalid cache input metadata"))
+}
+
+function stage1_cache_incremental_deps_validate(deps: [Stage1IncrementalDependency]) -> Result<unit, Stage1CacheError> {
+    let mutable i = 0
+    while i < deps.length() {
+        let dep = deps[i]
+        if dep.dep_name == "" then {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_invalid_argument,
+                message: "incremental cache dependency at index " + string(i) + " must have a non-empty name"))
+        }
+        when stage1_cache_validate_hash(dep.dep_hash) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: _) => {
+                return Result.error(problem: stage1_cache_error(
+                    kind: Stage1CacheErrorKind.cache_invalid_argument,
+                    message: "incremental cache dependency `" + dep.dep_name
+                        + "` hash must be " + string(STAGE1_CACHE_HASH_HEX_SIZE)
+                        + " lowercase hexadecimal characters"))
+            }
+        }
+        i += 1
+    }
+    return Result.ok(value: ())
+}
+
+// Key for an incremental entry with content dependencies.  With no
+// dependencies this is exactly `incremental_key_from(input)`; otherwise the
+// dependency list is folded into the length-prefixed key fields under the
+// domain `stage1-incremental-deps-v1`.
+function stage1_cache_incremental_key_with_deps(input: Stage1IncrementalKeyInput, deps: [Stage1IncrementalDependency]) -> string {
+    if deps.length() == 0 then {
+        return stage1_cache_incremental_key_from(input)
+    }
+    let mutable fields = stage1_cache_incremental_key_field_list(input)
+    fields.push("deps")
+    fields.push(string(deps.length()))
+    let mutable i = 0
+    while i < deps.length() {
+        fields.push(deps[i].dep_name)
+        fields.push(deps[i].dep_hash)
+        i += 1
+    }
+    return stage1_cache_key_from_fields("stage1-incremental-deps-v1", fields)
+}
+
+function stage1_cache_incremental_key_with_deps_checked(input: Stage1IncrementalKeyInput, deps: [Stage1IncrementalDependency]) -> Result<string, Stage1CacheError> {
+    when stage1_cache_incremental_input_validate(input) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    when stage1_cache_incremental_deps_validate(deps) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    return Result.ok(value: stage1_cache_incremental_key_with_deps(input, deps))
+}
+
+function stage1_cache_incremental_input_meta_from(input: Stage1IncrementalKeyInput, key: string, deps: [Stage1IncrementalDependency]) -> Stage1IncrementalInputMeta {
+    return Stage1IncrementalInputMeta(
+        im_key: key,
+        im_build_id: input.compiler_build_id,
+        im_source_hash: input.source_hash,
+        im_profile: input.profile,
+        im_target: input.target,
+        im_flags: input.flags,
+        im_deps: deps)
+}
+
+function stage1_cache_incremental_input_meta_serialize(meta: Stage1IncrementalInputMeta) -> Result<string, Stage1CacheError> {
+    when stage1_cache_validate_key(meta.im_key) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    when stage1_cache_validate_hash(meta.im_source_hash) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable out = new_string_builder()
+    out.append("x-stage1-cache-input 1\n")
+    out.append("key ")
+    out.append(meta.im_key)
+    out.append("\nbuild ")
+    out.append(stage1_cache_incremental_hex_field(meta.im_build_id))
+    out.append("\nsource ")
+    out.append(meta.im_source_hash)
+    out.append("\nprofile ")
+    out.append(stage1_cache_incremental_hex_field(meta.im_profile))
+    out.append("\ntarget ")
+    out.append(stage1_cache_incremental_hex_field(meta.im_target))
+    out.append("\nflags ")
+    out.append(string(meta.im_flags.length()))
+    out.append("\n")
+    let mutable i = 0
+    while i < meta.im_flags.length() {
+        out.append("flag ")
+        out.append(stage1_cache_incremental_hex_field(meta.im_flags[i]))
+        out.append("\n")
+        i += 1
+    }
+    out.append("deps ")
+    out.append(string(meta.im_deps.length()))
+    out.append("\n")
+    i = 0
+    while i < meta.im_deps.length() {
+        out.append("dep ")
+        out.append(stage1_cache_incremental_hex_field(meta.im_deps[i].dep_name))
+        out.append(" ")
+        out.append(meta.im_deps[i].dep_hash)
+        out.append("\n")
+        i += 1
+    }
+    return Result.ok(value: out.to_string())
+}
+
+function stage1_cache_incremental_input_meta_field(lines: [string], index: integer, prefix: string, field_name: string) -> Result<string, Stage1CacheError> {
+    if index < 0 or index >= lines.length() then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_corrupt,
+            message: "invalid cache input metadata: missing `" + field_name + "` field"))
+    }
+    when stage1_cache_line_value(lines[index], prefix) is {
+        Option.some(value: value) => { return Result.ok(value: value) }
+        Option.none => { }
+    }
+    return Result.error(problem: stage1_cache_error(
+        kind: Stage1CacheErrorKind.cache_corrupt,
+        message: "invalid cache input metadata: missing `" + field_name + "` field"))
+}
+
+function stage1_cache_incremental_input_meta_parse(text: string) -> Result<Stage1IncrementalInputMeta, Stage1CacheError> {
+    let lines = strings.lines(text)
+    if lines.length() < 8 then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_corrupt,
+            message: "invalid cache input metadata: expected at least 8 lines, got " + string(lines.length())))
+    }
+    let header_prefix = "x-stage1-cache-input "
+    if not strings.starts_with(lines[0], header_prefix) then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_corrupt,
+            message: "invalid cache input metadata: missing `x-stage1-cache-input` header"))
+    }
+    let version_text = lines[0][from header_prefix.length() until lines[0].length()]
+    if version_text != "1" then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_unsupported_format,
+            message: "unsupported cache input metadata version `" + version_text + "` (expected `1`)"))
+    }
     let mutable key = ""
-    when stage1_cache_incremental_key_checked(input) is {
+    when stage1_cache_incremental_input_meta_field(lines, 1, "key ", "key") is {
+        Result.ok(value: value) => { key = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable build_hex = ""
+    when stage1_cache_incremental_input_meta_field(lines, 2, "build ", "build") is {
+        Result.ok(value: value) => { build_hex = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable source_hash = ""
+    when stage1_cache_incremental_input_meta_field(lines, 3, "source ", "source") is {
+        Result.ok(value: value) => { source_hash = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable profile_hex = ""
+    when stage1_cache_incremental_input_meta_field(lines, 4, "profile ", "profile") is {
+        Result.ok(value: value) => { profile_hex = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable target_hex = ""
+    when stage1_cache_incremental_input_meta_field(lines, 5, "target ", "target") is {
+        Result.ok(value: value) => { target_hex = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable flags_text = ""
+    when stage1_cache_incremental_input_meta_field(lines, 6, "flags ", "flags") is {
+        Result.ok(value: value) => { flags_text = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable flag_count = 0
+    when stage1_cache_parse_size(flags_text) is {
+        Option.some(value: parsed) => { flag_count = parsed }
+        Option.none => {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_corrupt,
+                message: "invalid cache input metadata: invalid `flags` count `" + flags_text + "`"))
+        }
+    }
+    let deps_index = 7 + flag_count
+    if deps_index >= lines.length() then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_corrupt,
+            message: "invalid cache input metadata: truncated flag list"))
+    }
+    let mutable deps_text = ""
+    when stage1_cache_incremental_input_meta_field(lines, deps_index, "deps ", "deps") is {
+        Result.ok(value: value) => { deps_text = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable dep_count = 0
+    when stage1_cache_parse_size(deps_text) is {
+        Option.some(value: parsed) => { dep_count = parsed }
+        Option.none => {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_corrupt,
+                message: "invalid cache input metadata: invalid `deps` count `" + deps_text + "`"))
+        }
+    }
+    if lines.length() != deps_index + 1 + dep_count then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_corrupt,
+            message: "invalid cache input metadata: expected " + string(deps_index + 1 + dep_count)
+                + " lines, got " + string(lines.length())))
+    }
+    let mutable flags: [string] = []
+    let mutable fi = 0
+    while fi < flag_count {
+        let mutable flag_hex = ""
+        when stage1_cache_incremental_input_meta_field(lines, 7 + fi, "flag ", "flag") is {
+            Result.ok(value: value) => { flag_hex = value }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
+        when stage1_cache_incremental_unhex_field(flag_hex) is {
+            Result.ok(value: decoded) => { flags.push(decoded) }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
+        fi += 1
+    }
+    let mutable deps: [Stage1IncrementalDependency] = []
+    let mutable di = 0
+    while di < dep_count {
+        let line = lines[deps_index + 1 + di]
+        let parts = strings.split(line, " ")
+        if parts.length() != 3 or parts[0] != "dep" then {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_corrupt,
+                message: "invalid cache input metadata: malformed dependency line `" + line + "`"))
+        }
+        let mutable dep_name = ""
+        when stage1_cache_incremental_unhex_field(parts[1]) is {
+            Result.ok(value: decoded) => { dep_name = decoded }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
+        when stage1_cache_validate_hash(parts[2]) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: _) => {
+                return Result.error(problem: stage1_cache_error(
+                    kind: Stage1CacheErrorKind.cache_corrupt,
+                    message: "invalid cache input metadata: malformed dependency hash `" + parts[2] + "`"))
+            }
+        }
+        deps.push(Stage1IncrementalDependency(dep_name: dep_name, dep_hash: parts[2]))
+        di += 1
+    }
+    let mutable build_id = ""
+    when stage1_cache_incremental_unhex_field(build_hex) is {
+        Result.ok(value: decoded) => { build_id = decoded }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable profile = ""
+    when stage1_cache_incremental_unhex_field(profile_hex) is {
+        Result.ok(value: decoded) => { profile = decoded }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable target = ""
+    when stage1_cache_incremental_unhex_field(target_hex) is {
+        Result.ok(value: decoded) => { target = decoded }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    when stage1_cache_validate_key(key) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_corrupt,
+                message: "invalid cache input metadata: " + e.message))
+        }
+    }
+    when stage1_cache_validate_hash(source_hash) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_corrupt,
+                message: "invalid cache input metadata: " + e.message))
+        }
+    }
+    return Result.ok(value: Stage1IncrementalInputMeta(
+        im_key: key,
+        im_build_id: build_id,
+        im_source_hash: source_hash,
+        im_profile: profile,
+        im_target: target,
+        im_flags: flags,
+        im_deps: deps))
+}
+
+function stage1_cache_incremental_string_lists_equal(a: [string], b: [string]) -> boolean {
+    if a.length() != b.length() then {
+        return false
+    }
+    let mutable i = 0
+    while i < a.length() {
+        if a[i] != b[i] then {
+            return false
+        }
+        i += 1
+    }
+    return true
+}
+
+function stage1_cache_incremental_deps_equal(a: [Stage1IncrementalDependency], b: [Stage1IncrementalDependency]) -> boolean {
+    if a.length() != b.length() then {
+        return false
+    }
+    let mutable i = 0
+    while i < a.length() {
+        if a[i].dep_name != b[i].dep_name or a[i].dep_hash != b[i].dep_hash then {
+            return false
+        }
+        i += 1
+    }
+    return true
+}
+
+function stage1_cache_incremental_input_meta_matches(meta: Stage1IncrementalInputMeta, input: Stage1IncrementalKeyInput, key: string, deps: [Stage1IncrementalDependency]) -> boolean {
+    if meta.im_key != key then {
+        return false
+    }
+    if meta.im_build_id != input.compiler_build_id then {
+        return false
+    }
+    if meta.im_source_hash != input.source_hash then {
+        return false
+    }
+    if meta.im_profile != input.profile then {
+        return false
+    }
+    if meta.im_target != input.target then {
+        return false
+    }
+    if not stage1_cache_incremental_string_lists_equal(meta.im_flags, input.flags) then {
+        return false
+    }
+    return stage1_cache_incremental_deps_equal(meta.im_deps, deps)
+}
+
+function stage1_cache_incremental_write_input_meta(entry_dir: string, meta: Stage1IncrementalInputMeta) -> Result<unit, Stage1CacheError> {
+    let mutable meta_text = ""
+    when stage1_cache_incremental_input_meta_serialize(meta) is {
+        Result.ok(value: value) => { meta_text = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    return stage1_cache_write_file_atomic(
+        stage1_cache_incremental_input_meta_path(entry_dir),
+        bytes.from_string(meta_text),
+        "cache input metadata")
+}
+
+// ---------------------------------------------------------------- incremental store
+
+// Stores raw bytes under the key derived from `input` and `deps`, and
+// persists `input.meta` (key inputs + dependency digests) next to the entry
+// metadata and content.
+function stage1_cache_incremental_store_bytes_with_deps(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, deps: [Stage1IncrementalDependency], data: Bytes) -> Result<Stage1IncrementalStoreResult, Stage1CacheError> {
+    let mutable key = ""
+    when stage1_cache_incremental_key_with_deps_checked(input, deps) is {
         Result.ok(value: value) => { key = value }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
@@ -1103,6 +1538,11 @@ function stage1_cache_incremental_store_bytes(mutable cache: Stage1IncrementalCa
     }
     when stage1_cache_write_bytes(cache.root, cache.kind, key, data) is {
         Result.ok(value: written) => {
+            let meta = stage1_cache_incremental_input_meta_from(input, key, deps)
+            when stage1_cache_incremental_write_input_meta(entry_dir, meta) is {
+                Result.ok(value: _) => { }
+                Result.error(problem: e) => { return Result.error(problem: e) }
+            }
             cache.writes += 1
             return Result.ok(value: Stage1IncrementalStoreResult(
                 key: key,
@@ -1116,9 +1556,19 @@ function stage1_cache_incremental_store_bytes(mutable cache: Stage1IncrementalCa
         message: "incremental store bytes: unreachable"))
 }
 
+function stage1_cache_incremental_store_bytes(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, data: Bytes) -> Result<Stage1IncrementalStoreResult, Stage1CacheError> {
+    let mutable no_deps: [Stage1IncrementalDependency] = []
+    return stage1_cache_incremental_store_bytes_with_deps(cache, input, no_deps, data)
+}
+
 // Stores UTF-8 text byte-exactly (no BOM or newline translation).
+function stage1_cache_incremental_store_text_with_deps(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, deps: [Stage1IncrementalDependency], text: string) -> Result<Stage1IncrementalStoreResult, Stage1CacheError> {
+    return stage1_cache_incremental_store_bytes_with_deps(cache, input, deps, bytes.from_string(text))
+}
+
 function stage1_cache_incremental_store_text(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, text: string) -> Result<Stage1IncrementalStoreResult, Stage1CacheError> {
-    return stage1_cache_incremental_store_bytes(cache, input, bytes.from_string(text))
+    let mutable no_deps: [Stage1IncrementalDependency] = []
+    return stage1_cache_incremental_store_text_with_deps(cache, input, no_deps, text)
 }
 
 // ---------------------------------------------------------------- incremental load
@@ -1148,13 +1598,80 @@ function stage1_cache_incremental_corrupt_diagnostic(mutable cache: Stage1Increm
         message: message)
 }
 
-// Loads raw bytes and verifies metadata, size and SHA-256.  Missing and
-// corrupt entries are returned as `Result.ok` with `payload: Option.none` and
-// a diagnostic (`lookup_miss` / `lookup_corrupt`); corrupt entries are purged.
-// Invalid arguments and I/O failures return `Result.error`.
-function stage1_cache_incremental_load_bytes(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput) -> Result<Stage1IncrementalLookupBytes, Stage1CacheError> {
+// Verifies `input.meta` for an entry whose content already passed the
+// entry.meta/content SHA-256 checks, then checks dependency freshness.
+// Returns Ok(Some(diag)) when the entry must be treated as corrupt or
+// invalidated (the entry directory has already been removed and counters
+// updated), Ok(None) when the entry is valid, or Error for I/O failures.
+function stage1_cache_incremental_verify_entry(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, deps: [Stage1IncrementalDependency], key: string, entry_dir: string) -> Result<Option<Stage1IncrementalDiagnostic>, Stage1CacheError> {
+    let meta_path = stage1_cache_incremental_input_meta_path(entry_dir)
+    if not filesystem.exists(meta_path) then {
+        let diag = stage1_cache_incremental_corrupt_diagnostic(
+            cache, key, entry_dir, "missing cache input metadata `" + meta_path + "`")
+        return Result.ok(value: Option.some(value: diag))
+    }
+    let mutable text = ""
+    when filesystem.read_text(meta_path) is {
+        Result.ok(value: value) => { text = value }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_io_error(
+                "read cache input metadata `" + meta_path + "`", e))
+        }
+    }
+    let mutable meta = Stage1IncrementalInputMeta(
+        im_key: "", im_build_id: "", im_source_hash: "", im_profile: "",
+        im_target: "", im_flags: [], im_deps: [])
+    when stage1_cache_incremental_input_meta_parse(text) is {
+        Result.ok(value: parsed) => { meta = parsed }
+        Result.error(problem: e) => {
+            let diag = stage1_cache_incremental_corrupt_diagnostic(
+                cache, key, entry_dir, e.message + " in `" + meta_path + "`")
+            return Result.ok(value: Option.some(value: diag))
+        }
+    }
+    if not stage1_cache_incremental_input_meta_matches(meta, input, key, deps) then {
+        let diag = stage1_cache_incremental_corrupt_diagnostic(
+            cache, key, entry_dir, "cache input metadata mismatch in `" + meta_path + "`")
+        return Result.ok(value: Option.some(value: diag))
+    }
+    let mutable di = 0
+    while di < deps.length() {
+        let dep = deps[di]
+        if not stage1_cache_file_matches_hash(dep.dep_name, dep.dep_hash) then {
+            let mutable message = "dependency `" + dep.dep_name + "` changed (expected " + dep.dep_hash + ")"
+            if filesystem.exists(entry_dir) then {
+                when filesystem.remove_all(entry_dir) is {
+                    Result.ok(value: _) => {
+                        message = message + " (stale entry removed)"
+                    }
+                    Result.error(problem: cleanup) => {
+                        message = message + " (stale entry cleanup failed: " + cleanup.message + ")"
+                    }
+                }
+            }
+            cache.misses += 1
+            let diag = Stage1IncrementalDiagnostic(
+                status: Stage1IncrementalLookupStatus.lookup_invalidated,
+                kind: cache.kind,
+                key: key,
+                entry_path: entry_dir,
+                message: message)
+            return Result.ok(value: Option.some(value: diag))
+        }
+        di += 1
+    }
+    return Result.ok(value: Option.none)
+}
+
+// Loads raw bytes and verifies metadata, size, SHA-256, persisted input
+// metadata and dependency freshness.  Missing and corrupt entries are
+// returned as `Result.ok` with `payload: Option.none` and a diagnostic
+// (`lookup_miss` / `lookup_corrupt` / `lookup_invalidated`); corrupt and
+// stale entries are purged.  Invalid arguments and I/O failures return
+// `Result.error`.
+function stage1_cache_incremental_load_bytes_with_deps(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, deps: [Stage1IncrementalDependency]) -> Result<Stage1IncrementalLookupBytes, Stage1CacheError> {
     let mutable key = ""
-    when stage1_cache_incremental_key_checked(input) is {
+    when stage1_cache_incremental_key_with_deps_checked(input, deps) is {
         Result.ok(value: value) => { key = value }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
@@ -1165,6 +1682,19 @@ function stage1_cache_incremental_load_bytes(mutable cache: Stage1IncrementalCac
     }
     when stage1_cache_read_bytes(cache.root, cache.kind, key) is {
         Result.ok(value: data) => {
+            when stage1_cache_incremental_verify_entry(cache, input, deps, key, entry_dir) is {
+                Result.ok(value: maybe_diag) => {
+                    when maybe_diag is {
+                        Option.some(value: diag) => {
+                            return Result.ok(value: Stage1IncrementalLookupBytes(
+                                diagnostic: diag,
+                                payload: Option.none))
+                        }
+                        Option.none => { }
+                    }
+                }
+                Result.error(problem: e) => { return Result.error(problem: e) }
+            }
             cache.hits += 1
             let diag = Stage1IncrementalDiagnostic(
                 status: Stage1IncrementalLookupStatus.lookup_hit,
@@ -1213,11 +1743,16 @@ function stage1_cache_incremental_load_bytes(mutable cache: Stage1IncrementalCac
         message: "incremental load bytes: unreachable"))
 }
 
+function stage1_cache_incremental_load_bytes(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput) -> Result<Stage1IncrementalLookupBytes, Stage1CacheError> {
+    let mutable no_deps: [Stage1IncrementalDependency] = []
+    return stage1_cache_incremental_load_bytes_with_deps(cache, input, no_deps)
+}
+
 // Loads verified content as UTF-8 text.  Invalid UTF-8 stored in an otherwise
 // intact entry is treated and purged as a corrupt miss.
-function stage1_cache_incremental_load_text(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput) -> Result<Stage1IncrementalLookupText, Stage1CacheError> {
+function stage1_cache_incremental_load_text_with_deps(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, deps: [Stage1IncrementalDependency]) -> Result<Stage1IncrementalLookupText, Stage1CacheError> {
     let mutable key = ""
-    when stage1_cache_incremental_key_checked(input) is {
+    when stage1_cache_incremental_key_with_deps_checked(input, deps) is {
         Result.ok(value: value) => { key = value }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
@@ -1228,6 +1763,19 @@ function stage1_cache_incremental_load_text(mutable cache: Stage1IncrementalCach
     }
     when stage1_cache_read_text(cache.root, cache.kind, key) is {
         Result.ok(value: text) => {
+            when stage1_cache_incremental_verify_entry(cache, input, deps, key, entry_dir) is {
+                Result.ok(value: maybe_diag) => {
+                    when maybe_diag is {
+                        Option.some(value: diag) => {
+                            return Result.ok(value: Stage1IncrementalLookupText(
+                                diagnostic: diag,
+                                payload: Option.none))
+                        }
+                        Option.none => { }
+                    }
+                }
+                Result.error(problem: e) => { return Result.error(problem: e) }
+            }
             cache.hits += 1
             let diag = Stage1IncrementalDiagnostic(
                 status: Stage1IncrementalLookupStatus.lookup_hit,
@@ -1274,4 +1822,150 @@ function stage1_cache_incremental_load_text(mutable cache: Stage1IncrementalCach
     return Result.error(problem: stage1_cache_error(
         kind: Stage1CacheErrorKind.cache_io_failure,
         message: "incremental load text: unreachable"))
+}
+
+function stage1_cache_incremental_load_text(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput) -> Result<Stage1IncrementalLookupText, Stage1CacheError> {
+    let mutable no_deps: [Stage1IncrementalDependency] = []
+    return stage1_cache_incremental_load_text_with_deps(cache, input, no_deps)
+}
+
+// ---------------------------------------------------------------- invalidation / purge
+
+// Removes the entry for `input` (no dependencies) if present.  Returns true
+// when an entry directory was removed, false when there was nothing to remove.
+function stage1_cache_incremental_invalidate(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput) -> Result<boolean, Stage1CacheError> {
+    let mutable key = ""
+    when stage1_cache_incremental_key_checked(input) is {
+        Result.ok(value: value) => { key = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable entry_dir = ""
+    when stage1_cache_dir(cache.root, cache.kind, key) is {
+        Result.ok(value: value) => { entry_dir = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    if not filesystem.exists(entry_dir) then {
+        return Result.ok(value: false)
+    }
+    when filesystem.remove_all(entry_dir) is {
+        Result.ok(value: _) => { return Result.ok(value: true) }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_io_error(
+                "remove cache entry `" + entry_dir + "`", e))
+        }
+    }
+    return Result.ok(value: false)
+}
+
+// Removes every key-shaped entry directory under `<root>/<kind>` and returns
+// the number of removed entries.
+function stage1_cache_incremental_purge(mutable cache: Stage1IncrementalCache) -> Result<integer, Stage1CacheError> {
+    if cache.root == "" then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_invalid_argument,
+            message: "incremental cache root must not be empty"))
+    }
+    when stage1_cache_validate_kind(cache.kind) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let kind_dir = path.join([cache.root, cache.kind])
+    if not filesystem.exists(kind_dir) then {
+        return Result.ok(value: 0)
+    }
+    let mutable entries: [DirEntry] = []
+    when filesystem.list_directory(kind_dir) is {
+        Result.ok(value: listed) => { entries = listed }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_io_error(
+                "list cache directory `" + kind_dir + "`", e))
+        }
+    }
+    let mutable removed = 0
+    let mutable i = 0
+    while i < entries.length() {
+        let entry = entries[i]
+        if entry.is_directory and stage1_cache_is_lower_hex(entry.name, STAGE1_CACHE_KEY_HEX_SIZE) then {
+            let entry_dir = path.join([kind_dir, entry.name])
+            when filesystem.remove_all(entry_dir) is {
+                Result.ok(value: _) => { removed += 1 }
+                Result.error(problem: e) => {
+                    return Result.error(problem: stage1_cache_io_error(
+                        "remove cache entry `" + entry_dir + "`", e))
+                }
+            }
+        }
+        i += 1
+    }
+    return Result.ok(value: removed)
+}
+
+// True when a complete, metadata-consistent entry exists for `input` (no
+// dependencies).  Corrupt or mismatched metadata reports false.
+function stage1_cache_incremental_has_entry(cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput) -> Result<boolean, Stage1CacheError> {
+    let mutable key = ""
+    when stage1_cache_incremental_key_checked(input) is {
+        Result.ok(value: value) => { key = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable entry_dir = ""
+    when stage1_cache_dir(cache.root, cache.kind, key) is {
+        Result.ok(value: value) => { entry_dir = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    if not filesystem.is_file(stage1_cache_metadata_path(entry_dir)) then {
+        return Result.ok(value: false)
+    }
+    if not filesystem.is_file(stage1_cache_data_path(entry_dir)) then {
+        return Result.ok(value: false)
+    }
+    let meta_path = stage1_cache_incremental_input_meta_path(entry_dir)
+    if not filesystem.is_file(meta_path) then {
+        return Result.ok(value: false)
+    }
+    let mutable text = ""
+    when filesystem.read_text(meta_path) is {
+        Result.ok(value: value) => { text = value }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_io_error(
+                "read cache input metadata `" + meta_path + "`", e))
+        }
+    }
+    when stage1_cache_incremental_input_meta_parse(text) is {
+        Result.ok(value: meta) => {
+            let mutable no_deps: [Stage1IncrementalDependency] = []
+            return Result.ok(value: stage1_cache_incremental_input_meta_matches(meta, input, key, no_deps))
+        }
+        Result.error(problem: _) => { return Result.ok(value: false) }
+    }
+    return Result.ok(value: false)
+}
+
+// Reads and parses the persisted `input.meta` for `input` (no dependencies).
+function stage1_cache_incremental_read_input_meta(cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput) -> Result<Stage1IncrementalInputMeta, Stage1CacheError> {
+    let mutable key = ""
+    when stage1_cache_incremental_key_checked(input) is {
+        Result.ok(value: value) => { key = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable entry_dir = ""
+    when stage1_cache_dir(cache.root, cache.kind, key) is {
+        Result.ok(value: value) => { entry_dir = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let meta_path = stage1_cache_incremental_input_meta_path(entry_dir)
+    if not filesystem.exists(meta_path) then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_missing,
+            message: "cache input metadata not found: `" + meta_path + "`"))
+    }
+    let mutable text = ""
+    when filesystem.read_text(meta_path) is {
+        Result.ok(value: value) => { text = value }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_io_error(
+                "read cache input metadata `" + meta_path + "`", e))
+        }
+    }
+    return stage1_cache_incremental_input_meta_parse(text)
 }

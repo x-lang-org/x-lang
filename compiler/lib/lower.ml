@@ -670,7 +670,8 @@ let native_intrinsics =
     ("__x_win_CreatePipe", 4, "integer");
     ("__x_win_WaitForSingleObject", 2, "integer");
     ("__x_win_GetExitCodeProcess", 2, "integer");
-    ("__x_win_TerminateProcess", 2, "integer") ]
+    ("__x_win_TerminateProcess", 2, "integer");
+    ("__x_linux_syscall", 7, "integer") ]
 
 let native_intrinsic_lookup name = List.find_opt (fun (n, _, _) -> n = name) native_intrinsics
 

@@ -15,6 +15,14 @@
 //
 // Inline assembly (`asm`/`naked_asm`) and top-level `asm` declarations are
 // lowered like OCaml lower.ml's EInlineAsm / DGlobalAsm.
+//
+// Native `__x_*` intrinsics: the module carries a pure-X table of the Stage 0
+// `lower.ml` native intrinsics (68 entries plus `__x_linux_syscall`, total
+// 69 `(name, arity, return_type)` triples) and lowers calls to them as
+// internal `i_builtin` calls with the same name/arity, inferring integer /
+// boolean / unit result slot kinds from the table (matching Stage 0
+// `native_codegen.ml`'s intrinsic signatures).  The table is exposed through
+// `stage1_lower_native_intrinsic_lookup(name)`.
 
 module stage1_lower
 
@@ -775,6 +783,86 @@ constant STAGE1_LOWER_RUNTIME_BUILTIN_ARITIES: [(string, integer)] = [
     ("_runtime_native_mem_write_u32", 2),
 ]
 
+// Native-backend intrinsics used by the pure-X native runtime
+// (`compiler/lib/native_runtime.x`).  Mirrors `native_intrinsics` in
+// `compiler/lib/lower.ml`: (name, arity, result type).  Result types are
+// "integer", "boolean", "unit", "float" or "any"; the type inference below
+// mirrors lower.ml (integer/boolean/unit set a static slot type, float/any
+// stay unknown).  `__x_win_*` names are Win32 ANSI APIs lowered by the native
+// backend to direct kernel32 imports; `__x_linux_syscall` takes
+// (nr, a1..a6) and returns the raw syscall result.
+constant STAGE1_LOWER_NATIVE_INTRINSICS: [(string, integer, string)] = [
+    ("__x_addr_of", 1, "integer"),
+    ("__x_ptr_of", 1, "any"),
+    ("__x_tag", 1, "integer"),
+    ("__x_payload", 1, "integer"),
+    ("__x_unbox_int", 1, "integer"),
+    ("__x_hi32", 1, "integer"),
+    ("__x_lo32", 1, "integer"),
+    ("__x_bits_to_float", 1, "float"),
+    ("__x_sqrt_raw", 1, "float"),
+    ("__x_float_abs", 1, "float"),
+    ("__x_i64_to_float", 1, "float"),
+    ("__x_i64_neg", 1, "integer"),
+    ("__x_i64_not", 1, "integer"),
+    ("__x_alloc", 1, "integer"),
+    ("__x_load_s64", 2, "integer"),
+    ("__x_store_s64", 3, "unit"),
+    ("__x_load_u64v", 2, "any"),
+    ("__x_store_u64v", 3, "unit"),
+    ("__x_load_u8", 2, "integer"),
+    ("__x_store_u8", 3, "unit"),
+    ("__x_load_u32", 2, "integer"),
+    ("__x_store_u32", 3, "unit"),
+    ("__x_write_stdout", 2, "unit"),
+    ("__x_write_stderr", 1, "unit"),
+    ("__x_exit", 1, "unit"),
+    ("__x_ctx_switch", 2, "unit"),
+    ("__x_trampoline_addr", 0, "integer"),
+    ("__x_invoke_closure_raw", 3, "any"),
+    ("__x_state_addr", 1, "integer"),
+    ("__x_bits_eq", 2, "boolean"),
+    ("__x_char_of_int", 1, "any"),
+    ("__x_i64_cmp", 2, "integer"),
+    ("__x_ft_hi", 1, "integer"),
+    ("__x_ft_lo", 1, "integer"),
+    ("__x_rt_none", 0, "any"),
+    ("__x_ft_to_ns", 1, "any"),
+    ("__x_win_GetStdHandle", 1, "integer"),
+    ("__x_win_WriteFile", 5, "integer"),
+    ("__x_win_ReadFile", 5, "integer"),
+    ("__x_win_CloseHandle", 1, "integer"),
+    ("__x_win_SetHandleInformation", 3, "integer"),
+    ("__x_win_GetLastError", 0, "integer"),
+    ("__x_win_CreateFileA", 7, "integer"),
+    ("__x_win_GetFileSize", 2, "integer"),
+    ("__x_win_SetFilePointer", 4, "integer"),
+    ("__x_win_SetEndOfFile", 1, "integer"),
+    ("__x_win_DeleteFileA", 1, "integer"),
+    ("__x_win_CreateDirectoryA", 2, "integer"),
+    ("__x_win_RemoveDirectoryA", 1, "integer"),
+    ("__x_win_GetFileAttributesA", 1, "integer"),
+    ("__x_win_GetFileAttributesExA", 3, "integer"),
+    ("__x_win_SetFileAttributesA", 2, "integer"),
+    ("__x_win_SetFileTime", 4, "integer"),
+    ("__x_win_GetFullPathNameA", 4, "integer"),
+    ("__x_win_GetTempPathA", 2, "integer"),
+    ("__x_win_CreateHardLinkA", 3, "integer"),
+    ("__x_win_GetCurrentProcessId", 0, "integer"),
+    ("__x_win_GetComputerNameA", 2, "integer"),
+    ("__x_win_GetSystemInfo", 1, "integer"),
+    ("__x_win_GetEnvironmentVariableA", 3, "integer"),
+    ("__x_win_SetEnvironmentVariableA", 2, "integer"),
+    ("__x_win_GetEnvironmentStringsA", 0, "integer"),
+    ("__x_win_FreeEnvironmentStringsA", 1, "integer"),
+    ("__x_win_CreateProcessA", 10, "integer"),
+    ("__x_win_CreatePipe", 4, "integer"),
+    ("__x_win_WaitForSingleObject", 2, "integer"),
+    ("__x_win_GetExitCodeProcess", 2, "integer"),
+    ("__x_win_TerminateProcess", 2, "integer"),
+    ("__x_linux_syscall", 7, "integer"),
+]
+
 // ---------------------------------------------------------------- error helpers
 
 function stage1_lower_fail(pos: Stage1AstPos, message: string) {
@@ -1253,12 +1341,28 @@ function stage1_lower_runtime_builtin_arity(name: string) -> Option<integer> {
     return Option.none
 }
 
+function stage1_lower_native_intrinsic_lookup(name: string) -> Option<(integer, string)> {
+    let mutable i = 0
+    while i < STAGE1_LOWER_NATIVE_INTRINSICS.length() {
+        let (bname, arity, ret) = STAGE1_LOWER_NATIVE_INTRINSICS[i]
+        if bname == name then {
+            return Option.some(value: (arity, ret))
+        }
+        i += 1
+    }
+    return Option.none
+}
+
 function stage1_lower_is_builtin_name(name: string) -> boolean {
     if stage1_lower_list_contains_string(STAGE1_LOWER_FIXED_BUILTIN_NAMES, name) then {
         return true
     }
     when stage1_lower_runtime_builtin_arity(name) is {
         Option.some(value: _arity) => { return true }
+        Option.none => { }
+    }
+    when stage1_lower_native_intrinsic_lookup(name) is {
+        Option.some(value: _info) => { return true }
         Option.none => { return false }
     }
     return false
@@ -1983,6 +2087,20 @@ function stage1_lower_infer_index_set(mutable ctx: Stage1LowerCtx, obj: integer,
 }
 
 function stage1_lower_infer_builtin(mutable ctx: Stage1LowerCtx, dst: integer, name: string, slots: [integer]) {
+    when stage1_lower_native_intrinsic_lookup(name) is {
+        Option.some(value: info) => {
+            let (_arity, ret) = info
+            if ret == "integer" then {
+                stage1_lower_set_slot_type(ctx, dst, stage1_lower_typ_basic("integer"))
+            } else if ret == "boolean" then {
+                stage1_lower_set_slot_type(ctx, dst, stage1_lower_typ_basic("boolean"))
+            } else if ret == "unit" then {
+                stage1_lower_set_slot_type(ctx, dst, stage1_lower_typ_basic("unit"))
+            }
+            return
+        }
+        Option.none => { }
+    }
     if name == "argument_integer" or name == "parse_integer" or name == "length" or name == "strings.length" then {
         stage1_lower_set_slot_type(ctx, dst, stage1_lower_typ_basic("integer"))
     } else if (name == "argument_string" or name == "format_fixed" or name == "strings.fixed"
@@ -3660,6 +3778,13 @@ function stage1_lower_lower_builtin(
     }
     when stage1_lower_runtime_builtin_arity(name) is {
         Option.some(value: arity) => {
+            return stage1_lower_lower_and_builtin(ctx, pos, name, name, arity, args)
+        }
+        Option.none => { }
+    }
+    when stage1_lower_native_intrinsic_lookup(name) is {
+        Option.some(value: info) => {
+            let (arity, _ret) = info
             return stage1_lower_lower_and_builtin(ctx, pos, name, name, arity, args)
         }
         Option.none => {
@@ -7345,6 +7470,22 @@ function stage1_lower_inferred_builtin_result(
     types: [Stage1LowerInferred],
     n: integer,
     slots: [integer]) -> Stage1LowerInferred {
+    when stage1_lower_native_intrinsic_lookup(name) is {
+        Option.some(value: info) => {
+            let (_arity, ret) = info
+            if ret == "integer" then {
+                return stage1_lower_inferred_basic("integer")
+            }
+            if ret == "boolean" then {
+                return stage1_lower_inferred_basic("boolean")
+            }
+            if ret == "unit" then {
+                return stage1_lower_inferred_basic("unit")
+            }
+            return Stage1LowerInferred.itop
+        }
+        Option.none => { }
+    }
     if name == "argument_integer" or name == "parse_integer" or name == "length" or name == "strings.length" then {
         return stage1_lower_inferred_basic("integer")
     }

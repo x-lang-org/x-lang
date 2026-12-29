@@ -283,8 +283,33 @@
 //     length out of scalar byte loops (`while i < s.length()`).  The pass
 //     runs to a bounded fixed point (4 rounds) so chains of invariant
 //     instructions hoist together.
-//   - No SSA/MIR, SROA, inlining, strength reduction, boundary-check
-//     elimination or TCO here; those belong to later Phase 2 work.
+//   - Strength reduction (release only, `strength_reduce` pass): statically
+//     int `x / d` and `x % d` with a known block-local constant divisor
+//     d = +/-2^k (k in 1..62; -1 and INT64_MIN excluded) become non-trapping
+//     shift/mask/add/sub sequences with fresh int temporaries appended after
+//     the function's existing slots; `x * 2` becomes `x + x` (checked add
+//     traps exactly when checked mul by 2 overflows).  Checked `x * 2^k`
+//     for k > 1 is not rewritten to `<<` because `<<` wraps on overflow
+//     while checked `*` traps.  The divisor constant is tracked block-locally
+//     from `i_const_int` definitions and cross-block only for slots defined
+//     by exactly one `i_const_int` in the function.  Fresh temporaries carry
+//     no static kind metadata (`sk_unknown`), so codegen uses the generic
+//     boxed helpers whose checked semantics and panic messages match the
+//     fast paths.  Fresh slots are appended to `xnslots` (and init_slots for
+//     the global init body); existing slot numbering is unchanged.
+//   - Small-function inlining (release only, `inline` pass): calls
+//     `i_call(dst, name, args)` to straight-line callees of at most 6
+//     instructions with a single value-returning `i_return`, known scalar
+//     kinds for every instruction, no labels/control flow/throws/calls, and
+//     1..4 call sites in the program are cloned into the caller with fresh
+//     slots appended after the caller's slots (cloned slots inherit the
+//     callee's static scalar kinds); arguments are copied into cloned
+//     parameter slots, callee instructions are remapped by the slot offset,
+//     and the returned slot is copied into `dst`.  Trap behavior is
+//     preserved exactly (the same checked operations execute at the call
+//     site).  Non-scalar/boxed/effectful callees are not inlined.
+//   - No SSA/MIR, SROA, boundary-check elimination or TCO here; those belong
+//     to the MIR/SSA pipeline modules.
 
 module stage1_opt
 
@@ -3639,6 +3664,678 @@ function stage1_opt_branch_body(body: [Stage1XirInstr], kinds: [Stage1XirScalarK
     return Stage1OptBodyResult(body: out, changed: changed)
 }
 
+// ---------------------------------------------------------------- strength reduction (int power-of-two div/rem, mul 2)
+
+// Stage1 strength reduction for statically typed int binary operations whose
+// divisor is a known power of two (|d| = 2^k, k in 1..62; d = -1 and
+// INT64_MIN are excluded).  Every replacement sequence preserves the checked
+// int64 semantics of the generic fast path (`div` / `rem` in
+// stage1_codegen.x): the divisor is non-zero and not -1, so neither division
+// by zero nor INT64_MIN / -1 can occur, and the bias formula
+//   bias = (x >> 63) & (|d| - 1)
+// makes `x + bias` overflow-free for every int64 x (x >= 0 adds 0, x < 0 adds
+// at most 2^62 - 1 and stays <= 2^62 - 2), so no replacement trap is
+// introduced.  For x / d: q = (x + bias) >> k, negated when d < 0; since
+// |q| <= 2^62 the negation cannot trap.  For x % d: r = ((x + bias) & (|d| -
+// 1)) - bias.  `x * 2` becomes `x + x` (checked add traps exactly when
+// checked mul by 2 overflows).  Checked `x * 2^k` for k > 1 is deliberately
+// NOT rewritten to `<<`: the `<<` fast path wraps on overflow while `*`
+// traps.
+//
+// The divisor constant is tracked block-locally (`i_const_int` definitions,
+// killed at labels and on any redefinition of the slot) and cross-block for
+// slots that are `i_const_int` in exactly one position of the function and
+// never otherwise defined.  Replacement uses fresh int temporaries appended
+// to the body; the caller extends `xslot_kinds`/`xnslots` when the pass
+// reports `fresh_slots`.  The pass is idempotent: rewritten operations never
+// match again (their operands are non-const ints and the op is `>>`, `&`, `+`,
+// `-`, `*`).
+
+record Stage1OptStrengthResult {
+    body: [Stage1XirInstr],
+    changed: boolean,
+    fresh_slots: integer,
+}
+
+function stage1_opt_sr_is_pow2(d: integer) -> boolean {
+    if d < 2 then {
+        return false
+    }
+    return (d & (d - 1)) == 0
+}
+
+function stage1_opt_sr_pow2_log2(d: integer) -> integer {
+    let mutable k = 0
+    let mutable v = d
+    while v > 1 {
+        v = v >> 1
+        k += 1
+    }
+    return k
+}
+
+function stage1_opt_sr_int64_min() -> integer {
+    return stage1_opt_int64_min()
+}
+
+function stage1_opt_sr_int_const_instr(dst: integer, value: integer) -> Stage1XirInstr {
+    return Stage1XirInstr.i_const_int(payload: Stage1XirConstInt(dst: dst, value: value))
+}
+
+function stage1_opt_sr_div_seq(mutable fresh: [integer], base: integer, dst: integer, x: integer, d: integer, k: integer, negative: boolean) -> [Stage1XirInstr] {
+    let mutable out: [Stage1XirInstr] = []
+    let c63 = base + fresh.length()
+    fresh.push(0)
+    let t_sign = base + fresh.length()
+    fresh.push(0)
+    let c_mask = base + fresh.length()
+    fresh.push(0)
+    let t_bias = base + fresh.length()
+    fresh.push(0)
+    let t_sum = base + fresh.length()
+    fresh.push(0)
+    let c_k = base + fresh.length()
+    fresh.push(0)
+    out.push(stage1_opt_sr_int_const_instr(c63, 63))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_sign, op: ">>", left: x, right: c63)))
+    out.push(stage1_opt_sr_int_const_instr(c_mask, d - 1))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_bias, op: "&", left: t_sign, right: c_mask)))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_sum, op: "+", left: x, right: t_bias)))
+    out.push(stage1_opt_sr_int_const_instr(c_k, k))
+    if negative then {
+        let t_q = base + fresh.length()
+        fresh.push(0)
+        out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_q, op: ">>", left: t_sum, right: c_k)))
+        out.push(Stage1XirInstr.i_unary(payload: Stage1XirUnary(dst: dst, op: "-", src: t_q)))
+    } else {
+        out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: dst, op: ">>", left: t_sum, right: c_k)))
+    }
+    return out
+}
+
+function stage1_opt_sr_rem_seq(mutable fresh: [integer], base: integer, dst: integer, x: integer, d: integer) -> [Stage1XirInstr] {
+    let mutable out: [Stage1XirInstr] = []
+    let c63 = base + fresh.length()
+    fresh.push(0)
+    let t_sign = base + fresh.length()
+    fresh.push(0)
+    let c_mask = base + fresh.length()
+    fresh.push(0)
+    let t_bias = base + fresh.length()
+    fresh.push(0)
+    let t_sum = base + fresh.length()
+    fresh.push(0)
+    let t_low = base + fresh.length()
+    fresh.push(0)
+    out.push(stage1_opt_sr_int_const_instr(c63, 63))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_sign, op: ">>", left: x, right: c63)))
+    out.push(stage1_opt_sr_int_const_instr(c_mask, d - 1))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_bias, op: "&", left: t_sign, right: c_mask)))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_sum, op: "+", left: x, right: t_bias)))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_low, op: "&", left: t_sum, right: c_mask)))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: dst, op: "-", left: t_low, right: t_bias)))
+    return out
+}
+
+// Count definitions per slot across the body; returns a list of definition
+// counts (slots >= list length count as 0 when looked up via helper).
+function stage1_opt_sr_append_defs(ud: Stage1OptUsesDefs, mutable defs: [integer]) -> [integer] {
+    let mutable di = 0
+    while di < ud.defs.length() {
+        let d = ud.defs[di]
+        if d >= 0 and d < defs.length() then {
+            defs[d] += 1
+        }
+        di += 1
+    }
+    return defs
+}
+
+function stage1_opt_strength_reduce_body(body: [Stage1XirInstr], kinds: [Stage1XirScalarKind]) -> Stage1OptStrengthResult {
+    let nslots = kinds.length()
+    let mutable def_counts: [integer] = []
+    let mutable i = 0
+    while i < nslots {
+        def_counts.push(0)
+        i += 1
+    }
+    i = 0
+    while i < body.length() {
+        let ud = stage1_opt_uses_defs(body[i])
+        def_counts = stage1_opt_sr_append_defs(ud, def_counts)
+        i += 1
+    }
+    // Single constant-int definitions that are never otherwise defined.
+    let mutable ghas: [boolean] = []
+    let mutable gval: [integer] = []
+    i = 0
+    while i < nslots {
+        ghas.push(false)
+        gval.push(0)
+        i += 1
+    }
+    i = 0
+    while i < body.length() {
+        when body[i] is {
+            Stage1XirInstr.i_const_int(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots and def_counts[p.dst] == 1 then {
+                    ghas[p.dst] = true
+                    gval[p.dst] = p.value
+                }
+            }
+            _ => { }
+        }
+        i += 1
+    }
+    let mutable local_const: {integer: integer} = {}
+    let mutable out: [Stage1XirInstr] = []
+    let mutable fresh: [integer] = []
+    let mutable changed = false
+    i = 0
+    while i < body.length() {
+        let instr = body[i]
+        let mutable handled = false
+        when instr is {
+            Stage1XirInstr.i_label(label: _label) => {
+                maps.clear(local_const)
+            }
+            Stage1XirInstr.i_const_int(payload: p) => {
+                maps.set(local_const, p.dst, p.value)
+            }
+            Stage1XirInstr.i_binary(payload: p) => {
+                let kd = stage1_opt_kind_code(stage1_opt_kind_at(kinds, p.dst))
+                let kl = stage1_opt_kind_code(stage1_opt_kind_at(kinds, p.left))
+                let kr = stage1_opt_kind_code(stage1_opt_kind_at(kinds, p.right))
+                if kd == 1 and kl == 1 and kr == 1 then {
+                    let op = p.op
+                    if op == "/" or op == "%" or op == "*" then {
+                        let lknown = maps.contains_key(local_const, p.left) or ghas[p.left]
+                        let mutable rknown = false
+                        let mutable rv = 0
+                        when maps.get(local_const, p.right) is {
+                            Option.some(value: cv) => { rknown = true; rv = cv }
+                            Option.none => {
+                                if ghas[p.right] then {
+                                    rknown = true
+                                    rv = gval[p.right]
+                                }
+                            }
+                        }
+                        if rknown and not lknown then {
+                            if op == "*" and rv == 2 then {
+                                out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: p.dst, op: "+", left: p.left, right: p.left)))
+                                handled = true
+                                changed = true
+                            } else if op == "/" and rv >= 2 and stage1_opt_sr_is_pow2(rv) then {
+                                let seq = stage1_opt_sr_div_seq(fresh, nslots, p.dst, p.left, rv, stage1_opt_sr_pow2_log2(rv), false)
+                                let mutable si = 0
+                                while si < seq.length() {
+                                    out.push(seq[si])
+                                    si += 1
+                                }
+                                handled = true
+                                changed = true
+                            } else if op == "/" and rv <= -2 and rv != stage1_opt_sr_int64_min() then {
+                                let ad = -rv
+                                if stage1_opt_sr_is_pow2(ad) then {
+                                    let seq = stage1_opt_sr_div_seq(fresh, nslots, p.dst, p.left, ad, stage1_opt_sr_pow2_log2(ad), true)
+                                    let mutable si = 0
+                                    while si < seq.length() {
+                                        out.push(seq[si])
+                                        si += 1
+                                    }
+                                    handled = true
+                                    changed = true
+                                }
+                            } else if op == "%" and rv >= 2 and stage1_opt_sr_is_pow2(rv) then {
+                                let seq = stage1_opt_sr_rem_seq(fresh, nslots, p.dst, p.left, rv)
+                                let mutable si = 0
+                                while si < seq.length() {
+                                    out.push(seq[si])
+                                    si += 1
+                                }
+                                handled = true
+                                changed = true
+                            } else if op == "%" and rv <= -2 and rv != stage1_opt_sr_int64_min() then {
+                                let ad = -rv
+                                if stage1_opt_sr_is_pow2(ad) then {
+                                    let seq = stage1_opt_sr_rem_seq(fresh, nslots, p.dst, p.left, ad)
+                                    let mutable si = 0
+                                    while si < seq.length() {
+                                        out.push(seq[si])
+                                        si += 1
+                                    }
+                                    handled = true
+                                    changed = true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            _ => { }
+        }
+        if not handled then {
+            out.push(instr)
+        }
+        // Any definition (including the original instruction's dst) kills a
+        // tracked block-local constant unless the instruction itself is the
+        // const_int recorded above.
+        when instr is {
+            Stage1XirInstr.i_const_int(payload: _p) => { }
+            _ => {
+                let ud = stage1_opt_uses_defs(instr)
+                let mutable di = 0
+                while di < ud.defs.length() {
+                    maps.remove(local_const, ud.defs[di])
+                    di += 1
+                }
+            }
+        }
+        i += 1
+    }
+    return Stage1OptStrengthResult(body: out, changed: changed, fresh_slots: fresh.length())
+}
+
+// ---------------------------------------------------------------- small-function inlining (XIR)
+
+// Mirrors the MIR/SSA small-function inliner at the XIR level.  A call
+// `i_call(dst, name, args)` is replaced with a copy of the callee body when
+// the callee:
+//   - is a plain XIR function (not naked, no closure captures, no params that
+//     live in the slot kind table beyond the declared signature);
+//   - has at most `stage1_opt_inline_max_instrs()` (= 6) instructions;
+//   - has a single basic block: its body contains no labels and no control
+//     transfers/throws/fails/rethrows (only straight-line pure/scalar
+//     instructions followed by exactly one `i_return` with a value);
+//   - every instruction is one of the scalar fast-path operations whose
+//     semantics match checked int/bool/float arithmetic already handled by
+//     the optimizer: scalar constants, unary/binary ops, moves, conversions
+//     int<->float, comparisons.  Calls, builtins, method calls, allocations,
+//     loads/stores and other potentially effectful instructions exclude the
+//     callee (conservative, no interprocedural effect analysis).
+//   - the callee is called at 1..`stage1_opt_inline_max_call_sites()` (= 4)
+//     call sites in the whole program (keeps code size bounded).
+// The callee's body is cloned into the caller with fresh slots appended to
+// the caller's slot space (offset = old slot count); arguments are copied
+// into the cloned parameter slots, all other slots are remapped by the same
+// offset, and the callee's returned slot is copied to the call destination.
+// Inlining preserves trap behavior exactly: the generic fallback of each
+// checked operation traps with the same message as the call would, and no
+// trapping instruction is dropped or speculated.  Callees with unknown/boxed
+// slot kinds or non-scalar signatures are not inlined.  The caller's
+// `xslot_kinds` metadata is extended with the callee's per-slot kinds for the
+// cloned slots and `xnslots` grows by the callee's slot count; the callee's
+// existing slot numbers are not changed, only offset by the caller's old slot
+// count.  Cloned slots therefore keep the callee's static scalar kinds and
+// take the same checked fast paths (same panic messages) as the original
+// callee body.
+
+record Stage1OptInlineResult {
+    body: [Stage1XirInstr],
+    changed: boolean,
+    fresh_slots: integer,
+    inlined: integer,
+    fresh_kinds: [Stage1XirScalarKind],
+}
+
+function stage1_opt_inline_max_instrs() -> integer {
+    return 6
+}
+
+function stage1_opt_inline_max_call_sites() -> integer {
+    return 4
+}
+
+function stage1_opt_inline_find_func(prog: Stage1XirProgram, name: string) -> Option<Stage1XirFunc> {
+    let mutable i = 0
+    while i < prog.functions.length() {
+        if prog.functions[i].xname == name then {
+            return Option.some(value: prog.functions[i])
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+function stage1_opt_inline_call_counts(prog: Stage1XirProgram) -> {string: integer} {
+    let mutable counts: {string: integer} = {}
+    let mutable fi = 0
+    while fi < prog.functions.length() {
+        let body = prog.functions[fi].xbody
+        let mutable ii = 0
+        while ii < body.length() {
+            when body[ii] is {
+                Stage1XirInstr.i_call(payload: p) => {
+                    let mutable n = 0
+                    when maps.get(counts, p.name) is {
+                        Option.some(value: existing) => { n = existing }
+                        Option.none => { }
+                    }
+                    maps.set(counts, p.name, n + 1)
+                }
+                _ => { }
+            }
+            ii += 1
+        }
+        fi += 1
+    }
+    return counts
+}
+
+function stage1_opt_inline_count_of(counts: {string: integer}, name: string) -> integer {
+    when maps.get(counts, name) is {
+        Option.some(value: n) => { return n }
+        Option.none => { }
+    }
+    return 0
+}
+
+function stage1_opt_inline_kind_code(kinds: [Stage1XirScalarKind], slot: integer) -> integer {
+    return stage1_opt_kind_code(stage1_opt_kind_at(kinds, slot))
+}
+
+function stage1_opt_inline_instr_ok(instr: Stage1XirInstr, kinds: [Stage1XirScalarKind]) -> boolean {
+    when instr is {
+        Stage1XirInstr.i_const_int(payload: p) => {
+            return stage1_opt_inline_kind_code(kinds, p.dst) == 1
+        }
+        Stage1XirInstr.i_const_bool(payload: p) => {
+            return stage1_opt_inline_kind_code(kinds, p.dst) == 3
+        }
+        Stage1XirInstr.i_const_float_bits(payload: p) => {
+            return stage1_opt_inline_kind_code(kinds, p.dst) == 2
+        }
+        Stage1XirInstr.i_const_char(payload: p) => {
+            return stage1_opt_inline_kind_code(kinds, p.dst) == 4
+        }
+        Stage1XirInstr.i_move(payload: p) => {
+            let ks = stage1_opt_inline_kind_code(kinds, p.src)
+            let kd = stage1_opt_inline_kind_code(kinds, p.dst)
+            return ks != 0 and ks == kd
+        }
+        Stage1XirInstr.i_unary(payload: p) => {
+            let ks = stage1_opt_inline_kind_code(kinds, p.src)
+            let kd = stage1_opt_inline_kind_code(kinds, p.dst)
+            return ks != 0 and ks == kd
+        }
+        Stage1XirInstr.i_binary(payload: p) => {
+            let kl = stage1_opt_inline_kind_code(kinds, p.left)
+            let kr = stage1_opt_inline_kind_code(kinds, p.right)
+            let kd = stage1_opt_inline_kind_code(kinds, p.dst)
+            return kl != 0 and kl == kr and (kd == kl or (kl == 1 and kd == 3))
+        }
+        Stage1XirInstr.i_as_type(payload: p) => {
+            let ks = stage1_opt_inline_kind_code(kinds, p.src)
+            let kd = stage1_opt_inline_kind_code(kinds, p.dst)
+            return ks != 0 and kd != 0
+        }
+        _ => { return false }
+    }
+    return false
+}
+
+function stage1_opt_inline_callee_ok(callee: Stage1XirFunc, call_sites: integer) -> boolean {
+    if call_sites < 1 or call_sites > stage1_opt_inline_max_call_sites() then {
+        return false
+    }
+    if callee.xnaked or callee.xcapture_count != 0 then {
+        return false
+    }
+    let ret_code = stage1_opt_kind_code(callee.xret_kind)
+    if ret_code == 0 then {
+        return false
+    }
+    let body = callee.xbody
+    if body.length() < 1 then {
+        return false
+    }
+    let mutable i = 0
+    let mutable saw_return = false
+    let mutable real_instrs = 0
+    while i < body.length() and not saw_return {
+        when body[i] is {
+            Stage1XirInstr.i_label(label: _label) => { return false }
+            Stage1XirInstr.i_return(value: rv) => {
+                when rv is {
+                    Option.some(value: slot) => {
+                        if stage1_opt_inline_kind_code(callee.xslot_kinds, slot) != ret_code then {
+                            return false
+                        }
+                        saw_return = true
+                    }
+                    Option.none => { return false }
+                }
+            }
+            _ => {
+                if real_instrs >= stage1_opt_inline_max_instrs() then {
+                    return false
+                }
+                if not stage1_opt_inline_instr_ok(body[i], callee.xslot_kinds) then {
+                    return false
+                }
+                real_instrs += 1
+            }
+        }
+        i += 1
+    }
+    if not saw_return then {
+        return false
+    }
+    // Parameters must be distinct scalar slots with known kinds.
+    let mutable pi = 0
+    while pi < callee.xparams.length() {
+        let pslot = callee.xparams[pi]
+        if pslot < 0 or pslot >= callee.xnslots then {
+            return false
+        }
+        if stage1_opt_inline_kind_code(callee.xslot_kinds, pslot) == 0 then {
+            return false
+        }
+        pi += 1
+    }
+    return true
+}
+
+function stage1_opt_inline_remap_slot(slot: integer, base: integer) -> integer {
+    if slot < 0 then {
+        return slot
+    }
+    return base + slot
+}
+
+function stage1_opt_inline_remap_instr(instr: Stage1XirInstr, base: integer) -> Stage1XirInstr {
+    when instr is {
+        Stage1XirInstr.i_const_int(payload: p) => {
+            return Stage1XirInstr.i_const_int(payload: Stage1XirConstInt(dst: base + p.dst, value: p.value))
+        }
+        Stage1XirInstr.i_const_bool(payload: p) => {
+            return Stage1XirInstr.i_const_bool(payload: Stage1XirConstBool(dst: base + p.dst, value: p.value))
+        }
+        Stage1XirInstr.i_const_float_bits(payload: p) => {
+            return Stage1XirInstr.i_const_float_bits(payload: Stage1XirConstFloatBits(dst: base + p.dst, bits: p.bits))
+        }
+        Stage1XirInstr.i_const_char(payload: p) => {
+            return Stage1XirInstr.i_const_char(payload: Stage1XirConstChar(dst: base + p.dst, value: p.value))
+        }
+        Stage1XirInstr.i_move(payload: p) => {
+            return Stage1XirInstr.i_move(payload: Stage1XirMove(dst: base + p.dst, src: base + p.src))
+        }
+        Stage1XirInstr.i_unary(payload: p) => {
+            return Stage1XirInstr.i_unary(payload: Stage1XirUnary(dst: base + p.dst, op: p.op, src: base + p.src))
+        }
+        Stage1XirInstr.i_binary(payload: p) => {
+            return Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: base + p.dst, op: p.op, left: base + p.left, right: base + p.right))
+        }
+        Stage1XirInstr.i_as_type(payload: p) => {
+            return Stage1XirInstr.i_as_type(payload: Stage1XirAsType(dst: base + p.dst, src: base + p.src, ty: p.ty))
+        }
+        _ => { return instr }
+    }
+    return instr
+}
+
+function stage1_opt_inline_func(prog: Stage1XirProgram, f: Stage1XirFunc, counts: {string: integer}) -> Stage1OptInlineResult {
+    let mutable body = f.xbody
+    let mutable base = f.xnslots
+    let mutable inlined = 0
+    let mutable changed = false
+    let mutable fresh_kinds: [Stage1XirScalarKind] = []
+    let mutable out: [Stage1XirInstr] = []
+    let mutable i = 0
+    while i < body.length() {
+        let instr = body[i]
+        let mutable handled = false
+        when instr is {
+            Stage1XirInstr.i_call(payload: p) => {
+                // Self-recursion is never inlined.
+                if p.name != f.xname then {
+                    when stage1_opt_inline_find_func(prog, p.name) is {
+                        Option.some(value: callee) => {
+                            let cs = stage1_opt_inline_count_of(counts, p.name)
+                            if stage1_opt_inline_callee_ok(callee, cs) and p.args.length() == callee.xparams.length() then {
+                                // Verify destination kind compatibility for value-returning calls.
+                                let dst_code = stage1_opt_inline_kind_code(f.xslot_kinds, p.dst)
+                                let ret_code = stage1_opt_kind_code(callee.xret_kind)
+                                if dst_code == ret_code and ret_code != 0 then {
+                                    let mutable args_ok = true
+                                    let mutable ai = 0
+                                    while ai < p.args.length() {
+                                        let ac = stage1_opt_inline_kind_code(f.xslot_kinds, p.args[ai])
+                                        let pc = stage1_opt_inline_kind_code(callee.xslot_kinds, callee.xparams[ai])
+                                        if ac != pc then {
+                                            args_ok = false
+                                        }
+                                        ai += 1
+                                    }
+                                    if args_ok then {
+                                        // Copy arguments into the cloned parameter slots.
+                                        let mutable pi = 0
+                                        while pi < callee.xparams.length() {
+                                            out.push(Stage1XirInstr.i_move(payload: Stage1XirMove(
+                                                dst: base + callee.xparams[pi], src: p.args[pi])))
+                                            pi += 1
+                                        }
+                                        // Clone the callee instructions except the trailing return.
+                                        let cbody = callee.xbody
+                                        let mutable ci = 0
+                                        let mutable ret_slot = -1
+                                        while ci < cbody.length() and ret_slot < 0 {
+                                            when cbody[ci] is {
+                                                Stage1XirInstr.i_return(value: rv) => {
+                                                    when rv is {
+                                                        Option.some(value: slot) => { ret_slot = slot }
+                                                        Option.none => { }
+                                                    }
+                                                }
+                                                _ => {
+                                                    out.push(stage1_opt_inline_remap_instr(cbody[ci], base))
+                                                }
+                                            }
+                                            ci += 1
+                                        }
+                                        if ret_slot >= 0 then {
+                                            let callee_slots = callee.xnslots
+                                            let mutable cki = 0
+                                            while cki < callee_slots {
+                                                let sk = callee.xslot_kinds[cki]
+                                                fresh_kinds.push(sk)
+                                                cki += 1
+                                            }
+                                            out.push(Stage1XirInstr.i_move(payload: Stage1XirMove(
+                                                dst: p.dst, src: base + ret_slot)))
+                                            base = base + callee_slots
+                                            inlined += 1
+                                            changed = true
+                                            handled = true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Option.none => { }
+                    }
+                }
+            }
+            _ => { }
+        }
+        if not handled then {
+            out.push(instr)
+        }
+        i += 1
+    }
+    return Stage1OptInlineResult(body: out, changed: changed, fresh_slots: base - f.xnslots, inlined: inlined, fresh_kinds: fresh_kinds)
+}
+
+// Inline once across the whole program.  Returns the updated program, the
+// total number of inlined call sites, and the per-function changed bodies.
+record Stage1OptInlinePassResult {
+    program: Stage1XirProgram,
+    inlined: integer,
+    changed: boolean,
+}
+
+function stage1_opt_inline_program_once(prog: Stage1XirProgram) -> Stage1OptInlinePassResult {
+    let counts = stage1_opt_inline_call_counts(prog)
+    let mutable funcs: [Stage1XirFunc] = []
+    let mutable total = 0
+    let mutable did_inline = false
+    let mutable fi = 0
+    while fi < prog.functions.length() {
+        let f = prog.functions[fi]
+        let r = stage1_opt_inline_func(prog, f, counts)
+        if r.inlined > 0 then {
+            did_inline = true
+            total += r.inlined
+            let mutable kinds: [Stage1XirScalarKind] = []
+            let mutable ki = 0
+            while ki < f.xslot_kinds.length() {
+                kinds.push(f.xslot_kinds[ki])
+                ki += 1
+            }
+            // Cloned slots inherit the callee's static scalar kinds (a
+            // transpiler artifact, not slot renumbering of existing slots);
+            // the trailing return copy uses the caller's destination slot.
+            let mutable ci = 0
+            while ci < r.fresh_kinds.length() {
+                kinds.push(r.fresh_kinds[ci])
+                ci += 1
+            }
+            let new_total = f.xnslots + r.fresh_slots
+            while kinds.length() < new_total {
+                kinds.push(Stage1XirScalarKind.sk_unknown)
+            }
+            funcs.push(Stage1XirFunc(
+                xname: f.xname,
+                xparams: f.xparams,
+                xnslots: new_total,
+                xbody: r.body,
+                xpos: f.xpos,
+                xslot_kinds: kinds,
+                xret_kind: f.xret_kind,
+                xcapture_count: f.xcapture_count,
+                xparam_names: f.xparam_names,
+                xnaked: f.xnaked))
+        } else {
+            funcs.push(f)
+        }
+        fi += 1
+    }
+    return Stage1OptInlinePassResult(
+        program: Stage1XirProgram(
+            functions: funcs,
+            globals: prog.globals,
+            global_kinds: prog.global_kinds,
+            init_slots: prog.init_slots,
+            init_body: prog.init_body,
+            records: prog.records,
+            choices: prog.choices,
+            global_asm: prog.global_asm,
+            main_name: prog.main_name),
+        inlined: total,
+        changed: did_inline)
+}
+
 // ---------------------------------------------------------------- local CSE / value numbering
 
 function stage1_opt_cse_dst(instr: Stage1XirInstr) -> integer {
@@ -4108,6 +4805,8 @@ constant STAGE1_OPT_PASS_NAMES: [string] = [
     "simplify_branches",
     "cse",
     "licm",
+    "strength_reduce",
+    "inline",
     "nop_elim",
     "unreachable_elim",
     "dce",
@@ -4296,18 +4995,78 @@ function stage1_opt_optimize_body(body: [Stage1XirInstr], kinds: [Stage1XirScala
     return stage1_opt_optimize_body_selected(body, kinds, slots, allow_float, sel)
 }
 
+function stage1_opt_body_dump_equal(a: [Stage1XirInstr], b: [Stage1XirInstr]) -> boolean {
+    if a.length() != b.length() then {
+        return false
+    }
+    let mutable i = 0
+    while i < a.length() {
+        if stage1_xir.instr_text(a[i]) != stage1_xir.instr_text(b[i]) then {
+            return false
+        }
+        i += 1
+    }
+    return true
+}
+
 function stage1_opt_optimize_func_selected(f: Stage1XirFunc, allow_float: boolean, sel: {string: boolean}) -> Stage1XirFunc {
-    let result = stage1_opt_optimize_body_selected(f.xbody, f.xslot_kinds, f.xnslots, allow_float, sel)
-    if not result.changed then {
+    let mutable body = f.xbody
+    let mutable kinds: [Stage1XirScalarKind] = []
+    let mutable ki0 = 0
+    while ki0 < f.xslot_kinds.length() {
+        kinds.push(f.xslot_kinds[ki0])
+        ki0 += 1
+    }
+    let mutable slots = f.xnslots
+    let mutable did_work = false
+    let mutable rounds = 0
+    let mutable keep = true
+    let sr_on = stage1_opt_selected(sel, "strength_reduce")
+    while keep and rounds < 8 {
+        rounds += 1
+        let before = body
+        let result = stage1_opt_optimize_body_selected(body, kinds, slots, allow_float, sel)
+        body = result.body
+        if result.changed then {
+            did_work = true
+        }
+        if sr_on then {
+            let sr = stage1_opt_strength_reduce_body(body, kinds)
+            if sr.changed then {
+                body = sr.body
+                did_work = true
+            }
+            // Fresh int temporaries are appended to the slot kind table as
+            // sk_int so the checked int fast paths (with the same panic
+            // messages as the generic helpers) apply to the expanded ops.
+            if sr.fresh_slots > 0 then {
+                while kinds.length() < slots {
+                    kinds.push(Stage1XirScalarKind.sk_unknown)
+                }
+                let mutable fi = 0
+                while fi < sr.fresh_slots {
+                    kinds.push(Stage1XirScalarKind.sk_int)
+                    fi += 1
+                }
+                slots = slots + sr.fresh_slots
+            }
+        }
+        // The fixed point compares the instruction list, not slot metadata:
+        // fresh temporaries are only allocated when a rewrite happened.
+        if stage1_opt_body_dump_equal(before, body) then {
+            keep = false
+        }
+    }
+    if not did_work then {
         return f
     }
     return Stage1XirFunc(
         xname: f.xname,
         xparams: f.xparams,
-        xnslots: f.xnslots,
-        xbody: result.body,
+        xnslots: slots,
+        xbody: body,
         xpos: f.xpos,
-        xslot_kinds: f.xslot_kinds,
+        xslot_kinds: kinds,
         xret_kind: f.xret_kind,
         xcapture_count: f.xcapture_count,
         xparam_names: f.xparam_names,
@@ -4335,24 +5094,49 @@ function stage1_opt_optimize_program_selected(prog: Stage1XirProgram, profile: s
     }
     let sel = stage1_opt_pass_selection(passes)
     let allow_float = not stage1_opt_program_touches_fp_env(prog)
+    let inline_on = stage1_opt_selected(sel, "inline")
+    let mutable current_prog = prog
+    let mutable inline_rounds = 0
+    let mutable keep_inlining = inline_on
+    while keep_inlining and inline_rounds < 8 {
+        inline_rounds += 1
+        let r = stage1_opt_inline_program_once(current_prog)
+        if r.changed then {
+            current_prog = r.program
+        } else {
+            keep_inlining = false
+        }
+    }
     let mutable functions: [Stage1XirFunc] = []
     let mutable i = 0
-    while i < prog.functions.length() {
-        functions.push(stage1_opt_optimize_func_selected(prog.functions[i], allow_float, sel))
+    while i < current_prog.functions.length() {
+        functions.push(stage1_opt_optimize_func_selected(current_prog.functions[i], allow_float, sel))
         i += 1
     }
+    let prog_after_inline = current_prog
     let init_kinds: [Stage1XirScalarKind] = []
-    let init_result = stage1_opt_optimize_body_selected(prog.init_body, init_kinds, prog.init_slots, allow_float, sel)
+    let init_result = stage1_opt_optimize_body_selected(prog_after_inline.init_body, init_kinds, prog_after_inline.init_slots, allow_float, sel)
+    let mutable init_body = init_result.body
+    let mutable init_slots = prog_after_inline.init_slots
+    if stage1_opt_selected(sel, "strength_reduce") then {
+        let sr = stage1_opt_strength_reduce_body(init_body, init_kinds)
+        if sr.changed then {
+            init_body = sr.body
+        }
+        if sr.fresh_slots > 0 then {
+            init_slots = init_slots + sr.fresh_slots
+        }
+    }
     return Stage1XirProgram(
         functions: functions,
-        globals: prog.globals,
-        global_kinds: prog.global_kinds,
-        init_slots: prog.init_slots,
-        init_body: init_result.body,
-        records: prog.records,
-        choices: prog.choices,
-        global_asm: prog.global_asm,
-        main_name: prog.main_name)
+        globals: prog_after_inline.globals,
+        global_kinds: prog_after_inline.global_kinds,
+        init_slots: init_slots,
+        init_body: init_body,
+        records: prog_after_inline.records,
+        choices: prog_after_inline.choices,
+        global_asm: prog_after_inline.global_asm,
+        main_name: prog_after_inline.main_name)
 }
 
 function stage1_opt_optimize_program(prog: Stage1XirProgram, profile: string) -> Stage1XirProgram {
