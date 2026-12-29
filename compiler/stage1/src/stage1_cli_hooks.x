@@ -118,8 +118,28 @@ function stage1_cli_hooks_backend_name(b: Stage1CliBackend) -> string {
     return "c"
 }
 
-function stage1_cli_hooks_default_backend() -> Stage1CliBackend {
+// Phase 2B switch point: flip to true (together with
+// xcli_hooks.phase2b_native_llvm_default in compiler/lib/xcli_hooks.ml) once
+// legion/backend-r4 and legion/wangjian are merged, making Native x86-64 the
+// debug default and LLVM the release default.  Until then the legacy C backend
+// stays the default so existing tests and the C-based bootstrap fixed point
+// remain stable.
+function stage1_cli_hooks_phase2b_native_llvm_default() -> boolean {
+    return false
+}
+
+function stage1_cli_hooks_default_backend_for(release: boolean) -> Stage1CliBackend {
+    if stage1_cli_hooks_phase2b_native_llvm_default() then {
+        if release then {
+            return Stage1CliBackend.cb_llvm
+        }
+        return Stage1CliBackend.cb_native
+    }
     return Stage1CliBackend.cb_c
+}
+
+function stage1_cli_hooks_default_backend() -> Stage1CliBackend {
+    return stage1_cli_hooks_default_backend_for(false)
 }
 
 // ---------------------------------------------------------------- option parsing

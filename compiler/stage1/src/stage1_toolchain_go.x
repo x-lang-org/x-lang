@@ -4,7 +4,7 @@
 // Pure-X mirror of compiler/lib/xcli_toolchain_go.ml: `x go <command>`.
 // Native project-state commands: mod init/tidy/verify/graph, work init/use,
 // clean.  build/run/test/fmt/vet/doc/env/version/list/tool/mod/fix/generate
-// forward to the host `go` tool (found on PATH or via X_GO).
+// are implemented by the pure-X internal Go engine.
 
 module stage1_toolchain_go
 
@@ -14,6 +14,7 @@ import os
 import path
 import sort
 import strings
+import stage1_toolchain_pure
 import stage1_toolchain_util
 
 function stage1_toolchain_go_help() -> string {
@@ -21,9 +22,9 @@ function stage1_toolchain_go_help() -> string {
 Usage:
   x go <command> [arguments]
 
-Go toolchain driver.  Project-state commands (mod init/tidy/verify/graph,
-work init/use, clean) are implemented natively in X; build/run/test/fmt/vet/
-doc/env/version/list/tool/fix/generate forward to the host go tool.
+Go toolchain driver.  All commands (build/run/test/fmt/vet/doc/env/version/
+list/clean/mod/work/tool/fix/generate) are implemented by the pure-X internal
+Go engine; no host go process is invoked.
 
 Commands:
   build       Compile packages and dependencies
@@ -56,7 +57,7 @@ Usage:
 
 Compile the packages named by the import paths, along with their
 dependencies, but do not install the results.  With -o, write the resulting
-executable or object to the named output.  Forwards to the host go tool.
+executable or object to the named output.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "run" then {
@@ -65,7 +66,7 @@ Usage:
   x go run [build flags] [-exec xprog] package [arguments...]
 
 Compile and run the named main package.  Arguments after the package are
-passed to the program.  Forwards to the host go tool.
+passed to the program.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "test" then {
@@ -75,7 +76,7 @@ Usage:
 
 Test packages.  Common flags: -run regexp, -bench regexp, -count n,
 -timeout d, -v, -json, -short, -race, -cover, -list regexp, -failfast.
-Forwards to the host go tool.
+Implemented by the pure-X internal engine.
 `
     }
     if sub == "fmt" then {
@@ -83,7 +84,7 @@ Forwards to the host go tool.
 Usage:
   x go fmt [-n] [-x] [packages]
 
-Run gofmt on the packages' source files.  Forwards to the host go tool.
+Run gofmt on the packages' source files.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "vet" then {
@@ -91,7 +92,7 @@ Run gofmt on the packages' source files.  Forwards to the host go tool.
 Usage:
   x go vet [-json] [-C dir] [packages]
 
-Report likely mistakes in packages.  Forwards to the host go tool.
+Report likely mistakes in packages.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "doc" then {
@@ -99,7 +100,7 @@ Report likely mistakes in packages.  Forwards to the host go tool.
 Usage:
   x go doc [-all] [-short] [-src] [package][.symbol]
 
-Show documentation for a package or symbol.  Forwards to the host go tool.
+Show documentation for a package or symbol.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "env" then {
@@ -109,7 +110,7 @@ Usage:
 
 Print Go environment information.  With no arguments prints all settings as
 NAME=value lines; -json prints a JSON object; -w writes a setting; -u
-unsets a setting.  Forwards to the host go tool.
+unsets a setting.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "version" then {
@@ -118,7 +119,7 @@ Usage:
   x go version [-m] [-json] [file ...]
 
 Print Go version, and the version of any Go binaries named by the arguments.
-Forwards to the host go tool.
+Implemented by the pure-X internal engine.
 `
     }
     if sub == "mod" then {
@@ -131,10 +132,10 @@ Module maintenance.  Commands:
   tidy                 Add missing and remove unused modules (native check)
   verify               Verify dependencies have expected content (native)
   graph                Print the module requirement graph (native)
-  download [modules]   Download modules to the local cache (host go)
-  edit                 Edit go.mod from tools or scripts (host go)
-  vendor               Make vendored copy of dependencies (host go)
-  why                  Explain why packages or modules are needed (host go)
+  download [modules]   Download modules to the local cache (pure-X)
+  edit                 Edit go.mod from tools or scripts (pure-X)
+  vendor               Make vendored copy of dependencies (pure-X)
+  why                  Explain why packages or modules are needed (pure-X)
 `
     }
     if sub == "mod init" then {
@@ -179,7 +180,7 @@ Implemented natively in X.
 Usage:
   x go list [-json] [-m] [-deps] [-f format] [packages]
 
-List packages or modules.  Forwards to the host go tool.
+List packages or modules.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "clean" then {
@@ -197,7 +198,7 @@ safety checks.
 Usage:
   x go tool [-n] <name> [args...]
 
-Run the named Go tool.  Forwards to the host go tool.
+Run the named Go tool.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "fix" then {
@@ -205,7 +206,7 @@ Run the named Go tool.  Forwards to the host go tool.
 Usage:
   x go fix [-n] [-diff] [packages]
 
-Update packages to use new APIs.  Forwards to the host go tool.
+Update packages to use new APIs.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "generate" then {
@@ -213,7 +214,7 @@ Update packages to use new APIs.  Forwards to the host go tool.
 Usage:
   x go generate [-run regexp] [-skip regexp] [-n] [-x] [-v] [packages]
 
-Generate Go files by processing source.  Forwards to the host go tool.
+Generate Go files by processing source.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "work" then {
@@ -224,9 +225,9 @@ Usage:
 Workspace maintenance.  Commands:
   init [dirs...]   Initialize a new go.work in the current directory (native)
   use [dirs...]    Add modules to the workspace (native)
-  edit             Edit go.work from tools or scripts (host go)
-  sync             Sync workspace build list to modules (host go)
-  vendor           Make vendored copy of dependencies (host go)
+  edit             Edit go.work from tools or scripts (pure-X)
+  sync             Sync workspace build list to modules (pure-X)
+  vendor           Make vendored copy of dependencies (pure-X)
 `
     }
     if sub == "work init" then {
@@ -260,14 +261,8 @@ function stage1_toolchain_go_tool() -> string {
 }
 
 function stage1_toolchain_go_forward(sub: string, args: [string]) -> integer {
-    let prog = stage1_toolchain_go_tool()
-    let mutable argv: [string] = [sub]
-    let mutable i = 0
-    while i < args.length() {
-        argv.push(args[i])
-        i += 1
-    }
-    return stage1_toolchain_util_forward("go " + sub, "go tool", "X_GO", prog, argv)
+    stage1_toolchain_pure_go_command(sub, args)
+    return 0
 }
 
 function stage1_toolchain_go_list_contains(items: [string], value: string) -> boolean {
@@ -813,15 +808,14 @@ function stage1_toolchain_go_mod(args: [string]) {
         stage1_toolchain_go_mod_verify(rest)
     } else if sub == "graph" then {
         stage1_toolchain_go_mod_graph(rest)
-    } else if sub == "download" or sub == "edit" or sub == "vendor" or sub == "why" then {
-        let mutable argv: [string] = ["mod", sub]
-        let mutable k = 0
-        while k < rest.length() {
-            argv.push(rest[k])
-            k += 1
-        }
-        let code = stage1_toolchain_util_forward("go mod", "go tool", "X_GO", stage1_toolchain_go_tool(), argv)
-        os.exit(code)
+    } else if sub == "download" then {
+        stage1_toolchain_pure_go_mod_download(rest)
+    } else if sub == "edit" then {
+        stage1_toolchain_pure_go_mod_edit(rest)
+    } else if sub == "vendor" then {
+        stage1_toolchain_pure_go_mod_vendor(rest)
+    } else if sub == "why" then {
+        stage1_toolchain_pure_go_mod_why(rest)
     } else if strings.starts_with(sub, "-") then {
         stage1_toolchain_go_fail("unknown option `" + sub + "`")
     } else {
@@ -1031,15 +1025,12 @@ function stage1_toolchain_go_work(args: [string]) {
         stage1_toolchain_go_work_init(rest)
     } else if sub == "use" then {
         stage1_toolchain_go_work_use(rest)
-    } else if sub == "edit" or sub == "sync" or sub == "vendor" then {
-        let mutable argv: [string] = ["work", sub]
-        let mutable k = 0
-        while k < rest.length() {
-            argv.push(rest[k])
-            k += 1
-        }
-        let code = stage1_toolchain_util_forward("go work", "go tool", "X_GO", stage1_toolchain_go_tool(), argv)
-        os.exit(code)
+    } else if sub == "edit" then {
+        stage1_toolchain_pure_go_work_edit(rest)
+    } else if sub == "sync" then {
+        stage1_toolchain_pure_go_work_sync(rest)
+    } else if sub == "vendor" then {
+        stage1_toolchain_pure_go_work_vendor(rest)
     } else if strings.starts_with(sub, "-") then {
         stage1_toolchain_go_fail("unknown option `" + sub + "`")
     } else {

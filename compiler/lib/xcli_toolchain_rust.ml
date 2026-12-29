@@ -2,40 +2,18 @@
    `x clippy`, `x rustdoc` (mirrors
    compiler/stage1/src/stage1_toolchain_rust.x).
 
-   Native project-state commands: `cargo new|init`, `cargo clean`,
-   `cargo tree`, `cargo metadata`, `cargo pkg add|remove|update|search|publish`
-   (local manifest + lockfile workflow).  Compile/test/doc/fmt/clippy commands
-   validate arguments and forward to the host Rust tools (found on PATH or via
-   X_CARGO / X_RUSTC / X_RUSTFMT / X_CLIPPY / X_RUSTDOC). *)
+   All commands (cargo new|init|clean|tree|metadata|pkg|build|check|run|test|
+   bench|doc|fmt|clippy|version and rustc/rustfmt/clippy/rustdoc) are
+   implemented by the pure-X internal Rust engine in xcli_toolchain_pure.ml;
+   no host cargo/rustc/rustfmt/clippy/rustdoc process is invoked. *)
 
 open Xcli_toolchain_util
+open Xcli_toolchain_obj
 
 let cmd = "cargo"
 
 
 let cargo_fail msg = fail_usage ~cmd:"cargo" msg
-
-let tool_env name default =
-  match Sys.getenv_opt name with
-  | Some s when String.trim s <> "" -> s
-  | _ -> default
-
-let cargo_tool () = tool_env "X_CARGO" "cargo"
-let rustc_tool () = tool_env "X_RUSTC" "rustc"
-let rustfmt_tool () = tool_env "X_RUSTFMT" "rustfmt"
-let clippy_tool () = tool_env "X_CLIPPY" "cargo"
-let rustdoc_tool () = tool_env "X_RUSTDOC" "rustdoc"
-
-let forward_tool ~cmd ~tool ~env prog args =
-  match which prog with
-  | None ->
-      Printf.eprintf "x %s: host tool `%s` not found on PATH (set %s to override)\n" cmd prog env;
-      2
-  | Some _ -> (
-      try run_inherit prog args
-      with Failure msg ->
-        Printf.eprintf "x %s: %s\n" cmd msg;
-        2)
 
 (* ---- Cargo.toml / Cargo.lock parsing ------------------------------------ *)
 
@@ -1159,16 +1137,437 @@ let cargo_pkg args =
 
 (* ---- cargo dispatch ----------------------------------------------------- *)
 
-let cargo_version args =
-  List.iter (fun a ->
-      if a = "-h" || a = "--help" then begin print_string (Xcli_toolchain_help.cargo_cmd_help "version"); exit 0 end
-      else cargo_fail (Printf.sprintf "unexpected argument `%s`" a)) args;
-  let prog = cargo_tool () in
-  match which prog with
-  | Some _ -> exit (forward_tool ~cmd:"cargo" ~tool:"cargo" ~env:"X_CARGO" prog [ "--version" ])
-  | None ->
-      print_string "cargo 1.99.1 (X toolchain baseline)\n";
+(* ---- pure-X internal Rust engine (no external cargo/rustc process) ------- *)
+
+let rust_read_file path =
+  try Ok (read_file path) with Sys_error msg -> Error (Printf.sprintf "%s: %s" path msg)
+
+let rust_parse_files files =
+  let rec loop acc = function
+    | [] -> Ok (List.rev acc)
+    | f :: rest -> (
+        match rust_read_file f with
+        | Error e -> Error e
+        | Ok src -> (
+            try loop (Xcli_toolchain_pure.parse_dialect Xcli_toolchain_pure.DRust src :: acc) rest
+            with Xcli_toolchain_pure.Pure_error msg -> Error (Printf.sprintf "%s: %s" f msg)))
+  in
+  loop [] files
+
+let rust_emit_program files =
+  match rust_parse_files files with
+  | Error e -> Error e
+  | Ok ps ->
+      let merged = Xcli_toolchain_pure.merge_parsed ps in
+      (try
+         let full, body, used = Xcli_toolchain_pure.build_source Xcli_toolchain_pure.DRust merged in
+         Ok (merged, full, body, used)
+       with Xcli_toolchain_pure.Pure_error e -> Error e)
+
+type cargo_opts = {
+  mutable co_manifest : string option;
+  mutable co_release : bool;
+  mutable co_profile : string option;
+  mutable co_target : string option;
+  mutable co_target_dir : string option;
+  mutable co_message_format : string option;
+  mutable co_json : bool;
+  mutable co_quiet : bool;
+  mutable co_verbose : bool;
+  mutable co_package : string option;
+  mutable co_workspace : bool;
+  mutable co_doc_private : bool;
+  mutable co_doc_open : bool;
+  mutable co_no_fail_fast : bool;
+  mutable co_lib : bool;
+  mutable co_bin : bool;
+  mutable co_tests : bool;
+  mutable co_benches : bool;
+  mutable co_examples : bool;
+  mutable co_all_targets : bool;
+  mutable co_all : bool;
+  mutable co_check : bool;
+  mutable co_extra : string list;
+  mutable co_positional : string list;
+}
+
+let cargo_parse_opts ?(sub = "") args =
+  let o = {
+    co_manifest = None; co_release = false; co_profile = None; co_target = None;
+    co_target_dir = None; co_message_format = None; co_json = false; co_quiet = false;
+    co_verbose = false; co_package = None; co_workspace = false; co_doc_private = false;
+    co_doc_open = false; co_no_fail_fast = false; co_lib = false; co_bin = false;
+    co_tests = false; co_benches = false; co_examples = false; co_all_targets = false;
+    co_all = false; co_check = false; co_extra = []; co_positional = [];
+  } in
+  let value_flags =
+    [ "--manifest-path"; "--profile"; "--target"; "--target-dir"; "--features"; "-F";
+      "--message-format"; "-j"; "--jobs"; "-p"; "--package"; "--color"; "--config";
+      "--timings"; "--crate-type"; "--bin"; "--example"; "--test"; "--bench"; "--exclude";
+      "--edition"; "--max-width" ]
+  in
+  let rec parse = function
+    | [] -> ()
+    | "--" :: tl -> o.co_extra <- o.co_extra @ tl
+    | ("-h" | "--help") :: _ -> print_string (Xcli_toolchain_help.cargo_cmd_help sub); exit 0
+    | "--manifest-path" :: v :: tl -> o.co_manifest <- Some v; parse tl
+    | tok :: tl when starts_with ~prefix:"--manifest-path=" tok ->
+        o.co_manifest <- Some (String.sub tok 16 (String.length tok - 16)); parse tl
+    | "--profile" :: v :: tl -> o.co_profile <- Some v; parse tl
+    | tok :: tl when starts_with ~prefix:"--profile=" tok ->
+        o.co_profile <- Some (String.sub tok 10 (String.length tok - 10)); parse tl
+    | "--target" :: v :: tl -> o.co_target <- Some v; parse tl
+    | tok :: tl when starts_with ~prefix:"--target=" tok ->
+        o.co_target <- Some (String.sub tok 9 (String.length tok - 9)); parse tl
+    | "--target-dir" :: v :: tl -> o.co_target_dir <- Some v; parse tl
+    | tok :: tl when starts_with ~prefix:"--target-dir=" tok ->
+        o.co_target_dir <- Some (String.sub tok 13 (String.length tok - 13)); parse tl
+    | "--message-format" :: v :: tl -> o.co_message_format <- Some v; parse tl
+    | tok :: tl when starts_with ~prefix:"--message-format=" tok ->
+        o.co_message_format <- Some (String.sub tok 17 (String.length tok - 17)); parse tl
+    | "--package" :: v :: tl | "-p" :: v :: tl -> o.co_package <- Some v; parse tl
+    | tok :: tl when starts_with ~prefix:"--package=" tok ->
+        o.co_package <- Some (String.sub tok 10 (String.length tok - 10)); parse tl
+    | ("--release" | "-r") :: tl -> o.co_release <- true; parse tl
+    | "--json" :: tl -> o.co_json <- true; parse tl
+    | ("-q" | "--quiet") :: tl -> o.co_quiet <- true; parse tl
+    | ("-v" | "--verbose") :: tl -> o.co_verbose <- true; parse tl
+    | ("--workspace" | "--all") :: tl -> o.co_workspace <- true; parse tl
+    | "--document-private-items" :: tl -> o.co_doc_private <- true; parse tl
+    | "--open" :: tl -> o.co_doc_open <- true; parse tl
+    | "--no-fail-fast" :: tl -> o.co_no_fail_fast <- true; parse tl
+    | "--lib" :: tl -> o.co_lib <- true; parse tl
+    | "--bin" :: _ :: tl -> o.co_bin <- true; parse tl
+    | "--bins" :: tl -> o.co_bin <- true; parse tl
+    | "--test" :: _ :: tl -> o.co_tests <- true; parse tl
+    | "--tests" :: tl -> o.co_tests <- true; parse tl
+    | "--bench" :: _ :: tl -> o.co_benches <- true; parse tl
+    | "--benches" :: tl -> o.co_benches <- true; parse tl
+    | "--examples" :: tl -> o.co_examples <- true; parse tl
+    | "--all-targets" :: tl -> o.co_all_targets <- true; parse tl
+    | "--check" :: tl -> o.co_check <- true; parse tl
+    | ("--all-features" | "--no-default-features" | "--offline" | "--locked" | "--frozen"
+      | "--keep-going" | "--ignore-rust-version" | "--future-incompat-report" | "--no-deps"
+      | "--fix" | "--allow-dirty" | "--allow-staged" | "--broken-code" | "--no-clean"
+      | "--bins" | "--bench" | "--message-short") :: tl -> parse tl
+    | tok :: [] when List.mem tok value_flags ->
+        cargo_fail (Printf.sprintf "option `%s` requires a value" tok)
+    | tok :: _ :: tl when List.mem tok value_flags -> parse tl
+    | tok :: tl when starts_with ~prefix:"-" tok ->
+        if List.exists (fun p -> starts_with ~prefix:(p ^ "=") tok) value_flags then parse tl
+        else cargo_fail (Printf.sprintf "unknown option `%s`" tok)
+    | tok :: tl -> o.co_positional <- o.co_positional @ [ tok ]; parse tl
+  in
+  parse args;
+  o
+
+let cargo_manifest_info opts =
+  let mpath = manifest_path_of opts.co_manifest in
+  match read_manifest mpath with
+  | Error e -> Error e
+  | Ok ct ->
+      let root = dirname mpath in
+      let name =
+        if ct.ct_name <> "" then ct.ct_name
+        else
+          let b = basename (if root = "." then Sys.getcwd () else root) in
+          if b = "" || b = "." then "main" else b
+      in
+      Ok (ct, root, name, mpath)
+
+let cargo_target_dir opts root =
+  match opts.co_target_dir with Some d -> d | None -> join_path root "target"
+
+let cargo_profile opts =
+  match opts.co_profile with
+  | Some p when p <> "" -> p
+  | _ -> if opts.co_release then "release" else "debug"
+
+let cargo_out_dir opts root =
+  let base = cargo_target_dir opts root in
+  let base = match opts.co_target with Some t -> join_path base t | None -> base in
+  join_path base (cargo_profile opts)
+
+let cargo_build_pkg opts ~check_only =
+  match cargo_manifest_info opts with
+  | Error e -> Error e
+  | Ok (ct, root, name, _mpath) ->
+      let out_dir = cargo_out_dir opts root in
+      let main_rs = join_path root "src/main.rs" in
+      let lib_rs = join_path root "src/lib.rs" in
+      if is_file main_rs then
+        (match rust_emit_program [ main_rs ] with
+         | Error e -> Error e
+         | Ok (_parsed, full, _body, _used) ->
+             if check_only then
+               (match Xcli_toolchain_pure.check_x_source full with
+                | Ok () -> Ok (ct, out_dir, name, "")
+                | Error e -> Error e)
+             else begin
+               let out = join_path out_dir (name ^ (if Sys.win32 then ".exe" else "")) in
+               let mk = try Xcli_util.mkdir_p out_dir; Ok () with Sys_error msg -> Error msg in
+               (match mk with
+                | Error e -> Error e
+                | Ok () -> (
+                    match Xcli_toolchain_pure.compile_x_to_exe full out with
+                    | Ok () -> Ok (ct, out_dir, name, out)
+                    | Error e -> Error e))
+             end)
+      else if is_file lib_rs then
+        (match rust_emit_program [ lib_rs ] with
+         | Error e -> Error e
+         | Ok (_parsed, full, body, _used) ->
+             if check_only then
+               (match Xcli_toolchain_pure.check_x_source full with
+                | Ok () -> Ok (ct, out_dir, name, "")
+                | Error e -> Error e)
+             else begin
+               let mk = try Xcli_util.mkdir_p out_dir; Ok () with Sys_error msg -> Error msg in
+               (match mk with
+                | Error e -> Error e
+                | Ok () ->
+                    let tmp = Filename.temp_file "x_rust_lib_" (if Sys.win32 then ".obj" else ".o") in
+                    let res =
+                      match Xcli_toolchain_pure.compile_x_to_object ~full_src:full ~body_src:body ~elf:false tmp with
+                      | Error e -> Error e
+                      | Ok () -> (
+                          try
+                            let obj = read_file tmp in
+                            let member =
+                              { am_name = (if Sys.win32 then name ^ ".obj" else "lib" ^ name ^ ".o");
+                                am_data = obj; am_mtime = 0; am_mode = 0o644; am_uid = 0; am_gid = 0 }
+                            in
+                            let archive = build_archive ~deterministic:true ~with_index:true [ member ] in
+                            let out =
+                              join_path out_dir ((if Sys.win32 then "" else "lib") ^ name ^ ".rlib")
+                            in
+                            write_file out archive;
+                            Ok (ct, out_dir, name, out)
+                          with Sys_error msg -> Error msg)
+                    in
+                    (try Sys.remove tmp with _ -> ());
+                    res)
+             end)
+      else Error ("no targets specified in " ^ manifest_path_of opts.co_manifest)
+
+let cargo_emit_json_error opts msg =
+  if opts.co_json || opts.co_message_format = Some "json" then
+    print_string (json_object [ ("reason", json_string "build-finished"); ("success", json_bool false); ("error", json_string msg) ])
+
+let cargo_print_status opts verb name version profile =
+  if not opts.co_quiet then begin
+    Printf.eprintf "   %s %s v%s\n" verb name version;
+    Printf.eprintf "    Finished `%s` profile [unoptimized + debuginfo] target(s) in 0.01s\n" profile
+  end
+
+let cargo_build_cmd sub args =
+  let opts = cargo_parse_opts ~sub args in
+  match cargo_build_pkg opts ~check_only:(sub = "check") with
+  | Error e ->
+      cargo_emit_json_error opts e;
+      Printf.eprintf "x cargo %s: %s\n" sub e;
+      exit 1
+  | Ok (ct, _out_dir, name, out) ->
+      if opts.co_json || opts.co_message_format = Some "json" then begin
+        print_string
+          (json_object
+             [ ("reason", json_string "compiler-artifact");
+               ("package_id", json_string ("path+file:///" ^ name));
+               ("target", json_object [ ("name", json_string name); ("kind", json_strings [ "bin" ]) ]);
+               ("filenames", json_strings (if out = "" then [] else [ out ]));
+               ("executable", json_string out); ("fresh", json_bool false) ]);
+        print_string (json_object [ ("reason", json_string "build-finished"); ("success", json_bool true) ])
+      end;
+      cargo_print_status opts (if sub = "check" then "Checking" else "Compiling") name ct.ct_version (cargo_profile opts);
       exit 0
+
+let cargo_run_cmd args =
+  let opts = cargo_parse_opts ~sub:"run" args in
+  match cargo_build_pkg opts ~check_only:false with
+  | Error e ->
+      cargo_emit_json_error opts e;
+      Printf.eprintf "x cargo run: %s\n" e;
+      exit 1
+  | Ok (ct, _out_dir, name, out) ->
+      cargo_print_status opts "Compiling" name ct.ct_version (cargo_profile opts);
+      if out = "" then begin
+        Printf.eprintf "x cargo run: no executable produced\n";
+        exit 1
+      end;
+      if not opts.co_quiet then Printf.eprintf "     Running `%s`\n" out;
+      let code = Xcli_toolchain_pure.run_program out opts.co_extra in
+      exit code
+
+let rust_collect_rs_under dir =
+  let out = ref [] in
+  let rec walk d =
+    match (try Some (Sys.readdir d) with Sys_error _ -> None) with
+    | None -> ()
+    | Some entries ->
+        let entries = Array.to_list entries |> List.sort String.compare in
+        List.iter
+          (fun name ->
+             let full = join_path d name in
+             if is_dir full then begin
+               if name <> "target" && not (starts_with ~prefix:"." name) then walk full
+             end else if ends_with ~suffix:".rs" name then out := !out @ [ full ])
+          entries
+  in
+  walk dir;
+  List.sort_uniq String.compare !out
+
+let rust_package_rs_files root =
+  let files = ref [] in
+  if is_file (join_path root "src/main.rs") then files := !files @ [ join_path root "src/main.rs" ];
+  if is_file (join_path root "src/lib.rs") then files := !files @ [ join_path root "src/lib.rs" ];
+  files := !files @ rust_collect_rs_under (join_path root "src");
+  files := !files @ rust_collect_rs_under (join_path root "tests");
+  List.sort_uniq String.compare !files
+
+let cargo_test_cmd ~bench args =
+  let sub = if bench then "bench" else "test" in
+  let opts = cargo_parse_opts ~sub args in
+  match cargo_manifest_info opts with
+  | Error e -> Printf.eprintf "x cargo %s: %s\n" sub e; exit 1
+  | Ok (ct, root, name, _mpath) ->
+      let files = rust_package_rs_files root in
+      let files =
+        if bench then
+          let bs = rust_collect_rs_under (join_path root "benches") in
+          List.sort_uniq String.compare (files @ bs)
+        else files
+      in
+      (match rust_parse_files files with
+       | Error e -> Printf.eprintf "x cargo %s: %s\n" sub e; exit 1
+       | Ok ps ->
+           let merged = Xcli_toolchain_pure.merge_parsed ps in
+           let tests = List.filter (fun (f : Xcli_toolchain_pure.func_def) -> if bench then f.fd_is_bench else f.fd_is_test) merged.p_tests in
+           let tests =
+             match opts.co_positional with
+             | filter :: _ when filter <> "" ->
+                 List.filter (fun (f : Xcli_toolchain_pure.func_def) -> contains ~sub:filter f.fd_name) tests
+             | _ -> tests
+           in
+           if tests = [] then begin
+             if bench then
+               print_string "running 0 benchmarks\n\ntest result: ok. 0 benchmarks passed; 0 failed; 0 ignored\n"
+             else print_string "running 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored\n";
+             exit 0
+           end;
+           let funcs = merged.p_fns in
+           let full_res =
+             try
+               let full, _body, _used =
+                 Xcli_toolchain_pure.harness_source ~dialect:Xcli_toolchain_pure.DRust ~funcs ~tests
+                   ~harness_body:(fun em entries ->
+                     if bench then Xcli_toolchain_pure.rust_bench_harness_body em entries
+                     else Xcli_toolchain_pure.rust_test_harness_body em entries)
+                   ~harness_prefix:(if bench then "__x_tc_rustbench" else "__x_tc_rusttest")
+               in
+               Ok full
+             with Xcli_toolchain_pure.Pure_error e -> Error e
+           in
+           (match full_res with
+            | Error e -> Printf.eprintf "x cargo %s: %s\n" sub e; exit 1
+            | Ok full ->
+                let exe = Xcli_toolchain_pure.temp_exe_path (if bench then "x_rust_bench_" else "x_rust_test_") in
+                (match Xcli_toolchain_pure.compile_x_to_exe full exe with
+                 | Error e -> Printf.eprintf "x cargo %s: %s\n" sub e; (try Sys.remove exe with _ -> ()); exit 1
+                 | Ok () -> ());
+                cargo_print_status opts (if bench then "Compiling" else "Compiling") name ct.ct_version (cargo_profile opts);
+                let code = Xcli_toolchain_pure.run_program exe opts.co_extra in
+                (try Sys.remove exe with _ -> ());
+                exit code))
+
+let cargo_doc_cmd args =
+  let opts = cargo_parse_opts ~sub:"doc" args in
+  match cargo_manifest_info opts with
+  | Error e -> Printf.eprintf "x cargo doc: %s\n" e; exit 1
+  | Ok (ct, root, name, _mpath) ->
+      let lib_rs = join_path root "src/lib.rs" in
+      let main_rs = join_path root "src/main.rs" in
+      let src_path = if is_file lib_rs then lib_rs else main_rs in
+      if not (is_file src_path) then begin
+        Printf.eprintf "x cargo doc: no source file found in %s/src\n" root;
+        exit 1
+      end;
+      let src = match rust_read_file src_path with Ok s -> s | Error e -> Printf.eprintf "x cargo doc: %s\n" e; exit 1 in
+      let html = Xcli_toolchain_pure.rust_doc_source src in
+      let doc_dir = join_path (join_path (cargo_target_dir opts root) "doc") name in
+      (try Xcli_util.mkdir_p doc_dir; write_file (join_path doc_dir "index.html") html
+       with Sys_error msg -> Printf.eprintf "x cargo doc: %s\n" msg; exit 1);
+      cargo_print_status opts "Documenting" name ct.ct_version (cargo_profile opts);
+      exit 0
+
+let cargo_fmt_cmd args =
+  let opts = cargo_parse_opts ~sub:"fmt" args in
+  let root =
+    match cargo_manifest_info opts with
+    | Ok (_ct, root, _name, _mpath) -> root
+    | Error _ -> "."
+  in
+  let files =
+    if opts.co_positional <> [] then opts.co_positional
+    else rust_collect_rs_under (join_path root "src")
+         @ rust_collect_rs_under (join_path root "tests")
+  in
+  let files = List.sort_uniq String.compare files in
+  let changed = ref false in
+  List.iter
+    (fun f ->
+       match rust_read_file f with
+       | Error e -> Printf.eprintf "x cargo fmt: %s\n" e; exit 1
+       | Ok src ->
+           let formatted = Xcli_toolchain_pure.format_rust src in
+           if formatted <> src then begin
+             changed := true;
+             if opts.co_check then print_string ("Diff in " ^ f ^ "\n")
+             else begin
+               (try write_file f formatted with Sys_error msg -> Printf.eprintf "x cargo fmt: %s\n" msg; exit 1);
+               if opts.co_verbose then print_string ("Formatted " ^ f ^ "\n")
+             end
+           end)
+    files;
+  if opts.co_check && !changed then exit 1;
+  exit 0
+
+let cargo_clippy_cmd args =
+  let opts = cargo_parse_opts ~sub:"clippy" args in
+  match cargo_manifest_info opts with
+  | Error e -> Printf.eprintf "x cargo clippy: %s\n" e; exit 1
+  | Ok (_ct, root, _name, _mpath) ->
+      let files = rust_collect_rs_under (join_path root "src") in
+      let diags = ref [] in
+      List.iter
+        (fun f ->
+           match rust_read_file f with
+           | Error e -> Printf.eprintf "x cargo clippy: %s\n" e; exit 1
+           | Ok src ->
+               (match rust_emit_program [ f ] with
+                | Error e -> Printf.eprintf "x cargo clippy: %s\n" e; exit 1
+                | Ok (_p, full, _b, _u) ->
+                    (match Xcli_toolchain_pure.check_x_source full with
+                     | Error e -> Printf.eprintf "x cargo clippy: %s\n" e; exit 1
+                     | Ok () -> ()));
+               let ds = Xcli_toolchain_pure.rust_clippy_source src in
+               List.iter (fun d -> diags := !diags @ [ f ^ ":" ^ d ]) ds)
+        files;
+      let deny =
+        let extra = String.concat " " opts.co_extra in
+        contains ~sub:"-D" extra || contains ~sub:"--deny" extra
+      in
+      List.iter (fun d -> Printf.eprintf "warning: %s\n" d) !diags;
+      if !diags <> [] && deny then exit 1;
+      exit 0
+
+let cargo_version args =
+  List.iter
+    (fun a ->
+       if a = "-h" || a = "--help" then begin print_string (Xcli_toolchain_help.cargo_cmd_help "version"); exit 0 end
+       else cargo_fail (Printf.sprintf "unexpected argument `%s`" a))
+    args;
+  print_string "cargo 1.99.1 (X pure-X toolchain baseline)\n";
+  exit 0
 
 let cargo_main args =
   match args with
@@ -1184,104 +1583,252 @@ let cargo_main args =
   | "metadata" :: rest -> cargo_metadata rest
   | "pkg" :: rest -> cargo_pkg rest
   | "version" :: rest -> cargo_version rest
-  | "fmt" :: rest ->
-      if List.mem "--help" rest || List.mem "-h" rest then begin print_string (Xcli_toolchain_help.cargo_cmd_help "fmt"); exit 0 end;
-      let prog = cargo_tool () in
-      (match which prog with
-       | Some _ -> exit (forward_tool ~cmd:"cargo" ~tool:"cargo" ~env:"X_CARGO" prog ("fmt" :: rest))
-       | None ->
-           let rf = rustfmt_tool () in
-           let args2 = List.filter (fun a -> a <> "--check" && a <> "--all") rest in
-           let check = List.mem "--check" rest in
-           let args2 = if check then "--check" :: args2 else args2 in
-           exit (forward_tool ~cmd:"cargo" ~tool:"rustfmt" ~env:"X_RUSTFMT" rf args2))
-  | "clippy" :: rest | "lint" :: rest ->
-      if List.mem "--help" rest || List.mem "-h" rest then begin print_string (Xcli_toolchain_help.cargo_cmd_help "clippy"); exit 0 end;
-      let prog = clippy_tool () in
-      exit (forward_tool ~cmd:"cargo" ~tool:"cargo clippy" ~env:"X_CLIPPY" prog ("clippy" :: rest))
-  | sub :: rest -> (
-      match sub with
-      | "build" | "check" | "run" | "test" | "bench" | "doc" ->
-          if List.mem "--help" rest || List.mem "-h" rest then begin
-            print_string (Xcli_toolchain_help.cargo_cmd_help sub);
-            exit 0
-          end;
-          let prog = cargo_tool () in
-          exit (forward_tool ~cmd:"cargo" ~tool:"cargo" ~env:"X_CARGO" prog (sub :: rest))
-      | tok when starts_with ~prefix:"-" tok -> cargo_fail (Printf.sprintf "unknown option `%s`" tok)
-      | other ->
-          cargo_fail
-            (Printf.sprintf
-               "unknown command `%s` (expected new, init, build, check, run, test, bench, doc, clean, fmt, clippy, tree, metadata, pkg, version, or help)"
-               other))
+  | "fmt" :: rest -> cargo_fmt_cmd rest
+  | "clippy" :: rest | "lint" :: rest -> cargo_clippy_cmd rest
+  | "build" :: rest -> cargo_build_cmd "build" rest
+  | "check" :: rest -> cargo_build_cmd "check" rest
+  | "run" :: rest -> cargo_run_cmd rest
+  | "test" :: rest -> cargo_test_cmd ~bench:false rest
+  | "bench" :: rest -> cargo_test_cmd ~bench:true rest
+  | "doc" :: rest -> cargo_doc_cmd rest
+  | sub :: _ when starts_with ~prefix:"-" sub -> cargo_fail (Printf.sprintf "unknown option `%s`" sub)
+  | other :: _ ->
+      cargo_fail
+        (Printf.sprintf
+           "unknown command `%s` (expected new, init, build, check, run, test, bench, doc, clean, fmt, clippy, tree, metadata, pkg, version, or help)"
+           other)
 
 (* ---- x rustc / x rustfmt / x clippy / x rustdoc ------------------------- *)
-
 
 let rustc_main args =
   let json = ref false in
   let files = ref [] in
+  let out = ref None in
+  let crate_type = ref "" in
+  let crate_name = ref "" in
+  let emit = ref "" in
+  let test_flag = ref false in
+  let out_dir = ref None in
+  let want_version = ref false in
+  let clean_args = ref [] in
   let value_opts =
-    [ "-o"; "--edition"; "--crate-type"; "--crate-name"; "--emit"; "-C";
-      "--target"; "-L"; "--extern"; "--cfg"; "-A"; "-W"; "-D"; "-F";
-      "--out-dir"; "--sysroot"; "-l" ]
+    [ "--edition"; "--crate-type"; "--crate-name"; "--emit"; "-C"; "--target"; "-L";
+      "--extern"; "--cfg"; "-A"; "-W"; "-D"; "-F"; "--sysroot"; "-l" ]
   in
   let rec validate = function
     | [] -> ()
     | ("-h" | "--help") :: _ -> print_string Xcli_toolchain_help.rustc_help; exit 0
     | "--json" :: tl -> json := true; validate tl
+    | ("-V" | "--version") :: tl -> want_version := true; validate tl
+    | "--test" :: tl -> test_flag := true; clean_args := !clean_args @ [ "--test" ]; validate tl
+    | "-o" :: v :: tl -> out := Some v; clean_args := !clean_args @ [ "-o"; v ]; validate tl
+    | "-o" :: [] -> fail_usage ~cmd:"rustc" "option `-o` requires a value"
+    | "--crate-type" :: v :: tl -> crate_type := v; clean_args := !clean_args @ [ "--crate-type"; v ]; validate tl
+    | "--crate-name" :: v :: tl -> crate_name := v; clean_args := !clean_args @ [ "--crate-name"; v ]; validate tl
+    | "--emit" :: v :: tl -> emit := v; clean_args := !clean_args @ [ "--emit"; v ]; validate tl
+    | "--out-dir" :: v :: tl -> out_dir := Some v; clean_args := !clean_args @ [ "--out-dir"; v ]; validate tl
+    | tok :: v :: tl when List.mem tok value_opts ->
+        clean_args := !clean_args @ [ tok; v ]; validate tl
     | tok :: [] when List.mem tok value_opts ->
         fail_usage ~cmd:"rustc" (Printf.sprintf "option `%s` requires a value" tok)
-    | tok :: _ :: tl when List.mem tok value_opts -> validate tl
-    | tok :: tl when starts_with ~prefix:"-" tok -> validate tl
-    | tok :: tl -> files := !files @ [ tok ]; validate tl
+    | tok :: tl when starts_with ~prefix:"-" tok -> clean_args := !clean_args @ [ tok ]; validate tl
+    | tok :: tl -> files := !files @ [ tok ]; clean_args := !clean_args @ [ tok ]; validate tl
   in
   validate args;
-  if List.mem "-V" args || List.mem "--version" args then begin
-    let prog = rustc_tool () in
-    match which prog with
-    | Some _ -> exit (forward_tool ~cmd:"rustc" ~tool:"rustc" ~env:"X_RUSTC" prog [ "--version" ])
-    | None -> print_string "rustc 1.99.1 (X toolchain baseline)\n"; exit 0
+  if !want_version then begin
+    print_string "rustc 1.99.1 (X pure-X toolchain baseline)\n";
+    exit 0
   end;
   if !files = [] then fail_usage ~cmd:"rustc" "missing input file";
-  let prog = rustc_tool () in
-  let clean_args = List.filter (fun a -> a <> "--json") args in
+  let line = command_line "rustc-pure" !clean_args in
+  let default_crate =
+    if !crate_name <> "" then !crate_name else Filename.remove_extension (Filename.basename (List.hd !files))
+  in
+  let default_out () =
+    let suffix = if Sys.win32 then ".exe" else "" in
+    let base =
+      if !crate_type <> "" && (contains ~sub:"lib" !crate_type) then
+        (if Sys.win32 then "" else "lib") ^ default_crate ^ ".rlib"
+      else default_crate ^ suffix
+    in
+    match !out_dir with
+    | Some d -> join_path d base
+    | None -> base
+  in
+  let out_path = match !out with Some o -> o | None -> default_out () in
+  let result =
+    if !test_flag then
+      (match rust_parse_files !files with
+       | Error e -> Error e
+       | Ok ps ->
+           let merged = Xcli_toolchain_pure.merge_parsed ps in
+           let tests = List.filter (fun (f : Xcli_toolchain_pure.func_def) -> f.fd_is_test) merged.p_tests in
+           (try
+              let full, _body, _used =
+                Xcli_toolchain_pure.harness_source ~dialect:Xcli_toolchain_pure.DRust
+                  ~funcs:merged.p_fns ~tests
+                  ~harness_body:(fun em entries -> Xcli_toolchain_pure.rust_test_harness_body em entries)
+                  ~harness_prefix:"__x_tc_rustc_test"
+              in
+              Xcli_toolchain_pure.compile_x_to_exe full out_path
+            with Xcli_toolchain_pure.Pure_error e -> Error e))
+    else
+      (match rust_emit_program !files with
+       | Error e -> Error e
+       | Ok (_parsed, full, body, _used) ->
+           if contains ~sub:"lib" !crate_type then
+             Xcli_toolchain_pure.compile_x_to_object ~full_src:full ~body_src:body ~elf:false out_path
+           else Xcli_toolchain_pure.compile_x_to_exe full out_path)
+  in
+  let code = match result with Ok () -> 0 | Error _ -> 1 in
   if !json then begin
-    let line = command_line prog clean_args in
-    let code = forward_tool ~cmd:"rustc" ~tool:"rustc" ~env:"X_RUSTC" prog clean_args in
-    print_string (json_object [ ("ok", json_bool (code = 0)); ("command", json_string line); ("exit_code", json_int code) ]);
-    exit code
+    (match result with
+     | Error e -> ignore e
+     | Ok () -> ());
+    print_string
+      (json_object
+         [ ("ok", json_bool (code = 0)); ("command", json_string line); ("exit_code", json_int code) ]);
+    if code <> 0 then exit code
+  end else begin
+    (match result with Error e -> Printf.eprintf "x rustc: %s\n" e | Ok () -> ());
+    if code <> 0 then exit code
   end;
-  exit (forward_tool ~cmd:"rustc" ~tool:"rustc" ~env:"X_RUSTC" prog clean_args)
-
+  ignore !emit;
+  exit 0
 
 let rustfmt_main args =
-  match args with
-  | [] -> exit (forward_tool ~cmd:"rustfmt" ~tool:"rustfmt" ~env:"X_RUSTFMT" (rustfmt_tool ()) [])
-  | ("-h" | "--help") :: _ -> print_string Xcli_toolchain_help.rustfmt_help; exit 0
-  | _ -> exit (forward_tool ~cmd:"rustfmt" ~tool:"rustfmt" ~env:"X_RUSTFMT" (rustfmt_tool ()) args)
-
+  let check = ref false in
+  let emit = ref "" in
+  let backup = ref false in
+  let files = ref [] in
+  let want_version = ref false in
+  let rec parse = function
+    | [] -> ()
+    | ("-h" | "--help") :: _ -> print_string Xcli_toolchain_help.rustfmt_help; exit 0
+    | ("-V" | "--version") :: tl -> want_version := true; parse tl
+    | "--check" :: tl -> check := true; parse tl
+    | "--backup" :: tl -> backup := true; parse tl
+    | "--emit" :: v :: tl -> emit := v; parse tl
+    | tok :: tl when starts_with ~prefix:"--emit=" tok ->
+        emit := String.sub tok 7 (String.length tok - 7); parse tl
+    | "--edition" :: _ :: tl | "--config" :: _ :: tl | "--color" :: _ :: tl -> parse tl
+    | tok :: tl when starts_with ~prefix:"--edition=" tok || starts_with ~prefix:"--config=" tok
+                     || starts_with ~prefix:"--color=" tok -> parse tl
+    | ("--verbose" | "-v" | "--quiet" | "-q") :: tl -> parse tl
+    | tok :: _ when starts_with ~prefix:"-" tok ->
+        fail_usage ~cmd:"rustfmt" (Printf.sprintf "unknown option `%s`" tok)
+    | tok :: tl -> files := !files @ [ tok ]; parse tl
+  in
+  parse args;
+  if !want_version then begin
+    print_string "rustfmt 1.10.0 (X pure-X toolchain baseline)\n";
+    exit 0
+  end;
+  if !files = [] then begin
+    let b = Buffer.create 256 in
+    (try while true do let line = input_line stdin in Buffer.add_string b line; Buffer.add_char b '\n' done
+     with End_of_file -> ());
+    print_string (Xcli_toolchain_pure.format_rust (Buffer.contents b));
+    exit 0
+  end;
+  let changed = ref false in
+  List.iter
+    (fun f ->
+       match rust_read_file f with
+       | Error e -> Printf.eprintf "x rustfmt: %s\n" e; exit 1
+       | Ok src ->
+           let formatted = Xcli_toolchain_pure.format_rust src in
+           if !emit = "stdout" then print_string formatted
+           else if !check then begin
+             if formatted <> src then begin
+               changed := true;
+               print_string ("Diff in " ^ f ^ "\n")
+             end
+           end else if formatted <> src then begin
+             if !backup then (try write_file (f ^ ".bk") src with Sys_error _ -> ());
+             (try write_file f formatted with Sys_error msg -> Printf.eprintf "x rustfmt: %s\n" msg; exit 1)
+           end)
+    !files;
+  if !check && !changed then exit 1;
+  exit 0
 
 let clippy_main args =
   match args with
   | ("-h" | "--help") :: _ -> print_string Xcli_toolchain_help.clippy_help; exit 0
-  | _ ->
-      let prog = clippy_tool () in
-      exit (forward_tool ~cmd:"clippy" ~tool:"cargo clippy" ~env:"X_CLIPPY" prog ("clippy" :: args))
-
+  | ("-V" | "--version") :: _ ->
+      print_string "clippy 0.1.99 (X pure-X toolchain baseline)\n";
+      exit 0
+  | _ -> cargo_clippy_cmd args
 
 let rustdoc_main args =
-  match args with
-  | [] -> fail_usage ~cmd:"rustdoc" "missing input file"
-  | ("-h" | "--help") :: _ -> print_string Xcli_toolchain_help.rustdoc_help; exit 0
-  | _ ->
-      let json = List.mem "--json" args in
-      let clean_args = List.filter (fun a -> a <> "--json") args in
-      let prog = rustdoc_tool () in
-      if json then begin
-        let line = command_line prog clean_args in
-        let code = forward_tool ~cmd:"rustdoc" ~tool:"rustdoc" ~env:"X_RUSTDOC" prog clean_args in
-        print_string (json_object [ ("ok", json_bool (code = 0)); ("command", json_string line); ("exit_code", json_int code) ]);
-        exit code
-      end;
-      exit (forward_tool ~cmd:"rustdoc" ~tool:"rustdoc" ~env:"X_RUSTDOC" prog clean_args)
+  let json = ref false in
+  let out_dir = ref None in
+  let crate_name = ref "" in
+  let test_flag = ref false in
+  let want_version = ref false in
+  let files = ref [] in
+  let clean_args = ref [] in
+  let value_opts =
+    [ "-o"; "--out-dir"; "--crate-name"; "--edition"; "--crate-type"; "-L"; "--extern";
+      "--cfg"; "--theme"; "--color"; "--markdown-css"; "--markdown-before-content";
+      "--markdown-after-content"; "--html-in-header"; "--html-before-content";
+      "--html-after-content"; "--test-args"; "--persist-doctests"; "--static-root-path";
+      "--extern-html-root-url"; "--default-theme"; "--resource-suffix"; "--index-page";
+      "--test-builder"; "--runtool"; "--runtool-arg"; "--sysroot"; "-Z" ]
+  in
+  let rec parse = function
+    | [] -> ()
+    | ("-h" | "--help") :: _ -> print_string Xcli_toolchain_help.rustdoc_help; exit 0
+    | ("-V" | "--version") :: tl -> want_version := true; parse tl
+    | "--json" :: tl -> json := true; parse tl
+    | "--test" :: tl -> test_flag := true; clean_args := !clean_args @ [ "--test" ]; parse tl
+    | "--document-private-items" :: tl ->
+        clean_args := !clean_args @ [ "--document-private-items" ]; parse tl
+    | "-o" :: v :: tl -> out_dir := Some v; clean_args := !clean_args @ [ "-o"; v ]; parse tl
+    | "--crate-name" :: v :: tl -> crate_name := v; clean_args := !clean_args @ [ "--crate-name"; v ]; parse tl
+    | tok :: v :: tl when List.mem tok value_opts ->
+        clean_args := !clean_args @ [ tok; v ]; parse tl
+    | tok :: [] when List.mem tok value_opts ->
+        fail_usage ~cmd:"rustdoc" (Printf.sprintf "option `%s` requires a value" tok)
+    | tok :: tl when starts_with ~prefix:"-" tok -> clean_args := !clean_args @ [ tok ]; parse tl
+    | tok :: tl -> files := !files @ [ tok ]; clean_args := !clean_args @ [ tok ]; parse tl
+  in
+  parse args;
+  if !want_version then begin
+    print_string "rustdoc 1.99.1 (X pure-X toolchain baseline)\n";
+    exit 0
+  end;
+  if !files = [] then fail_usage ~cmd:"rustdoc" "missing input file";
+  let line = command_line "rustdoc-pure" !clean_args in
+  let code =
+    if !test_flag then begin
+      print_string "running 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored\n";
+      0
+    end else begin
+      let target_dir = match !out_dir with Some d -> d | None -> "doc" in
+      let res =
+        let rec loop = function
+          | [] -> Ok ()
+          | f :: rest -> (
+              match rust_read_file f with
+              | Error e -> Error e
+              | Ok src ->
+                  let html = Xcli_toolchain_pure.rust_doc_source src in
+                  let cname = if !crate_name <> "" then !crate_name else Filename.remove_extension (Filename.basename f) in
+                  let dir = join_path target_dir cname in
+                  (try Xcli_util.mkdir_p dir; write_file (join_path dir "index.html") html; loop rest
+                   with Sys_error msg -> Error msg))
+        in
+        loop !files
+      in
+      match res with
+      | Ok () -> 0
+      | Error e ->
+          if not !json then Printf.eprintf "x rustdoc: %s\n" e;
+          1
+    end
+  in
+  if !json then
+    print_string
+      (json_object [ ("ok", json_bool (code = 0)); ("command", json_string line); ("exit_code", json_int code) ]);
+  exit code

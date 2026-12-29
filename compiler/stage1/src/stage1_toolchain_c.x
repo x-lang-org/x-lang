@@ -2,7 +2,7 @@
 // (module stage1_toolchain_c)
 //
 // Pure-X mirror of compiler/lib/xcli_toolchain_c.ml:
-//   x cc       C compiler driver (forwards to the host C compiler)
+//   x cc       C compiler driver (pure-X internal C frontend)
 //   x ar       static library archive tool (native, ar format + symbol index)
 //   x nm       symbol table reader (native, COFF x86_64 / ELF64)
 //   x objdump  headers / symbols / disassembly (native)
@@ -20,6 +20,7 @@ import path
 import sort
 import strings
 import stage1_toolchain_obj
+import stage1_toolchain_pure
 import stage1_toolchain_util
 
 // ---------------------------------------------------------------- x cc
@@ -29,9 +30,9 @@ function stage1_toolchain_c_cc_help() -> string {
 Usage:
   x cc [options] <file...>
 
-C compiler driver.  Forwards to the host C compiler (default: X_CC, else
-"zig cc" on Windows and "cc" on Unix) with the common development flags
-validated and normalized.
+C compiler driver.  Pure-X internal C frontend (documented C subset -> XIR ->
+native x86-64); common development flags are validated and normalized.  No
+host C compiler is invoked.
 
 Options:
   -c                      Compile and assemble, but do not link
@@ -51,16 +52,16 @@ Options:
   --target <triple>       Target triple (also --target=<triple>)
   -x <language>           Treat input files as <language> (c, assembler, ...)
   -pthread, -static, -shared, -fPIC, -fPIE, -pie, -nostdlib, -rdynamic
-                          Common driver flags forwarded verbatim
-  --cc <command>          Override the C compiler command
+                          Common driver flags accepted for compatibility
+  --cc <command>          Accepted for compatibility (ignored by the pure-X engine)
   -n, --dry-run           Print the command line without executing it
   -v, --verbose           Print the command line before executing it
   --json                  Print {{"ok":true,"command":"...","exit_code":N}}
-  --version               Print the host C compiler version
+  --version               Print the pure-X C frontend version
   -h, --help              Show this help
 
 Environment:
-  X_CC      C compiler command (default: "zig cc" on Windows, cc on Unix)
+  X_CC      accepted for compatibility (ignored by the pure-X engine)
   X_CFLAGS  extra flags appended to every x cc invocation
 `
 }
@@ -71,18 +72,7 @@ function stage1_toolchain_c_cc_fail(message: string) {
 }
 
 function stage1_toolchain_c_cc_default() -> string {
-    when os.environment("X_CC") is {
-        Option.some(value: raw) => {
-            if strings.trim(raw) != "" then {
-                return raw
-            }
-        }
-        Option.none => { }
-    }
-    if os.is_windows() then {
-        return "zig cc"
-    }
-    return "cc"
+    return "xcc-pure"
 }
 
 function stage1_toolchain_c_cc_env_flags() -> [string] {
@@ -305,15 +295,8 @@ function stage1_toolchain_c_cc_main(args: [string]) {
         }
     }
     if want_version then {
-        let mutable argv: [string] = []
-        let mutable ai = 0
-        while ai < pre.length() {
-            argv.push(pre[ai])
-            ai += 1
-        }
-        argv.push("--version")
-        let code = stage1_toolchain_util_forward("cc", "C compiler version", "X_CC", prog, argv)
-        os.exit(code)
+        stage1_toolchain_util_write_stdout("x cc 0.1.0 (pure-X C frontend; clang-compatible driver; XIR -> native x86-64)\n")
+        os.exit(0)
     }
     if inputs.length() == 0 then {
         stage1_toolchain_c_cc_fail("missing input file")
@@ -395,12 +378,16 @@ function stage1_toolchain_c_cc_main(args: [string]) {
         lj += 1
     }
     let line = stage1_toolchain_util_command_line(prog, argv)
+    let mutable out_opt: Option<string> = Option.none
+    if has_out then {
+        out_opt = Option.some(value: out)
+    }
     if json then {
         if dry_run then {
             stage1_toolchain_util_write_stdout(stage1_toolchain_util_json_object([("ok", stage1_toolchain_util_json_bool(true)), ("command", stage1_toolchain_util_json_string(line))]))
             os.exit(0)
         }
-        let code = stage1_toolchain_util_forward("cc", "C compiler", "X_CC", prog, argv)
+        let code = stage1_toolchain_pure_cc_execute(mode, target, out_opt, inputs)
         stage1_toolchain_util_write_stdout(stage1_toolchain_util_json_object([("ok", stage1_toolchain_util_json_bool(code == 0)), ("command", stage1_toolchain_util_json_string(line)), ("exit_code", stage1_toolchain_util_json_int(code))]))
         os.exit(code)
     }
@@ -410,7 +397,7 @@ function stage1_toolchain_c_cc_main(args: [string]) {
     if dry_run then {
         os.exit(0)
     }
-    let code = stage1_toolchain_util_forward("cc", "C compiler", "X_CC", prog, argv)
+    let code = stage1_toolchain_pure_cc_execute(mode, target, out_opt, inputs)
     os.exit(code)
 }
 

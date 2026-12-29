@@ -7,9 +7,9 @@ let cc_help = {|
 Usage:
   x cc [options] <file...>
 
-C compiler driver.  Forwards to the host C compiler (default: X_CC, else
-"zig cc" on Windows and "cc" on Unix) with the common development flags
-validated and normalized.
+C compiler driver.  Pure-X internal C frontend (documented C subset -> XIR ->
+native x86-64); common development flags are validated and normalized.  No
+host C compiler is invoked.
 
 Options:
   -c                      Compile and assemble, but do not link
@@ -29,16 +29,16 @@ Options:
   --target <triple>       Target triple (also --target=<triple>)
   -x <language>           Treat input files as <language> (c, assembler, ...)
   -pthread, -static, -shared, -fPIC, -fPIE, -pie, -nostdlib, -rdynamic
-                          Common driver flags forwarded verbatim
-  --cc <command>          Override the C compiler command
+                          Common driver flags accepted for compatibility
+  --cc <command>          Accepted for compatibility (ignored by the pure-X engine)
   -n, --dry-run           Print the command line without executing it
   -v, --verbose           Print the command line before executing it
   --json                  Print {"ok":true,"command":"...","exit_code":N}
-  --version               Print the host C compiler version
+  --version               Print the pure-X C frontend version
   -h, --help              Show this help
 
 Environment:
-  X_CC      C compiler command (default: "zig cc" on Windows, cc on Unix)
+  X_CC      accepted for compatibility (ignored by the pure-X engine)
   X_CFLAGS  extra flags appended to every x cc invocation
 |}
 
@@ -139,9 +139,9 @@ let go_help = {|
 Usage:
   x go <command> [arguments]
 
-Go toolchain driver.  Project-state commands (mod init/tidy/verify/graph,
-work init/use, clean) are implemented natively in X; build/run/test/fmt/vet/
-doc/env/version/list/tool/fix/generate forward to the host `go` tool.
+Go toolchain driver.  All commands (build/run/test/fmt/vet/doc/env/version/
+list/clean/mod/work/tool/fix/generate) are implemented by the pure-X internal
+Go engine; no host go process is invoked.
 
 Commands:
   build       Compile packages and dependencies
@@ -168,9 +168,10 @@ let zig_help = {|
 Usage:
   x zig <command> [options]
 
-Zig toolchain driver.  `init`, `targets`, `zen`, `version` and `env`
-(fallback) are implemented natively in X; build commands forward to the
-host `zig` tool.
+Zig toolchain driver.  All commands (build/build-exe/build-lib/build-obj/
+test/test-obj/run/fmt/init/targets/env/zen/cc/ar/objdump/objcopy/ranlib/
+ast-check/translate-c/version) are implemented by the pure-X internal Zig
+engine; no host zig process is invoked.
 
 Commands:
   build        Build project from build.zig
@@ -185,11 +186,11 @@ Commands:
   targets      List supported targets and CPUs
   env          Print Zig environment information
   zen          Print a random Zig zen line
-  cc           C compiler driver (forwards to `zig cc`)
-  ar           Archive tool (forwards to `zig ar`)
-  objdump      Object inspector (forwards to `zig objdump`)
-  objcopy      Object copy/transform tool (forwards to `zig objcopy`)
-  ranlib       Archive index tool (forwards to `zig ranlib`)
+  cc           C compiler driver (pure-X C compiler driver)
+  ar           Archive tool (pure-X archive tool)
+  objdump      Object inspector (pure-X object inspector)
+  objcopy      Object copy/transform tool (pure-X object copy tool)
+  ranlib       Archive index tool (pure-X archive index tool)
   ast-check    Parse and validate Zig source syntax
   translate-c  Convert C code to Zig code
   version      Print the Zig version
@@ -202,9 +203,8 @@ let cargo_help = {|
 Usage:
   x cargo <command> [options]
 
-Rust toolchain driver.  Project-state commands (new, init, clean, tree,
-metadata, pkg add/remove/update/search/publish) are implemented natively in
-X; build/check/run/test/bench/doc/fmt/clippy forward to the host Cargo.
+Rust toolchain driver.  All commands are implemented by the pure-X internal
+Rust engine; no host cargo/rustc/rustfmt/clippy/rustdoc process is invoked.
 
 Commands:
   new          Create a new Cargo package (native)
@@ -248,8 +248,8 @@ let rustc_help = {|
 Usage:
   x rustc [options] <file.rs>
 
-Rust compiler driver.  Validates common options and forwards to the host
-`rustc` (found on PATH or via X_RUSTC).
+Rust compiler driver.  Validates common options and compiles through the
+pure-X internal Rust engine (no host `rustc`).
 
 Options:
   -o <file>                Write output to <file>
@@ -275,8 +275,8 @@ let rustfmt_help = {|
 Usage:
   x rustfmt [options] [file.rs ...]
 
-Format Rust source files with rustfmt.  Forwards to the host `rustfmt`
-(found on PATH or via X_RUSTFMT).  With no files, reads stdin.
+Format Rust source files with rustfmt.  Implemented by the pure-X internal
+Rust engine.  With no files, reads stdin.
 
 Options:
   --check                  Run in check mode (exit 1 if formatting differs)
@@ -293,12 +293,11 @@ Usage:
   x clippy [options] [-- args...]
 
 Run the Clippy linter on the current Cargo package.  Equivalent to
-`x cargo clippy` (forwards to `cargo clippy`; set X_CLIPPY to override the
-cargo command).
+`x cargo clippy` (implemented by the pure-X internal Rust engine).
 
 Options:
   --fix                    Automatically apply lint suggestions
-  -- -W <lint>             Pass lint flags to clippy-driver after `--`
+  -- -W <lint>             Pass lint flags to the linter after `--`
   --all-targets            Lint all targets
   --all-features           Activate all features
   --manifest-path <path>   Path to Cargo.toml
@@ -310,8 +309,8 @@ let rustdoc_help = {|
 Usage:
   x rustdoc [options] <file.rs>
 
-Generate documentation for a Rust crate.  Forwards to the host `rustdoc`
-(found on PATH or via X_RUSTDOC).
+Generate documentation for a Rust crate.  Implemented by the pure-X internal
+Rust engine (no host `rustdoc`).
 
 Options:
   -o <dir>                 Write output to <dir>
@@ -332,14 +331,14 @@ Usage:
 
 Compile the packages named by the import paths, along with their
 dependencies, but do not install the results.  With -o, write the resulting
-executable or object to the named output.  Forwards to the host `go` tool.
+executable or object to the named output.  Implemented by the pure-X internal engine.
 |}
   | "run" -> {|
 Usage:
   x go run [build flags] [-exec xprog] package [arguments...]
 
 Compile and run the named main package.  Arguments after the package are
-passed to the program.  Forwards to the host `go` tool.
+passed to the program.  Implemented by the pure-X internal engine.
 |}
   | "test" -> {|
 Usage:
@@ -347,25 +346,25 @@ Usage:
 
 Test packages.  Common flags: -run regexp, -bench regexp, -count n,
 -timeout d, -v, -json, -short, -race, -cover, -list regexp, -failfast.
-Forwards to the host `go` tool.
+Implemented by the pure-X internal engine.
 |}
   | "fmt" -> {|
 Usage:
   x go fmt [-n] [-x] [packages]
 
-Run gofmt on the packages' source files.  Forwards to the host `go` tool.
+Run gofmt on the packages' source files.  Implemented by the pure-X internal engine.
 |}
   | "vet" -> {|
 Usage:
   x go vet [-json] [-C dir] [packages]
 
-Report likely mistakes in packages.  Forwards to the host `go` tool.
+Report likely mistakes in packages.  Implemented by the pure-X internal engine.
 |}
   | "doc" -> {|
 Usage:
   x go doc [-all] [-short] [-src] [package][.symbol]
 
-Show documentation for a package or symbol.  Forwards to the host `go` tool.
+Show documentation for a package or symbol.  Implemented by the pure-X internal engine.
 |}
   | "env" -> {|
 Usage:
@@ -373,14 +372,14 @@ Usage:
 
 Print Go environment information.  With no arguments prints all settings as
 NAME=value lines; -json prints a JSON object; -w writes a setting; -u
-unsets a setting.  Forwards to the host `go` tool.
+unsets a setting.  Implemented by the pure-X internal engine.
 |}
   | "version" -> {|
 Usage:
   x go version [-m] [-json] [file ...]
 
 Print Go version, and the version of any Go binaries named by the arguments.
-Forwards to the host `go` tool.
+Implemented by the pure-X internal engine.
 |}
   | "mod" -> {|
 Usage:
@@ -391,10 +390,10 @@ Module maintenance.  Commands:
   tidy                 Add missing and remove unused modules (native check)
   verify               Verify dependencies have expected content (native)
   graph                Print the module requirement graph (native)
-  download [modules]   Download modules to the local cache (host go)
-  edit                 Edit go.mod from tools or scripts (host go)
-  vendor               Make vendored copy of dependencies (host go)
-  why                  Explain why packages or modules are needed (host go)
+  download [modules]   Download modules to the local cache (pure-X)
+  edit                 Edit go.mod from tools or scripts (pure-X)
+  vendor               Make vendored copy of dependencies (pure-X)
+  why                  Explain why packages or modules are needed (pure-X)
 |}
   | "mod init" -> {|
 Usage:
@@ -429,7 +428,7 @@ Implemented natively in X.
 Usage:
   x go list [-json] [-m] [-deps] [-f format] [packages]
 
-List packages or modules.  Forwards to the host `go` tool.
+List packages or modules.  Implemented by the pure-X internal engine.
 |}
   | "clean" -> {|
 Usage:
@@ -443,19 +442,19 @@ safety checks.
 Usage:
   x go tool [-n] <name> [args...]
 
-Run the named Go tool.  Forwards to the host `go` tool.
+Run the named Go tool.  Implemented by the pure-X internal engine.
 |}
   | "fix" -> {|
 Usage:
   x go fix [-n] [-diff] [packages]
 
-Update packages to use new APIs.  Forwards to the host `go` tool.
+Update packages to use new APIs.  Implemented by the pure-X internal engine.
 |}
   | "generate" -> {|
 Usage:
   x go generate [-run regexp] [-skip regexp] [-n] [-x] [-v] [packages]
 
-Generate Go files by processing source.  Forwards to the host `go` tool.
+Generate Go files by processing source.  Implemented by the pure-X internal engine.
 |}
   | "work" -> {|
 Usage:
@@ -464,9 +463,9 @@ Usage:
 Workspace maintenance.  Commands:
   init [dirs...]   Initialize a new go.work in the current directory (native)
   use [dirs...]    Add modules to the workspace (native)
-  edit             Edit go.work from tools or scripts (host go)
-  sync             Sync workspace build list to modules (host go)
-  vendor           Make vendored copy of dependencies (host go)
+  edit             Edit go.work from tools or scripts (pure-X)
+  sync             Sync workspace build list to modules (pure-X)
+  vendor           Make vendored copy of dependencies (pure-X)
 |}
   | "work init" -> {|
 Usage:
@@ -492,8 +491,7 @@ Usage:
 
 Build project from build.zig.  Options: -Dname[=value] (user options),
 --prefix <dir>, --summary <mode>, --verbose, --release=fast|safe|small|tiny,
---debug, --cache-dir <dir>, --global-cache-dir <dir>, -j <n>.  Forwards to
-the host `zig` tool; requires build.zig in the current directory.
+--debug, --cache-dir <dir>, --global-cache-dir <dir>, -j <n>.  Implemented by the pure-X internal engine; requires build.zig in the current directory.
 |}
   | "build-exe" -> {|
 Usage:
@@ -502,7 +500,7 @@ Usage:
 Create an executable from Zig source files.  Common options: -o <path>,
 --name <name>, -O Debug|ReleaseSafe|ReleaseFast|ReleaseSmall, -target <t>,
 --emit-llvm-ir, -femit-bin[=path], -lc, -l<lib>, -L <dir>, -I <dir>,
---main-mod-path <dir>, -M<name>=<path>.  Forwards to the host `zig` tool.
+--main-mod-path <dir>, -M<name>=<path>.  Implemented by the pure-X internal engine.
 |}
   | "build-lib" -> {|
 Usage:
@@ -510,7 +508,7 @@ Usage:
 
 Create a library from Zig source files.  Common options: -o <path>,
 --name <name>, -O <mode>, -target <t>, -dynamic, -static, --emit-llvm-ir,
--lc, -l<lib>, -L <dir>, -I <dir>.  Forwards to the host `zig` tool.
+-lc, -l<lib>, -L <dir>, -I <dir>.  Implemented by the pure-X internal engine.
 |}
   | "build-obj" -> {|
 Usage:
@@ -518,15 +516,14 @@ Usage:
 
 Create an object file from Zig source files.  Common options: -o <path>,
 --name <name>, -O <mode>, -target <t>, -femit-asm, -femit-llvm-ir,
--femit-llvm-bc.  Forwards to the host `zig` tool.
+-femit-llvm-bc.  Implemented by the pure-X internal engine.
 |}
   | "test" -> {|
 Usage:
   x zig test [options] <source...>
 
 Perform build steps and run unit tests.  Common options: --test-filter <s>,
---test-no-exec, -O <mode>, -target <t>, --test-cmd <cmd>, -lc.  Forwards to
-the host `zig` tool.
+--test-no-exec, -O <mode>, -target <t>, --test-cmd <cmd>, -lc.  Implemented by the pure-X internal engine.
 |}
   | "test-obj" -> {|
 Usage:
@@ -534,21 +531,21 @@ Usage:
 
 Build a test object file from Zig source files without linking.  Common
 options: -o <path>, --name <name>, -O <mode>, -target <t>, -femit-bin[=path].
-Forwards to the host `zig` tool.
+Implemented by the pure-X internal engine.
 |}
   | "run" -> {|
 Usage:
   x zig run [options] <source...> [-- args...]
 
 Create an executable and run it.  Arguments after `--` are passed to the
-program.  Forwards to the host `zig` tool.
+program.  Implemented by the pure-X internal engine.
 |}
   | "fmt" -> {|
 Usage:
   x zig fmt [options] <file...>
 
 Reformat Zig source files.  Options: --check, --stdin, --ast-check,
---exclude <path>, --color <mode>.  Forwards to the host `zig` tool.
+--exclude <path>, --color <mode>.  Implemented by the pure-X internal engine.
 |}
   | "init" -> {|
 Usage:
@@ -571,8 +568,7 @@ Usage:
   x zig env
 
 Print Zig environment information (zig_exe, lib_dir, std_dir, version,
-target, global_cache_dir).  Uses the host `zig env` when available and
-falls back to a native report.
+target, global_cache_dir).  Implemented natively in X.
 |}
   | "zen" -> {|
 Usage:
@@ -584,54 +580,53 @@ Print a random Zig zen line.  Implemented natively in X.
 Usage:
   x zig cc [options] <file...>
 
-C compiler driver (forwards to `zig cc`).  See `x cc --help` for the common
+C compiler driver (pure-X C compiler driver).  See `x cc --help` for the common
 C driver flags supported by `x cc`.
 |}
   | "ar" -> {|
 Usage:
   x zig ar [options] <operation> <archive> [members...]
 
-Archive tool.  Forwards to `zig ar` (or use `x ar` for the native X
-implementation).
+Archive tool.  Implemented by the pure-X internal object/archive engine
+(equivalent to `x ar`).
 |}
   | "objdump" -> {|
 Usage:
   x zig objdump [options] <file...>
 
-Object inspector.  Forwards to `zig objdump` (or use `x objdump` for the
-native X implementation).
+Object inspector.  Implemented by the pure-X internal object inspector
+(equivalent to `x objdump`).
 |}
   | "objcopy" -> {|
 Usage:
   x zig objcopy [options] <in> <out>
 
-Object copy/transform tool.  Forwards to `zig objcopy`.
+Object copy/transform tool.  Implemented by the pure-X internal object engine.
 |}
   | "ranlib" -> {|
 Usage:
   x zig ranlib [options] <archive...>
 
-Archive index tool.  Forwards to `zig ranlib` (or use `x ar s` for the
-native X implementation).
+Archive index tool.  Implemented by the pure-X internal archive engine
+(equivalent to `x ar s`).
 |}
   | "ast-check" -> {|
 Usage:
   x zig ast-check [options] <file.zig>
 
-Parse and validate Zig source syntax.  Forwards to the host `zig` tool.
+Parse and validate Zig source syntax.  Implemented by the pure-X internal engine.
 |}
   | "translate-c" -> {|
 Usage:
   x zig translate-c [options] <file.c>
 
-Convert C code to Zig code.  Forwards to the host `zig` tool.
+Convert C code to Zig code.  Implemented by the pure-X internal engine.
 |}
   | "version" -> {|
 Usage:
   x zig version
 
-Print the Zig version (host `zig version` when available, else the X
-toolchain's recorded baseline).
+Print the Zig version (the X toolchain's recorded baseline).
 |}
   | _ -> zig_help
 
@@ -668,39 +663,39 @@ Usage:
 Compile the current package.  Options: --release, --profile <name>,
 --target <triple>, --features <list>, --all-features, --no-default-features,
 --manifest-path <path>, --message-format=json, -j <n>, --offline, --locked,
---frozen, -q, -v.  Forwards to the host `cargo` tool.
+--frozen, -q, -v.  Implemented by the pure-X internal engine.
 |}
   | "check" -> {|
 Usage:
   x cargo check [options]
 
 Analyze the current package and report errors without producing binaries.
-Accepts the same options as `cargo build`.  Forwards to the host `cargo` tool.
+Accepts the same options as `cargo build`.  Implemented by the pure-X internal engine.
 |}
   | "run" -> {|
 Usage:
   x cargo run [options] [-- args...]
 
 Run a binary of the local package.  Arguments after `--` are passed to the
-program.  Forwards to the host `cargo` tool.
+program.  Implemented by the pure-X internal engine.
 |}
   | "test" -> {|
 Usage:
   x cargo test [options] [-- args...]
 
-Execute unit and integration tests.  Forwards to the host `cargo` tool.
+Execute unit and integration tests.  Implemented by the pure-X internal engine.
 |}
   | "bench" -> {|
 Usage:
   x cargo bench [options] [-- args...]
 
-Execute benchmarks.  Forwards to the host `cargo` tool.
+Execute benchmarks.  Implemented by the pure-X internal engine.
 |}
   | "doc" -> {|
 Usage:
   x cargo doc [options]
 
-Build this package's documentation.  Forwards to the host `cargo` tool.
+Build this package's documentation.  Implemented by the pure-X internal engine.
 |}
   | "clean" -> {|
 Usage:
@@ -722,16 +717,15 @@ Options:
 Usage:
   x cargo fmt [options] [-- args...]
 
-Format Rust source files using rustfmt.  Options: --check, --all,
---manifest-path <path>, --message-format <fmt>.  Forwards to the host
-`cargo fmt` (or `rustfmt`).
+Format Rust source files using the pure-X Rust formatter.  Options: --check,
+--all, --manifest-path <path>, --message-format <fmt>.
 |}
   | "clippy" -> {|
 Usage:
   x cargo clippy [options] [-- args...]
 
-Run the Clippy linter on the current package.  Forwards to the host
-`cargo clippy` tool.  `x clippy` is an alias for `x cargo clippy`.
+Run the Clippy linter on the current package.  Implemented by the pure-X
+internal Rust engine.  `x clippy` is an alias for `x cargo clippy`.
 |}
   | "tree" -> {|
 Usage:
@@ -829,8 +823,7 @@ Options:
 Usage:
   x cargo version
 
-Print the Cargo version (host `cargo --version` when available, else the X
-toolchain's recorded baseline).
+Print the Cargo version (the X pure-X toolchain baseline).
 |}
   | _ -> cargo_help
 

@@ -17,7 +17,20 @@ type backend = Backend_c | Backend_native | Backend_llvm | Backend_jit | Backend
 
 type gc = Gc_lxr | Gc_zgc | Gc_greentea | Gc_datas
 
-let default_backend = Backend_c
+(* Phase 2B switch point: flip [phase2b_native_llvm_default] to true (and
+   rebuild stage1's mirror in stage1_cli_hooks.x) once the backend-r4 and
+   wangjian branches are merged, making Native x86-64 the debug default and
+   LLVM the release default.  Until then the legacy C backend stays the
+   default so existing tests and the C-based bootstrap fixed point remain
+   stable. *)
+let phase2b_native_llvm_default = false
+
+let default_backend_for ~release =
+  if phase2b_native_llvm_default then
+    (if release then Backend_llvm else Backend_native)
+  else Backend_c
+
+let default_backend = default_backend_for ~release:false
 let default_gc = Gc_lxr
 
 let backend_name = function

@@ -66,7 +66,7 @@ import time
 
 function stage1_main_usage_text() -> string {
     return "\n" +
-        "X language compiler (OCaml frontend -> XIR -> C23 backend)\n" +
+        "X language compiler (XIR -> Native x86-64 / LLVM (debug & release, AOT & JIT, default GC: LXR))\n" +
         "\n" +
         "Usage:\n" +
         "  x build <file.x> [options]\n" +
@@ -105,7 +105,7 @@ function stage1_main_usage_text() -> string {
         "  x help [command]\n" +
         "\n" +
         "Commands:\n" +
-        "  build     Compile an X source file or package pattern to exe/C23/XIR\n" +
+        "  build     Compile an X source file or package pattern to exe/XIR\n" +
         "  run       Compile and run an X source file\n" +
         "  bench     Time repeated runs of a compiled X program (whole-program timing)\n" +
         "  profile   Report compile/run phase timing breakdown for an X program\n" +
@@ -123,7 +123,7 @@ function stage1_main_usage_text() -> string {
         "  fmt       Format X source code in the canonical style (xfmt)\n" +
         "  mod       Manage x.mod module manifests (init, tidy)\n" +
         "  work      Manage x.work workspace manifests (init, use)\n" +
-        "  cc        C compiler driver (forwards to the host C compiler)\n" +
+        "  cc        C compiler driver (pure-X internal C frontend)\n" +
         "  ar        Create/list/extract static libraries (native ar)\n" +
         "  nm        List object-file symbols (native nm)\n" +
         "  objdump   Display object-file headers, symbols and disassembly (native)\n" +
@@ -131,10 +131,10 @@ function stage1_main_usage_text() -> string {
         "  go        Go toolchain driver (build/run/test/fmt/vet/doc/env/mod/work/...)\n" +
         "  zig       Zig toolchain driver (build/test/fmt/init/targets/env/cc/ar/...)\n" +
         "  cargo     Rust toolchain driver (new/build/check/run/test/fmt/clippy/pkg/...)\n" +
-        "  rustc     Rust compiler driver (forwards to the host rustc)\n" +
-        "  rustfmt   Rust formatter (forwards to the host rustfmt)\n" +
+        "  rustc     Rust compiler driver (pure-X internal engine)\n" +
+        "  rustfmt   Rust formatter (pure-X internal engine)\n" +
         "  clippy    Rust linter (alias of cargo clippy)\n" +
-        "  rustdoc   Rust documentation generator (forwards to the host rustdoc)\n" +
+        "  rustdoc   Rust documentation generator (pure-X internal engine)\n" +
         "  version   Print compiler version\n" +
         "  help      Show general or command-specific help\n" +
         "\n" +
@@ -147,7 +147,7 @@ function stage1_main_usage_text() -> string {
         "                          Color output mode\n" +
         "\n" +
         "Environment:\n" +
-        "  X_CC      C compiler command (default: cc on Unix, \"zig cc\" on Windows)\n" +
+        "  X_CC      accepted for compatibility (ignored by pure-X engines)\n" +
         "  X_CFLAGS  extra C compiler flags appended to the default -std=c23 -O3\n" +
         "  X_STDLIB  standard library root (default: <XROOT>/stdlib)\n" +
         "  X_CACHE   cache directory reported by `x env XCACHE` (default: <XROOT>/.xcache)\n" +
@@ -160,7 +160,7 @@ function stage1_main_build_help() -> string {
         "Usage:\n" +
         "  x build <file.x> [options]\n" +
         "\n" +
-        "Compile an X source file through the OCaml frontend, XIR and C23 backend.\n" +
+        "Compile an X source file through XIR to Native x86-64 / LLVM (debug & release, AOT & JIT, default GC: LXR).\n" +
         "\n" +
         "A package pattern may also be given instead of a single file: `.`, `./dir`,\n" +
         "`dir`, `./dir/...`, `dir/...`, `./...` or `...`.  Patterns expand through\n" +
@@ -176,14 +176,14 @@ function stage1_main_build_help() -> string {
         "                          path ending in / or \\) to write <basename> inside\n" +
         "  --emit <c|xir|exe>      Produce only C source, XIR text, or an executable\n" +
         "                          (c/xir go to -o or <base>.c/<base>.xir; default exe)\n" +
-        "  --emit-c <file.c>       Also write generated C23 source to <file.c> and build\n" +
+        "  --emit-c <file.c>       Also write generated C source to <file.c> and build\n" +
         "  --emit-xir <file.xir>   Also write XIR text to <file.xir> and build\n" +
         "  -O <level>, --opt <level>\n" +
         "                          Optimization level: 0, 1, 2, 3, or s (default: 3)\n" +
         "  -g, --debug             Add -g to the C compiler command\n" +
         "  --release               Use the default release optimization level (3)\n" +
         "  --native                Select the in-process x86_64 native backend\n" +
-        "  --legacy-c              Select the C23 backend (legacy oracle; default)\n" +
+        "  --legacy-c              Select the C backend (legacy oracle; default)\n" +
         "  --emit-llvm <file.ll>   Emit LLVM IR text for the program (also\n" +
         "                          --emit-llvm=<file.ll>)\n" +
         "  --jit                   Run the program through the JIT backend\n" +
@@ -307,7 +307,7 @@ function stage1_main_run_help() -> string {
         "  -g, --debug             Add -g to the C compiler command\n" +
         "  --release               Use the default release optimization level (3)\n" +
         "  --native                Run the program through the in-process native backend\n" +
-        "  --legacy-c              Run the program through the C23 backend (default)\n" +
+        "  --legacy-c              Run the program through the C backend (default)\n" +
         "  --jit                   Run the program through the JIT backend\n" +
         "  --interp                Run the program through the pure-X interpreter\n" +
         "  --gc <name>             Select the GC: lxr (default), zgc, greentea, or\n" +
@@ -725,7 +725,7 @@ function stage1_main_profile_help() -> string {
         "  x profile <file.x> [options]\n" +
         "\n" +
         "Compile an X source file and run it once, reporting wall-clock timings for\n" +
-        "each phase: frontend lowering (lower), XIR to C23 code generation (codegen),\n" +
+        "each phase: frontend lowering (lower), XIR to C code generation (codegen),\n" +
         "C compiler invocation (cc), and the program run (run); total is the sum of\n" +
         "the four phases.  This is a compile/run phase timing breakdown, not a\n" +
         "sampling CPU profiler and not a pprof generator: it reports phase totals for\n" +

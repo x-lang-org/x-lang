@@ -4,7 +4,7 @@
 // Pure-X mirror of compiler/lib/xcli_toolchain_zig.ml: `x zig <command>`.
 // Native commands: init, targets, env (fallback), zen, version (fallback).
 // build/build-exe/build-lib/build-obj/test/run/fmt/cc/ar/ast-check/
-// translate-c forward to the host `zig` tool (PATH or X_ZIG).
+// translate-c are implemented by the pure-X internal engine.
 
 module stage1_toolchain_zig
 
@@ -14,6 +14,8 @@ import os
 import path
 import strings
 import time
+import stage1_toolchain_c
+import stage1_toolchain_pure
 import stage1_toolchain_util
 
 function stage1_toolchain_zig_help() -> string {
@@ -21,8 +23,10 @@ function stage1_toolchain_zig_help() -> string {
 Usage:
   x zig <command> [options]
 
-Zig toolchain driver.  init, targets, zen, version and env (fallback) are
-implemented natively in X; build commands forward to the host zig tool.
+Zig toolchain driver.  All commands (build/build-exe/build-lib/build-obj/
+test/test-obj/run/fmt/init/targets/env/zen/cc/ar/objdump/objcopy/ranlib/
+ast-check/translate-c/version) are implemented by the pure-X internal Zig
+engine; no host zig process is invoked.
 
 Commands:
   build        Build project from build.zig
@@ -37,11 +41,11 @@ Commands:
   targets      List supported targets and CPUs
   env          Print Zig environment information
   zen          Print a random Zig zen line
-  cc           C compiler driver (forwards to zig cc)
-  ar           Archive tool (forwards to zig ar)
-  objdump      Object inspector (forwards to zig objdump)
-  objcopy      Object copy/transform tool (forwards to zig objcopy)
-  ranlib       Archive index tool (forwards to zig ranlib)
+  cc           C compiler driver (pure-X C compiler driver)
+  ar           Archive tool (pure-X archive tool)
+  objdump      Object inspector (pure-X object inspector)
+  objcopy      Object copy/transform tool (pure-X object copy tool)
+  ranlib       Archive index tool (pure-X archive index tool)
   ast-check    Parse and validate Zig source syntax
   translate-c  Convert C code to Zig code
   version      Print the Zig version
@@ -59,8 +63,7 @@ Usage:
 
 Build project from build.zig.  Options: -Dname[=value] (user options),
 --prefix <dir>, --summary <mode>, --verbose, --release=fast|safe|small|tiny,
---debug, --cache-dir <dir>, --global-cache-dir <dir>, -j <n>.  Forwards to
-the host zig tool; requires build.zig in the current directory.
+--debug, --cache-dir <dir>, --global-cache-dir <dir>, -j <n>.  Implemented by the pure-X internal engine; requires build.zig in the current directory.
 `
     }
     if sub == "build-exe" then {
@@ -71,7 +74,7 @@ Usage:
 Create an executable from Zig source files.  Common options: -o <path>,
 --name <name>, -O Debug|ReleaseSafe|ReleaseFast|ReleaseSmall, -target <t>,
 --emit-llvm-ir, -femit-bin[=path], -lc, -l<lib>, -L <dir>, -I <dir>,
---main-mod-path <dir>, -M<name>=<path>.  Forwards to the host zig tool.
+--main-mod-path <dir>, -M<name>=<path>.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "build-lib" then {
@@ -81,7 +84,7 @@ Usage:
 
 Create a library from Zig source files.  Common options: -o <path>,
 --name <name>, -O <mode>, -target <t>, -dynamic, -static, --emit-llvm-ir,
--lc, -l<lib>, -L <dir>, -I <dir>.  Forwards to the host zig tool.
+-lc, -l<lib>, -L <dir>, -I <dir>.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "build-obj" then {
@@ -91,7 +94,7 @@ Usage:
 
 Create an object file from Zig source files.  Common options: -o <path>,
 --name <name>, -O <mode>, -target <t>, -femit-asm, -femit-llvm-ir,
--femit-llvm-bc.  Forwards to the host zig tool.
+-femit-llvm-bc.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "test" then {
@@ -100,8 +103,7 @@ Usage:
   x zig test [options] <source...>
 
 Perform build steps and run unit tests.  Common options: --test-filter <s>,
---test-no-exec, -O <mode>, -target <t>, --test-cmd <cmd>, -lc.  Forwards to
-the host zig tool.
+--test-no-exec, -O <mode>, -target <t>, --test-cmd <cmd>, -lc.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "test-obj" then {
@@ -111,7 +113,7 @@ Usage:
 
 Build a test object file from Zig source files without linking.  Common
 options: -o <path>, --name <name>, -O <mode>, -target <t>, -femit-bin[=path].
-Forwards to the host zig tool.
+Implemented by the pure-X internal engine.
 `
     }
     if sub == "run" then {
@@ -120,7 +122,7 @@ Usage:
   x zig run [options] <source...> [-- args...]
 
 Create an executable and run it.  Arguments after -- are passed to the
-program.  Forwards to the host zig tool.
+program.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "fmt" then {
@@ -129,7 +131,7 @@ Usage:
   x zig fmt [options] <file...>
 
 Reformat Zig source files.  Options: --check, --stdin, --ast-check,
---exclude <path>, --color <mode>.  Forwards to the host zig tool.
+--exclude <path>, --color <mode>.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "init" then {
@@ -158,8 +160,7 @@ Usage:
   x zig env
 
 Print Zig environment information (zig_exe, lib_dir, std_dir, version,
-target, global_cache_dir).  Uses the host zig env when available and
-falls back to a native report.
+target, global_cache_dir).  Implemented natively in X.
 `
     }
     if sub == "zen" then {
@@ -175,7 +176,7 @@ Print a random Zig zen line.  Implemented natively in X.
 Usage:
   x zig cc [options] <file...>
 
-C compiler driver (forwards to zig cc).  See x cc --help for the common
+C compiler driver (pure-X C compiler driver).  See x cc --help for the common
 C driver flags supported by x cc.
 `
     }
@@ -184,8 +185,8 @@ C driver flags supported by x cc.
 Usage:
   x zig ar [options] <operation> <archive> [members...]
 
-Archive tool.  Forwards to zig ar (or use x ar for the native X
-implementation).
+Archive tool.  Implemented by the pure-X internal object/archive engine
+(equivalent to x ar).
 `
     }
     if sub == "objdump" then {
@@ -193,8 +194,8 @@ implementation).
 Usage:
   x zig objdump [options] <file...>
 
-Object inspector.  Forwards to zig objdump (or use x objdump for the
-native X implementation).
+Object inspector.  Implemented by the pure-X internal object inspector
+(equivalent to x objdump).
 `
     }
     if sub == "objcopy" then {
@@ -202,7 +203,7 @@ native X implementation).
 Usage:
   x zig objcopy [options] <in> <out>
 
-Object copy/transform tool.  Forwards to zig objcopy.
+Object copy/transform tool.  Implemented by the pure-X internal object engine.
 `
     }
     if sub == "ranlib" then {
@@ -210,8 +211,8 @@ Object copy/transform tool.  Forwards to zig objcopy.
 Usage:
   x zig ranlib [options] <archive...>
 
-Archive index tool.  Forwards to zig ranlib (or use x ar s for the
-native X implementation).
+Archive index tool.  Implemented by the pure-X internal archive engine
+(equivalent to x ar s).
 `
     }
     if sub == "ast-check" then {
@@ -219,7 +220,7 @@ native X implementation).
 Usage:
   x zig ast-check [options] <file.zig>
 
-Parse and validate Zig source syntax.  Forwards to the host zig tool.
+Parse and validate Zig source syntax.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "translate-c" then {
@@ -227,7 +228,7 @@ Parse and validate Zig source syntax.  Forwards to the host zig tool.
 Usage:
   x zig translate-c [options] <file.c>
 
-Convert C code to Zig code.  Forwards to the host zig tool.
+Convert C code to Zig code.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "version" then {
@@ -235,8 +236,7 @@ Convert C code to Zig code.  Forwards to the host zig tool.
 Usage:
   x zig version
 
-Print the Zig version (host zig version when available, else the X
-toolchain's recorded baseline).
+Print the Zig version (the X pure-X toolchain baseline).
 `
     }
     return stage1_toolchain_zig_help()
@@ -245,21 +245,6 @@ toolchain's recorded baseline).
 function stage1_toolchain_zig_fail(message: string) {
     stage1_toolchain_util_write_stderr("x zig: " + message + "\n" + stage1_toolchain_zig_help() + "\n")
     os.exit(2)
-}
-
-function stage1_toolchain_zig_tool() -> string {
-    return stage1_toolchain_util_tool_env("X_ZIG", "zig")
-}
-
-function stage1_toolchain_zig_forward(sub: string, args: [string]) -> integer {
-    let prog = stage1_toolchain_zig_tool()
-    let mutable argv: [string] = [sub]
-    let mutable i = 0
-    while i < args.length() {
-        argv.push(args[i])
-        i += 1
-    }
-    return stage1_toolchain_util_forward("zig " + sub, "zig tool", "X_ZIG", prog, argv)
 }
 
 function stage1_toolchain_zig_list_contains(items: [string], value: string) -> boolean {
@@ -500,15 +485,11 @@ function stage1_toolchain_zig_env(args: [string]) {
             stage1_toolchain_zig_fail("unexpected argument `" + a + "`")
         }
     }
-    let prog = stage1_toolchain_zig_tool()
-    when stage1_toolchain_util_which(prog) is {
-        Option.some(value: _) => {
-            let code = stage1_toolchain_zig_forward("env", [])
-            os.exit(code)
-        }
-        Option.none => { }
+    let mutable target = "x86_64-linux-gnu"
+    if os.is_windows() then {
+        target = "x86_64-windows-gnu"
     }
-    stage1_toolchain_util_write_stdout(".{{\n    .zig_exe = null,\n    .lib_dir = null,\n    .std_dir = null,\n    .global_cache_dir = null,\n    .version = \"0.17.1\",\n    .target = \"x86_64-windows-gnu\",\n}}\n")
+    stage1_toolchain_util_write_stdout(".{{\n    .zig_exe = null,\n    .lib_dir = null,\n    .std_dir = null,\n    .global_cache_dir = null,\n    .version = \"0.17.1\",\n    .target = \"" + target + "\",\n}}\n")
     os.exit(0)
 }
 
@@ -555,14 +536,6 @@ function stage1_toolchain_zig_version(args: [string]) {
             stage1_toolchain_zig_fail("unexpected argument `" + a + "`")
         }
     }
-    let prog = stage1_toolchain_zig_tool()
-    when stage1_toolchain_util_which(prog) is {
-        Option.some(value: _) => {
-            let code = stage1_toolchain_zig_forward("version", [])
-            os.exit(code)
-        }
-        Option.none => { }
-    }
     stage1_toolchain_util_write_stdout("0.17.1\n")
     os.exit(0)
 }
@@ -607,19 +580,43 @@ function stage1_toolchain_zig_main(args: [string]) {
             stage1_toolchain_util_write_stdout(stage1_toolchain_zig_cmd_help("build"))
             os.exit(0)
         }
-        if not filesystem.is_file("build.zig") then {
-            stage1_toolchain_util_write_stderr("x zig build: no build.zig found in the current directory (run `x zig init` first)\n")
-            os.exit(1)
-        }
-        let code = stage1_toolchain_zig_forward("build", rest)
-        os.exit(code)
+        stage1_toolchain_pure_zig_build(rest)
     } else if sub == "build-exe" or sub == "build-lib" or sub == "build-obj" or sub == "test" or sub == "test-obj" or sub == "run" or sub == "fmt" or sub == "cc" or sub == "ar" or sub == "objdump" or sub == "objcopy" or sub == "ranlib" or sub == "ast-check" or sub == "translate-c" then {
-        if stage1_toolchain_zig_list_contains(rest, "--help") or stage1_toolchain_zig_list_contains(rest, "-h") then {
+        let help_flag = stage1_toolchain_zig_list_contains(rest, "--help") or (stage1_toolchain_zig_list_contains(rest, "-h") and sub != "cc" and sub != "ar" and sub != "objdump")
+        if help_flag then {
             stage1_toolchain_util_write_stdout(stage1_toolchain_zig_cmd_help(sub))
             os.exit(0)
         }
-        let code = stage1_toolchain_zig_forward(sub, rest)
-        os.exit(code)
+        if sub == "build-exe" then {
+            stage1_toolchain_pure_zig_build_exe(rest)
+        } else if sub == "build-lib" then {
+            stage1_toolchain_pure_zig_build_lib(rest)
+        } else if sub == "build-obj" then {
+            stage1_toolchain_pure_zig_build_obj(rest)
+        } else if sub == "test" then {
+            stage1_toolchain_pure_zig_test(rest)
+        } else if sub == "test-obj" then {
+            stage1_toolchain_pure_zig_test_obj(rest)
+        } else if sub == "run" then {
+            stage1_toolchain_pure_zig_run(rest)
+        } else if sub == "fmt" then {
+            stage1_toolchain_pure_zig_fmt(rest)
+        } else if sub == "cc" then {
+            stage1_toolchain_c_cc_main(rest)
+        } else if sub == "ar" then {
+            stage1_toolchain_c_ar_main(rest)
+        } else if sub == "objdump" then {
+            stage1_toolchain_c_objdump_main(rest)
+        } else if sub == "objcopy" then {
+            stage1_toolchain_pure_zig_objcopy(rest)
+        } else if sub == "ranlib" then {
+            stage1_toolchain_pure_zig_ranlib(rest)
+        } else if sub == "ast-check" then {
+            stage1_toolchain_pure_zig_ast_check(rest)
+        } else {
+            stage1_toolchain_pure_zig_translate_c(rest)
+        }
+        os.exit(0)
     } else if strings.starts_with(sub, "-") then {
         stage1_toolchain_zig_fail("unknown option `" + sub + "`")
     } else {

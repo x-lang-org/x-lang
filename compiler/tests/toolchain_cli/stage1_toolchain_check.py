@@ -40,10 +40,12 @@ Without ``--exe`` (or ``X_STAGE1_BIN``) the script builds
 ``stage1_main.x`` with stage0 ``x build --legacy-c`` and
 ``X_STDLIB=compiler/stage1/src`` into a temporary directory.
 
-Host tools (``go``, ``zig``, ``cargo``/``rustc``/``rustfmt``/``clippy``/
-``rustdoc``, the default C compiler ``zig cc``/``cc``) are required by the
-forwarding checks; a missing host tool reports ``SKIP`` for that check group
-instead of a failure (the native checks still run).
+All C/Go/Zig/Rust core toolchain subcommands are implemented by the pure-X
+internal engine (``stage1_toolchain_pure.x``); no host ``go``/``zig``/
+``cargo``/``rustc``/``clang``/``cc`` executable is invoked.  The
+``toolchain/empty_path_isolation`` check runs every core subcommand with
+``PATH`` pointing at an empty directory to enforce the zero-dependency
+contract.
 """
 
 from __future__ import annotations
@@ -245,8 +247,6 @@ def check_go(exe, work, env):
     expect(json.loads(cl.stdout)["dry_run"] is True, "stage1 x go clean dry_run")
     bad = run(exe, ["go", "frobnicate"], cwd=w, env=env)
     expect_eq(bad.returncode, 2, "stage1 x go unknown command exit")
-    if shutil.which("go") is None:
-        return "SKIP"
     ver = run(exe, ["go", "version"], cwd=w, env=env)
     expect_eq(ver.returncode, 0, f"stage1 x go version exit ({ver.stderr[:200]!r})")
     expect("go version" in ver.stdout, f"stage1 x go version output: {ver.stdout[:120]!r}")
@@ -298,8 +298,6 @@ def check_zig(exe, work, env):
     expect("x zig test-obj" in to_help.stdout, "stage1 x zig test-obj --help content")
     bad = run(exe, ["zig", "frobnicate"], cwd=w, env=env)
     expect_eq(bad.returncode, 2, "stage1 x zig unknown command exit")
-    if shutil.which("zig") is None:
-        return "SKIP"
     bld = run(exe, ["zig", "build"], cwd=w, env=env)
     expect_eq(bld.returncode, 0, f"stage1 x zig build exit ({bld.stderr[:200]!r})")
     exe_path = w / "zig-out" / "bin" / ("demo.exe" if os.name == "nt" else "demo")
@@ -379,9 +377,6 @@ def check_rust(exe, work, env):
     expect_eq(bad.returncode, 2, "stage1 x cargo unknown command exit")
     no_in = run(exe, ["rustc"], cwd=pkg, env=env)
     expect_eq(no_in.returncode, 2, "stage1 x rustc no input exit")
-    host_ok = all(shutil.which(t) is not None for t in ("cargo", "rustc", "rustfmt", "rustdoc"))
-    if not host_ok:
-        return "SKIP"
     bld = run(exe, ["cargo", "build"], cwd=pkg, env=env)
     expect_eq(bld.returncode, 0, f"stage1 x cargo build exit ({bld.stderr[:300]!r})")
     runp = run(exe, ["cargo", "run"], cwd=pkg, env=env)
@@ -397,6 +392,290 @@ def check_rust(exe, work, env):
         rr = run(exe, args, cwd=pkg, env=env)
         expect_eq(rr.returncode, 0, f"stage1 x {' '.join(args)} exit ({rr.stderr[:200]!r})")
         expect(needle in rr.stdout, f"stage1 x {' '.join(args)} output: {rr.stdout[:120]!r}")
+    return "PASS"
+
+
+def check_empty_path(exe, work, env):
+    empty_bin = work / "empty_bin"
+    empty_bin.mkdir()
+    iso_env = dict(env)
+    for key in ("X_GO", "X_ZIG", "X_CARGO", "X_RUSTC", "X_RUSTFMT",
+                "X_CLIPPY", "X_RUSTDOC", "X_CC", "X_CFLAGS", "X_STDLIB",
+                "X_CACHE"):
+        iso_env.pop(key, None)
+    iso_env["PATH"] = str(empty_bin)
+
+    def ix(args, cwd, timeout=300):
+        return run(exe, args, cwd=cwd, env=iso_env, timeout=timeout)
+
+    def run_exe(path, cwd, timeout=60):
+        return subprocess.run([str(path)], cwd=str(cwd), env=iso_env,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              text=True, timeout=timeout)
+
+    # ---- C ----
+    cwork = work / "iso_c"
+    cwork.mkdir()
+    (cwork / "a.c").write_text("int add(int a, int b) { return a + b; }\n", encoding="utf-8", newline="\n")
+    (cwork / "m.c").write_text('#include <stdio.h>\nint add(int, int);\nint main(void) { printf("%d\\n", add(2, 3)); return 0; }\n', encoding="utf-8", newline="\n")
+    r = ix(["cc", "-c", "a.c", "-o", "a.o"], cwork)
+    expect_eq(r.returncode, 0, f"iso stage1 x cc -c exit ({r.stderr[:200]!r})")
+    r = ix(["cc", "m.c", "a.o", "-o", "m.exe"], cwork)
+    expect_eq(r.returncode, 0, f"iso stage1 x cc link exit ({r.stderr[:200]!r})")
+    p = run_exe(cwork / "m.exe", cwork)
+    expect_eq(p.stdout, "5\n", "iso stage1 x cc linked output")
+    r = ix(["cc", "-n", "--json", "-O2", "-Wall", "-std=c23", "-I", ".", "-D", "FOO=1", "a.c", "-o", "out.o"], cwork)
+    expect_eq(r.returncode, 0, "iso stage1 x cc -n --json exit")
+    doc = json.loads(r.stdout)
+    expect(doc.get("ok") is True, "iso stage1 x cc -n ok")
+    for needle in ("-std=c23", "-O2", "-Wall", "-I .", "-D FOO=1", "a.c", "-o out.o"):
+        expect(needle in doc.get("command", ""), f"iso stage1 x cc command missing {needle}")
+    expect(not (cwork / "out.o").exists(), "iso stage1 x cc -n wrote output")
+    r = ix(["cc", "--version"], cwork)
+    expect_eq(r.returncode, 0, "iso stage1 x cc --version exit")
+    r = ix(["ar", "rcs", "liba.a", "a.o"], cwork)
+    expect_eq(r.returncode, 0, "iso stage1 x ar rcs exit")
+    t = ix(["ar", "t", "--json", "liba.a"], cwork)
+    expect_eq(json.loads(t.stdout)["members"], ["a.o"], "iso stage1 x ar t --json")
+    r = ix(["cc", "m.c", "liba.a", "-o", "m2.exe"], cwork)
+    expect_eq(r.returncode, 0, "iso stage1 x cc link archive exit")
+    p = run_exe(cwork / "m2.exe", cwork)
+    expect_eq(p.stdout, "5\n", "iso stage1 x cc archive output")
+    r = ix(["nm", "a.o"], cwork)
+    expect_eq(r.returncode, 0, "iso stage1 x nm exit")
+    expect(" T add" in r.stdout, "iso stage1 x nm missing add")
+    r = ix(["objdump", "-d", "a.o"], cwork)
+    expect_eq(r.returncode, 0, "iso stage1 x objdump -d exit")
+    expect("Disassembly of section .text" in r.stdout and "ret" in r.stdout, "iso stage1 x objdump -d output")
+    r = ix(["strip", "-o", "a_s.o", "a.o"], cwork)
+    expect_eq(r.returncode, 0, "iso stage1 x strip exit")
+    expect((cwork / "a_s.o").stat().st_size < (cwork / "a.o").stat().st_size, "iso stage1 x strip did not shrink")
+    r = ix(["cc", "m.c", "a_s.o", "-o", "m3.exe"], cwork)
+    expect_eq(r.returncode, 0, "iso stage1 x cc link stripped exit")
+    p = run_exe(cwork / "m3.exe", cwork)
+    expect_eq(p.stdout, "5\n", "iso stage1 x cc stripped output")
+    r = ix(["cc", "--target", "x86_64-linux-gnu", "-c", "a.c", "-o", "a_linux.o"], cwork)
+    expect_eq(r.returncode, 0, f"iso stage1 x cc ELF -c exit ({r.stderr[:200]!r})")
+    r = ix(["nm", "a_linux.o"], cwork)
+    expect_eq(r.returncode, 0, "iso stage1 x nm ELF exit")
+    expect(" T add" in r.stdout, "iso stage1 x nm ELF missing add")
+    r = ix(["cc", "-S", "a.c", "-o", "a.s"], cwork)
+    expect_eq(r.returncode, 0, "iso stage1 x cc -S exit")
+    r = ix(["cc", "-E", "a.c", "-o", "a.i"], cwork)
+    expect_eq(r.returncode, 0, "iso stage1 x cc -E exit")
+
+    # ---- Go ----
+    gwork = work / "iso_go"
+    gwork.mkdir()
+    r = ix(["go", "mod", "init", "example.com/iso"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go mod init exit")
+    (gwork / "main.go").write_text('package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("hi") }\n', encoding="utf-8", newline="\n")
+    (gwork / "main_test.go").write_text('package main\n\nimport "testing"\n\nfunc TestHi(t *testing.T) {\n    if 1+1 != 2 {\n        t.Errorf("bad math")\n    }\n}\n', encoding="utf-8", newline="\n")
+    r = ix(["go", "mod", "tidy", "--json"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go mod tidy exit")
+    expect_eq(json.loads(r.stdout)["missing"], [], "iso stage1 x go mod tidy missing")
+    r = ix(["go", "mod", "graph", "--json"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go mod graph exit")
+    r = ix(["go", "mod", "verify", "--json"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go mod verify exit")
+    r = ix(["go", "version"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go version exit")
+    expect("go version" in r.stdout, "iso stage1 x go version output")
+    r = ix(["go", "env", "GOOS"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go env GOOS exit")
+    expect(r.stdout.strip() in ("windows", "linux", "darwin"), "iso stage1 x go env GOOS value")
+    r = ix(["go", "build", "-o", "demo.exe", "."], gwork)
+    expect_eq(r.returncode, 0, f"iso stage1 x go build exit ({r.stderr[:200]!r})")
+    p = run_exe(gwork / "demo.exe", gwork)
+    expect_eq(p.stdout, "hi\n", "iso stage1 x go build output")
+    r = ix(["go", "run", "."], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go run exit")
+    expect_eq(r.stdout, "hi\n", "iso stage1 x go run output")
+    r = ix(["go", "test", "-v"], gwork)
+    expect_eq(r.returncode, 0, f"iso stage1 x go test exit ({r.stderr[:200]!r})")
+    expect("PASS" in r.stdout and "TestHi" in r.stdout, "iso stage1 x go test output")
+    r = ix(["go", "test", "-list", "."], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go test -list exit")
+    expect("TestHi" in r.stdout, "iso stage1 x go test -list output")
+    r = ix(["go", "list"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go list exit")
+    expect("example.com/iso" in r.stdout, "iso stage1 x go list output")
+    r = ix(["go", "list", "-json"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go list -json exit")
+    expect(json.loads(r.stdout)["ImportPath"] == "example.com/iso", "iso stage1 x go list -json")
+    r = ix(["go", "vet"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go vet exit")
+    r = ix(["go", "doc"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go doc exit")
+    expect("func main" in r.stdout, "iso stage1 x go doc output")
+    (gwork / "badfmt.go").write_text("package main\n\nfunc helper() {\n    x := 1\n    _ = x\n}\n", encoding="utf-8", newline="\n")
+    r = ix(["go", "fmt", "badfmt.go"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go fmt exit")
+    expect("\tx := 1" in (gwork / "badfmt.go").read_text(encoding="utf-8"), "iso stage1 x go fmt output")
+    (gwork / "fix.go").write_text("package main\n\nvar x interface{} = 1\n", encoding="utf-8", newline="\n")
+    r = ix(["go", "fix", "fix.go"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go fix exit")
+    expect("any" in (gwork / "fix.go").read_text(encoding="utf-8"), "iso stage1 x go fix output")
+    (gwork / "fix.go").unlink()
+    r = ix(["go", "generate"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go generate exit")
+    r = ix(["go", "tool"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go tool exit")
+    expect("build" in r.stdout, "iso stage1 x go tool output")
+    r = ix(["go", "clean", "-n", "--json"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go clean -n exit")
+    expect(json.loads(r.stdout)["dry_run"] is True, "iso stage1 x go clean dry_run")
+    r = ix(["go", "work", "init", "."], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go work init exit")
+    r = ix(["go", "work", "use", "--json"], gwork)
+    expect_eq(json.loads(r.stdout)["use"], ["."], "iso stage1 x go work use")
+    r = ix(["go", "work", "edit", "-print"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go work edit exit")
+    expect("use ." in r.stdout, "iso stage1 x go work edit output")
+    r = ix(["go", "work", "sync"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go work sync exit")
+    r = ix(["go", "work", "vendor"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go work vendor exit")
+    expect((gwork / "vendor" / "modules.txt").is_file(), "iso stage1 x go work vendor output")
+    r = ix(["go", "mod", "edit", "-require=example.com/dep@v1.0.0", "-print"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go mod edit exit")
+    expect("example.com/dep v1.0.0" in r.stdout, "iso stage1 x go mod edit output")
+    r = ix(["go", "mod", "download", "--json"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go mod download exit")
+    r = ix(["go", "mod", "vendor"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go mod vendor exit")
+    expect((gwork / "vendor" / "modules.txt").is_file(), "iso stage1 x go mod vendor output")
+    r = ix(["go", "mod", "why", "example.com/iso"], gwork)
+    expect_eq(r.returncode, 0, "iso stage1 x go mod why exit")
+    expect("# example.com/iso" in r.stdout, "iso stage1 x go mod why output")
+
+    # ---- Zig ----
+    zwork = work / "iso_zig"
+    zwork.mkdir()
+    r = ix(["zig", "init", "--name", "iso"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig init exit")
+    r = ix(["zig", "version"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig version exit")
+    expect("0.17.1" in r.stdout, "iso stage1 x zig version output")
+    r = ix(["zig", "env"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig env exit")
+    expect(".version" in r.stdout, "iso stage1 x zig env output")
+    r = ix(["zig", "targets", "--json"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig targets exit")
+    expect("x86_64" in json.loads(r.stdout)["archs"], "iso stage1 x zig targets output")
+    r = ix(["zig", "zen", "--list"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig zen exit")
+    expect(len(r.stdout.splitlines()) >= 10, "iso stage1 x zig zen --list output")
+    r = ix(["zig", "build"], zwork)
+    expect_eq(r.returncode, 0, f"iso stage1 x zig build exit ({r.stderr[:200]!r})")
+    zexe = zwork / "zig-out" / "bin" / ("iso.exe" if os.name == "nt" else "iso")
+    expect(zexe.is_file(), "iso stage1 x zig build output missing")
+    p = run_exe(zexe, zwork)
+    expect("hello from iso" in p.stdout + p.stderr, "iso stage1 x zig built output")
+    r = ix(["zig", "build", "test"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig build test exit")
+    r = ix(["zig", "fmt", "--check", "src/main.zig"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig fmt --check exit")
+    r = ix(["zig", "build-exe", "src/main.zig", "-femit-bin=app.exe"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig build-exe exit")
+    p = run_exe(zwork / "app.exe", zwork)
+    expect("hello from iso" in p.stdout + p.stderr, "iso stage1 x zig build-exe output")
+    r = ix(["zig", "run", "src/main.zig"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig run exit")
+    expect("hello from iso" in r.stdout + r.stderr, "iso stage1 x zig run output")
+    r = ix(["zig", "build-obj", "src/main.zig", "-femit-bin=main.obj"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig build-obj exit")
+    expect((zwork / "main.obj").is_file(), "iso stage1 x zig build-obj output missing")
+    r = ix(["zig", "test", "src/main.zig"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig test exit")
+    expect("All 1 tests passed" in r.stdout, "iso stage1 x zig test output")
+    r = ix(["zig", "test-obj", "src/main.zig", "-femit-bin=test.obj"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig test-obj exit")
+    r = ix(["zig", "ast-check", "src/main.zig"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig ast-check exit")
+    (zwork / "a.c").write_text("int add(int a, int b) { return a + b; }\n", encoding="utf-8", newline="\n")
+    r = ix(["zig", "translate-c", "a.c"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig translate-c exit")
+    expect("pub fn add" in r.stdout, "iso stage1 x zig translate-c output")
+    r = ix(["zig", "build-lib", "src/main.zig", "-femit-bin=libiso.a"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig build-lib exit")
+    expect((zwork / "libiso.a").is_file(), "iso stage1 x zig build-lib output missing")
+    r = ix(["zig", "cc", "-c", "a.c", "-o", "za.o"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig cc exit")
+    r = ix(["zig", "ar", "rcs", "libz.a", "za.o"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig ar exit")
+    r = ix(["zig", "objdump", "-d", "za.o"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig objdump exit")
+    expect("Disassembly of section .text" in r.stdout, "iso stage1 x zig objdump output")
+    r = ix(["zig", "objcopy", "za.o", "zc.o"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig objcopy exit")
+    expect((zwork / "zc.o").is_file(), "iso stage1 x zig objcopy output missing")
+    r = ix(["zig", "ranlib", "libz.a"], zwork)
+    expect_eq(r.returncode, 0, "iso stage1 x zig ranlib exit")
+
+    # ---- Rust ----
+    rwork = work / "iso_rust"
+    rwork.mkdir()
+    r = ix(["cargo", "new", "iso", "--json"], rwork)
+    expect_eq(r.returncode, 0, "iso stage1 x cargo new exit")
+    expect_eq(json.loads(r.stdout)["ok"], True, "iso stage1 x cargo new ok")
+    pkg = rwork / "iso"
+    r = ix(["cargo", "version"], pkg)
+    expect_eq(r.returncode, 0, "iso stage1 x cargo version exit")
+    expect("cargo" in r.stdout, "iso stage1 x cargo version output")
+    r = ix(["cargo", "build"], pkg)
+    expect_eq(r.returncode, 0, f"iso stage1 x cargo build exit ({r.stderr[:200]!r})")
+    r = ix(["cargo", "check"], pkg)
+    expect_eq(r.returncode, 0, "iso stage1 x cargo check exit")
+    r = ix(["cargo", "run"], pkg)
+    expect_eq(r.returncode, 0, "iso stage1 x cargo run exit")
+    expect("Hello, world!" in r.stdout, "iso stage1 x cargo run output")
+    r = ix(["cargo", "fmt", "--check"], pkg)
+    expect_eq(r.returncode, 0, "iso stage1 x cargo fmt --check exit")
+    r = ix(["cargo", "doc"], pkg)
+    expect_eq(r.returncode, 0, "iso stage1 x cargo doc exit")
+    expect((pkg / "target" / "doc" / "iso" / "index.html").is_file(), "iso stage1 x cargo doc output missing")
+    r = ix(["cargo", "clippy"], pkg)
+    expect_eq(r.returncode, 0, "iso stage1 x cargo clippy exit")
+    (pkg / "src" / "main.rs").write_text(
+        "fn add(a: i64, b: i64) -> i64 {\n    return a + b;\n}\n\n"
+        "fn main() {\n    println!(\"Hello, world!\");\n}\n\n"
+        "#[test]\nfn it_works() {\n    assert_eq!(add(2, 2), 4);\n}\n\n"
+        "#[bench]\nfn bench_add(b: &mut Bencher) {\n    let _x = add(1, 2);\n}\n",
+        encoding="utf-8", newline="\n")
+    r = ix(["cargo", "test"], pkg)
+    expect_eq(r.returncode, 0, f"iso stage1 x cargo test exit ({r.stderr[:200]!r})")
+    expect("test result: ok" in r.stdout and "it_works" in r.stdout, "iso stage1 x cargo test output")
+    r = ix(["cargo", "bench"], pkg)
+    expect_eq(r.returncode, 0, "iso stage1 x cargo bench exit")
+    expect("bench" in r.stdout, "iso stage1 x cargo bench output")
+    r = ix(["cargo", "fmt", "--check"], pkg)
+    expect_eq(r.returncode, 0, "iso stage1 x cargo fmt --check after test edit")
+    r = ix(["rustc", "--version"], pkg)
+    expect_eq(r.returncode, 0, "iso stage1 x rustc --version exit")
+    expect("rustc" in r.stdout, "iso stage1 x rustc --version output")
+    r = ix(["rustfmt", "--version"], pkg)
+    expect_eq(r.returncode, 0, "iso stage1 x rustfmt --version exit")
+    expect("rustfmt" in r.stdout, "iso stage1 x rustfmt --version output")
+    r = ix(["clippy", "--version"], pkg)
+    expect_eq(r.returncode, 0, "iso stage1 x clippy --version exit")
+    expect("clippy" in r.stdout, "iso stage1 x clippy --version output")
+    r = ix(["rustdoc", "--version"], pkg)
+    expect_eq(r.returncode, 0, "iso stage1 x rustdoc --version exit")
+    expect("rustdoc" in r.stdout, "iso stage1 x rustdoc --version output")
+    r = ix(["rustc", "src/main.rs", "-o", "hello_rs"], pkg)
+    expect_eq(r.returncode, 0, f"iso stage1 x rustc compile exit ({r.stderr[:200]!r})")
+    expect((pkg / "hello_rs").is_file(), "iso stage1 x rustc output missing")
+    r = ix(["rustc", "--json", "src/main.rs", "-o", "hello_rs"], pkg)
+    expect_eq(r.returncode, 0, "iso stage1 x rustc --json exit")
+    rdoc = json.loads(r.stdout)
+    expect_eq(rdoc["ok"], True, "iso stage1 x rustc --json ok")
+    expect("rustc" in rdoc["command"], "iso stage1 x rustc --json command")
+    r = ix(["rustfmt", "--check", "src/main.rs"], pkg)
+    expect_eq(r.returncode, 0, "iso stage1 x rustfmt --check exit")
+    r = ix(["rustdoc", "src/main.rs", "-o", "docout"], pkg)
+    expect_eq(r.returncode, 0, "iso stage1 x rustdoc exit")
+    expect((pkg / "docout" / "main" / "index.html").is_file(), "iso stage1 x rustdoc output missing")
     return "PASS"
 
 
@@ -575,6 +854,7 @@ CHECKS = [
     ("toolchain/go", check_go),
     ("toolchain/zig", check_zig),
     ("toolchain/rust_cargo", check_rust),
+    ("toolchain/empty_path_isolation", check_empty_path),
     ("diff_opt/compare", check_diff_opt_wrap),
 ]
 
@@ -619,6 +899,13 @@ def main() -> int:
             return 0
         passed = failed = skipped = 0
         failures = []
+        def safe_print(text):
+            enc = getattr(sys.stdout, "encoding", None) or "utf-8"
+            try:
+                line = text.encode(enc, "replace").decode(enc, "replace")
+            except Exception:
+                line = text.encode("ascii", "replace").decode("ascii")
+            print(line, flush=True)
         for name, func in CHECKS:
             work = tmp / name.replace("/", "_")
             work.mkdir()
@@ -627,11 +914,11 @@ def main() -> int:
             except Failure as exc:
                 failed += 1
                 failures.append(name)
-                print(f"FAIL {name}: {exc}")
+                safe_print(f"FAIL {name}: {exc}")
             except Exception as exc:  # one ASCII line, like run.py
                 failed += 1
                 failures.append(name)
-                print(f"FAIL {name}: {type(exc).__name__}: {exc}")
+                safe_print(f"FAIL {name}: {type(exc).__name__}: {exc}")
             else:
                 if status == "SKIP":
                     skipped += 1

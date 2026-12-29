@@ -4,10 +4,8 @@
 // Pure-X mirror of compiler/lib/xcli_toolchain_rust.ml:
 //   x cargo new|init|clean|tree|metadata|pkg add|remove|update|search|publish
 //           (native manifest + lockfile workflow)
-//   x cargo build|check|run|test|bench|doc|fmt|clippy|version (host cargo)
-//   x rustc / x rustfmt / x clippy / x rustdoc (host tools)
-// Host tools are found on PATH or via X_CARGO / X_RUSTC / X_RUSTFMT /
-// X_CLIPPY / X_RUSTDOC.
+//   x cargo build|check|run|test|bench|doc|fmt|clippy|version (pure-X engine)
+//   x rustc / x rustfmt / x clippy / x rustdoc (pure-X engine)
 
 module stage1_toolchain_rust
 
@@ -18,6 +16,7 @@ import path
 import sha256
 import sort
 import strings
+import stage1_toolchain_pure
 import stage1_toolchain_util
 
 function stage1_toolchain_rust_cargo_help() -> string {
@@ -25,9 +24,8 @@ function stage1_toolchain_rust_cargo_help() -> string {
 Usage:
   x cargo <command> [options]
 
-Rust toolchain driver.  Project-state commands (new, init, clean, tree,
-metadata, pkg add/remove/update/search/publish) are implemented natively in
-X; build/check/run/test/bench/doc/fmt/clippy forward to the host Cargo.
+Rust toolchain driver.  All commands are implemented by the pure-X internal
+Rust engine; no host cargo/rustc/rustfmt/clippy/rustdoc process is invoked.
 
 Commands:
   new          Create a new Cargo package (native)
@@ -105,7 +103,7 @@ Usage:
 Compile the current package.  Options: --release, --profile <name>,
 --target <triple>, --features <list>, --all-features, --no-default-features,
 --manifest-path <path>, --message-format=json, -j <n>, --offline, --locked,
---frozen, -q, -v.  Forwards to the host cargo tool.
+--frozen, -q, -v.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "check" then {
@@ -114,7 +112,7 @@ Usage:
   x cargo check [options]
 
 Analyze the current package and report errors without producing binaries.
-Accepts the same options as cargo build.  Forwards to the host cargo tool.
+Accepts the same options as cargo build.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "run" then {
@@ -123,7 +121,7 @@ Usage:
   x cargo run [options] [-- args...]
 
 Run a binary of the local package.  Arguments after -- are passed to the
-program.  Forwards to the host cargo tool.
+program.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "test" then {
@@ -131,7 +129,7 @@ program.  Forwards to the host cargo tool.
 Usage:
   x cargo test [options] [-- args...]
 
-Execute unit and integration tests.  Forwards to the host cargo tool.
+Execute unit and integration tests.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "bench" then {
@@ -139,7 +137,7 @@ Execute unit and integration tests.  Forwards to the host cargo tool.
 Usage:
   x cargo bench [options] [-- args...]
 
-Execute benchmarks.  Forwards to the host cargo tool.
+Execute benchmarks.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "doc" then {
@@ -147,7 +145,7 @@ Execute benchmarks.  Forwards to the host cargo tool.
 Usage:
   x cargo doc [options]
 
-Build this package's documentation.  Forwards to the host cargo tool.
+Build this package's documentation.  Implemented by the pure-X internal engine.
 `
     }
     if sub == "clean" then {
@@ -173,9 +171,8 @@ Options:
 Usage:
   x cargo fmt [options] [-- args...]
 
-Format Rust source files using rustfmt.  Options: --check, --all,
---manifest-path <path>, --message-format <fmt>.  Forwards to the host
-cargo fmt (or rustfmt).
+Format Rust source files using the pure-X Rust formatter.  Options: --check,
+--all, --manifest-path <path>, --message-format <fmt>.
 `
     }
     if sub == "clippy" then {
@@ -183,8 +180,8 @@ cargo fmt (or rustfmt).
 Usage:
   x cargo clippy [options] [-- args...]
 
-Run the Clippy linter on the current package.  Forwards to the host
-cargo clippy tool.  x clippy is an alias for x cargo clippy.
+Run the Clippy linter on the current package.  Implemented by the pure-X
+internal Rust engine.  x clippy is an alias for x cargo clippy.
 `
     }
     if sub == "tree" then {
@@ -300,8 +297,7 @@ Options:
 Usage:
   x cargo version
 
-Print the Cargo version (host cargo --version when available, else the X
-toolchain's recorded baseline).
+Print the Cargo version (the X pure-X toolchain baseline).
 `
     }
     return stage1_toolchain_rust_cargo_help()
@@ -325,10 +321,6 @@ function stage1_toolchain_rust_list_contains(items: [string], value: string) -> 
 
 function stage1_toolchain_rust_cargo_tool() -> string {
     return stage1_toolchain_util_tool_env("X_CARGO", "cargo")
-}
-
-function stage1_toolchain_rust_forward(command: string, tool_label: string, env_name: string, program: string, args: [string]) -> integer {
-    return stage1_toolchain_util_forward(command, tool_label, env_name, program, args)
 }
 
 // ---------------------------------------------------------------- TOML helpers
@@ -2265,15 +2257,7 @@ function stage1_toolchain_rust_cargo_version(args: [string]) {
             stage1_toolchain_rust_fail("unexpected argument `" + a + "`")
         }
     }
-    let prog = stage1_toolchain_rust_cargo_tool()
-    when stage1_toolchain_util_which(prog) is {
-        Option.some(value: _) => {
-            let code = stage1_toolchain_rust_forward("cargo", "cargo", "X_CARGO", prog, ["--version"])
-            os.exit(code)
-        }
-        Option.none => { }
-    }
-    stage1_toolchain_util_write_stdout("cargo 1.99.1 (X toolchain baseline)\n")
+    stage1_toolchain_util_write_stdout("cargo 1.99.1 (X pure-X toolchain baseline)\n")
     os.exit(0)
 }
 
@@ -2322,72 +2306,30 @@ function stage1_toolchain_rust_cargo_main(args: [string]) {
             stage1_toolchain_util_write_stdout(stage1_toolchain_rust_cargo_cmd_help("fmt"))
             os.exit(0)
         }
-        let prog = stage1_toolchain_rust_cargo_tool()
-        when stage1_toolchain_util_which(prog) is {
-            Option.some(value: _) => {
-                let mutable argv: [string] = ["fmt"]
-                let mutable k = 0
-                while k < rest.length() {
-                    argv.push(rest[k])
-                    k += 1
-                }
-                let code = stage1_toolchain_rust_forward("cargo", "cargo", "X_CARGO", prog, argv)
-                os.exit(code)
-            }
-            Option.none => { }
-        }
-        let rf = stage1_toolchain_util_tool_env("X_RUSTFMT", "rustfmt")
-        let mutable argv2: [string] = []
-        let mutable check = false
-        let mutable k2 = 0
-        while k2 < rest.length() {
-            let a = rest[k2]
-            if a == "--check" then {
-                check = true
-            } else if a != "--all" then {
-                argv2.push(a)
-            }
-            k2 += 1
-        }
-        if check then {
-            let mutable with_check: [string] = ["--check"]
-            let mutable ci = 0
-            while ci < argv2.length() {
-                with_check.push(argv2[ci])
-                ci += 1
-            }
-            argv2 = with_check
-        }
-        let code = stage1_toolchain_rust_forward("cargo", "rustfmt", "X_RUSTFMT", rf, argv2)
-        os.exit(code)
+        stage1_toolchain_pure_cargo_fmt(rest)
     } else if sub == "clippy" or sub == "lint" then {
         if stage1_toolchain_rust_list_contains(rest, "--help") or stage1_toolchain_rust_list_contains(rest, "-h") then {
             stage1_toolchain_util_write_stdout(stage1_toolchain_rust_cargo_cmd_help("clippy"))
             os.exit(0)
         }
-        let prog = stage1_toolchain_util_tool_env("X_CLIPPY", "cargo")
-        let mutable argv: [string] = ["clippy"]
-        let mutable k = 0
-        while k < rest.length() {
-            argv.push(rest[k])
-            k += 1
-        }
-        let code = stage1_toolchain_rust_forward("cargo", "cargo clippy", "X_CLIPPY", prog, argv)
-        os.exit(code)
+        stage1_toolchain_pure_cargo_clippy(rest)
     } else if sub == "build" or sub == "check" or sub == "run" or sub == "test" or sub == "bench" or sub == "doc" then {
         if stage1_toolchain_rust_list_contains(rest, "--help") or stage1_toolchain_rust_list_contains(rest, "-h") then {
             stage1_toolchain_util_write_stdout(stage1_toolchain_rust_cargo_cmd_help(sub))
             os.exit(0)
         }
-        let prog = stage1_toolchain_rust_cargo_tool()
-        let mutable argv: [string] = [sub]
-        let mutable k = 0
-        while k < rest.length() {
-            argv.push(rest[k])
-            k += 1
+        if sub == "build" or sub == "check" then {
+            stage1_toolchain_pure_cargo_build(sub, rest)
+        } else if sub == "run" then {
+            stage1_toolchain_pure_cargo_run(rest)
+        } else if sub == "test" then {
+            stage1_toolchain_pure_cargo_test(false, rest)
+        } else if sub == "bench" then {
+            stage1_toolchain_pure_cargo_test(true, rest)
+        } else {
+            stage1_toolchain_pure_cargo_doc(rest)
         }
-        let code = stage1_toolchain_rust_forward("cargo", "cargo", "X_CARGO", prog, argv)
-        os.exit(code)
+        os.exit(0)
     } else if strings.starts_with(sub, "-") then {
         stage1_toolchain_rust_fail("unknown option `" + sub + "`")
     } else {
@@ -2402,8 +2344,8 @@ function stage1_toolchain_rust_rustc_help() -> string {
 Usage:
   x rustc [options] <file.rs>
 
-Rust compiler driver.  Validates common options and forwards to the host
-rustc (found on PATH or via X_RUSTC).
+Rust compiler driver.  Validates common options and compiles through the
+pure-X internal Rust engine (no host rustc).
 
 Options:
   -o <file>                Write output to <file>
@@ -2427,64 +2369,16 @@ Options:
 }
 
 function stage1_toolchain_rust_rustc_main(args: [string]) {
-    let mutable json = false
-    let mutable files: [string] = []
-    let value_opts = ["-o", "--edition", "--crate-type", "--crate-name", "--emit", "-C", "--target", "-L", "--extern", "--cfg", "-A", "-W", "-D", "-F", "--out-dir", "--sysroot", "-l"]
     let mutable i = 0
     while i < args.length() {
         let a = args[i]
         if a == "-h" or a == "--help" then {
             stage1_toolchain_util_write_stdout(stage1_toolchain_rust_rustc_help())
             os.exit(0)
-        } else if a == "--json" then {
-            json = true
-            i += 1
-        } else if stage1_toolchain_rust_list_contains(value_opts, a) then {
-            if i + 1 >= args.length() then {
-                stage1_toolchain_util_write_stderr("x rustc: option `" + a + "` requires a value\n" + stage1_toolchain_rust_rustc_help() + "\n")
-                os.exit(2)
-            }
-            i += 2
-        } else if strings.starts_with(a, "-") then {
-            i += 1
-        } else {
-            files.push(a)
-            i += 1
         }
+        i += 1
     }
-    if stage1_toolchain_rust_list_contains(args, "-V") or stage1_toolchain_rust_list_contains(args, "--version") then {
-        let prog = stage1_toolchain_util_tool_env("X_RUSTC", "rustc")
-        when stage1_toolchain_util_which(prog) is {
-            Option.some(value: _) => {
-                let code = stage1_toolchain_rust_forward("rustc", "rustc", "X_RUSTC", prog, ["--version"])
-                os.exit(code)
-            }
-            Option.none => { }
-        }
-        stage1_toolchain_util_write_stdout("rustc 1.99.1 (X toolchain baseline)\n")
-        os.exit(0)
-    }
-    if files.length() == 0 then {
-        stage1_toolchain_util_write_stderr("x rustc: missing input file\n" + stage1_toolchain_rust_rustc_help() + "\n")
-        os.exit(2)
-    }
-    let prog = stage1_toolchain_util_tool_env("X_RUSTC", "rustc")
-    let mutable clean_args: [string] = []
-    let mutable ci = 0
-    while ci < args.length() {
-        if args[ci] != "--json" then {
-            clean_args.push(args[ci])
-        }
-        ci += 1
-    }
-    if json then {
-        let line = stage1_toolchain_util_command_line(prog, clean_args)
-        let code = stage1_toolchain_rust_forward("rustc", "rustc", "X_RUSTC", prog, clean_args)
-        stage1_toolchain_util_write_stdout(stage1_toolchain_util_json_object([("ok", stage1_toolchain_util_json_bool(code == 0)), ("command", stage1_toolchain_util_json_string(line)), ("exit_code", stage1_toolchain_util_json_int(code))]))
-        os.exit(code)
-    }
-    let code = stage1_toolchain_rust_forward("rustc", "rustc", "X_RUSTC", prog, clean_args)
-    os.exit(code)
+    stage1_toolchain_pure_rustc(args)
 }
 
 function stage1_toolchain_rust_rustfmt_help() -> string {
@@ -2492,8 +2386,8 @@ function stage1_toolchain_rust_rustfmt_help() -> string {
 Usage:
   x rustfmt [options] [file.rs ...]
 
-Format Rust source files with rustfmt.  Forwards to the host rustfmt
-(found on PATH or via X_RUSTFMT).  With no files, reads stdin.
+Format Rust source files with rustfmt.  Implemented by the pure-X internal
+Rust engine.  With no files, reads stdin.
 
 Options:
   --check                  Run in check mode (exit 1 if formatting differs)
@@ -2511,9 +2405,7 @@ function stage1_toolchain_rust_rustfmt_main(args: [string]) {
         stage1_toolchain_util_write_stdout(stage1_toolchain_rust_rustfmt_help())
         os.exit(0)
     }
-    let prog = stage1_toolchain_util_tool_env("X_RUSTFMT", "rustfmt")
-    let code = stage1_toolchain_rust_forward("rustfmt", "rustfmt", "X_RUSTFMT", prog, args)
-    os.exit(code)
+    stage1_toolchain_pure_rustfmt(args)
 }
 
 function stage1_toolchain_rust_clippy_help() -> string {
@@ -2522,12 +2414,11 @@ Usage:
   x clippy [options] [-- args...]
 
 Run the Clippy linter on the current Cargo package.  Equivalent to
-x cargo clippy (forwards to cargo clippy; set X_CLIPPY to override the
-cargo command).
+x cargo clippy (implemented by the pure-X internal Rust engine).
 
 Options:
   --fix                    Automatically apply lint suggestions
-  -- -W <lint>             Pass lint flags to clippy-driver after --
+  -- -W <lint>             Pass lint flags to the linter after --
   --all-targets            Lint all targets
   --all-features           Activate all features
   --manifest-path <path>   Path to Cargo.toml
@@ -2541,15 +2432,7 @@ function stage1_toolchain_rust_clippy_main(args: [string]) {
         stage1_toolchain_util_write_stdout(stage1_toolchain_rust_clippy_help())
         os.exit(0)
     }
-    let prog = stage1_toolchain_util_tool_env("X_CLIPPY", "cargo")
-    let mutable argv: [string] = ["clippy"]
-    let mutable i = 0
-    while i < args.length() {
-        argv.push(args[i])
-        i += 1
-    }
-    let code = stage1_toolchain_rust_forward("clippy", "cargo clippy", "X_CLIPPY", prog, argv)
-    os.exit(code)
+    stage1_toolchain_pure_clippy(args)
 }
 
 function stage1_toolchain_rust_rustdoc_help() -> string {
@@ -2557,8 +2440,8 @@ function stage1_toolchain_rust_rustdoc_help() -> string {
 Usage:
   x rustdoc [options] <file.rs>
 
-Generate documentation for a Rust crate.  Forwards to the host rustdoc
-(found on PATH or via X_RUSTDOC).
+Generate documentation for a Rust crate.  Implemented by the pure-X internal
+Rust engine (no host rustdoc).
 
 Options:
   -o <dir>                 Write output to <dir>
@@ -2581,24 +2464,5 @@ function stage1_toolchain_rust_rustdoc_main(args: [string]) {
         stage1_toolchain_util_write_stdout(stage1_toolchain_rust_rustdoc_help())
         os.exit(0)
     }
-    let mutable json = false
-    let mutable clean_args: [string] = []
-    let mutable i = 0
-    while i < args.length() {
-        if args[i] == "--json" then {
-            json = true
-        } else {
-            clean_args.push(args[i])
-        }
-        i += 1
-    }
-    let prog = stage1_toolchain_util_tool_env("X_RUSTDOC", "rustdoc")
-    if json then {
-        let line = stage1_toolchain_util_command_line(prog, clean_args)
-        let code = stage1_toolchain_rust_forward("rustdoc", "rustdoc", "X_RUSTDOC", prog, clean_args)
-        stage1_toolchain_util_write_stdout(stage1_toolchain_util_json_object([("ok", stage1_toolchain_util_json_bool(code == 0)), ("command", stage1_toolchain_util_json_string(line)), ("exit_code", stage1_toolchain_util_json_int(code))]))
-        os.exit(code)
-    }
-    let code = stage1_toolchain_rust_forward("rustdoc", "rustdoc", "X_RUSTDOC", prog, clean_args)
-    os.exit(code)
+    stage1_toolchain_pure_rustdoc(args)
 }

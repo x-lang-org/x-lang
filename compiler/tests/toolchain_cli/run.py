@@ -52,10 +52,10 @@ covers Wave 1 of the CLI plan:
     `--gc=lxr|zgc|greentea|datas` with default lxr, `--pipeline`, `--facts`,
     `--cache`, `--native`, `--legacy-c`), `x diff-opt`, and the pure-X
     toolchain drivers: `x cc`, `x ar`, `x nm`, `x objdump`, `x strip`,
-    `x go` (mod/work/clean native + host forwarding), `x zig`
-    (init/targets/env/zen/version + host forwarding), `x cargo`/`x rustc`/
-    `x rustfmt`/`x clippy`/`x rustdoc` (new/init/clean/tree/metadata/pkg
-    native + host forwarding).
+    `x go`, `x zig`, `x cargo`/`x rustc`/`x rustfmt`/`x clippy`/`x rustdoc`
+    (Phase 2A: 100% pure-X internal engines, zero external toolchain
+    processes; `toolchain/empty_path_isolation` runs every core subcommand
+    with PATH set to an empty directory).
 
 Round 3 Wave 10 additions: `x nm -U`/`--no-demangle`, `x strip
 --keep-section=<name>`（真正保留节）与 strip 后对象重链接（重定位符号索引
@@ -5942,6 +5942,302 @@ function main() {
         bad_opt = self.x(["cargo", "tree", "--bogus"], cwd=pkg, env=self.base_env)
         expect_eq(bad_opt.returncode, 2, "x cargo tree unknown option exit")
 
+    # ---- empty-PATH zero-dependency isolation ------------------------------
+    def check_toolchain_empty_path(self, tmp: pathlib.Path) -> None:
+        """Every C/Go/Zig/Rust core subcommand must run with an empty PATH."""
+        empty_bin = tmp / "iso_empty_bin"
+        empty_bin.mkdir()
+        iso_env = dict(self.base_env)
+        for key in ("X_GO", "X_ZIG", "X_CARGO", "X_RUSTC", "X_RUSTFMT",
+                    "X_CLIPPY", "X_RUSTDOC", "X_CC", "X_CFLAGS", "X_STDLIB",
+                    "X_CACHE"):
+            iso_env.pop(key, None)
+        iso_env["PATH"] = str(empty_bin)
+
+        def ix(args, cwd, timeout=300):
+            return self.x(args, cwd=cwd, env=iso_env, timeout=timeout)
+
+        def run_exe(path, cwd, timeout=60):
+            return subprocess.run([str(path)], cwd=str(cwd), env=iso_env,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                  text=True, timeout=timeout)
+
+        # ---- C ----
+        cwork = tmp / "iso_c"
+        cwork.mkdir()
+        self.write(cwork / "a.c", "int add(int a, int b) { return a + b; }\n")
+        self.write(cwork / "m.c",
+                   '#include <stdio.h>\nint add(int, int);\n'
+                   'int main(void) { printf("%d\\n", add(2, 3)); return 0; }\n')
+        r = ix(["cc", "-c", "a.c", "-o", "a.o"], cwork)
+        expect_eq(r.returncode, 0, f"iso x cc -c exit ({r.stderr[:200]!r})")
+        r = ix(["cc", "m.c", "a.o", "-o", "m.exe"], cwork)
+        expect_eq(r.returncode, 0, f"iso x cc link exit ({r.stderr[:200]!r})")
+        p = run_exe(cwork / "m.exe", cwork)
+        expect_eq(p.stdout, "5\n", "iso x cc linked output")
+        r = ix(["cc", "-n", "--json", "-O2", "-Wall", "-std=c23", "-I", ".",
+                "-D", "FOO=1", "a.c", "-o", "out.o"], cwork)
+        expect_eq(r.returncode, 0, "iso x cc -n --json exit")
+        doc = json.loads(r.stdout)
+        require(doc.get("ok") is True, "iso x cc -n ok")
+        for needle in ("-std=c23", "-O2", "-Wall", "-I .", "-D FOO=1", "a.c", "-o out.o"):
+            require(needle in doc.get("command", ""), f"iso x cc command missing {needle}")
+        require(not (cwork / "out.o").exists(), "iso x cc -n wrote output")
+        r = ix(["cc", "--version"], cwork)
+        expect_eq(r.returncode, 0, "iso x cc --version exit")
+        r = ix(["ar", "rcs", "liba.a", "a.o"], cwork)
+        expect_eq(r.returncode, 0, "iso x ar rcs exit")
+        t = ix(["ar", "t", "--json", "liba.a"], cwork)
+        expect_eq(json.loads(t.stdout)["members"], ["a.o"], "iso x ar t --json")
+        r = ix(["cc", "m.c", "liba.a", "-o", "m2.exe"], cwork)
+        expect_eq(r.returncode, 0, "iso x cc link archive exit")
+        p = run_exe(cwork / "m2.exe", cwork)
+        expect_eq(p.stdout, "5\n", "iso x cc archive output")
+        r = ix(["nm", "a.o"], cwork)
+        expect_eq(r.returncode, 0, "iso x nm exit")
+        require(" T add" in r.stdout, "iso x nm missing add")
+        r = ix(["objdump", "-d", "a.o"], cwork)
+        expect_eq(r.returncode, 0, "iso x objdump -d exit")
+        require("Disassembly of section .text" in r.stdout and "ret" in r.stdout,
+                "iso x objdump -d output")
+        r = ix(["strip", "-o", "a_s.o", "a.o"], cwork)
+        expect_eq(r.returncode, 0, "iso x strip exit")
+        require((cwork / "a_s.o").stat().st_size < (cwork / "a.o").stat().st_size,
+                "iso x strip did not shrink")
+        r = ix(["cc", "m.c", "a_s.o", "-o", "m3.exe"], cwork)
+        expect_eq(r.returncode, 0, "iso x cc link stripped exit")
+        p = run_exe(cwork / "m3.exe", cwork)
+        expect_eq(p.stdout, "5\n", "iso x cc stripped output")
+        r = ix(["cc", "--target", "x86_64-linux-gnu", "-c", "a.c", "-o", "a_linux.o"], cwork)
+        expect_eq(r.returncode, 0, f"iso x cc ELF -c exit ({r.stderr[:200]!r})")
+        r = ix(["nm", "a_linux.o"], cwork)
+        expect_eq(r.returncode, 0, "iso x nm ELF exit")
+        require(" T add" in r.stdout, "iso x nm ELF missing add")
+        r = ix(["cc", "-S", "a.c", "-o", "a.s"], cwork)
+        expect_eq(r.returncode, 0, "iso x cc -S exit")
+        require((cwork / "a.s").is_file() and ".text" in (cwork / "a.s").read_text(encoding="utf-8"),
+                "iso x cc -S output")
+        r = ix(["cc", "-E", "a.c", "-o", "a.i"], cwork)
+        expect_eq(r.returncode, 0, "iso x cc -E exit")
+        require((cwork / "a.i").is_file(), "iso x cc -E output missing")
+
+        # ---- Go ----
+        gwork = tmp / "iso_go"
+        gwork.mkdir()
+        r = ix(["go", "mod", "init", "example.com/iso"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod init exit")
+        self.write(gwork / "main.go",
+                   'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("hi") }\n')
+        self.write(gwork / "main_test.go",
+                   'package main\n\nimport "testing"\n\nfunc TestHi(t *testing.T) {\n'
+                   '    if 1+1 != 2 {\n        t.Errorf("bad math")\n    }\n}\n')
+        r = ix(["go", "mod", "tidy", "--json"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod tidy exit")
+        expect_eq(json.loads(r.stdout)["missing"], [], "iso x go mod tidy missing")
+        r = ix(["go", "mod", "graph", "--json"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod graph exit")
+        r = ix(["go", "mod", "verify", "--json"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod verify exit")
+        r = ix(["go", "version"], gwork)
+        expect_eq(r.returncode, 0, "iso x go version exit")
+        require("go version" in r.stdout, "iso x go version output")
+        r = ix(["go", "env", "GOOS"], gwork)
+        expect_eq(r.returncode, 0, "iso x go env GOOS exit")
+        require(r.stdout.strip() in ("windows", "linux", "darwin"), "iso x go env GOOS value")
+        r = ix(["go", "build", "-o", "demo.exe", "."], gwork)
+        expect_eq(r.returncode, 0, f"iso x go build exit ({r.stderr[:200]!r})")
+        p = run_exe(gwork / "demo.exe", gwork)
+        expect_eq(p.stdout, "hi\n", "iso x go build output")
+        r = ix(["go", "run", "."], gwork)
+        expect_eq(r.returncode, 0, "iso x go run exit")
+        expect_eq(r.stdout, "hi\n", "iso x go run output")
+        r = ix(["go", "test", "-v"], gwork)
+        expect_eq(r.returncode, 0, f"iso x go test exit ({r.stderr[:200]!r})")
+        require("PASS" in r.stdout and "TestHi" in r.stdout, "iso x go test output")
+        r = ix(["go", "test", "-list", "."], gwork)
+        expect_eq(r.returncode, 0, "iso x go test -list exit")
+        require("TestHi" in r.stdout, "iso x go test -list output")
+        r = ix(["go", "list"], gwork)
+        expect_eq(r.returncode, 0, "iso x go list exit")
+        require("example.com/iso" in r.stdout, "iso x go list output")
+        r = ix(["go", "list", "-json"], gwork)
+        expect_eq(r.returncode, 0, "iso x go list -json exit")
+        require(json.loads(r.stdout)["ImportPath"] == "example.com/iso", "iso x go list -json")
+        r = ix(["go", "vet"], gwork)
+        expect_eq(r.returncode, 0, "iso x go vet exit")
+        r = ix(["go", "doc"], gwork)
+        expect_eq(r.returncode, 0, "iso x go doc exit")
+        require("func main" in r.stdout, "iso x go doc output")
+        self.write(gwork / "badfmt.go", "package main\n\nfunc helper() {\n    x := 1\n    _ = x\n}\n")
+        r = ix(["go", "fmt", "badfmt.go"], gwork)
+        expect_eq(r.returncode, 0, "iso x go fmt exit")
+        require("\t x" not in (gwork / "badfmt.go").read_text(encoding="utf-8")
+                and "\tx := 1" in (gwork / "badfmt.go").read_text(encoding="utf-8"),
+                "iso x go fmt did not normalize indentation")
+        self.write(gwork / "fix.go", "package main\n\nvar x interface{} = 1\n")
+        r = ix(["go", "fix", "fix.go"], gwork)
+        expect_eq(r.returncode, 0, "iso x go fix exit")
+        require("any" in (gwork / "fix.go").read_text(encoding="utf-8"), "iso x go fix output")
+        (gwork / "fix.go").unlink()
+        r = ix(["go", "generate"], gwork)
+        expect_eq(r.returncode, 0, "iso x go generate exit")
+        r = ix(["go", "tool"], gwork)
+        expect_eq(r.returncode, 0, "iso x go tool exit")
+        require("build" in r.stdout, "iso x go tool output")
+        r = ix(["go", "clean", "-n", "--json"], gwork)
+        expect_eq(r.returncode, 0, "iso x go clean -n exit")
+        require(json.loads(r.stdout)["dry_run"] is True, "iso x go clean dry_run")
+        r = ix(["go", "work", "init", "."], gwork)
+        expect_eq(r.returncode, 0, "iso x go work init exit")
+        r = ix(["go", "work", "use", "--json"], gwork)
+        expect_eq(json.loads(r.stdout)["use"], ["."], "iso x go work use")
+        r = ix(["go", "work", "edit", "-print"], gwork)
+        expect_eq(r.returncode, 0, "iso x go work edit exit")
+        require("use ." in r.stdout, "iso x go work edit output")
+        r = ix(["go", "work", "sync"], gwork)
+        expect_eq(r.returncode, 0, "iso x go work sync exit")
+        r = ix(["go", "work", "vendor"], gwork)
+        expect_eq(r.returncode, 0, "iso x go work vendor exit")
+        require((gwork / "vendor" / "modules.txt").is_file(), "iso x go work vendor output")
+        r = ix(["go", "mod", "edit", "-require=example.com/dep@v1.0.0", "-print"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod edit exit")
+        require("example.com/dep v1.0.0" in r.stdout, "iso x go mod edit output")
+        r = ix(["go", "mod", "download", "--json"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod download exit")
+        r = ix(["go", "mod", "vendor"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod vendor exit")
+        require((gwork / "vendor" / "modules.txt").is_file(), "iso x go mod vendor output")
+        r = ix(["go", "mod", "why", "example.com/iso"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod why exit")
+        require("# example.com/iso" in r.stdout, "iso x go mod why output")
+
+        # ---- Zig ----
+        zwork = tmp / "iso_zig"
+        zwork.mkdir()
+        r = ix(["zig", "init", "--name", "iso"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig init exit")
+        r = ix(["zig", "version"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig version exit")
+        require("0.17.1" in r.stdout, "iso x zig version output")
+        r = ix(["zig", "env"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig env exit")
+        require(".version" in r.stdout, "iso x zig env output")
+        r = ix(["zig", "targets", "--json"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig targets exit")
+        require("x86_64" in json.loads(r.stdout)["archs"], "iso x zig targets output")
+        r = ix(["zig", "zen", "--list"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig zen exit")
+        require(len(r.stdout.splitlines()) >= 10, "iso x zig zen --list output")
+        r = ix(["zig", "build"], zwork)
+        expect_eq(r.returncode, 0, f"iso x zig build exit ({r.stderr[:200]!r})")
+        zexe = zwork / "zig-out" / "bin" / ("iso.exe" if os.name == "nt" else "iso")
+        require(zexe.is_file(), "iso x zig build output missing")
+        p = run_exe(zexe, zwork)
+        require("hello from iso" in p.stdout + p.stderr, "iso x zig built output")
+        r = ix(["zig", "build", "test"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig build test exit")
+        r = ix(["zig", "fmt", "--check", "src/main.zig"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig fmt --check exit")
+        r = ix(["zig", "build-exe", "src/main.zig", "-femit-bin=app.exe"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig build-exe exit")
+        p = run_exe(zwork / "app.exe", zwork)
+        require("hello from iso" in p.stdout + p.stderr, "iso x zig build-exe output")
+        r = ix(["zig", "run", "src/main.zig"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig run exit")
+        require("hello from iso" in r.stdout + r.stderr, "iso x zig run output")
+        r = ix(["zig", "build-obj", "src/main.zig", "-femit-bin=main.obj"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig build-obj exit")
+        require((zwork / "main.obj").is_file(), "iso x zig build-obj output missing")
+        r = ix(["zig", "test", "src/main.zig"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig test exit")
+        require("All 1 tests passed" in r.stdout, "iso x zig test output")
+        r = ix(["zig", "test-obj", "src/main.zig", "-femit-bin=test.obj"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig test-obj exit")
+        r = ix(["zig", "ast-check", "src/main.zig"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig ast-check exit")
+        self.write(zwork / "a.c", "int add(int a, int b) { return a + b; }\n")
+        r = ix(["zig", "translate-c", "a.c"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig translate-c exit")
+        require("pub fn add" in r.stdout, "iso x zig translate-c output")
+        r = ix(["zig", "build-lib", "src/main.zig", "-femit-bin=libiso.a"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig build-lib exit")
+        require((zwork / "libiso.a").is_file(), "iso x zig build-lib output missing")
+        r = ix(["zig", "cc", "-c", "a.c", "-o", "za.o"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig cc exit")
+        r = ix(["zig", "ar", "rcs", "libz.a", "za.o"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig ar exit")
+        r = ix(["zig", "objdump", "-d", "za.o"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig objdump exit")
+        require("Disassembly of section .text" in r.stdout, "iso x zig objdump output")
+        r = ix(["zig", "objcopy", "za.o", "zc.o"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig objcopy exit")
+        require((zwork / "zc.o").is_file(), "iso x zig objcopy output missing")
+        r = ix(["zig", "ranlib", "libz.a"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig ranlib exit")
+
+        # ---- Rust ----
+        rwork = tmp / "iso_rust"
+        rwork.mkdir()
+        r = ix(["cargo", "new", "iso", "--json"], rwork)
+        expect_eq(r.returncode, 0, "iso x cargo new exit")
+        expect_eq(json.loads(r.stdout)["ok"], True, "iso x cargo new ok")
+        pkg = rwork / "iso"
+        r = ix(["cargo", "version"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo version exit")
+        require("cargo" in r.stdout, "iso x cargo version output")
+        r = ix(["cargo", "build"], pkg)
+        expect_eq(r.returncode, 0, f"iso x cargo build exit ({r.stderr[:200]!r})")
+        r = ix(["cargo", "check"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo check exit")
+        r = ix(["cargo", "run"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo run exit")
+        require("Hello, world!" in r.stdout, "iso x cargo run output")
+        r = ix(["cargo", "fmt", "--check"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo fmt --check exit")
+        r = ix(["cargo", "doc"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo doc exit")
+        require((pkg / "target" / "doc" / "iso" / "index.html").is_file(), "iso x cargo doc output missing")
+        r = ix(["cargo", "clippy"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo clippy exit")
+        self.write(pkg / "src" / "main.rs",
+                   "fn add(a: i64, b: i64) -> i64 {\n    return a + b;\n}\n\n"
+                   "fn main() {\n    println!(\"Hello, world!\");\n}\n\n"
+                   "#[test]\nfn it_works() {\n    assert_eq!(add(2, 2), 4);\n}\n\n"
+                   "#[bench]\nfn bench_add(b: &mut Bencher) {\n    let _x = add(1, 2);\n}\n")
+        r = ix(["cargo", "test"], pkg)
+        expect_eq(r.returncode, 0, f"iso x cargo test exit ({r.stderr[:200]!r})")
+        require("test result: ok" in r.stdout and "it_works" in r.stdout, "iso x cargo test output")
+        r = ix(["cargo", "bench"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo bench exit")
+        require("bench" in r.stdout, "iso x cargo bench output")
+        r = ix(["cargo", "fmt", "--check"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo fmt --check after test edit")
+        r = ix(["rustc", "--version"], pkg)
+        expect_eq(r.returncode, 0, "iso x rustc --version exit")
+        require("rustc" in r.stdout, "iso x rustc --version output")
+        r = ix(["rustfmt", "--version"], pkg)
+        expect_eq(r.returncode, 0, "iso x rustfmt --version exit")
+        require("rustfmt" in r.stdout, "iso x rustfmt --version output")
+        r = ix(["clippy", "--version"], pkg)
+        expect_eq(r.returncode, 0, "iso x clippy --version exit")
+        require("clippy" in r.stdout, "iso x clippy --version output")
+        r = ix(["rustdoc", "--version"], pkg)
+        expect_eq(r.returncode, 0, "iso x rustdoc --version exit")
+        require("rustdoc" in r.stdout, "iso x rustdoc --version output")
+        r = ix(["rustc", "src/main.rs", "-o", "hello_rs"], pkg)
+        expect_eq(r.returncode, 0, f"iso x rustc compile exit ({r.stderr[:200]!r})")
+        require((pkg / "hello_rs").is_file(), "iso x rustc output missing")
+        r = ix(["rustc", "--json", "src/main.rs", "-o", "hello_rs"], pkg)
+        expect_eq(r.returncode, 0, "iso x rustc --json exit")
+        rdoc = json.loads(r.stdout)
+        expect_eq(rdoc["ok"], True, "iso x rustc --json ok")
+        require("rustc" in rdoc["command"], "iso x rustc --json command")
+        r = ix(["rustfmt", "--check", "src/main.rs"], pkg)
+        expect_eq(r.returncode, 0, "iso x rustfmt --check exit")
+        r = ix(["rustdoc", "src/main.rs", "-o", "docout"], pkg)
+        expect_eq(r.returncode, 0, "iso x rustdoc exit")
+        require((pkg / "docout" / "main" / "index.html").is_file(), "iso x rustdoc output missing")
+
     # ---- encoding ----------------------------------------------------------
     def check_encoding(self) -> None:
         files = [HERE / "run.py"]
@@ -6071,6 +6367,8 @@ def main() -> int:
         rec("toolchain/go", lambda: suite.check_toolchain_go(tmp))
         rec("toolchain/zig", lambda: suite.check_toolchain_zig(tmp))
         rec("toolchain/rust_cargo", lambda: suite.check_toolchain_rust(tmp))
+        rec("toolchain/empty_path_isolation",
+            lambda: suite.check_toolchain_empty_path(tmp))
         rec("encoding/sources", lambda: suite.check_encoding())
 
     total = suite.passed + suite.failed

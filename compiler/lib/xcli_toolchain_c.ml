@@ -1,38 +1,226 @@
 (* Pure OCaml C toolchain drivers: `x cc`, `x ar`, `x nm`, `x objdump`,
    `x strip` (mirrors compiler/stage1/src/stage1_toolchain_c.x).
 
-   `x cc` is a driver over the host C compiler (default `zig cc` on Windows,
-   `cc` on Unix, or X_CC/--cc).  `x ar`, `x nm`, `x objdump` and `x strip`
-   are implemented natively in OCaml (COFF x86_64 / ELF64 readers, ar archive
-   writer/reader, compact x86-64 disassembler) without invoking binutils. *)
+   `x cc` is a pure-X internal C frontend (documented C subset -> XIR ->
+   native x86-64) implemented in xcli_toolchain_pure.ml; no host C compiler
+   is invoked.  `x ar`, `x nm`, `x objdump` and `x strip` are implemented
+   natively in OCaml (COFF x86_64 / ELF64 readers, ar archive writer/reader,
+   compact x86-64 disassembler) without invoking binutils. *)
 
 open Xcli_toolchain_util
 open Xcli_toolchain_obj
 
 let cmd = "cc"
 
+let cc_version_line =
+  "x cc 0.1.0 (pure-X C frontend; clang-compatible driver; XIR -> native x86-64)\n"
 
 let cc_version_help = {|
 Usage:
   x cc --version
 
-Print the version of the host C compiler (X_CC or the platform default).
+Print the version of the pure-X C frontend (XIR -> native x86-64).
 |}
 
 let cc_fail msg = fail_usage ~cmd:"cc" msg
-
-let cc_default () =
-  match Sys.getenv_opt "X_CC" with
-  | Some s when String.trim s <> "" -> s
-  | _ -> if Sys.win32 then "zig cc" else "cc"
 
 let cc_env_flags () =
   match Sys.getenv_opt "X_CFLAGS" with
   | Some s -> split_ws s
   | None -> []
 
+let cc_is_elf_target target =
+  contains ~sub:"linux" target || contains ~sub:"elf" target || contains ~sub:"unix" target
+
+let cc_display_prog = "xcc-pure"
+
+let cc_emit_error msg =
+  Printf.eprintf "x cc: %s\n" msg;
+  1
+
+let cc_translate_c path =
+  try
+    let src = read_file path in
+    let parsed = Xcli_toolchain_pure.parse_dialect Xcli_toolchain_pure.DC src in
+    let body, used = Xcli_toolchain_pure.emit_build Xcli_toolchain_pure.DC parsed in
+    Ok (src, body, used)
+  with
+  | Xcli_toolchain_pure.Pure_error msg -> Error (Printf.sprintf "%s: %s" path msg)
+  | Sys_error msg -> Error (Printf.sprintf "%s: %s" path msg)
+
+let cc_default_output inputs =
+  match inputs with
+  | [ single ] ->
+      let base = Filename.remove_extension single in
+      base ^ ".out"
+  | _ -> if Sys.win32 then "a.exe" else "a.out"
+
+let cc_read_object_xsrc path =
+  try
+    let data = read_file path in
+    if Xcli_toolchain_pure.is_archive_magic data then
+      match Xcli_toolchain_pure.read_xsrc_from_archive data with
+      | Ok xs -> Ok xs
+      | Error e -> Error (Printf.sprintf "%s: %s" path e)
+    else
+      match Xcli_toolchain_pure.read_xsrc_from_object data with
+      | Ok x -> Ok [ x ]
+      | Error e -> Error (Printf.sprintf "%s: %s" path e)
+  with Sys_error msg -> Error (Printf.sprintf "%s: %s" path msg)
+
+let cc_is_object_input path =
+  let lower = String.lowercase_ascii path in
+  ends_with ~suffix:".o" lower || ends_with ~suffix:".obj" lower
+  || ends_with ~suffix:".a" lower || ends_with ~suffix:".lib" lower
+
+let cc_compile_one_object ~elf input out_path =
+  match cc_translate_c input with
+  | Error e -> Error e
+  | Ok (_src, body, used) ->
+      let full = Xcli_toolchain_pure.prelude_for used ^ body in
+      Xcli_toolchain_pure.compile_x_to_object ~full_src:full ~body_src:body ~elf out_path
+
+let cc_emit_preprocessed out_path inputs =
+  let b = Buffer.create 1024 in
+  let rec loop = function
+    | [] -> Ok (Buffer.contents b)
+    | input :: rest -> (
+        try
+          Buffer.add_string b (Xcli_toolchain_pure.strip_c_preproc (read_file input));
+          loop rest
+        with Sys_error msg -> Error (Printf.sprintf "%s: %s" input msg))
+  in
+  match loop inputs with
+  | Error e -> Error e
+  | Ok text -> (
+      match out_path with
+      | Some p -> (try write_file p text; Ok () with Sys_error msg -> Error msg)
+      | None -> print_string text; Ok ())
+
+let cc_emit_asm out_path input =
+  match cc_translate_c input with
+  | Error e -> Error e
+  | Ok (_src, body, used) ->
+      let full = Xcli_toolchain_pure.prelude_for used ^ body in
+      let tmp = Filename.temp_file "x_cc_asm_" (if Sys.win32 then ".obj" else ".o") in
+      let result =
+        match Xcli_toolchain_pure.compile_x_to_object ~full_src:full ~body_src:body ~elf:false tmp with
+        | Error e -> Error e
+        | Ok () -> (
+            try
+              let data = read_file tmp in
+              let text =
+                match detect_format data with
+                | Coff -> (
+                    match parse_coff data with
+                    | Some co -> (
+                        match List.find_opt (fun sec -> sec.cs_name = ".text") co.co_sections with
+                        | Some sec when sec.cs_rawptr + sec.cs_rawsize <= String.length data ->
+                            String.sub data sec.cs_rawptr sec.cs_rawsize
+                        | _ -> "")
+                    | None -> "")
+                | Elf64 -> (
+                    match parse_elf data with
+                    | Some eo -> (
+                        match List.find_opt (fun sec -> sec.es_name = ".text") eo.eo_sections with
+                        | Some sec when sec.es_offset + sec.es_size <= String.length data ->
+                            String.sub data sec.es_offset sec.es_size
+                        | _ -> "")
+                    | None -> "")
+                | Unknown -> ""
+              in
+              let b = Buffer.create (String.length text * 5 + 32) in
+              Buffer.add_string b "\t.text\n";
+              let n = String.length text in
+              for i = 0 to n - 1 do
+                if i mod 16 = 0 then Buffer.add_string b (if i = 0 then "\t.byte " else "\n\t.byte ");
+                if i mod 16 > 0 then Buffer.add_char b ',';
+                Buffer.add_string b (Printf.sprintf "0x%02x" (Char.code text.[i]))
+              done;
+              if n > 0 then Buffer.add_char b '\n';
+              let text_out = Buffer.contents b in
+              (match out_path with
+               | Some p -> (try write_file p text_out; Ok () with Sys_error msg -> Error msg)
+               | None -> print_string text_out; Ok ())
+            with Sys_error msg -> Error msg)
+      in
+      (try Sys.remove tmp with _ -> ());
+      result
+
+let cc_check_syntax input =
+  match cc_translate_c input with
+  | Error e -> Error e
+  | Ok (_src, body, used) ->
+      Xcli_toolchain_pure.check_x_source (Xcli_toolchain_pure.prelude_for used ^ body)
+
+let cc_link ~elf inputs out_path =
+  let rec collect bodies = function
+    | [] -> Ok (List.rev bodies)
+    | input :: rest ->
+        if cc_is_object_input input then
+          (match cc_read_object_xsrc input with
+           | Ok xs -> collect (List.rev_append xs bodies) rest
+           | Error e -> Error e)
+        else
+          (match cc_translate_c input with
+           | Error e -> Error e
+           | Ok (_src, body, _used) -> collect (body :: bodies) rest)
+  in
+  match collect [] inputs with
+  | Error e -> Error e
+  | Ok bodies ->
+      let combined = String.concat "\n" bodies in
+      let full = Xcli_toolchain_pure.prelude_all ^ "\n" ^ combined in
+      ignore elf;
+      Xcli_toolchain_pure.compile_x_to_exe full out_path
+
+let cc_execute ~mode ~target ~out ~inputs ~json ~verbose =
+  let elf = cc_is_elf_target target in
+  match mode with
+  | "-E" -> cc_emit_preprocessed out inputs
+  | "-S" ->
+      let rec loop = function
+        | [] -> Ok ()
+        | input :: rest ->
+            let target_out =
+              match out with
+              | Some p -> Some p
+              | None ->
+                  if inputs = [ input ] then Some (Filename.remove_extension input ^ ".s")
+                  else Some (Filename.remove_extension input ^ ".s")
+            in
+            (match cc_emit_asm target_out input with
+             | Error e -> Error e
+             | Ok () -> loop rest)
+      in
+      loop inputs
+  | "-c" ->
+      let rec loop = function
+        | [] -> Ok ()
+        | input :: rest ->
+            if cc_is_object_input input then loop rest
+            else
+              let out_path =
+                match out with
+                | Some p -> p
+                | None -> Filename.remove_extension input ^ (if elf then ".o" else ".o")
+              in
+              (match cc_compile_one_object ~elf input out_path with
+               | Error e -> Error e
+               | Ok () -> loop rest)
+      in
+      loop inputs
+  | "syntax" ->
+      let rec loop = function
+        | [] -> Ok ()
+        | input :: rest -> (match cc_check_syntax input with Error e -> Error e | Ok () -> loop rest)
+      in
+      loop inputs
+  | _ ->
+      let out_path = match out with Some p -> p | None -> cc_default_output inputs in
+      cc_link ~elf inputs out_path
+
 let cc_main args =
-  let cc = ref (cc_default ()) in
   let out = ref None in
   let mode = ref "" in
   let opt = ref "" in
@@ -59,6 +247,12 @@ let cc_main args =
         exit 0
     | "--version" :: tl ->
         want_version := true;
+        parse tl
+    | "-fsyntax-only" :: tl ->
+        mode := "syntax";
+        parse tl
+    | "-###" :: tl ->
+        dry_run := true;
         parse tl
     | "-c" :: tl ->
         mode := "-c";
@@ -124,7 +318,7 @@ let cc_main args =
         parse tl
     | "-x" :: [] -> cc_fail "option `-x` requires a value"
     | "--cc" :: v :: tl ->
-        cc := v;
+        ignore v;
         parse tl
     | "--cc" :: [] -> cc_fail "option `--cc` requires a value"
     | ("-n" | "--dry-run") :: tl ->
@@ -182,17 +376,13 @@ let cc_main args =
         parse tl
   in
   parse args;
-  let tokens = match split_ws !cc with [] -> [ "cc" ] | xs -> xs in
-  let prog = List.hd tokens and pre = List.tl tokens in
   if !want_version then begin
-    let argv = pre @ [ "--version" ] in
-    let code = forward ~cmd:"cc" ~tool:"C compiler version" prog argv in
-    exit code
+    print_string cc_version_line;
+    exit 0
   end;
   if !inputs = [] then cc_fail "missing input file";
   let argv =
-    pre
-    @ (if !target <> "" then [ "--target"; !target ] else [])
+    (if !target <> "" then [ "--target"; !target ] else [])
     @ (if !std <> "" then [ !std ] else [])
     @ (if !opt <> "" then [ !opt ] else [])
     @ (if !debug then [ "-g" ] else [])
@@ -201,18 +391,19 @@ let cc_main args =
     @ !includes @ !defines @ !undefs
     @ (if !lang <> "" then [ "-x"; !lang ] else [])
     @ !passthrough
-    @ (if !mode <> "" then [ !mode ] else [])
+    @ (if !mode <> "" && !mode <> "syntax" then [ !mode ] else [])
     @ !inputs
     @ (match !out with Some o -> [ "-o"; o ] | None -> [])
     @ !libdirs @ !libs
   in
-  let line = command_line prog argv in
+  let line = command_line cc_display_prog argv in
   if !json then begin
     if !dry_run then begin
       print_string (json_object [ ("ok", json_bool true); ("command", json_string line) ]);
       exit 0
     end;
-    let code = forward ~cmd:"cc" ~tool:"C compiler" prog argv in
+    let result = cc_execute ~mode:!mode ~target:!target ~out:!out ~inputs:!inputs ~json:!json ~verbose:!verbose in
+    let code = match result with Ok () -> 0 | Error msg -> cc_emit_error msg in
     print_string
       (json_object
          [ ("ok", json_bool (code = 0)); ("command", json_string line);
@@ -221,8 +412,10 @@ let cc_main args =
   end;
   if !dry_run || !verbose then Printf.printf "%s\n%!" line;
   if !dry_run then exit 0;
-  let code = forward ~cmd:"cc" ~tool:"C compiler" prog argv in
-  exit code
+  let result = cc_execute ~mode:!mode ~target:!target ~out:!out ~inputs:!inputs ~json:!json ~verbose:!verbose in
+  match result with
+  | Ok () -> exit 0
+  | Error msg -> exit (cc_emit_error msg)
 
 (* ---- x ar --------------------------------------------------------------- *)
 

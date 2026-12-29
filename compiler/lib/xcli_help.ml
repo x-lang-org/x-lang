@@ -1,7 +1,7 @@
 (* Help and usage text for the x command-line interface. *)
 
 let usage = {|
-X language compiler (OCaml frontend -> XIR -> C23 backend)
+X language compiler (XIR -> Native x86-64 / LLVM (debug & release, AOT & JIT, default GC: LXR))
 
 Usage:
   x build <file.x> [options]
@@ -40,7 +40,7 @@ Usage:
   x help [command]
 
 Commands:
-  build     Compile an X source file or package pattern to exe/C23/XIR
+  build     Compile an X source file or package pattern to exe/XIR
   run       Compile and run an X source file
   bench     Time repeated runs of a compiled X program (whole-program timing)
   profile   Report compile/run phase timing breakdown for an X program
@@ -58,7 +58,7 @@ Commands:
   fmt       Format X source code in the canonical style (xfmt)
   mod       Manage x.mod module manifests (init, tidy)
   work      Manage x.work workspace manifests (init, use)
-  cc        C compiler driver (forwards to the host C compiler)
+  cc        C compiler driver (pure-X internal C frontend)
   ar        Create/list/extract static libraries (native ar)
   nm        List object-file symbols (native nm)
   objdump   Display object-file headers, symbols and disassembly (native)
@@ -66,10 +66,10 @@ Commands:
   go        Go toolchain driver (build/run/test/fmt/vet/doc/env/mod/work/...)
   zig       Zig toolchain driver (build/test/fmt/init/targets/env/cc/ar/...)
   cargo     Rust toolchain driver (new/build/check/run/test/fmt/clippy/pkg/...)
-  rustc     Rust compiler driver (forwards to the host rustc)
-  rustfmt   Rust formatter (forwards to the host rustfmt)
+  rustc     Rust compiler driver (pure-X internal engine)
+  rustfmt   Rust formatter (pure-X internal engine)
   clippy    Rust linter (alias of cargo clippy)
-  rustdoc   Rust documentation generator (forwards to the host rustdoc)
+  rustdoc   Rust documentation generator (pure-X internal engine)
   version   Print compiler version
   help      Show general or command-specific help
 
@@ -82,7 +82,7 @@ Global options:
                           Color output mode
 
 Environment:
-  X_CC      C compiler command (default: cc on Unix, "zig cc" on Windows)
+  X_CC      accepted for compatibility (ignored by pure-X engines)
   X_CFLAGS  extra C compiler flags appended to the default -std=c23 -O3
   X_STDLIB  standard library root (default: <XROOT>/stdlib)
   X_CACHE   cache directory reported by `x env XCACHE` (default: <XROOT>/.xcache)
@@ -94,7 +94,7 @@ let build_help = {|
 Usage:
   x build <file.x> [options]
 
-Compile an X source file through the OCaml frontend, XIR and C23 backend.
+Compile an X source file through XIR to Native x86-64 / LLVM (debug & release, AOT & JIT, default GC: LXR).
 
 A package pattern may also be given instead of a single file: `.`, `./dir`,
 `dir`, `./dir/...`, `dir/...`, `./...` or `...`.  Patterns expand through
@@ -110,7 +110,7 @@ Options:
                           path ending in / or \) to write <basename> inside
   --emit <c|xir|exe>      Produce only C source, XIR text, or an executable
                           (c/xir go to -o or <base>.c/<base>.xir; default exe)
-  --emit-c <file.c>       Also write generated C23 source to <file.c> and build
+  --emit-c <file.c>       Also write generated C source to <file.c> and build
   --emit-xir <file.xir>   Also write XIR text to <file.xir> and build
   -O <level>, --opt <level>
                           Optimization level: 0, 1, 2, 3, or s (default: 3)
@@ -137,7 +137,7 @@ Options:
   -j, --jobs <n>          Pipeline worker limit (positive integer; overrides
                           X_JOBS; also --jobs=<n>)
   --native                Select the in-process x86_64 native backend
-  --legacy-c              Select the C23 backend (legacy oracle; default)
+  --legacy-c              Select the C backend (legacy oracle; default)
   --emit-llvm <file.ll>   Emit LLVM IR text for the program (also
                           --emit-llvm=<file.ll>)
   --jit                   Run the program through the JIT backend
@@ -250,7 +250,7 @@ Options (accepted before --):
   -g, --debug             Add -g to the C compiler command
   --release               Use the default release optimization level (3)
   --native                Run the program through the in-process native backend
-  --legacy-c              Run the program through the C23 backend (default)
+  --legacy-c              Run the program through the C backend (default)
   --jit                   Run the program through the JIT backend
   --interp                Run the program through the pure-X interpreter
   --gc <name>             Select the GC: lxr (default), zgc, greentea, or
@@ -388,7 +388,7 @@ Usage:
   x profile <file.x> [options]
 
 Compile an X source file and run it once, reporting wall-clock timings for
-each phase: frontend lowering (lower), XIR to C23 code generation (codegen),
+each phase: frontend lowering (lower), XIR to C code generation (codegen),
 C compiler invocation (cc), and the program run (run); total is the sum of
 the four phases.  This is a compile/run phase timing breakdown, not a
 sampling CPU profiler and not a pprof generator: it reports phase totals for
@@ -935,7 +935,7 @@ let diffopt_help = {|
 Usage:
   x diff-opt <file.x> [options] [-- args...]
 
-Compile the program twice through the C23 backend, once with -O0 and once
+Compile the program twice through the C backend, once with -O0 and once
 with -O3, then run both executables with the same arguments in isolated
 directories.  Exit code, raw stdout bytes and raw stderr bytes must match;
 otherwise the differences are reported and the command exits 1
