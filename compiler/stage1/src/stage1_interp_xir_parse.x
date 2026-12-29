@@ -167,26 +167,37 @@ function stage1_interp_xir_parse_parse_hex64(text: string) -> (boolean, integer)
     if n >= 2 and text[0] == '0' and (text[1] == 'x' or text[1] == 'X') then {
         i = 2
     }
-    let mutable hi = 0
-    let mutable lo = 0
+    let start = i
     let mutable digits = 0
     while i < n {
-        let d = stage1_interp_xir_parse_hex_digit(text[i])
-        if d < 0 then {
-            return (false, 0)
-        }
-        if digits < 8 then {
-            hi = hi * 16 + d
-        } else if digits < 16 then {
-            lo = lo * 16 + d
-        } else {
+        if stage1_interp_xir_parse_hex_digit(text[i]) < 0 then {
             return (false, 0)
         }
         digits += 1
         i += 1
     }
-    if digits == 0 then {
+    if digits == 0 or digits > 16 then {
         return (false, 0)
+    }
+    // Right-align into a 64-bit pair: the last up-to-8 digits form the low
+    // word and any leading digits form the high word (so 0x10000000000000,
+    // a 14-digit dump, parses as 0x0010000000000000 rather than mis-splitting
+    // at digit 8).
+    let mutable split = 0
+    if digits > 8 then {
+        split = digits - 8
+    }
+    let mutable hi = 0
+    let mutable lo = 0
+    let mutable k = 0
+    while k < digits {
+        let d = stage1_interp_xir_parse_hex_digit(text[start + k])
+        if k < split then {
+            hi = hi * 16 + d
+        } else {
+            lo = lo * 16 + d
+        }
+        k += 1
     }
     let bits: integer = (hi << 32) | lo
     return (true, bits)
@@ -223,14 +234,19 @@ function stage1_interp_xir_parse_parse_label_at(s: string, pos: integer) -> (boo
 
 function stage1_interp_xir_parse_slot_list(s: string, start: integer, stop: integer) -> (boolean, [integer]) {
     // Parses "t0, t1, t2" within s[start until stop]; empty allowed.
+    // Whitespace around commas is tolerated (dump format uses ", " but
+    // hand-written or reformatted XIR may use "," or extra spaces).
     let mutable out: [integer] = []
     let sub = stage1_interp_xir_parse_trim(s[from start until stop])
-    if sub.length() == 0 then {
-        return (true, out)
-    }
-    let mutable pos = 0
     let n = sub.length()
+    let mutable pos = 0
     while pos < n {
+        while pos < n and (sub[pos] == ' ' or sub[pos] == '\t') {
+            pos += 1
+        }
+        if pos >= n then {
+            break
+        }
         let r = stage1_interp_xir_parse_parse_slot_at(sub, pos)
         let (ok, slot, next) = r
         if not ok then {
@@ -238,9 +254,18 @@ function stage1_interp_xir_parse_slot_list(s: string, start: integer, stop: inte
         }
         out.push(slot)
         pos = next
+        while pos < n and (sub[pos] == ' ' or sub[pos] == '\t') {
+            pos += 1
+        }
         if pos < n then {
-            if pos + 1 < n and sub[pos] == ',' and sub[pos + 1] == ' ' then {
-                pos += 2
+            if sub[pos] == ',' then {
+                pos += 1
+                while pos < n and (sub[pos] == ' ' or sub[pos] == '\t') {
+                    pos += 1
+                }
+                if pos >= n then {
+                    return (false, out)
+                }
             } else {
                 return (false, out)
             }
@@ -293,6 +318,17 @@ function stage1_interp_xir_parse_parse_string_literal(s: string, start: integer)
             } else if e == '\'' then {
                 out.append_char('\'')
                 i += 2
+            } else if e == 'x' then {
+                if i + 3 >= n then {
+                    return (false, "", start)
+                }
+                let hi_d = stage1_interp_xir_parse_hex_digit(s[i + 2])
+                let lo_d = stage1_interp_xir_parse_hex_digit(s[i + 3])
+                if hi_d < 0 or lo_d < 0 then {
+                    return (false, "", start)
+                }
+                out.append_byte(hi_d * 16 + lo_d)
+                i += 4
             } else if e >= '0' and e <= '9' then {
                 if i + 3 >= n then {
                     return (false, "", start)
@@ -983,9 +1019,36 @@ function stage1_interp_xir_parse_parse_rhs(t: string, dst: integer, pos: integer
         let r = stage1_interp_xir_parse_parse_string_literal(rhs, 4)
         let (ok, template, next) = r
         if ok then {
-            let mutable empty_ops: [Stage1XirAsmOperand] = []
-            let mutable empty_clob: [string] = []
-            return Result.ok(value: Stage1XirInstr.i_inline_asm(payload: Stage1XirInlineAsm(dst: dst, template: template, outputs: empty_ops, inputs: empty_ops, clobbers: empty_clob)))
+            let mutable pos = next
+            while pos < rn and (rhs[pos] == ' ' or rhs[pos] == '\t') {
+                pos += 1
+            }
+            if pos >= rn then {
+                let mutable empty_ops: [Stage1XirAsmOperand] = []
+                let mutable empty_clob: [string] = []
+                return Result.ok(value: Stage1XirInstr.i_inline_asm(payload: Stage1XirInlineAsm(dst: dst, template: template, outputs: empty_ops, inputs: empty_ops, clobbers: empty_clob)))
+            }
+            let ro = stage1_interp_xir_parse_parse_asm_operands_section(rhs, pos, "outs[")
+            let (ok_o, outputs, p1) = ro
+            if ok_o then {
+                let mutable q1 = p1
+                while q1 < rn and (rhs[q1] == ' ' or rhs[q1] == '\t') {
+                    q1 += 1
+                }
+                let ri = stage1_interp_xir_parse_parse_asm_operands_section(rhs, q1, "ins[")
+                let (ok_i, inputs, p2) = ri
+                if ok_i then {
+                    let mutable q2 = p2
+                    while q2 < rn and (rhs[q2] == ' ' or rhs[q2] == '\t') {
+                        q2 += 1
+                    }
+                    let rc = stage1_interp_xir_parse_parse_clobbers_section(rhs, q2, "clobbers[")
+                    let (ok_c, clobbers, p3) = rc
+                    if ok_c and p3 == rn then {
+                        return Result.ok(value: Stage1XirInstr.i_inline_asm(payload: Stage1XirInlineAsm(dst: dst, template: template, outputs: outputs, inputs: inputs, clobbers: clobbers)))
+                    }
+                }
+            }
         }
         return Result.error(problem: "bad asm in: " + t)
     }
@@ -1177,6 +1240,72 @@ function stage1_interp_xir_parse_split_commas(s: string) -> [string] {
     return out
 }
 
+function stage1_interp_xir_parse_parse_asm_operands_section(s: string, pos: integer, key: string) -> (boolean, [Stage1XirAsmOperand], integer) {
+    let n = s.length()
+    let mutable out: [Stage1XirAsmOperand] = []
+    if pos < 0 or pos >= n or not stage1_interp_xir_parse_starts_with(s[from pos until n], key) then {
+        return (false, out, pos)
+    }
+    let start = pos + key.length()
+    let end = stage1_interp_xir_parse_index_of_from(s, "]", start)
+    if end < 0 then {
+        return (false, out, pos)
+    }
+    let inner = stage1_interp_xir_parse_trim(s[from start until end])
+    if inner.length() > 0 then {
+        let parts = stage1_interp_xir_parse_split_commas(inner)
+        let mutable i = 0
+        while i < parts.length() {
+            let part = stage1_interp_xir_parse_trim(parts[i])
+            // Format: "<operand> t<slot>" where <operand> may contain no space
+            // (e.g. "r", "=r"); find the last space-t boundary.
+            let mutable sp = -1
+            let mutable k = 0
+            while k + 1 < part.length() {
+                if part[k] == ' ' and part[k + 1] == 't' then {
+                    sp = k
+                }
+                k += 1
+            }
+            if sp < 0 then {
+                return (false, out, pos)
+            }
+            let opname = stage1_interp_xir_parse_trim(part[from 0 until sp])
+            let r = stage1_interp_xir_parse_parse_slot_at(part, sp + 1)
+            let (ok, slot, next) = r
+            if not ok or next != part.length() then {
+                return (false, out, pos)
+            }
+            out.push(Stage1XirAsmOperand(operand: opname, slot: slot))
+            i += 1
+        }
+    }
+    return (true, out, end + 1)
+}
+
+function stage1_interp_xir_parse_parse_clobbers_section(s: string, pos: integer, key: string) -> (boolean, [string], integer) {
+    let n = s.length()
+    let mutable out: [string] = []
+    if pos < 0 or pos >= n or not stage1_interp_xir_parse_starts_with(s[from pos until n], key) then {
+        return (false, out, pos)
+    }
+    let start = pos + key.length()
+    let end = stage1_interp_xir_parse_index_of_from(s, "]", start)
+    if end < 0 then {
+        return (false, out, pos)
+    }
+    let inner = stage1_interp_xir_parse_trim(s[from start until end])
+    if inner.length() > 0 then {
+        let parts = stage1_interp_xir_parse_split_commas(inner)
+        let mutable i = 0
+        while i < parts.length() {
+            out.push(stage1_interp_xir_parse_trim(parts[i]))
+            i += 1
+        }
+    }
+    return (true, out, end + 1)
+}
+
 // Parses the slice start portion: "from tN " or "" -> (ok, Stage1XirSliceStart)
 function stage1_interp_xir_parse_parse_slice_start(s: string, a: integer, b: integer) -> (boolean, Stage1XirSliceStart) {
     let inner = s[from a until b]
@@ -1235,37 +1364,67 @@ function stage1_interp_xir_parse_split_lines(text: string) -> [string] {
 
 function stage1_interp_xir_parse_parse_function_header(line: string) -> Result<Stage1XirFunc, string> {
     // line trimmed: function NAME(slots=N, params=[t0, t1]):
+    // Whitespace around `=`, `[` and inside the parameter list is tolerated.
     let t = stage1_interp_xir_parse_trim(line)
+    if not stage1_interp_xir_parse_starts_with(t, "function ") then {
+        return Result.error(problem: "bad function header: " + t)
+    }
     let open = stage1_interp_xir_parse_index_of_from(t, "(", 9)
     if open < 0 then {
         return Result.error(problem: "bad function header: " + t)
     }
-    let name = t[from 9 until open]
+    let name = stage1_interp_xir_parse_trim(t[from 9 until open])
+    if name.length() == 0 then {
+        return Result.error(problem: "empty function name: " + t)
+    }
     let close = stage1_interp_xir_parse_index_of_from(t, ")", open)
     if close < 0 then {
         return Result.error(problem: "bad function header: " + t)
     }
     let inside = t[from open + 1 until close]
-    // slots=N
-    if not stage1_interp_xir_parse_starts_with(inside, "slots=") then {
-        return Result.error(problem: "bad function header: " + t)
+    let slots_pos = stage1_interp_xir_parse_index_of_from(inside, "slots", 0)
+    if slots_pos < 0 then {
+        return Result.error(problem: "bad slots in: " + t)
     }
-    let r = stage1_interp_xir_parse_parse_uint(inside, 6)
+    let mutable p = slots_pos + 5
+    while p < inside.length() and (inside[p] == ' ' or inside[p] == '\t') {
+        p += 1
+    }
+    if p >= inside.length() or inside[p] != '=' then {
+        return Result.error(problem: "bad slots in: " + t)
+    }
+    p += 1
+    while p < inside.length() and (inside[p] == ' ' or inside[p] == '\t') {
+        p += 1
+    }
+    let r = stage1_interp_xir_parse_parse_uint(inside, p)
     let (ok, nslots, p1) = r
     if not ok then {
         return Result.error(problem: "bad slots in: " + t)
     }
-    // , params=[...]
-    let ps = stage1_interp_xir_parse_index_of_from(inside, "params=[", p1)
+    let ps = stage1_interp_xir_parse_index_of_from(inside, "params", p1)
     if ps < 0 then {
         return Result.error(problem: "bad params in: " + t)
     }
-    let pstart = ps + 8
-    let pend = stage1_interp_xir_parse_index_of_from(inside, "]", pstart)
+    let mutable q = ps + 6
+    while q < inside.length() and (inside[q] == ' ' or inside[q] == '\t') {
+        q += 1
+    }
+    if q >= inside.length() or inside[q] != '=' then {
+        return Result.error(problem: "bad params in: " + t)
+    }
+    q += 1
+    while q < inside.length() and (inside[q] == ' ' or inside[q] == '\t') {
+        q += 1
+    }
+    if q >= inside.length() or inside[q] != '[' then {
+        return Result.error(problem: "bad params in: " + t)
+    }
+    let pend = stage1_interp_xir_parse_index_of_from(inside, "]", q + 1)
     if pend < 0 then {
         return Result.error(problem: "bad params in: " + t)
     }
-    let lr = stage1_interp_xir_parse_slot_list(inside, pstart, pend)
+    let lr = stage1_interp_xir_parse_slot_list(inside, q + 1, pend)
     let (lok, params) = lr
     if not lok then {
         return Result.error(problem: "bad param list in: " + t)
@@ -1297,7 +1456,15 @@ function stage1_interp_xir_parse_parse_function_header(line: string) -> Result<S
 }
 
 function stage1_interp_xir_parse_parse(text: string) -> Result<Stage1XirProgram, string> {
-    let lines = stage1_interp_xir_parse_split_lines(text)
+    let mutable source = text
+    if source.length() > 0 and (source[0] as integer) == 65279 then {
+        // Strip a leading UTF-8 BOM (U+FEFF).
+        source = source[from 1 until source.length()]
+    }
+    if stage1_interp_xir_parse_trim(source).length() == 0 then {
+        return Result.error(problem: "empty XIR text")
+    }
+    let lines = stage1_interp_xir_parse_split_lines(source)
     let mutable records: [Stage1XirRecordMeta] = []
     let mutable choices: [Stage1XirChoiceMeta] = []
     let mutable functions: [Stage1XirFunc] = []
@@ -1310,7 +1477,7 @@ function stage1_interp_xir_parse_parse(text: string) -> Result<Stage1XirProgram,
     let mutable li = 0
     while li < lines.length() {
         let trimmed = stage1_interp_xir_parse_trim(lines[li])
-        if trimmed.length() == 0 then {
+        if trimmed.length() == 0 or stage1_interp_xir_parse_starts_with(trimmed, "//") or stage1_interp_xir_parse_starts_with(trimmed, "#") then {
             li += 1
             continue
         }
@@ -1318,13 +1485,13 @@ function stage1_interp_xir_parse_parse(text: string) -> Result<Stage1XirProgram,
             // record NAME #ID
             let hash = stage1_interp_xir_parse_index_of_from(trimmed, " #", 7)
             if hash < 0 then {
-                return Result.error(problem: "bad record line: " + trimmed)
+                return Result.error(problem: "line " + string(li + 1) + ": bad record line: " + trimmed)
             }
             let rname = stage1_interp_xir_parse_trim(trimmed[from 7 until hash])
             let rr = stage1_interp_xir_parse_parse_uint(trimmed, hash + 2)
             let (ok, rid, _) = rr
             if not ok then {
-                return Result.error(problem: "bad record id: " + trimmed)
+                return Result.error(problem: "line " + string(li + 1) + ": bad record id: " + trimmed)
             }
             let mutable empty_fields: [string] = []
             records.push(Stage1XirRecordMeta(rm_name: rname, rm_id: rid, rm_fields: empty_fields))
@@ -1335,13 +1502,13 @@ function stage1_interp_xir_parse_parse(text: string) -> Result<Stage1XirProgram,
         if state != 2 and stage1_interp_xir_parse_starts_with(trimmed, "choice ") then {
             let hash = stage1_interp_xir_parse_index_of_from(trimmed, " #", 7)
             if hash < 0 then {
-                return Result.error(problem: "bad choice line: " + trimmed)
+                return Result.error(problem: "line " + string(li + 1) + ": bad choice line: " + trimmed)
             }
             let cname = stage1_interp_xir_parse_trim(trimmed[from 7 until hash])
             let rr = stage1_interp_xir_parse_parse_uint(trimmed, hash + 2)
             let (ok, cid, _) = rr
             if not ok then {
-                return Result.error(problem: "bad choice id: " + trimmed)
+                return Result.error(problem: "line " + string(li + 1) + ": bad choice id: " + trimmed)
             }
             let mutable variants: [Stage1XirVariantMeta] = []
             choices.push(Stage1XirChoiceMeta(cm_name: cname, cm_id: cid, cm_variants: variants))
@@ -1352,13 +1519,13 @@ function stage1_interp_xir_parse_parse(text: string) -> Result<Stage1XirProgram,
         if state != 2 and stage1_interp_xir_parse_starts_with(trimmed, "variant ") and cur_choice >= 0 then {
             let hash = stage1_interp_xir_parse_index_of_from(trimmed, " #", 8)
             if hash < 0 then {
-                return Result.error(problem: "bad variant line: " + trimmed)
+                return Result.error(problem: "line " + string(li + 1) + ": bad variant line: " + trimmed)
             }
             let vname = stage1_interp_xir_parse_trim(trimmed[from 8 until hash])
             let rr = stage1_interp_xir_parse_parse_uint(trimmed, hash + 2)
             let (ok, vid, _) = rr
             if not ok then {
-                return Result.error(problem: "bad variant id: " + trimmed)
+                return Result.error(problem: "line " + string(li + 1) + ": bad variant id: " + trimmed)
             }
             let mutable empty_fields: [string] = []
             let cm = choices[cur_choice]
@@ -1380,7 +1547,7 @@ function stage1_interp_xir_parse_parse(text: string) -> Result<Stage1XirProgram,
                     functions.push(fn)
                     state = 2
                 }
-                Result.error(problem: e) => { return Result.error(problem: e) }
+                Result.error(problem: e) => { return Result.error(problem: "line " + string(li + 1) + ": " + e) }
             }
             li += 1
             continue
@@ -1426,10 +1593,10 @@ function stage1_interp_xir_parse_parse(text: string) -> Result<Stage1XirProgram,
                         _ => { }
                     }
                 } else {
-                    return Result.error(problem: "instruction outside a function: " + trimmed)
+                    return Result.error(problem: "line " + string(li + 1) + ": instruction outside a function: " + trimmed)
                 }
             }
-            Result.error(problem: e) => { return Result.error(problem: e) }
+            Result.error(problem: e) => { return Result.error(problem: "line " + string(li + 1) + ": " + e) }
         }
         li += 1
     }

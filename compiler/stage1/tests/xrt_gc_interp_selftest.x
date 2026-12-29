@@ -339,6 +339,108 @@ function check_interp_gc_binding(mutable tally: Tally) {
     }
 }
 
+function check_parser_robustness(mutable tally: Tally) {
+    // Empty input is rejected with a clear message.
+    when stage1_interp_xir_parse.parse("") is {
+        Result.ok(value: _) => { expect(tally, false, "parser: empty text rejected") }
+        Result.error(problem: e) => { expect(tally, e.contains("empty XIR text"), "parser: empty text message") }
+    }
+    // Malformed instruction reports the offending line number.
+    let bad = "function main(slots=1, params=[]):\n  bogus stuff\n"
+    when stage1_interp_xir_parse.parse(bad) is {
+        Result.ok(value: _) => { expect(tally, false, "parser: malformed line rejected") }
+        Result.error(problem: e) => { expect(tally, e.contains("line 2"), "parser: line number in error (" + e + ")") }
+    }
+    // UTF-8 BOM, CRLF line endings, blank lines and // or # comment lines.
+    let bom_text = "\uFEFF// leading comment\r\n\r\n# hash comment\r\nfunction main(slots=4, params=[]):\r\n  t0 = int 42\r\n  t1 = string(t0)\r\n  t2 = builtin print(t1)\r\n  return\r\n"
+    when stage1_interp_xir_parse.parse(bom_text) is {
+        Result.ok(value: prog) => {
+            let out = stage1_interp.interp_run_capture(prog, "lxr", [])
+            expect(tally, out.ro_ok, "parser: BOM/CRLF/comments program ok")
+            expect_equal_text(tally, out.ro_stdout, "42\n", "parser: BOM/CRLF/comments stdout")
+        }
+        Result.error(problem: e) => { expect(tally, false, "parser: BOM/CRLF/comments parse failed: " + e) }
+    }
+    // Flexible whitespace in function header, params list, call args.
+    let flex = "function add(slots = 4, params = [ t0 , t1 ]):\n  t2 = t0 + t1\n  t3 = t2\n  return t3\nfunction main( slots = 6, params = [] ):\n  t0 = int 20\n  t1 = int 22\n  t2 = call add(t0,t1)\n  t3 = string(t2)\n  t4 = builtin print(t3)\n  return\n"
+    when stage1_interp_xir_parse.parse(flex) is {
+        Result.ok(value: prog) => {
+            let out = stage1_interp.interp_run_capture(prog, "lxr", [])
+            expect(tally, out.ro_ok, "parser: flexible whitespace program ok")
+            expect_equal_text(tally, out.ro_stdout, "42\n", "parser: flexible whitespace stdout")
+        }
+        Result.error(problem: e) => { expect(tally, false, "parser: flexible whitespace parse failed: " + e) }
+    }
+    // Float bit constants with fewer than 16 hex digits must right-align.
+    let float_text = "function main(slots=2, params=[]):\n  t0 = float 0x10000000000000\n  return\n"
+    when stage1_interp_xir_parse.parse(float_text) is {
+        Result.ok(value: prog) => {
+            expect(tally, prog.functions.length() == 1 and prog.functions[0].xbody.length() >= 1, "parser: float program shape")
+            if prog.functions.length() == 1 and prog.functions[0].xbody.length() >= 1 then {
+                when prog.functions[0].xbody[0] is {
+                    Stage1XirInstr.i_const_float_bits(payload: p) => {
+                        expect(tally, p.bits == 4503599627370496, "parser: 14-digit hex float bits right-aligned (" + string(p.bits) + ")")
+                    }
+                    _ => { expect(tally, false, "parser: float instruction shape") }
+                }
+            }
+        }
+        Result.error(problem: e) => { expect(tally, false, "parser: float hex parse failed: " + e) }
+    }
+    // String literal escapes: \n \t \" \\ \xHH.
+    let str_text = `function main(slots=2, params=[]):
+  t0 = string "a\n\t\"\\\x41"
+  return
+`
+    when stage1_interp_xir_parse.parse(str_text) is {
+        Result.ok(value: prog) => {
+            if prog.functions.length() == 1 and prog.functions[0].xbody.length() >= 1 then {
+                when prog.functions[0].xbody[0] is {
+                    Stage1XirInstr.i_const_string(payload: p) => {
+                        expect_equal_text(tally, p.text, "a\n\t\"\\A", "parser: string escapes")
+                    }
+                    _ => { expect(tally, false, "parser: string instruction shape") }
+                }
+            } else {
+                expect(tally, false, "parser: string program shape")
+            }
+        }
+        Result.error(problem: e) => { expect(tally, false, "parser: string escapes parse failed: " + e) }
+    }
+    // Inline asm operands and clobbers are preserved.
+    let asm_text = `function main(slots=4, params=[]):
+  t0 = asm "nop" outs[=r t1] ins[r t2] clobbers[rax, rcx]
+  return
+`
+    when stage1_interp_xir_parse.parse(asm_text) is {
+        Result.ok(value: prog) => {
+            if prog.functions.length() == 1 and prog.functions[0].xbody.length() >= 1 then {
+                when prog.functions[0].xbody[0] is {
+                    Stage1XirInstr.i_inline_asm(payload: p) => {
+                        expect(tally, p.template == "nop", "parser: asm template")
+                        expect(tally, p.outputs.length() == 1 and p.outputs[0].operand == "=r" and p.outputs[0].slot == 1, "parser: asm outputs")
+                        expect(tally, p.inputs.length() == 1 and p.inputs[0].operand == "r" and p.inputs[0].slot == 2, "parser: asm inputs")
+                        expect(tally, p.clobbers.length() == 2 and p.clobbers[0] == "rax" and p.clobbers[1] == "rcx", "parser: asm clobbers")
+                    }
+                    _ => { expect(tally, false, "parser: asm instruction shape") }
+                }
+            } else {
+                expect(tally, false, "parser: asm program shape")
+            }
+        }
+        Result.error(problem: e) => { expect(tally, false, "parser: asm parse failed: " + e) }
+    }
+    // Record/choice/variant headers tolerate extra spaces.
+    let meta_text = "record Box   #0\nchoice Shape #1\n  variant   circle #0\nfunction main(slots=1, params=[]):\n  return\n"
+    when stage1_interp_xir_parse.parse(meta_text) is {
+        Result.ok(value: prog) => {
+            expect(tally, prog.records.length() == 1 and prog.records[0].rm_name == "Box", "parser: record header spacing")
+            expect(tally, prog.choices.length() == 1 and prog.choices[0].cm_variants.length() == 1 and prog.choices[0].cm_variants[0].vm_name == "circle", "parser: choice/variant header spacing")
+        }
+        Result.error(problem: e) => { expect(tally, false, "parser: meta spacing parse failed: " + e) }
+    }
+}
+
 // ---------------------------------------------------------------- main
 
 function main() {
@@ -350,6 +452,7 @@ function main() {
     stress_graph(tally, "datas", 200)
     check_interp_programs(tally)
     check_interp_gc_binding(tally)
+    check_parser_robustness(tally)
     if tally.t_failed == 0 then {
         print("SELFTEST_OK " + string(tally.t_total) + " checks")
     } else {

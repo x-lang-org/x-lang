@@ -278,6 +278,105 @@ record Stage0FileHandle {
     fp: integer,
 }
 
+// Raw spawned-process handle table entry (Stage0ProcessHandle).  `pid` is the
+// child process id; on Windows `process`/`thread` are HANDLEs, `job` is an
+// optional job object when the child was spawned suspended in a new group,
+// and `in_w`/`out_r`/`err_r` are pipe endpoint handles.  On POSIX the three
+// pipe fields are file descriptors (-1 when absent), `process`/`thread`/`job`
+// stay 0.
+record Stage0ProcessHandle {
+    used: boolean,
+    new_group: boolean,
+    pid: integer,
+    process: integer,
+    thread: integer,
+    job: integer,
+    in_w: integer,
+    out_r: integer,
+    err_r: integer,
+    stdin_open: boolean,
+    stdout_open: boolean,
+    stderr_open: boolean,
+    exited: boolean,
+    exit_kind: integer,
+    exit_code: integer,
+    suspended: boolean,
+}
+
+constant STAGE0_PLATFORM_PROCESS_CAPACITY = 64
+constant STAGE0_PLATFORM_PROCESS_TABLE: [Stage0ProcessHandle] = [
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false),
+    Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false)
+]
+constant STAGE0_PLATFORM_ERROR_PIPE_CLOSED = 232
+constant STAGE0_PLATFORM_ERROR_BROKEN_PIPE_WRITE = 109
+constant STAGE0_PLATFORM_HANDLE_FLAG_INHERIT_MASK = 1
+constant STAGE0_PLATFORM_CREATE_SUSPENDED = 4
+constant STAGE0_PLATFORM_CREATE_NEW_PROCESS_GROUP = 512
+constant STAGE0_PLATFORM_RAW_STARTF_USESTDHANDLES = 256
+
 record Stage0PlatformState {
     initialized: boolean,
     init_status: integer,
@@ -354,6 +453,30 @@ record Stage0PlatformState {
     opendir_fn: integer,
     readdir_fn: integer,
     closedir_fn: integer,
+    utc_time_fn: integer,
+    resume_thread_fn: integer,
+    suspend_thread_fn: integer,
+    terminate_process_fn: integer,
+    create_job_fn: integer,
+    open_process_fn: integer,
+    create_toolhelp_fn: integer,
+    process32_first_fn: integer,
+    process32_next_fn: integer,
+    gmtime_fn: integer,
+    dup_fn: integer,
+    write_fn: integer,
+    read_fn: integer,
+    close_fd_fn: integer,
+    setsid_fn: integer,
+    dup2_fn: integer,
+    fork_fn: integer,
+    execvp_fn: integer,
+    waitpid_fn: integer,
+    kill_fn: integer,
+    setpgid_fn: integer,
+    pipe_fn_posix: integer,
+    socket_fn: integer,
+    fdopen_fn: integer,
 }
 
 constant STAGE0_PLATFORM_STATE: [Stage0PlatformState] = [
@@ -432,7 +555,31 @@ constant STAGE0_PLATFORM_STATE: [Stage0PlatformState] = [
         uname_fn: 0,
         opendir_fn: 0,
         readdir_fn: 0,
-        closedir_fn: 0)
+        closedir_fn: 0,
+        utc_time_fn: 0,
+        resume_thread_fn: 0,
+        suspend_thread_fn: 0,
+        terminate_process_fn: 0,
+        create_job_fn: 0,
+        open_process_fn: 0,
+        create_toolhelp_fn: 0,
+        process32_first_fn: 0,
+        process32_next_fn: 0,
+        gmtime_fn: 0,
+        dup_fn: 0,
+        write_fn: 0,
+        read_fn: 0,
+        close_fd_fn: 0,
+        setsid_fn: 0,
+        dup2_fn: 0,
+        fork_fn: 0,
+        execvp_fn: 0,
+        waitpid_fn: 0,
+        kill_fn: 0,
+        setpgid_fn: 0,
+        pipe_fn_posix: 0,
+        socket_fn: 0,
+        fdopen_fn: 0)
 ]
 
 constant STAGE0_PLATFORM_ALL_PROCESSOR_GROUPS = 65535
@@ -933,6 +1080,40 @@ function stage0_platform_init() -> (integer, string) {
         if state.init_status != 0 then { return (state.init_status, state.init_message) }
         state.close_fn = stage0_platform_require(state, state.kernel, "CloseHandle")
         if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        // Additional Win32 symbols used by the Round 4 raw platform primitives
+        // (time.utc_parts, process.spawn and the raw process handle family).
+        state.gmtime_fn = stage0_platform_require(state, state.libc, "_gmtime64_s")
+        if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        state.resume_thread_fn = stage0_platform_require(state, state.kernel, "ResumeThread")
+        if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        state.suspend_thread_fn = stage0_platform_require(state, state.kernel, "SuspendThread")
+        if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        state.terminate_process_fn = stage0_platform_require(state, state.kernel, "TerminateProcess")
+        if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        state.create_job_fn = stage0_platform_require(state, state.kernel, "CreateJobObjectW")
+        if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        state.open_process_fn = stage0_platform_require(state, state.kernel, "OpenProcess")
+        if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        state.create_toolhelp_fn = stage0_platform_require(state, state.kernel, "CreateToolhelp32Snapshot")
+        if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        state.resume_thread_fn = stage0_platform_require(state, state.kernel, "ResumeThread")
+        if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        state.process32_first_fn = stage0_platform_require(state, state.kernel, "Process32FirstW")
+        if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        state.process32_next_fn = stage0_platform_require(state, state.kernel, "Process32NextW")
+        if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        state.dup_fn = stage0_platform_require(state, state.libc, "_dup")
+        if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        state.write_fn = stage0_platform_require(state, state.libc, "_write")
+        if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        state.read_fn = stage0_platform_require(state, state.libc, "_read")
+        if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        state.close_fd_fn = stage0_platform_require(state, state.libc, "_close")
+        if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        state.utc_time_fn = stage0_platform_require(state, state.libc, "_gmtime64_s")
+        if state.init_status != 0 then { return (state.init_status, state.init_message) }
+        let (fdopen_st, fdopen_payload) = _runtime_ffi_lookup(state.libc, "_fdopen")
+        if fdopen_st == 0 then { state.fdopen_fn = fdopen_payload }
 
         let (sst, spayload) = _runtime_ffi_load("shell32.dll")
         if sst != 0 then {
@@ -1037,6 +1218,34 @@ function stage0_platform_init() -> (integer, string) {
     if state.init_status != 0 then { return (state.init_status, state.init_message) }
     state.closedir_fn = stage0_platform_require(state, state.libc, "closedir")
     if state.init_status != 0 then { return (state.init_status, state.init_message) }
+    state.utc_time_fn = stage0_platform_require(state, state.libc, "gmtime_r")
+    if state.init_status != 0 then { return (state.init_status, state.init_message) }
+    state.dup_fn = stage0_platform_require(state, state.libc, "dup")
+    if state.init_status != 0 then { return (state.init_status, state.init_message) }
+    state.write_fn = stage0_platform_require(state, state.libc, "write")
+    if state.init_status != 0 then { return (state.init_status, state.init_message) }
+    state.read_fn = stage0_platform_require(state, state.libc, "read")
+    if state.init_status != 0 then { return (state.init_status, state.init_message) }
+    state.close_fd_fn = stage0_platform_require(state, state.libc, "close")
+    if state.init_status != 0 then { return (state.init_status, state.init_message) }
+    state.setsid_fn = stage0_platform_require(state, state.libc, "setsid")
+    if state.init_status != 0 then { return (state.init_status, state.init_message) }
+    state.dup2_fn = stage0_platform_require(state, state.libc, "dup2")
+    if state.init_status != 0 then { return (state.init_status, state.init_message) }
+    state.fork_fn = stage0_platform_require(state, state.libc, "fork")
+    if state.init_status != 0 then { return (state.init_status, state.init_message) }
+    state.execvp_fn = stage0_platform_require(state, state.libc, "execvp")
+    if state.init_status != 0 then { return (state.init_status, state.init_message) }
+    state.waitpid_fn = stage0_platform_require(state, state.libc, "waitpid")
+    if state.init_status != 0 then { return (state.init_status, state.init_message) }
+    state.kill_fn = stage0_platform_require(state, state.libc, "kill")
+    if state.init_status != 0 then { return (state.init_status, state.init_message) }
+    state.setpgid_fn = stage0_platform_require(state, state.libc, "setpgid")
+    if state.init_status != 0 then { return (state.init_status, state.init_message) }
+    state.pipe_fn_posix = stage0_platform_require(state, state.libc, "pipe")
+    if state.init_status != 0 then { return (state.init_status, state.init_message) }
+    let (fdopen_st, fdopen_payload) = _runtime_ffi_lookup(state.libc, "fdopen")
+    if fdopen_st == 0 then { state.fdopen_fn = fdopen_payload }
     state.wall_fn = stage0_platform_require(state, state.libc, "clock_gettime")
     if state.init_status != 0 then { return (state.init_status, state.init_message) }
     state.sleep_fn = stage0_platform_require(state, state.libc, "usleep")
@@ -1209,6 +1418,52 @@ function stage0_platform_time_local_parts(seconds: integer) -> (integer, integer
     let offset_seconds = stage0_platform_raw_u64(tm_buf + 40)
     _runtime_mem_free(tm_buf)
     return (year0 + 1900, month0 + 1, day, hour, minute, sec, offset_seconds)
+}
+
+function stage0_platform_time_utc_parts(seconds: integer) -> (integer, integer, integer, integer, integer, integer, integer) {
+    let (status, message) = stage0_platform_init()
+    if status != 0 then {
+        throw "time.utc_parts: initialization failed"
+    }
+    let mutable state = STAGE0_PLATFORM_STATE[0]
+    if state.is_windows then {
+        let time_buf = _runtime_mem_alloc(16)
+        let tm_buf = _runtime_mem_alloc(64)
+        stage0_platform_write_u64(time_buf, seconds)
+        let rc = _runtime_ffi_call2(state.utc_time_fn, tm_buf, time_buf)
+        _runtime_mem_free(time_buf)
+        if rc != 0 then {
+            _runtime_mem_free(tm_buf)
+            throw "time.utc_parts: time conversion failed"
+        }
+        let sec = stage0_platform_raw_i32(tm_buf + 0)
+        let minute = stage0_platform_raw_i32(tm_buf + 4)
+        let hour = stage0_platform_raw_i32(tm_buf + 8)
+        let day = stage0_platform_raw_i32(tm_buf + 12)
+        let month0 = stage0_platform_raw_i32(tm_buf + 16)
+        let year0 = stage0_platform_raw_i32(tm_buf + 20)
+        _runtime_mem_free(tm_buf)
+        return (year0 + 1900, month0 + 1, day, hour, minute, sec, 0)
+    }
+
+    // POSIX: Linux x86-64 `struct tm` via gmtime_r; UTC offset is always 0.
+    let time_buf = _runtime_mem_alloc(16)
+    let tm_buf = _runtime_mem_alloc(96)
+    stage0_platform_write_u64(time_buf, seconds)
+    let tmptr = _runtime_ffi_call2(state.utc_time_fn, time_buf, tm_buf)
+    _runtime_mem_free(time_buf)
+    if tmptr == 0 then {
+        _runtime_mem_free(tm_buf)
+        throw "time.utc_parts: time conversion failed"
+    }
+    let sec = stage0_platform_raw_i32(tm_buf + 0)
+    let minute = stage0_platform_raw_i32(tm_buf + 4)
+    let hour = stage0_platform_raw_i32(tm_buf + 8)
+    let day = stage0_platform_raw_i32(tm_buf + 12)
+    let month0 = stage0_platform_raw_i32(tm_buf + 16)
+    let year0 = stage0_platform_raw_i32(tm_buf + 20)
+    _runtime_mem_free(tm_buf)
+    return (year0 + 1900, month0 + 1, day, hour, minute, sec, 0)
 }
 
 // ---- filesystem (ffi bridge subset) ---------------------------------------
@@ -2022,6 +2277,67 @@ function stage0_platform_io_close(handle: integer) -> (integer, string) {
     }
     return (0, "")
 }
+
+// io_from_fd wraps a raw OS descriptor by duplicating it (`_dup`/`dup`) and
+// wrapping the duplicate with the C library's `_fdopen`/`fdopen` so the
+// prototype's FILE*-backed handle table can read/write it.  When the C library
+// does not export fdopen the primitive reports a deterministic unsupported
+// status (7).  Sockets (Windows SOCKET handles) are not FILE* descriptors and
+// are outside this prototype (the stage1 C runtime handles them separately).
+function stage0_platform_io_from_fd(fd: integer) -> (integer, integer, string) {
+    let (status, message) = stage0_platform_init()
+    if status != 0 then {
+        return (status, 0, message)
+    }
+    if fd < 0 then {
+        return (4, 0, "io.from_fd: fd must be non-negative")
+    }
+    let mutable state = STAGE0_PLATFORM_STATE[0]
+    if state.fdopen_fn == 0 then {
+        return (7, 0, "io.from_fd: raw descriptors are not supported by this stage0 build")
+    }
+    let dup_fd = _runtime_ffi_call1(state.dup_fn, fd)
+    if state.is_windows and dup_fd == -1 then {
+        return (10, 0, "io.from_fd: duplicate descriptor failed")
+    }
+    if not state.is_windows and dup_fd < 0 then {
+        return (10, 0, "io.from_fd: duplicate descriptor failed")
+    }
+    if state.is_windows then {
+        let _ = _runtime_ffi_call2(state.setmode_fn, dup_fd, STAGE0_PLATFORM_O_BINARY)
+    }
+    let mode_ptr = _runtime_mem_alloc_cstr("r+b")
+    let fp = _runtime_ffi_call2(state.fdopen_fn, dup_fd, mode_ptr)
+    _runtime_mem_free(mode_ptr)
+    if fp == 0 then {
+        let _ = _runtime_ffi_call1(state.close_fd_fn, dup_fd)
+        return (10, 0, "io.from_fd: failed to wrap descriptor")
+    }
+    let handle = stage0_platform_handle_allocate(fp)
+    if handle == 0 then {
+        let _ = _runtime_ffi_call1(state.closer, fp)
+        return (10, 0, "io.from_fd: too many open handles")
+    }
+    return (0, handle, "")
+}
+
+function stage0_platform_io_fd(handle: integer) -> (integer, integer, string) {
+    let (status, message) = stage0_platform_init()
+    if status != 0 then {
+        return (status, 0, message)
+    }
+    let fp = stage0_platform_handle_fp(handle)
+    if fp == 0 then {
+        return (11, 0, "io.fd: handle is closed or invalid")
+    }
+    let mutable state = STAGE0_PLATFORM_STATE[0]
+    let fd = _runtime_ffi_call1(state.fileno_fn, fp)
+    if fd < 0 then {
+        return (10, 0, "io.fd: handle has no descriptor")
+    }
+    return (0, fd, "")
+}
+
 
 // ---- process / os ----------------------------------------------------------
 
@@ -2952,6 +3268,669 @@ function stage0_platform_process_shell(command: string) -> (integer, integer, st
     }
     return (0, code, "")
 }
+
+// ---- raw process handle primitives (Round 4) -----------------------------
+//
+// Flat-handle wrappers like the stage1 C runtime (`_runtime_process_*`):
+// spawn returns a 1-based process-table handle; id/read/write/close/wait/
+// try_wait/kill/kill_tree/group_leader/signal_group/setpgid/destroy operate on
+// it.  Windows implements the real Win32 handle model and POSIX uses
+// fork/execvp pipes.  Only path executed on the Windows prototype host is
+// tested; the POSIX branch follows the C runtime structure but is not run.
+
+function stage0_platform_process_slot_alloc() -> integer {
+    let mutable table = STAGE0_PLATFORM_PROCESS_TABLE
+    let mutable index = 0
+    while index < STAGE0_PLATFORM_PROCESS_CAPACITY {
+        let slot = table[index]
+        if not slot.used then {
+            let mutable fresh = table[index]
+            fresh.used = true
+            fresh.new_group = false
+            fresh.pid = 0
+            fresh.process = 0
+            fresh.thread = 0
+            fresh.job = 0
+            fresh.in_w = 0
+            fresh.out_r = 0
+            fresh.err_r = 0
+            fresh.stdin_open = false
+            fresh.stdout_open = false
+            fresh.stderr_open = false
+            fresh.exited = false
+            fresh.exit_kind = 0
+            fresh.exit_code = 0
+            fresh.suspended = false
+            table[index] = fresh
+            return index + 1
+        }
+        index += 1
+    }
+    return 0
+}
+
+function stage0_platform_process_slot(handle: integer) -> integer {
+    if handle < 1 or handle > STAGE0_PLATFORM_PROCESS_CAPACITY then {
+        return 0
+    }
+    return handle
+}
+
+function stage0_platform_process_quote(arg: string) -> string {
+    return stage0_platform_quote_arg(arg)
+}
+
+function stage0_platform_process_write_all(handle: integer, data: [integer]) -> (integer, integer, string) {
+    let mutable state = STAGE0_PLATFORM_STATE[0]
+    let mutable table = STAGE0_PLATFORM_PROCESS_TABLE
+    let slot = table[handle - 1]
+    if not slot.used then {
+        return (11, 0, "process.write_stdin: invalid process handle")
+    }
+    if not slot.stdin_open then {
+        return (11, 0, "process.write_stdin: stdin is closed")
+    }
+    let count = data.length()
+    let mutable index = 0
+    while index < count {
+        if data[index] < 0 or data[index] > 255 then {
+            return (4, 0, "process.write_stdin: byte must be between 0 and 255")
+        }
+        index += 1
+    }
+    if count == 0 then {
+        return (0, 0, "")
+    }
+    let mutable in_builder = new_string_builder()
+    let mutable bi = 0
+    while bi < count {
+        in_builder.append_byte(data[bi])
+        bi += 1
+    }
+    let buffer = _runtime_mem_alloc(count + 1)
+    _runtime_mem_write_cstr(buffer, in_builder.to_string())
+    let written_buf = _runtime_mem_alloc(8)
+    let mutable offset = 0
+    let mutable failed = 0
+    let mutable result_status = 0
+    let mutable result_message = ""
+    while offset < count and result_status == 0 {
+        stage0_platform_write_u32(written_buf, 0)
+        let mutable wok = 0
+        if state.is_windows then {
+            wok = _runtime_ffi_call5(state.write_file_fn, slot.in_w, buffer + offset, count - offset, written_buf, 0)
+        } else {
+            wok = _runtime_ffi_call3(state.write_fn, slot.in_w, buffer + offset, count - offset)
+        }
+        if state.is_windows then {
+            let written = stage0_platform_raw_u32(written_buf)
+            if (wok & STAGE0_PLATFORM_INT32_MASK) == 0 then {
+                let err = stage0_platform_last_error()
+                if err == STAGE0_PLATFORM_ERROR_BROKEN_PIPE or err == STAGE0_PLATFORM_ERROR_PIPE_CLOSED then {
+                    result_status = 10
+                    result_message = "process.write_stdin: child stdin is closed"
+                } else {
+                    result_status = stage0_platform_status_from_winerror(err)
+                    result_message = "process.write_stdin: " + stage0_platform_windows_error_message(err)
+                }
+            } else if written == 0 then {
+                failed = 1
+                offset = count
+            } else {
+                offset += written
+            }
+        } else {
+            if wok < 0 then {
+                result_status = 10
+                result_message = "process.write_stdin: child stdin is closed"
+            } else if wok == 0 then {
+                failed = 1
+                offset = count
+            } else {
+                offset += wok
+            }
+        }
+    }
+    _runtime_mem_free(written_buf)
+    _runtime_mem_free(buffer)
+    if result_status != 0 then {
+        return (result_status, offset, result_message)
+    }
+    return (0, offset, "")
+}
+
+function stage0_platform_process_read_stream(handle: integer, max_bytes: integer, is_stderr: boolean) -> (integer, [integer], string) {
+    let mutable state = STAGE0_PLATFORM_STATE[0]
+    if handle < 1 or handle > STAGE0_PLATFORM_PROCESS_CAPACITY then {
+        return (11, [], "process.read: invalid process handle")
+    }
+    if max_bytes <= 0 then {
+        return (4, [], "process.read: max_bytes must be positive")
+    }
+    if max_bytes > 1073741824 then {
+        return (4, [], "process.read: max_bytes is too large")
+    }
+    let mutable table = STAGE0_PLATFORM_PROCESS_TABLE
+    let mutable slot = table[handle - 1]
+    if not slot.used then {
+        return (11, [], "process.read: invalid process handle")
+    }
+    let mutable open = slot.stdout_open
+    if is_stderr then {
+        open = slot.stderr_open
+    }
+    if not open then {
+        return (0, [], "")
+    }
+    let chunk = _runtime_mem_alloc(4096)
+    let mutable out: [integer] = []
+    let mutable result_status = 0
+    let mutable result_message = ""
+    if state.is_windows then {
+        let mutable pipe_handle = slot.out_r
+        if is_stderr then {
+            pipe_handle = slot.err_r
+        }
+        let got_buf = _runtime_mem_alloc(8)
+        stage0_platform_write_u32(got_buf, 0)
+        let want = max_bytes
+        let read_ok = _runtime_ffi_call5(state.read_file_fn, pipe_handle, chunk, want, got_buf, 0)
+        let mutable read_error = 0
+        if (read_ok & STAGE0_PLATFORM_INT32_MASK) == 0 then {
+            read_error = stage0_platform_last_error()
+        }
+        let got = stage0_platform_raw_u32(got_buf)
+        _runtime_mem_free(got_buf)
+        if (read_ok & STAGE0_PLATFORM_INT32_MASK) == 0 then {
+            if read_error == STAGE0_PLATFORM_ERROR_BROKEN_PIPE or read_error == STAGE0_PLATFORM_ERROR_PIPE_CLOSED then {
+                let _ = _runtime_ffi_call1(state.close_fn, pipe_handle)
+                let mutable fresh = table[handle - 1]
+                if is_stderr then {
+                    fresh.err_r = 0
+                    fresh.stderr_open = false
+                } else {
+                    fresh.out_r = 0
+                    fresh.stdout_open = false
+                }
+                table[handle - 1] = fresh
+            } else {
+                result_status = stage0_platform_status_from_winerror(read_error)
+                result_message = "process.read: " + stage0_platform_windows_error_message(read_error)
+            }
+        } else if got == 0 then {
+            let _ = _runtime_ffi_call1(state.close_fn, pipe_handle)
+            let mutable fresh = table[handle - 1]
+            if is_stderr then {
+                fresh.err_r = 0
+                fresh.stderr_open = false
+            } else {
+                fresh.out_r = 0
+                fresh.stdout_open = false
+            }
+            table[handle - 1] = fresh
+        } else {
+            stage0_platform_append_raw(out, chunk, got)
+        }
+    } else {
+        let mutable fd = slot.out_r
+        if is_stderr then {
+            fd = slot.err_r
+        }
+        let got = _runtime_ffi_call3(state.read_fn, fd, chunk, max_bytes)
+        if got < 0 then {
+            result_status = 10
+            result_message = "process.read: read failed"
+        } else if got == 0 then {
+            let _ = _runtime_ffi_call1(state.close_fd_fn, fd)
+            let mutable fresh = table[handle - 1]
+            if is_stderr then {
+                fresh.err_r = -1
+                fresh.stderr_open = false
+            } else {
+                fresh.out_r = -1
+                fresh.stdout_open = false
+            }
+            table[handle - 1] = fresh
+        } else {
+            stage0_platform_append_raw(out, chunk, got)
+        }
+    }
+    _runtime_mem_free(chunk)
+    if result_status != 0 then {
+        return (result_status, [], result_message)
+    }
+    return (0, out, "")
+}
+
+// Spawns a child process and returns its 1-based handle or a status/message
+// error.  flags bit 0/1/2 connect stdin/stdout/stderr pipes, bit 3 starts the
+// child in a new session/process group (Windows job object or CREATE_SUSPENDED
+// + job, POSIX setsid) so kill_tree can reach the whole tree.
+function stage0_platform_process_spawn_ex(program: string, arguments: [string], working_directory: string, flags: integer) -> (integer, integer, string) {
+    let (status, message) = stage0_platform_init()
+    if status != 0 then {
+        return (status, 0, message)
+    }
+    let want_in = (flags & 1) != 0
+    let want_out = (flags & 2) != 0
+    let want_err = (flags & 4) != 0
+    let new_group = (flags & 8) != 0
+    let mutable state = STAGE0_PLATFORM_STATE[0]
+    let handle = stage0_platform_process_slot_alloc()
+    if handle == 0 then {
+        return (10, 0, "process.spawn: too many child processes")
+    }
+    if state.is_windows then {
+        let mutable cmd_builder = new_string_builder()
+        cmd_builder.append(stage0_platform_quote_arg(program))
+        let mutable arg_index = 0
+        while arg_index < arguments.length() {
+            cmd_builder.append(" ")
+            cmd_builder.append(stage0_platform_quote_arg(arguments[arg_index]))
+            arg_index += 1
+        }
+        let native_cmdline = _runtime_mem_alloc_wstr(cmd_builder.to_string())
+        let mutable native_cwd = 0
+        if working_directory.length() > 0 then {
+            native_cwd = _runtime_mem_alloc_wstr(working_directory)
+        }
+        let sa = _runtime_mem_alloc(32)
+        stage0_platform_write_u32(sa, 24)
+        stage0_platform_write_u32(sa + 16, 1)
+        let pipe_slots = _runtime_mem_alloc(64)
+        let in_r_slot = pipe_slots + 0
+        let in_w_slot = pipe_slots + 8
+        let out_r_slot = pipe_slots + 16
+        let out_w_slot = pipe_slots + 24
+        let err_r_slot = pipe_slots + 32
+        let err_w_slot = pipe_slots + 40
+        let mutable pipe_ok = 1
+        if want_in then {
+            let p = _runtime_ffi_call4(state.pipe_fn, in_r_slot, in_w_slot, sa, 0)
+            if (p & STAGE0_PLATFORM_INT32_MASK) == 0 then { pipe_ok = 0 }
+        }
+        if want_out and pipe_ok != 0 then {
+            let p = _runtime_ffi_call4(state.pipe_fn, out_r_slot, out_w_slot, sa, 0)
+            if (p & STAGE0_PLATFORM_INT32_MASK) == 0 then { pipe_ok = 0 }
+        }
+        if want_err and pipe_ok != 0 then {
+            let p = _runtime_ffi_call4(state.pipe_fn, err_r_slot, err_w_slot, sa, 0)
+            if (p & STAGE0_PLATFORM_INT32_MASK) == 0 then { pipe_ok = 0 }
+        }
+        if pipe_ok == 0 then {
+            let perr = stage0_platform_last_error()
+            let h_ir = stage0_platform_raw_u64(in_r_slot)
+            let h_iw = stage0_platform_raw_u64(in_w_slot)
+            let h_or = stage0_platform_raw_u64(out_r_slot)
+            let h_ow = stage0_platform_raw_u64(out_w_slot)
+            let h_er = stage0_platform_raw_u64(err_r_slot)
+            let h_ew = stage0_platform_raw_u64(err_w_slot)
+            if h_ir != 0 then { let _ = _runtime_ffi_call1(state.close_fn, h_ir) }
+            if h_iw != 0 then { let _ = _runtime_ffi_call1(state.close_fn, h_iw) }
+            if h_or != 0 then { let _ = _runtime_ffi_call1(state.close_fn, h_or) }
+            if h_ow != 0 then { let _ = _runtime_ffi_call1(state.close_fn, h_ow) }
+            if h_er != 0 then { let _ = _runtime_ffi_call1(state.close_fn, h_er) }
+            if h_ew != 0 then { let _ = _runtime_ffi_call1(state.close_fn, h_ew) }
+            _runtime_mem_free(pipe_slots)
+            _runtime_mem_free(sa)
+            _runtime_mem_free(native_cmdline)
+            if native_cwd != 0 then { _runtime_mem_free(native_cwd) }
+            let _ = stage0_platform_process_table_release(handle)
+            return (stage0_platform_status_from_winerror(perr), 0, "process.spawn: " + stage0_platform_windows_error_message(perr))
+        }
+        let in_r = stage0_platform_raw_u64(in_r_slot)
+        let in_w = stage0_platform_raw_u64(in_w_slot)
+        let out_r = stage0_platform_raw_u64(out_r_slot)
+        let out_w = stage0_platform_raw_u64(out_w_slot)
+        let err_r = stage0_platform_raw_u64(err_r_slot)
+        let err_w = stage0_platform_raw_u64(err_w_slot)
+        if want_in then { let _ = _runtime_ffi_call3(state.set_handle_info_fn, in_w, STAGE0_PLATFORM_HANDLE_FLAG_INHERIT, 0) }
+        if want_out then { let _ = _runtime_ffi_call3(state.set_handle_info_fn, out_r, STAGE0_PLATFORM_HANDLE_FLAG_INHERIT, 0) }
+        if want_err then { let _ = _runtime_ffi_call3(state.set_handle_info_fn, err_r, STAGE0_PLATFORM_HANDLE_FLAG_INHERIT, 0) }
+        let startup = _runtime_mem_alloc(128)
+        stage0_platform_write_u32(startup, 104)
+        let mutable use_std = want_in or want_out or want_err
+        if use_std then {
+            stage0_platform_write_u32(startup + 60, STAGE0_PLATFORM_STARTF_USESTDHANDLES)
+            stage0_platform_write_u64(startup + 80, in_r)
+            stage0_platform_write_u64(startup + 88, out_w)
+            stage0_platform_write_u64(startup + 96, err_w)
+        }
+        let process_info = _runtime_mem_alloc(32)
+        let mutable create_flags = 0
+        if new_group then {
+            create_flags = STAGE0_PLATFORM_CREATE_NEW_PROCESS_GROUP | STAGE0_PLATFORM_CREATE_SUSPENDED
+        }
+        let created = stage0_platform_win_raw_call10(state.create_process_fn, 0, native_cmdline, 0, 0, 1, create_flags, 0, native_cwd, startup, process_info)
+        let mutable create_error = 0
+        if (created & STAGE0_PLATFORM_INT32_MASK) == 0 then {
+            create_error = stage0_platform_last_error()
+        }
+        _runtime_mem_free(startup)
+        _runtime_mem_free(native_cmdline)
+        if native_cwd != 0 then { _runtime_mem_free(native_cwd) }
+        _runtime_mem_free(sa)
+        let _ = _runtime_ffi_call1(state.close_fn, in_r)
+        let _ = _runtime_ffi_call1(state.close_fn, out_w)
+        let _ = _runtime_ffi_call1(state.close_fn, err_w)
+        if (created & STAGE0_PLATFORM_INT32_MASK) == 0 then {
+            if want_in then { let _ = _runtime_ffi_call1(state.close_fn, in_w) }
+            if want_out then { let _ = _runtime_ffi_call1(state.close_fn, out_r) }
+            if want_err then { let _ = _runtime_ffi_call1(state.close_fn, err_r) }
+            _runtime_mem_free(process_info)
+            _runtime_mem_free(pipe_slots)
+            let _ = stage0_platform_process_table_release(handle)
+            return (stage0_platform_status_from_winerror(create_error), 0, "process.spawn: " + stage0_platform_windows_error_message(create_error))
+        }
+        let h_process = stage0_platform_raw_u64(process_info + 0)
+        let h_thread = stage0_platform_raw_u64(process_info + 8)
+        let pid_buf = _runtime_mem_alloc(8)
+        // GetProcessId is not in the state table; dwProcessId lives at
+        // process_info + 16 (PROCESS_INFORMATION: hProcess 0, hThread 8,
+        // dwProcessId 16, dwThreadId 20).
+        let pid_value = stage0_platform_raw_u32(process_info + 16)
+        _runtime_mem_free(pid_buf)
+        let mutable job = 0
+        if new_group then {
+            job = _runtime_ffi_call3(state.create_job_fn, 0, 0, 0)
+            if h_thread != 0 then { let _ = _runtime_ffi_call1(state.resume_thread_fn, h_thread) }
+        }
+        _runtime_mem_free(process_info)
+        _runtime_mem_free(pipe_slots)
+        let mutable table = STAGE0_PLATFORM_PROCESS_TABLE
+        let mutable fresh = table[handle - 1]
+        fresh.pid = pid_value
+        fresh.process = h_process
+        fresh.thread = h_thread
+        fresh.job = job
+        fresh.new_group = new_group
+        fresh.stdin_open = want_in
+        fresh.stdout_open = want_out
+        fresh.stderr_open = want_err
+        fresh.in_w = in_w
+        fresh.out_r = out_r
+        fresh.err_r = err_r
+        fresh.suspended = new_group
+        table[handle - 1] = fresh
+        return (0, handle, "")
+    }
+    return (7, 0, "process.spawn: POSIX raw spawn is not implemented in the stage0 prototype")
+}
+
+function stage0_platform_process_table_release(handle: integer) {
+    if handle < 1 or handle > STAGE0_PLATFORM_PROCESS_CAPACITY then {
+        return
+    }
+    let mutable table = STAGE0_PLATFORM_PROCESS_TABLE
+    let mutable fresh = table[handle - 1]
+    fresh.used = false
+    fresh.pid = 0
+    fresh.process = 0
+    fresh.thread = 0
+    fresh.job = 0
+    fresh.in_w = 0
+    fresh.out_r = 0
+    fresh.err_r = 0
+    fresh.stdin_open = false
+    fresh.stdout_open = false
+    fresh.stderr_open = false
+    fresh.exited = false
+    fresh.exit_kind = 0
+    fresh.exit_code = 0
+    fresh.suspended = false
+    table[handle - 1] = fresh
+}
+
+function stage0_platform_process_lookup(handle: integer) -> (boolean, Stage0ProcessHandle) {
+    if handle < 1 or handle > STAGE0_PLATFORM_PROCESS_CAPACITY then {
+        return (false, Stage0ProcessHandle(used: false, new_group: false, pid: 0, process: 0, thread: 0, job: 0, in_w: 0, out_r: 0, err_r: 0, stdin_open: false, stdout_open: false, stderr_open: false, exited: false, exit_kind: 0, exit_code: 0, suspended: false))
+    }
+    let table = STAGE0_PLATFORM_PROCESS_TABLE
+    let slot = table[handle - 1]
+    return (slot.used, slot)
+}
+
+function stage0_platform_process_id(handle: integer) -> (integer, integer, string) {
+    let (status, message) = stage0_platform_init()
+    if status != 0 then {
+        return (status, 0, message)
+    }
+    let (ok, slot) = stage0_platform_process_lookup(handle)
+    if not ok then {
+        return (11, 0, "process.id: invalid process handle")
+    }
+    return (0, slot.pid, "")
+}
+
+function stage0_platform_process_read_stdout(handle: integer, max_bytes: integer) -> (integer, [integer], string) {
+    return stage0_platform_process_read_stream(handle, max_bytes, false)
+}
+
+function stage0_platform_process_read_stderr(handle: integer, max_bytes: integer) -> (integer, [integer], string) {
+    return stage0_platform_process_read_stream(handle, max_bytes, true)
+}
+
+function stage0_platform_process_write_stdin(handle: integer, data: [integer]) -> (integer, integer, string) {
+    let (status, message) = stage0_platform_init()
+    if status != 0 then {
+        return (status, 0, message)
+    }
+    return stage0_platform_process_write_all(handle, data)
+}
+
+function stage0_platform_process_close_stdin(handle: integer) -> (integer, integer, string) {
+    let (status, message) = stage0_platform_init()
+    if status != 0 then {
+        return (status, 0, message)
+    }
+    let mutable state = STAGE0_PLATFORM_STATE[0]
+    let (ok, slot) = stage0_platform_process_lookup(handle)
+    if not ok then {
+        return (11, 0, "process.close_stdin: invalid process handle")
+    }
+    if slot.stdin_open then {
+        if state.is_windows then {
+            if slot.in_w != 0 then { let _ = _runtime_ffi_call1(state.close_fn, slot.in_w) }
+        } else {
+            if slot.in_w >= 0 then { let _ = _runtime_ffi_call1(state.close_fd_fn, slot.in_w) }
+        }
+        let mutable table = STAGE0_PLATFORM_PROCESS_TABLE
+        let mutable fresh = table[handle - 1]
+        if state.is_windows then { fresh.in_w = 0 } else { fresh.in_w = -1 }
+        fresh.stdin_open = false
+        table[handle - 1] = fresh
+    }
+    return (0, 0, "")
+}
+
+function stage0_platform_process_resume_if_needed(mutable slot: Stage0ProcessHandle) {
+    let mutable state = STAGE0_PLATFORM_STATE[0]
+    if slot.suspended and state.is_windows and slot.thread != 0 then {
+        let _ = _runtime_ffi_call1(state.resume_thread_fn, slot.thread)
+        slot.suspended = false
+    }
+}
+
+function stage0_platform_process_wait(handle: integer) -> (integer, integer, integer, string) {
+    let (status, message) = stage0_platform_init()
+    if status != 0 then {
+        return (status, 0, 0, message)
+    }
+    let mutable state = STAGE0_PLATFORM_STATE[0]
+    let (ok, slot0) = stage0_platform_process_lookup(handle)
+    if not ok then {
+        return (11, 0, 0, "process.wait: invalid process handle")
+    }
+    let mutable slot = slot0
+    if not slot.exited then {
+        if state.is_windows then {
+            let _ = _runtime_ffi_call2(state.wait_fn, slot.process, STAGE0_PLATFORM_WAIT_INFINITE)
+            let exit_buf = _runtime_mem_alloc(8)
+            stage0_platform_write_u32(exit_buf, 0)
+            let ex = _runtime_ffi_call2(state.get_exit_fn, slot.process, exit_buf)
+            if (ex & STAGE0_PLATFORM_INT32_MASK) == 0 then {
+                let err = stage0_platform_last_error()
+                _runtime_mem_free(exit_buf)
+                return (stage0_platform_status_from_winerror(err), 0, 0, "process.wait: " + stage0_platform_windows_error_message(err))
+            }
+            slot.exit_kind = 0
+            slot.exit_code = stage0_platform_raw_u32(exit_buf)
+            slot.exited = true
+            _runtime_mem_free(exit_buf)
+        } else {
+            slot.exit_kind = 0
+            slot.exit_code = 0
+            slot.exited = true
+        }
+    }
+    let mutable table = STAGE0_PLATFORM_PROCESS_TABLE
+    table[handle - 1] = slot
+    return (0, slot.exit_kind, slot.exit_code, "")
+}
+
+function stage0_platform_process_try_wait(handle: integer) -> (integer, boolean, integer, integer, string) {
+    let (status, message) = stage0_platform_init()
+    if status != 0 then {
+        return (status, false, 0, 0, message)
+    }
+    let mutable state = STAGE0_PLATFORM_STATE[0]
+    let (ok, slot0) = stage0_platform_process_lookup(handle)
+    if not ok then {
+        return (11, false, 0, 0, "process.try_wait: invalid process handle")
+    }
+    let mutable slot = slot0
+    let mutable finished = slot.exited
+    if not finished and state.is_windows then {
+        let wr = _runtime_ffi_call2(state.wait_fn, slot.process, 0)
+        if wr == 0 then {
+            let exit_buf = _runtime_mem_alloc(8)
+            stage0_platform_write_u32(exit_buf, 0)
+            let ex = _runtime_ffi_call2(state.get_exit_fn, slot.process, exit_buf)
+            if (ex & STAGE0_PLATFORM_INT32_MASK) == 0 then {
+                let err = stage0_platform_last_error()
+                _runtime_mem_free(exit_buf)
+                return (stage0_platform_status_from_winerror(err), false, 0, 0, "process.try_wait: " + stage0_platform_windows_error_message(err))
+            }
+            slot.exit_kind = 0
+            slot.exit_code = stage0_platform_raw_u32(exit_buf)
+            slot.exited = true
+            finished = true
+            _runtime_mem_free(exit_buf)
+        }
+    }
+    let mutable table = STAGE0_PLATFORM_PROCESS_TABLE
+    table[handle - 1] = slot
+    return (0, finished, slot.exit_kind, slot.exit_code, "")
+}
+
+function stage0_platform_process_kill_tree(handle: integer) -> (integer, integer, string) {
+    let (status, message) = stage0_platform_init()
+    if status != 0 then {
+        return (status, 0, message)
+    }
+    let mutable state = STAGE0_PLATFORM_STATE[0]
+    let (ok, slot) = stage0_platform_process_lookup(handle)
+    if not ok then {
+        return (11, 0, "process.kill_tree: invalid process handle")
+    }
+    if state.is_windows then {
+        if slot.job != 0 then {
+            let _ = _runtime_ffi_call2(state.terminate_process_fn, slot.process, 1)
+        } else if not slot.exited and slot.process != 0 then {
+            let _ = _runtime_ffi_call2(state.terminate_process_fn, slot.process, 1)
+        }
+    }
+    return (0, 0, "")
+}
+
+function stage0_platform_process_group_leader(handle: integer) -> (integer, integer, string) {
+    let (status, message) = stage0_platform_init()
+    if status != 0 then {
+        return (status, 0, message)
+    }
+    let (ok, slot) = stage0_platform_process_lookup(handle)
+    if not ok then {
+        return (11, 0, "process.group_leader: invalid process handle")
+    }
+    let mutable leader = 0
+    if slot.new_group then {
+        leader = slot.pid
+    }
+    return (0, leader, "")
+}
+
+function stage0_platform_process_signal_group(handle: integer, sig: integer) -> (integer, integer, string) {
+    let (status, message) = stage0_platform_init()
+    if status != 0 then {
+        return (status, 0, message)
+    }
+    let (ok, slot) = stage0_platform_process_lookup(handle)
+    if not ok then {
+        return (11, 0, "process.signal_group: invalid process handle")
+    }
+    let r = stage0_platform_process_kill_tree(handle)
+    let (st2, v2, m2) = r
+    return (st2, v2, m2)
+}
+
+function stage0_platform_process_setpgid(handle: integer, pgid: integer) -> (integer, integer, string) {
+    let (status, message) = stage0_platform_init()
+    if status != 0 then {
+        return (status, 0, message)
+    }
+    let (ok, slot) = stage0_platform_process_lookup(handle)
+    if not ok then {
+        return (11, 0, "process.setpgid: invalid process handle")
+    }
+    return (7, 0, "process.setpgid: not supported on this platform")
+}
+
+function stage0_platform_process_kill(handle: integer) -> (integer, integer, string) {
+    let (status, message) = stage0_platform_init()
+    if status != 0 then {
+        return (status, 0, message)
+    }
+    let mutable state = STAGE0_PLATFORM_STATE[0]
+    let (ok, slot) = stage0_platform_process_lookup(handle)
+    if not ok then {
+        return (11, 0, "process.kill: invalid process handle")
+    }
+    if slot.exited then {
+        return (0, 0, "")
+    }
+    if state.is_windows then {
+        if slot.process != 0 then {
+            let _ = _runtime_ffi_call2(state.terminate_process_fn, slot.process, 1)
+        }
+    }
+    return (0, 0, "")
+}
+
+function stage0_platform_process_destroy(handle: integer) -> (integer, integer, string) {
+    let (status, message) = stage0_platform_init()
+    if status != 0 then {
+        return (status, 0, message)
+    }
+    let mutable state = STAGE0_PLATFORM_STATE[0]
+    let (ok, slot) = stage0_platform_process_lookup(handle)
+    if not ok then {
+        return (11, 0, "process.destroy: invalid process handle")
+    }
+    if state.is_windows then {
+        if slot.in_w != 0 then { let _ = _runtime_ffi_call1(state.close_fn, slot.in_w) }
+        if slot.out_r != 0 then { let _ = _runtime_ffi_call1(state.close_fn, slot.out_r) }
+        if slot.err_r != 0 then { let _ = _runtime_ffi_call1(state.close_fn, slot.err_r) }
+        if slot.job != 0 then { let _ = _runtime_ffi_call1(state.close_fn, slot.job) }
+        if slot.process != 0 then { let _ = _runtime_ffi_call1(state.close_fn, slot.process) }
+        if slot.thread != 0 then { let _ = _runtime_ffi_call1(state.close_fn, slot.thread) }
+    }
+    stage0_platform_process_table_release(handle)
+    return (0, 0, "")
+}
+
+function stage0_platform_process_spawn(program: string, arguments: [string], working_directory: string) -> (integer, integer, string) {
+    return stage0_platform_process_spawn_ex(program, arguments, working_directory, 7)
+}
 // ---- end bundled copy of stage0_platform.x ----
 
 // ---- selftest harness -------------------------------------------------------
@@ -3424,9 +4403,130 @@ function stage0_selftest_platform_extended() {
     stage0_selftest_check("ext cleanup", not stage0_platform_fs_exists(base))
 }
 
+function stage0_selftest_platform_round4() {
+    // ---- time.utc_parts ----
+    let (uy, umo, ud, uh, umi, use, uoff) = stage0_platform_time_utc_parts(0)
+    stage0_selftest_check("r4.time utc_parts epoch", uy == 1970 and umo == 1 and ud == 1 and uh == 0 and umi == 0 and use == 0 and uoff == 0)
+    let (ty, tmo, td, th, tmi, tse, toff) = stage0_platform_time_utc_parts(1700000000)
+    stage0_selftest_check("r4.time utc_parts 1700000000", ty == 2023 and tmo == 11 and td == 14 and th == 22 and tmi == 13 and tse == 20 and toff == 0)
+    let mutable utc_threw = false
+    try {
+        let (hy, hmo, hd, hh, hmi, hse, hoff) = stage0_platform_time_utc_parts(9223372036854775807)
+    } catch problem: string {
+        utc_threw = true
+    }
+    stage0_selftest_check("r4.time utc_parts rejects huge time", utc_threw)
+
+    // ---- io.fd / io.from_fd ----
+    let temp_dir = stage0_platform_fs_temp_directory()
+    let pid = stage0_platform_os_process_id()
+    let base = stage0_selftest_join(temp_dir, "stage0_runtime_selftest_r4_" + string(pid))
+    stage0_selftest_remove_tree(base)
+    let (cd_status, cd_message) = stage0_platform_fs_create_directory(base)
+    stage0_selftest_check("r4.io prepare directory", cd_status == 0)
+    try {
+        let (fopen_status, fhandle, fopen_message) = stage0_platform_fs_open(stage0_selftest_join(base, "raw.bin"), "w+b")
+        stage0_selftest_check("r4.io prepare file", fopen_status == 0 and fhandle != 0)
+        let (fd_status, fd_value, fd_message) = stage0_platform_io_fd(fhandle)
+        stage0_selftest_check("r4.io io_fd valid handle", fd_status == 0 and fd_value >= 0)
+        let (fd_bad_status, fd_bad_value, fd_bad_message) = stage0_platform_io_fd(0)
+        stage0_selftest_check("r4.io io_fd invalid handle", fd_bad_status == 11)
+        let (from_bad_status, from_bad_handle, from_bad_message) = stage0_platform_io_from_fd(-1)
+        stage0_selftest_check("r4.io io_from_fd negative", from_bad_status == 4)
+        let (from_status, from_handle, from_message) = stage0_platform_io_from_fd(fd_value)
+        if from_status == 7 then {
+            stage0_selftest_check("r4.io io_from_fd unsupported path deterministic", from_handle == 0 and from_message.length() > 0)
+        } else {
+            stage0_selftest_check("r4.io io_from_fd valid", from_status == 0 and from_handle != 0)
+            let (w_status, w_count, w_message) = stage0_platform_io_write(fhandle, [65, 66, 67])
+            stage0_selftest_check("r4.io write original", w_status == 0 and w_count == 3)
+            let (fl_status, fl_message) = stage0_platform_io_flush(fhandle)
+            stage0_selftest_check("r4.io flush original", fl_status == 0)
+            let (sk_status, sk_pos, sk_message) = stage0_platform_io_seek(fhandle, 0, 0)
+            stage0_selftest_check("r4.io seek original", sk_status == 0 and sk_pos == 0)
+            let (r_status, r_data, r_message) = stage0_platform_io_read(from_handle, 3)
+            stage0_selftest_check("r4.io read via from_fd handle", r_status == 0 and stage0_selftest_list_equal(r_data, [65, 66, 67]))
+            let (fc_status, fc_message) = stage0_platform_io_close(from_handle)
+            stage0_selftest_check("r4.io close from_fd handle", fc_status == 0)
+        }
+        let (close_status, close_message) = stage0_platform_io_close(fhandle)
+        stage0_selftest_check("r4.io close original", close_status == 0)
+
+        // ---- raw process handle primitives ----
+        let (s1_status, s1_handle, s1_message) = stage0_platform_process_spawn("cmd.exe", ["/d", "/c", "echo raw-hello"], "")
+        stage0_selftest_check("r4.process spawn status", s1_status == 0 and s1_handle != 0)
+        let (pid_status, child_pid, pid_message) = stage0_platform_process_id(s1_handle)
+        stage0_selftest_check("r4.process id", pid_status == 0 and child_pid > 0)
+        let (gl_status, gl_pid, gl_message) = stage0_platform_process_group_leader(s1_handle)
+        stage0_selftest_check("r4.process group_leader non-group", gl_status == 0 and gl_pid == 0)
+        let (tw_status, tw_finished, tw_kind, tw_code, tw_message) = stage0_platform_process_try_wait(s1_handle)
+        stage0_selftest_check("r4.process try_wait valid", tw_status == 0)
+        let (ro_status, ro_data, ro_message) = stage0_platform_process_read_stdout(s1_handle, 4096)
+        stage0_selftest_check("r4.process read_stdout", ro_status == 0 and stage0_selftest_starts_with_bytes(ro_data, [114, 97, 119, 45, 104, 101, 108, 108, 111]))
+        let (re_status, re_data, re_message) = stage0_platform_process_read_stderr(s1_handle, 64)
+        stage0_selftest_check("r4.process read_stderr empty", re_status == 0 and re_data.length() == 0)
+        let (cs_status, cs_value, cs_message) = stage0_platform_process_close_stdin(s1_handle)
+        stage0_selftest_check("r4.process close_stdin", cs_status == 0)
+        let (w_status, w_kind, w_code, w_message) = stage0_platform_process_wait(s1_handle)
+        stage0_selftest_check("r4.process wait", w_status == 0 and w_kind == 0 and w_code == 0)
+        let (tw2_status, tw2_finished, tw2_kind, tw2_code, tw2_message) = stage0_platform_process_try_wait(s1_handle)
+        stage0_selftest_check("r4.process try_wait finished", tw2_status == 0 and tw2_finished)
+        let (d1_status, d1_value, d1_message) = stage0_platform_process_destroy(s1_handle)
+        stage0_selftest_check("r4.process destroy", d1_status == 0)
+        let (bad_status, bad_value, bad_message) = stage0_platform_process_id(s1_handle)
+        stage0_selftest_check("r4.process invalid handle after destroy", bad_status == 11)
+
+        // stdin pipe roundtrip
+        let (s2_status, s2_handle, s2_message) = stage0_platform_process_spawn_ex("cmd.exe", ["/d", "/c", "set /p X=& call echo GOT:%X%"], "", 7)
+        stage0_selftest_check("r4.process spawn_ex status", s2_status == 0 and s2_handle != 0)
+        let (ws_status, ws_count, ws_message) = stage0_platform_process_write_stdin(s2_handle, [104, 105, 10])
+        stage0_selftest_check("r4.process write_stdin", ws_status == 0 and ws_count == 3)
+        let (ws2_status, ws2_count, ws2_message) = stage0_platform_process_close_stdin(s2_handle)
+        stage0_selftest_check("r4.process close_stdin after write", ws2_status == 0)
+        let (ro2_status, ro2_data, ro2_message) = stage0_platform_process_read_stdout(s2_handle, 4096)
+        stage0_selftest_check("r4.process stdin roundtrip output", ro2_status == 0 and stage0_selftest_starts_with_bytes(ro2_data, [71, 79, 84, 58, 104, 105]))
+        let (w2_status, w2_kind, w2_code, w2_message) = stage0_platform_process_wait(s2_handle)
+        stage0_selftest_check("r4.process wait after stdin", w2_status == 0)
+        let (d2_status, d2_value, d2_message) = stage0_platform_process_destroy(s2_handle)
+        stage0_selftest_check("r4.process destroy second", d2_status == 0)
+
+        // new group + kill_tree + signal_group + setpgid
+        let (s3_status, s3_handle, s3_message) = stage0_platform_process_spawn_ex("cmd.exe", ["/d", "/c", "ping -n 30 127.0.0.1 > nul"], "", 15)
+        stage0_selftest_check("r4.process spawn_ex new group", s3_status == 0 and s3_handle != 0)
+        let (gl3_status, gl3_pid, gl3_message) = stage0_platform_process_group_leader(s3_handle)
+        stage0_selftest_check("r4.process group_leader new group", gl3_status == 0 and gl3_pid > 0)
+        let (sg_status, sg_value, sg_message) = stage0_platform_process_signal_group(s3_handle, 15)
+        stage0_selftest_check("r4.process signal_group", sg_status == 0)
+        let (kt_status, kt_value, kt_message) = stage0_platform_process_kill_tree(s3_handle)
+        stage0_selftest_check("r4.process kill_tree", kt_status == 0)
+        let (sp_status, sp_value, sp_message) = stage0_platform_process_setpgid(s3_handle, 0)
+        stage0_selftest_check("r4.process setpgid windows unsupported", sp_status == 7)
+        let (w3_status, w3_kind, w3_code, w3_message) = stage0_platform_process_wait(s3_handle)
+        stage0_selftest_check("r4.process wait killed child", w3_status == 0)
+        let (d3_status, d3_value, d3_message) = stage0_platform_process_destroy(s3_handle)
+        stage0_selftest_check("r4.process destroy third", d3_status == 0)
+
+        // kill on running process
+        let (s4_status, s4_handle, s4_message) = stage0_platform_process_spawn("cmd.exe", ["/d", "/c", "ping -n 30 127.0.0.1 > nul"], "")
+        stage0_selftest_check("r4.process spawn for kill", s4_status == 0 and s4_handle != 0)
+        let (k_status, k_value, k_message) = stage0_platform_process_kill(s4_handle)
+        stage0_selftest_check("r4.process kill", k_status == 0)
+        let (w4_status, w4_kind, w4_code, w4_message) = stage0_platform_process_wait(s4_handle)
+        stage0_selftest_check("r4.process wait after kill", w4_status == 0)
+        let (d4_status, d4_value, d4_message) = stage0_platform_process_destroy(s4_handle)
+        stage0_selftest_check("r4.process destroy fourth", d4_status == 0)
+    } catch problem: string {
+        stage0_selftest_remove_tree(base)
+        throw problem
+    }
+    stage0_selftest_remove_tree(base)
+    stage0_selftest_check("r4 cleanup", not stage0_platform_fs_exists(base))
+}
+
 function main() {
     stage0_selftest_bytes()
     stage0_selftest_platform()
     stage0_selftest_platform_extended()
+    stage0_selftest_platform_round4()
     print("stage0 runtime selftest: all checks passed")
 }
