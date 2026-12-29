@@ -441,7 +441,8 @@ function stage1_native_link_elf_section_addr(image: Bytes, index: integer) -> Op
     return Option.none
 }
 
-function stage1_native_link_elf_link(program: Stage1XirProgram, base: integer = STAGE1_NATIVE_LINK_ELF_DEFAULT_BASE, is_release: boolean = false) -> Result<Stage1NativeElfLinkOutput, Stage1NativeElfLinkError> {
+function stage1_native_link_elf_link(mutable program: Stage1XirProgram, base: integer = STAGE1_NATIVE_LINK_ELF_DEFAULT_BASE, is_release: boolean = false) -> Result<Stage1NativeElfLinkOutput, Stage1NativeElfLinkError> {
+    program = stage1_native.prune_program(program)
     let string_table = stage1_native.collect_strings(program)
     let pool = stage1_native.string_pool_bytes(string_table)
     let pool_size = bytes.length(pool)

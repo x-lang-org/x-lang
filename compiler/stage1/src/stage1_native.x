@@ -433,6 +433,24 @@ constant STAGE1_NATIVE_INIT_FUNCTION_NAME = "__x_native_init"
 constant STAGE1_NATIVE_HEAP_ALLOC_HELPER = "__x_native_heap_alloc"
 constant STAGE1_NATIVE_CONCAT_HELPER = "__x_native_concat"
 constant STAGE1_NATIVE_SLICE_HELPER = "__x_native_slice"
+constant STAGE1_NATIVE_I64_TO_STRING_HELPER = "__x_native_i64_to_string"
+constant STAGE1_NATIVE_BOOL_TO_STRING_HELPER = "__x_native_bool_to_string"
+constant STAGE1_NATIVE_CHAR_TO_STRING_HELPER = "__x_native_char_to_string"
+constant STAGE1_NATIVE_FLOAT_TO_STRING_HELPER = "__x_native_float_to_string"
+constant STAGE1_NATIVE_LIST_NEW_HELPER = "__x_native_list_new"
+constant STAGE1_NATIVE_LIST_GET_HELPER = "__x_native_list_get"
+constant STAGE1_NATIVE_LIST_SET_HELPER = "__x_native_list_set"
+constant STAGE1_NATIVE_LIST_SLICE_HELPER = "__x_native_list_slice"
+constant STAGE1_NATIVE_BUILDER_NEW_HELPER = "__x_native_builder_new"
+constant STAGE1_NATIVE_BUILDER_APPEND_STR_HELPER = "__x_native_builder_append_str"
+constant STAGE1_NATIVE_BUILDER_APPEND_BYTE_HELPER = "__x_native_builder_append_byte"
+constant STAGE1_NATIVE_BUILDER_CLEAR_HELPER = "__x_native_builder_clear"
+constant STAGE1_NATIVE_BUILDER_TO_STRING_HELPER = "__x_native_builder_to_string"
+// Exception state lives in the reserved tail of the 256-byte heap/GC state
+// block: +192 throw flag, +200 thrown value, +208 thrown tag.
+constant STAGE1_NATIVE_THROW_FLAG_OFFSET = 192
+constant STAGE1_NATIVE_THROW_VALUE_OFFSET = 200
+constant STAGE1_NATIVE_THROW_TAG_OFFSET = 208
 // GC wiring (wave 8).  The writable heap state block reserved by the linkers
 // (stage1_native.heap_state_size() bytes) has this layout:
 //   offset   0: stack_top (u64, entry rsp captured by the linker entry stub)
@@ -568,7 +586,21 @@ record Stage1NativeFuncSig {
     nfs_param_kinds: [Stage1XirScalarKind],
     nfs_ret_kind: Stage1XirScalarKind,
     nfs_param_strings: [boolean],
+    nfs_param_lists: [boolean],
+    nfs_ret_formula: Stage1NativeStringFormula,
     nfs_ret_is_string: boolean,
+}
+
+record Stage1NativeStringFormula {
+    nsf_const: boolean,
+    nsf_params: integer,
+    nsf_lists: integer,
+}
+
+record Stage1NativeStringSummary {
+    nsm_params: [boolean],
+    nsm_param_lists: [boolean],
+    nsm_ret: Stage1NativeStringFormula,
 }
 
 record Stage1NativeStringSigs {
@@ -579,6 +611,9 @@ record Stage1NativeStringSigs {
     // pointer value.  Inferred by the same fixed-point analysis as string
     // parameters/returns; record operations use it for provenance checks.
     nss_record_field_strings: [boolean],
+    // Per-function formula summaries (indexed like program.functions) used by
+    // call/call_closure lowering to instantiate string provenance per call.
+    nss_summaries: [Stage1NativeStringSummary],
 }
 
 // Inferred storage kind of one record field, collected across every use in
@@ -606,6 +641,8 @@ record Stage1NativeBuilder {
     nb_has_data: boolean,
     nb_kinds: [Stage1XirScalarKind],
     nb_string_slots: [boolean],
+    nb_list_string_slots: [boolean],
+    nb_thrown_slots: [boolean],
     nb_slot_types: [integer],
     nb_synth_next: integer,
     nb_globals: [string],
@@ -621,6 +658,8 @@ record Stage1NativeBuilder {
     nb_release: boolean,
     nb_const_known: [boolean],
     nb_const_values: [integer],
+    nb_closure_targets: [integer],
+    nb_heap_state_address: integer,
 }
 
 record Stage1NativeHelper {
@@ -762,7 +801,7 @@ function stage1_native_global_kind_allowed(kind: Stage1XirScalarKind, is_string:
         Stage1XirScalarKind.sk_char => { return true }
         Stage1XirScalarKind.sk_float => { return true }
         Stage1XirScalarKind.sk_unknown => {
-            return is_string and not has_nonstring
+            return true
         }
     }
     return false
@@ -870,7 +909,7 @@ function stage1_native_analyze_init_globals(program: Stage1XirProgram) -> ([bool
             Stage1XirInstr.i_to_string_value(payload: p) => {
                 stage1_native_slot_set_string(slots, p.dst, stage1_native_slot_is_string(slots, p.src))
             }
-            Stage1XirInstr.i_as_type(payload: p) => {
+        Stage1XirInstr.i_as_type(payload: p) => {
                 stage1_native_slot_set_string(slots, p.dst, false)
             }
             Stage1XirInstr.i_call(payload: p) => {
@@ -1818,6 +1857,73 @@ function stage1_native_analyze_string_init_body(
     return changed
 }
 
+function stage1_native_formula_zero() -> Stage1NativeStringFormula {
+    return Stage1NativeStringFormula(nsf_const: false, nsf_params: 0, nsf_lists: 0)
+}
+
+function stage1_native_formula_const() -> Stage1NativeStringFormula {
+    return Stage1NativeStringFormula(nsf_const: true, nsf_params: 0, nsf_lists: 0)
+}
+
+function stage1_native_formula_merge(a: Stage1NativeStringFormula, b: Stage1NativeStringFormula) -> Stage1NativeStringFormula {
+    return Stage1NativeStringFormula(
+        nsf_const: a.nsf_const or b.nsf_const,
+        nsf_params: a.nsf_params | b.nsf_params,
+        nsf_lists: a.nsf_lists | b.nsf_lists)
+}
+
+function stage1_native_formula_may(f: Stage1NativeStringFormula) -> boolean {
+    return f.nsf_const or f.nsf_params != 0 or f.nsf_lists != 0
+}
+
+function stage1_native_formula_equal(a: Stage1NativeStringFormula, b: Stage1NativeStringFormula) -> boolean {
+    return a.nsf_const == b.nsf_const and a.nsf_params == b.nsf_params and a.nsf_lists == b.nsf_lists
+}
+
+function stage1_native_formula_at(arr: [Stage1NativeStringFormula], idx: integer) -> Stage1NativeStringFormula {
+    if idx >= 0 and idx < arr.length() then {
+        return arr[idx]
+    }
+    return stage1_native_formula_zero()
+}
+
+function stage1_native_formula_apply(
+    ret: Stage1NativeStringFormula,
+    arg_vals: [Stage1NativeStringFormula],
+    arg_lists: [Stage1NativeStringFormula]) -> Stage1NativeStringFormula {
+    let mutable r = Stage1NativeStringFormula(nsf_const: ret.nsf_const, nsf_params: 0, nsf_lists: 0)
+    let mutable i = 0
+    while i < arg_vals.length() and i < 62 {
+        let bit = 1 << i
+        if (ret.nsf_params & bit) != 0 then {
+            r = stage1_native_formula_merge(r, arg_vals[i])
+        }
+        if (ret.nsf_lists & bit) != 0 then {
+            r = stage1_native_formula_merge(r, arg_lists[i])
+        }
+        i += 1
+    }
+    return r
+}
+
+function stage1_native_formula_actual(f: Stage1NativeStringFormula, summary: Stage1NativeStringSummary) -> boolean {
+    if f.nsf_const then {
+        return true
+    }
+    let mutable i = 0
+    while i < summary.nsm_params.length() and i < 62 {
+        let bit = 1 << i
+        if (f.nsf_params & bit) != 0 and summary.nsm_params[i] then {
+            return true
+        }
+        if (f.nsf_lists & bit) != 0 and summary.nsm_param_lists[i] then {
+            return true
+        }
+        i += 1
+    }
+    return false
+}
+
 function stage1_native_analyze_string_sigs(
     functions: [Stage1XirFunc],
     init_body: [Stage1XirInstr],
@@ -1832,16 +1938,22 @@ function stage1_native_analyze_string_sigs(
         total_params += functions[i].xparams.length()
         i += 1
     }
-    let mutable param_strings: [boolean] = []
-    i = 0
-    while i < total_params {
-        param_strings.push(false)
-        i += 1
-    }
-    let mutable ret_strings: [boolean] = []
+    let mutable summaries: [Stage1NativeStringSummary] = []
     i = 0
     while i < functions.length() {
-        ret_strings.push(false)
+        let fn = functions[i]
+        let mutable ps: [boolean] = []
+        let mutable pl: [boolean] = []
+        let mutable pi = 0
+        while pi < fn.xparams.length() {
+            ps.push(false)
+            pl.push(false)
+            pi += 1
+        }
+        summaries.push(Stage1NativeStringSummary(
+            nsm_params: ps,
+            nsm_param_lists: pl,
+            nsm_ret: stage1_native_formula_zero()))
         i += 1
     }
     let total_record_fields = stage1_native_record_field_count(records)
@@ -1852,29 +1964,279 @@ function stage1_native_analyze_string_sigs(
         i += 1
     }
     let mutable changed = true
-    let mutable rounds = 0
-    while changed and rounds < 100000 {
+    let mutable guard = 0
+    while changed and guard < 80 {
         changed = false
-        rounds += 1
+        guard += 1
         let mutable fi = 0
         while fi < functions.length() {
-            if stage1_native_analyze_string_function(
-                functions[fi], fi, functions, offsets, param_strings, ret_strings,
-                globals, global_is_string, records, field_strings) then {
+            let fn = functions[fi]
+            let nslots = fn.xnslots
+            let mutable vals: [Stage1NativeStringFormula] = []
+            let mutable lists: [Stage1NativeStringFormula] = []
+            let mutable si = 0
+            while si < nslots {
+                vals.push(stage1_native_formula_zero())
+                lists.push(stage1_native_formula_zero())
+                si += 1
+            }
+            let mutable pi = 0
+            while pi < fn.xparams.length() {
+                let ps = fn.xparams[pi]
+                let pk = stage1_native_kind_at(fn.xslot_kinds, ps)
+                if ps >= 0 and ps < nslots and pi < 62 and stage1_native_kind_is_unknown(pk) then {
+                    let bit = 1 << pi
+                    vals[ps] = stage1_native_formula_merge(
+                        vals[ps],
+                        Stage1NativeStringFormula(nsf_const: false, nsf_params: bit, nsf_lists: 0))
+                    lists[ps] = stage1_native_formula_merge(
+                        lists[ps],
+                        Stage1NativeStringFormula(nsf_const: false, nsf_params: 0, nsf_lists: bit))
+                }
+                pi += 1
+            }
+            let mutable ii = 0
+            while ii < fn.xbody.length() {
+                let instr = fn.xbody[ii]
+                let mutable dst = -1
+                when instr is {
+                    Stage1XirInstr.i_const_string(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_const_int(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_const_float_bits(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_const_bool(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_const_char(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_const_unit(dst: d) => { dst = d }
+                    Stage1XirInstr.i_const_none(dst: d) => { dst = d }
+                    Stage1XirInstr.i_move(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_unary(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_binary(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_is_type(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_as_type(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_to_string_value(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_concat_string(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_slice_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_typed_string_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_make_list(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_make_tuple(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_index_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_typed_index_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_typed_list_length(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_typed_builder_to_string(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_typed_builder_clear(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_typed_builder_append_char(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_method_call(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_builtin(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_box_new(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_box_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_make_closure(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_call_closure(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_call(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_record_new(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_typed_field_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_choice_new(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_choice_test(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_field_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_tuple_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_get_global(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_get_thrown(dst: d) => { dst = d }
+                    _ => { }
+                }
+                let mutable new_val = stage1_native_formula_zero()
+                let mutable new_list = stage1_native_formula_zero()
+                when instr is {
+                    Stage1XirInstr.i_const_string(payload: _p) => {
+                        new_val = stage1_native_formula_const()
+                    }
+                    Stage1XirInstr.i_move(payload: p) => {
+                        new_val = stage1_native_formula_at(vals, p.src)
+                        new_list = stage1_native_formula_at(lists, p.src)
+                    }
+                    Stage1XirInstr.i_binary(payload: p) => {
+                        if p.op == "+" then {
+                            new_val = stage1_native_formula_merge(
+                                stage1_native_formula_at(vals, p.left),
+                                stage1_native_formula_at(vals, p.right))
+                        }
+                    }
+                    Stage1XirInstr.i_to_string_value(payload: _p) => {
+                        new_val = stage1_native_formula_const()
+                    }
+                    Stage1XirInstr.i_as_type(payload: p) => {
+                        when p.ty is {
+                            Stage1XirTypetest.tt_string => { new_val = stage1_native_formula_const() }
+                            _ => { }
+                        }
+                    }
+                    Stage1XirInstr.i_concat_string(payload: _p) => {
+                        new_val = stage1_native_formula_const()
+                    }
+                    Stage1XirInstr.i_slice_get(payload: p) => {
+                        new_val = stage1_native_formula_at(vals, p.obj)
+                        new_list = stage1_native_formula_at(lists, p.obj)
+                    }
+                    Stage1XirInstr.i_make_list(payload: p) => {
+                        let mutable f = stage1_native_formula_zero()
+                        let mutable j = 0
+                        while j < p.items.length() {
+                            f = stage1_native_formula_merge(
+                                f, stage1_native_formula_at(vals, p.items[j]))
+                            j += 1
+                        }
+                        new_list = f
+                    }
+                    Stage1XirInstr.i_index_get(payload: p) => {
+                        new_val = stage1_native_formula_at(lists, p.obj)
+                    }
+                    Stage1XirInstr.i_typed_index_get(payload: p) => {
+                        new_val = stage1_native_formula_at(lists, p.obj)
+                    }
+                    Stage1XirInstr.i_typed_builder_to_string(payload: _p) => {
+                        new_val = stage1_native_formula_const()
+                    }
+                    Stage1XirInstr.i_method_call(payload: p) => {
+                        if p.name == "to_string" then {
+                            new_val = stage1_native_formula_const()
+                        }
+                    }
+                    Stage1XirInstr.i_typed_field_get(payload: p) => {
+                        if stage1_native_record_field_is_string(records, field_strings, p.record_id, p.index) then {
+                            new_val = stage1_native_formula_const()
+                        }
+                    }
+                    Stage1XirInstr.i_record_new(payload: p) => {
+                        let mutable j = 0
+                        while j < p.fields.length() {
+                            if stage1_native_formula_actual(
+                                stage1_native_formula_at(vals, p.fields[j]), summaries[fi]) then {
+                                let flat = stage1_native_record_field_flat_index(records, p.record_id, j)
+                                if flat >= 0 and flat < field_strings.length() and not field_strings[flat] then {
+                                    field_strings[flat] = true
+                                    changed = true
+                                }
+                            }
+                            j += 1
+                        }
+                    }
+                    Stage1XirInstr.i_typed_field_set(payload: p) => {
+                        if stage1_native_formula_actual(
+                            stage1_native_formula_at(vals, p.value), summaries[fi]) then {
+                            let flat = stage1_native_record_field_flat_index(records, p.record_id, p.index)
+                            if flat >= 0 and flat < field_strings.length() and not field_strings[flat] then {
+                                field_strings[flat] = true
+                                changed = true
+                            }
+                        }
+                    }
+                    Stage1XirInstr.i_get_global(payload: p) => {
+                        let gi = stage1_native_find_string(globals, p.name)
+                        if gi >= 0 and gi < global_is_string.length() and global_is_string[gi] then {
+                            new_val = stage1_native_formula_const()
+                        }
+                    }
+                    Stage1XirInstr.i_builtin(payload: p) => {
+                        if p.name == "format_fixed" or p.name == "strings.fixed" or p.name == "_runtime_format_fixed" or p.name == "argument_string" or p.name == "read_stdin_all" or p.name == "strings.join" or p.name == "strings.pad_left" or p.name == "_runtime_format_scientific" then {
+                            new_val = stage1_native_formula_const()
+                        }
+                    }
+                    Stage1XirInstr.i_call(payload: p) => {
+                        let ci = stage1_native_find_xir_func_index(functions, p.name)
+                        if ci >= 0 then {
+                            let mutable summary = summaries[ci]
+                            let mutable argv: [Stage1NativeStringFormula] = []
+                            let mutable argl: [Stage1NativeStringFormula] = []
+                            let mutable j = 0
+                            while j < p.args.length() {
+                                argv.push(stage1_native_formula_at(vals, p.args[j]))
+                                argl.push(stage1_native_formula_at(lists, p.args[j]))
+                                j += 1
+                            }
+                            new_val = stage1_native_formula_apply(summary.nsm_ret, argv, argl)
+                            let callee_fn = functions[ci]
+                            j = 0
+                            while j < p.args.length() and j < summary.nsm_params.length() {
+                                let callee_pk = stage1_native_kind_at(callee_fn.xslot_kinds, callee_fn.xparams[j])
+                                if stage1_native_kind_is_unknown(callee_pk) and stage1_native_formula_actual(argv[j], summaries[fi]) and not summary.nsm_params[j] then {
+                                    summary.nsm_params[j] = true
+                                    changed = true
+                                }
+                                if stage1_native_kind_is_unknown(callee_pk) and stage1_native_formula_actual(argl[j], summaries[fi]) and not summary.nsm_param_lists[j] then {
+                                    summary.nsm_param_lists[j] = true
+                                    changed = true
+                                }
+                                j += 1
+                            }
+                        }
+                    }
+                    Stage1XirInstr.i_call_closure(payload: p) => {
+                        let mutable argv: [Stage1NativeStringFormula] = []
+                        let mutable argl: [Stage1NativeStringFormula] = []
+                        let mutable j = 0
+                        while j < p.args.length() {
+                            argv.push(stage1_native_formula_at(vals, p.args[j].slot))
+                            argl.push(stage1_native_formula_at(lists, p.args[j].slot))
+                            j += 1
+                        }
+                        let mutable ci2 = 0
+                        while ci2 < summaries.length() {
+                            let applied = stage1_native_formula_apply(summaries[ci2].nsm_ret, argv, argl)
+                            new_val = stage1_native_formula_merge(new_val, applied)
+                            ci2 += 1
+                        }
+                    }
+                    _ => { }
+                }
+                if dst >= 0 and dst < nslots then {
+                    vals[dst] = new_val
+                    lists[dst] = new_list
+                }
+                ii += 1
+            }
+            let mutable ret_f = stage1_native_formula_zero()
+            let mutable bi = 0
+            while bi < fn.xbody.length() {
+                when fn.xbody[bi] is {
+                    Stage1XirInstr.i_return(value: rv) => {
+                        when rv is {
+                            Option.some(value: slot) => {
+                                ret_f = stage1_native_formula_merge(
+                                    ret_f, stage1_native_formula_at(vals, slot))
+                            }
+                            Option.none => { }
+                        }
+                    }
+                    _ => { }
+                }
+                bi += 1
+            }
+            let old = summaries[fi].nsm_ret
+            if not stage1_native_formula_equal(old, ret_f) then {
+                summaries[fi] = Stage1NativeStringSummary(
+                    nsm_params: summaries[fi].nsm_params,
+                    nsm_param_lists: summaries[fi].nsm_param_lists,
+                    nsm_ret: ret_f)
                 changed = true
             }
             fi += 1
         }
-        if stage1_native_analyze_string_init_body(
-            init_body, init_slots, functions, offsets, param_strings, ret_strings,
-            globals, global_is_string) then {
-            changed = true
+    }
+    let mutable param_strings: [boolean] = []
+    let mutable ret_strings: [boolean] = []
+    let mutable fi2 = 0
+    while fi2 < functions.length() {
+        let summary = summaries[fi2]
+        let mutable pi = 0
+        while pi < summary.nsm_params.length() {
+            param_strings.push(summary.nsm_params[pi])
+            pi += 1
         }
+        ret_strings.push(stage1_native_formula_may(summary.nsm_ret))
+        fi2 += 1
     }
     return Stage1NativeStringSigs(
         nss_param_strings: param_strings,
         nss_ret_strings: ret_strings,
-        nss_record_field_strings: field_strings)
+        nss_record_field_strings: field_strings,
+        nss_summaries: summaries)
 }
 
 // Scans one function/init body with the same forward string-provenance rules
@@ -1890,9 +2252,10 @@ function stage1_native_scan_heap_body(
     string_sigs: Stage1NativeStringSigs,
     globals: [string],
     global_is_string: [boolean],
-    records: [Stage1XirRecordMeta]) -> (boolean, boolean) {
+    records: [Stage1XirRecordMeta]) -> (boolean, boolean, boolean) {
     let mutable uses_concat = false
     let mutable uses_slice = false
+    let mutable uses_extra = false
     let mutable ii = 0
     while ii < body.length() {
         when body[ii] is {
@@ -1927,6 +2290,9 @@ function stage1_native_scan_heap_body(
                         if flags[p.left] and flags[p.right] then {
                             v = true
                             uses_concat = true
+                        } else if flags[p.left] or flags[p.right] then {
+                            v = true
+                            uses_concat = true
                         }
                     }
                     flags[p.dst] = v
@@ -1938,13 +2304,26 @@ function stage1_native_scan_heap_body(
             }
             Stage1XirInstr.i_slice_get(payload: p) => {
                 uses_slice = true
-                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = true }
-            }
-            Stage1XirInstr.i_to_string_value(payload: p) => {
+                uses_extra = true
                 if p.dst >= 0 and p.dst < nslots then {
                     let mutable v = false
-                    if p.src >= 0 and p.src < nslots then { v = flags[p.src] }
+                    if p.obj >= 0 and p.obj < nslots then { v = flags[p.obj] }
                     flags[p.dst] = v
+                }
+            }
+            Stage1XirInstr.i_to_string_value(payload: p) => {
+                uses_extra = true
+                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = true }
+            }
+            Stage1XirInstr.i_as_type(payload: p) => {
+                when p.ty is {
+                    Stage1XirTypetest.tt_string => {
+                        uses_extra = true
+                        if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = true }
+                    }
+                    _ => {
+                        if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+                    }
                 }
             }
             Stage1XirInstr.i_const_int(payload: p) => {
@@ -1968,17 +2347,93 @@ function stage1_native_scan_heap_body(
             Stage1XirInstr.i_unary(payload: p) => {
                 if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
             }
-            Stage1XirInstr.i_as_type(payload: p) => {
-                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
-            }
             Stage1XirInstr.i_builtin(payload: p) => {
-                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+                if p.name == "new_string_builder" or p.name == "format_fixed" or p.name == "strings.fixed" or p.name == "_runtime_format_fixed" then {
+                    uses_extra = true
+                }
+                if p.name == "format_fixed" or p.name == "strings.fixed" or p.name == "_runtime_format_fixed" then {
+                    if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = true }
+                } else {
+                    if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+                }
+                if p.name == "print" or p.name == "write_string" then {
+                    if p.args.length() >= 1 then {
+                        let a = p.args[0]
+                        let mutable astr = false
+                        if a >= 0 and a < nslots then { astr = flags[a] }
+                        if not astr then { uses_extra = true }
+                    }
+                }
             }
             Stage1XirInstr.i_typed_string_get(payload: p) => {
                 if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
             }
             Stage1XirInstr.i_record_new(payload: p) => {
+                uses_extra = true
                 if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+            }
+            Stage1XirInstr.i_choice_new(payload: p) => {
+                uses_extra = true
+                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+            }
+            Stage1XirInstr.i_make_tuple(payload: p) => {
+                uses_extra = true
+                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+            }
+            Stage1XirInstr.i_make_list(payload: p) => {
+                uses_extra = true
+                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+            }
+            Stage1XirInstr.i_box_new(payload: p) => {
+                uses_extra = true
+                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+            }
+            Stage1XirInstr.i_box_get(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+            }
+            Stage1XirInstr.i_make_closure(payload: p) => {
+                uses_extra = true
+                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+            }
+            Stage1XirInstr.i_call_closure(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+            }
+            Stage1XirInstr.i_index_get(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+            }
+            Stage1XirInstr.i_typed_index_get(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+            }
+            Stage1XirInstr.i_typed_list_length(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+            }
+            Stage1XirInstr.i_typed_builder_clear(payload: p) => {
+                uses_extra = true
+                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+            }
+            Stage1XirInstr.i_typed_builder_append_char(payload: p) => {
+                uses_extra = true
+                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = false }
+            }
+            Stage1XirInstr.i_typed_builder_to_string(payload: p) => {
+                uses_extra = true
+                if p.dst >= 0 and p.dst < nslots then { flags[p.dst] = true }
+            }
+            Stage1XirInstr.i_method_call(payload: p) => {
+                uses_extra = true
+                if p.dst >= 0 and p.dst < nslots then {
+                    flags[p.dst] = p.name == "to_string"
+                }
+            }
+            Stage1XirInstr.i_set_throw(src: _s) => {
+                uses_extra = true
+            }
+            Stage1XirInstr.i_throw(src: _s) => {
+                uses_extra = true
+            }
+            Stage1XirInstr.i_get_thrown(dst: d) => {
+                uses_extra = true
+                if d >= 0 and d < nslots then { flags[d] = false }
             }
             Stage1XirInstr.i_typed_field_get(payload: p) => {
                 if p.dst >= 0 and p.dst < nslots then {
@@ -1990,17 +2445,18 @@ function stage1_native_scan_heap_body(
         }
         ii += 1
     }
-    return (uses_concat, uses_slice)
+    return (uses_concat, uses_slice, uses_extra)
 }
 
 function stage1_native_program_heap_features_with_sigs(
     program: Stage1XirProgram,
     global_is_string: [boolean],
-    string_sigs: Stage1NativeStringSigs) -> (boolean, boolean) {
+    string_sigs: Stage1NativeStringSigs) -> (boolean, boolean, boolean) {
     let functions = program.functions
     let offsets = stage1_native_param_offsets(functions)
     let mutable uses_concat = false
     let mutable uses_slice = false
+    let mutable uses_extra = false
     let mutable fi = 0
     while fi < functions.length() {
         let f = functions[fi]
@@ -2014,32 +2470,35 @@ function stage1_native_program_heap_features_with_sigs(
             }
             pi += 1
         }
-        let (c, s) = stage1_native_scan_heap_body(
+        let (c, s, e) = stage1_native_scan_heap_body(
             f.xbody, f.xnslots, flags, functions, offsets, string_sigs,
             program.globals, global_is_string, program.records)
         if c then { uses_concat = true }
         if s then { uses_slice = true }
+        if e then { uses_extra = true }
         fi += 1
     }
     let mutable init_nslots = program.init_slots
     if init_nslots < 0 then { init_nslots = 0 }
     let mutable init_flags = stage1_native_bool_slots(init_nslots)
-    let (ic, slice_hit) = stage1_native_scan_heap_body(
+    let (ic, slice_hit, init_extra) = stage1_native_scan_heap_body(
         program.init_body, init_nslots, init_flags, functions, offsets, string_sigs,
         program.globals, global_is_string, program.records)
     if ic then { uses_concat = true }
     if slice_hit then { uses_slice = true }
-    return (uses_concat, uses_slice)
+    if init_extra then { uses_extra = true }
+    return (uses_concat, uses_slice, uses_extra)
 }
 
 function stage1_native_uses_heap(program: Stage1XirProgram) -> boolean {
-    let (global_is_string, global_has_nonstring) = stage1_native_analyze_init_globals(program)
+    let pruned = stage1_native_prune_program(program)
+    let (global_is_string, global_has_nonstring) = stage1_native_analyze_init_globals(pruned)
     let string_sigs = stage1_native_analyze_string_sigs(
-        program.functions, program.init_body, program.init_slots,
-        program.globals, global_is_string, program.records)
-    let (uses_concat, uses_slice) = stage1_native_program_heap_features_with_sigs(
-        program, global_is_string, string_sigs)
-    return uses_concat or uses_slice or stage1_native_program_uses_record_new(program)
+        pruned.functions, pruned.init_body, pruned.init_slots,
+        pruned.globals, global_is_string, pruned.records)
+    let (uses_concat, uses_slice, uses_extra) = stage1_native_program_heap_features_with_sigs(
+        pruned, global_is_string, string_sigs)
+    return uses_concat or uses_slice or uses_extra or stage1_native_program_uses_record_new(pruned)
 }
 
 function stage1_native_heap_state_size() -> integer {
@@ -2084,7 +2543,9 @@ function stage1_native_builder_new(
     record_field_kinds: [Stage1NativeRecordFieldKind],
     record_field_strings: [boolean],
     in_init_body: boolean,
-    release: boolean = false) -> Stage1NativeBuilder {
+    release: boolean = false,
+    closure_targets: [integer] = [],
+    heap_state_address: integer = 0) -> Stage1NativeBuilder {
     let labels: [Stage1NativeLabel] = []
     let fixups: [Stage1NativeFixup] = []
     let calls: [Stage1NativeCallSite] = []
@@ -2102,6 +2563,8 @@ function stage1_native_builder_new(
         nb_has_data: has_data,
         nb_kinds: kinds,
         nb_string_slots: stage1_native_bool_slots(nslots),
+        nb_list_string_slots: stage1_native_bool_slots(nslots),
+        nb_thrown_slots: stage1_native_bool_slots(nslots),
         nb_slot_types: stage1_native_slot_types_init(nslots, kinds),
         nb_synth_next: STAGE1_NATIVE_SYNTH_LABEL_BASE,
         nb_globals: globals,
@@ -2116,7 +2579,9 @@ function stage1_native_builder_new(
         nb_in_init_body: in_init_body,
         nb_release: release,
         nb_const_known: stage1_native_bool_slots(nslots),
-        nb_const_values: stage1_native_zero_slots(nslots))
+        nb_const_values: stage1_native_zero_slots(nslots),
+        nb_closure_targets: closure_targets,
+        nb_heap_state_address: heap_state_address)
 }
 
 function stage1_native_slot_type_at(b: Stage1NativeBuilder, slot: integer) -> integer {
@@ -2563,6 +3028,21 @@ function stage1_native_emit_store_byte_base(mutable b: Stage1NativeBuilder, base
     stage1_native_emit_rex(b, false, src >= 8, false, base >= 8)
     stage1_native_emit_u8(b, 0x88)
     stage1_native_emit_modrm(b, 0, src, base)
+}
+
+// mov byte ptr [rbp + disp], src8
+function stage1_native_emit_store_byte_rbp_disp(mutable b: Stage1NativeBuilder, disp: integer, src: integer) {
+    if src >= 8 then {
+        stage1_native_emit_rex(b, false, true, false, false)
+    }
+    stage1_native_emit_u8(b, 0x88)
+    if disp >= -128 and disp <= 127 then {
+        stage1_native_emit_modrm(b, 1, src, 5)
+        stage1_native_emit_u8(b, disp & 255)
+    } else {
+        stage1_native_emit_modrm(b, 2, src, 5)
+        stage1_native_emit_u32(b, disp)
+    }
 }
 
 // mov r32, imm32 (REX.B + B8+rd id); zero-extends into the 64-bit register.
@@ -3361,6 +3841,110 @@ function stage1_native_builder_slot_float_like(b: Stage1NativeBuilder, slot: int
     return stage1_native_slot_type_at(b, slot) == STAGE1_NATIVE_SLOT_TYPE_FLOAT
 }
 
+function stage1_native_emit_value_to_string_call(mutable b: Stage1NativeBuilder, slot: integer) {
+    if b.nb_string_slots[slot] then {
+        stage1_native_emit_load_slot(b, slot, 0)
+        return
+    }
+    let kind = stage1_native_kind_at(b.nb_kinds, slot)
+    let arg0 = stage1_native_param_reg(b.nb_target, 0)
+    if stage1_native_kind_is_float(kind) or stage1_native_slot_type_at(b, slot) == STAGE1_NATIVE_SLOT_TYPE_FLOAT then {
+        stage1_native_emit_load_slot(b, slot, arg0)
+        let arg1 = stage1_native_param_reg(b.nb_target, 1)
+        stage1_native_emit_mov_r_imm64(b, arg1, -1)
+        stage1_native_emit_call_named(b, STAGE1_NATIVE_FLOAT_TO_STRING_HELPER)
+        return
+    }
+    if stage1_native_kind_is_char(kind) then {
+        stage1_native_emit_load_slot(b, slot, arg0)
+        stage1_native_emit_call_named(b, STAGE1_NATIVE_CHAR_TO_STRING_HELPER)
+        return
+    }
+    let mutable is_bool = false
+    when kind is {
+        Stage1XirScalarKind.sk_bool => { is_bool = true }
+        _ => { }
+    }
+    if is_bool then {
+        stage1_native_emit_load_slot(b, slot, arg0)
+        stage1_native_emit_call_named(b, STAGE1_NATIVE_BOOL_TO_STRING_HELPER)
+        return
+    }
+    stage1_native_emit_load_slot(b, slot, arg0)
+    stage1_native_emit_call_named(b, STAGE1_NATIVE_I64_TO_STRING_HELPER)
+}
+
+function stage1_native_emit_linux_write_ptr_rax(mutable b: Stage1NativeBuilder, add_newline: boolean) {
+    stage1_native_emit_mov_rr(b, 6, 0)
+    stage1_native_emit_mov_r64_deref(b, 2, 6)
+    stage1_native_emit_add_imm64(b, 6, 8)
+    stage1_native_emit_mov_r32_imm32(b, 7, 1)
+    stage1_native_emit_mov_r32_imm32(b, 0, 1)
+    stage1_native_emit_u8(b, 0x0F)
+    stage1_native_emit_u8(b, 0x05)
+    if add_newline then {
+        stage1_native_emit_sub_rsp(b, 16)
+        stage1_native_emit_u8(b, 0xC6)
+        stage1_native_emit_u8(b, 0x04)
+        stage1_native_emit_u8(b, 0x24)
+        stage1_native_emit_u8(b, 0x0A)
+        stage1_native_emit_mov_rr(b, 6, 4)
+        stage1_native_emit_mov_r32_imm32(b, 2, 1)
+        stage1_native_emit_mov_r32_imm32(b, 7, 1)
+        stage1_native_emit_mov_r32_imm32(b, 0, 1)
+        stage1_native_emit_u8(b, 0x0F)
+        stage1_native_emit_u8(b, 0x05)
+        stage1_native_emit_add_rsp(b, 16)
+    }
+}
+
+function stage1_native_typecode_of(ty: Stage1XirTypetest) -> integer {
+    when ty is {
+        Stage1XirTypetest.tt_integer => { return 1 }
+        Stage1XirTypetest.tt_float => { return 2 }
+        Stage1XirTypetest.tt_boolean => { return 3 }
+        Stage1XirTypetest.tt_character => { return 4 }
+        Stage1XirTypetest.tt_string => { return 5 }
+        Stage1XirTypetest.tt_unit => { return 6 }
+        Stage1XirTypetest.tt_none => { return 7 }
+        Stage1XirTypetest.tt_list => { return 8 }
+        Stage1XirTypetest.tt_map => { return 9 }
+        Stage1XirTypetest.tt_record(_) => { return 10 }
+        Stage1XirTypetest.tt_choice(_) => { return 11 }
+        Stage1XirTypetest.tt_tuple => { return 12 }
+        Stage1XirTypetest.tt_any => { return 13 }
+    }
+    return 0
+}
+
+function stage1_native_emit_set_throw_state(mutable b: Stage1NativeBuilder, src: integer) {
+    let base = b.nb_heap_state_address
+    stage1_native_emit_load_slot(b, src, 0)
+    stage1_native_emit_mov_r_imm64(b, 1, base + STAGE1_NATIVE_THROW_VALUE_OFFSET)
+    stage1_native_emit_store_r64_deref(b, 1, 0)
+    if not b.nb_thrown_slots[src] then {
+        let mutable tag = 1
+        if b.nb_string_slots[src] then {
+            tag = 5
+        } else {
+            let kind = stage1_native_kind_at(b.nb_kinds, src)
+            when kind is {
+                Stage1XirScalarKind.sk_float => { tag = 2 }
+                Stage1XirScalarKind.sk_bool => { tag = 3 }
+                Stage1XirScalarKind.sk_char => { tag = 4 }
+                Stage1XirScalarKind.sk_int => { tag = 1 }
+                _ => { tag = 1 }
+            }
+        }
+        stage1_native_emit_mov_r32_imm32(b, 0, tag)
+        stage1_native_emit_mov_r_imm64(b, 1, base + STAGE1_NATIVE_THROW_TAG_OFFSET)
+        stage1_native_emit_store_r64_deref(b, 1, 0)
+    }
+    stage1_native_emit_mov_r32_imm32(b, 0, 1)
+    stage1_native_emit_mov_r_imm64(b, 1, base + STAGE1_NATIVE_THROW_FLAG_OFFSET)
+    stage1_native_emit_store_r64_deref(b, 1, 0)
+}
+
 function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1XirInstr) {
     when instr is {
         Stage1XirInstr.i_label(label: label) => {
@@ -3440,6 +4024,12 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             stage1_native_emit_store_slot(b, p.dst, 0)
             if p.dst >= 0 and p.dst < b.nb_nslots then {
                 b.nb_string_slots[p.dst] = src_str
+                let mutable src_list = false
+                if p.src >= 0 and p.src < b.nb_nslots then { src_list = b.nb_list_string_slots[p.src] }
+                b.nb_list_string_slots[p.dst] = src_list
+                let mutable src_thrown = false
+                if p.src >= 0 and p.src < b.nb_nslots then { src_thrown = b.nb_thrown_slots[p.src] }
+                b.nb_thrown_slots[p.dst] = src_thrown
                 let mutable merged = dst_type
                 if src_type != STAGE1_NATIVE_SLOT_TYPE_UNKNOWN then {
                     merged = src_type
@@ -3506,6 +4096,11 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             stage1_native_emit_unary_op(b, op)
             stage1_native_emit_store_slot(b, p.dst, 0)
             stage1_native_slot_set_type(b, p.dst, STAGE1_NATIVE_SLOT_TYPE_NONFLOAT)
+            if p.dst >= 0 and p.dst < b.nb_nslots then {
+                b.nb_string_slots[p.dst] = false
+                b.nb_list_string_slots[p.dst] = false
+                b.nb_thrown_slots[p.dst] = false
+            }
         }
         Stage1XirInstr.i_binary(payload: p) => {
             let op = p.op
@@ -3544,14 +4139,19 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
                     }
                     stage1_native_fail("binary operator `" + op + "` cannot compare non-string slot t" + string(p.left) + " (kind " + stage1_native_slot_kind_text(b, p.left) + ") with string slot t" + string(p.right) + " in function `" + b.nb_func + "`")
                 }
-            } else if op == "+" and left_str and right_str then {
+            } else if op == "+" and (left_str or right_str) then {
                 let concat_dst_kind = stage1_native_kind_at(b.nb_kinds, p.dst)
                 let concat_dst_type = stage1_native_slot_type_at(b, p.dst)
+                let left_k0 = stage1_native_kind_at(b.nb_kinds, p.left)
+                let right_k0 = stage1_native_kind_at(b.nb_kinds, p.right)
                 if concat_dst_type == STAGE1_NATIVE_SLOT_TYPE_FLOAT or stage1_native_kind_is_float(concat_dst_kind) then {
                     stage1_native_fail("operator `+` cannot store its result in float slot t" + string(p.dst) + " in function `" + b.nb_func + "`")
                 }
                 if stage1_native_kind_is_known_nonfloat(concat_dst_kind) then {
                     stage1_native_fail("operator `+` cannot store its result in non-string slot t" + string(p.dst) + " (kind " + stage1_native_kind_label(concat_dst_kind) + ") in function `" + b.nb_func + "`")
+                }
+                if stage1_native_kind_is_float(left_k0) or stage1_native_kind_is_float(right_k0) then {
+                    stage1_native_fail("operator `+` cannot concatenate string and float operands in function `" + b.nb_func + "`")
                 }
                 let arg0 = stage1_native_param_reg(b.nb_target, 0)
                 let arg1 = stage1_native_param_reg(b.nb_target, 1)
@@ -3566,6 +4166,8 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
                 stage1_native_emit_store_slot(b, p.dst, 0)
                 if p.dst >= 0 and p.dst < b.nb_nslots then {
                     b.nb_string_slots[p.dst] = true
+                    b.nb_list_string_slots[p.dst] = false
+                    b.nb_thrown_slots[p.dst] = false
                     b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
                 }
                 return
@@ -3611,6 +4213,11 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
                     stage1_native_emit_float_compare_op(b, op)
                     stage1_native_emit_store_slot(b, p.dst, 0)
                     stage1_native_slot_set_type(b, p.dst, STAGE1_NATIVE_SLOT_TYPE_NONFLOAT)
+                    if p.dst >= 0 and p.dst < b.nb_nslots then {
+                        b.nb_string_slots[p.dst] = false
+                        b.nb_list_string_slots[p.dst] = false
+                        b.nb_thrown_slots[p.dst] = false
+                    }
                     return
                 }
                 if is_arith then {
@@ -3625,6 +4232,11 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
                     stage1_native_emit_float_arith_op(b, op)
                     stage1_native_emit_store_slot(b, p.dst, 0)
                     stage1_native_slot_set_type(b, p.dst, STAGE1_NATIVE_SLOT_TYPE_FLOAT)
+                    if p.dst >= 0 and p.dst < b.nb_nslots then {
+                        b.nb_string_slots[p.dst] = false
+                        b.nb_list_string_slots[p.dst] = false
+                        b.nb_thrown_slots[p.dst] = false
+                    }
                     return
                 }
                 if left_type == STAGE1_NATIVE_SLOT_TYPE_FLOAT then {
@@ -3655,7 +4267,75 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             stage1_native_emit_binary_op(b, op)
             stage1_native_emit_store_slot(b, p.dst, 0)
             stage1_native_slot_set_type(b, p.dst, STAGE1_NATIVE_SLOT_TYPE_NONFLOAT)
+            if p.dst >= 0 and p.dst < b.nb_nslots then {
+                b.nb_string_slots[p.dst] = false
+                b.nb_list_string_slots[p.dst] = false
+                b.nb_thrown_slots[p.dst] = false
+            }
         }
+        Stage1XirInstr.i_is_type(payload: p) => {
+        if p.dst < 0 or p.dst >= b.nb_nslots then {
+            stage1_native_fail("i_is_type dst slot out of range in function `" + b.nb_func + "`")
+        }
+        let dst_kind = stage1_native_kind_at(b.nb_kinds, p.dst)
+        if stage1_native_kind_is_float(dst_kind) or stage1_native_slot_type_at(b, p.dst) == STAGE1_NATIVE_SLOT_TYPE_FLOAT then {
+            stage1_native_fail("i_is_type destination slot has float kind in function `" + b.nb_func + "`")
+        }
+        let code = stage1_native_typecode_of(p.ty)
+        if b.nb_thrown_slots[p.src] then {
+            stage1_native_emit_mov_r_imm64(b, 1, b.nb_heap_state_address + STAGE1_NATIVE_THROW_TAG_OFFSET)
+            stage1_native_emit_mov_r64_deref(b, 0, 1)
+            if code == 13 then {
+                stage1_native_emit_mov_r32_imm32(b, 0, 1)
+            } else {
+                stage1_native_emit_mov_r32_imm32(b, 1, code)
+                stage1_native_emit_alu_rr(b, 0x39, 0, 1)
+                stage1_native_emit_setcc_rax(b, 0x4)
+            }
+            stage1_native_emit_store_slot(b, p.dst, 0)
+        } else {
+            let mutable result = 0
+            let src_kind = stage1_native_kind_at(b.nb_kinds, p.src)
+            let src_str = stage1_native_slot_is_string(b.nb_string_slots, p.src)
+            when p.ty is {
+                Stage1XirTypetest.tt_any => { result = 1 }
+                Stage1XirTypetest.tt_string => {
+                    if src_str then { result = 1 }
+                }
+                Stage1XirTypetest.tt_integer => {
+                    if not src_str then {
+                        when src_kind is {
+                            Stage1XirScalarKind.sk_int => { result = 1 }
+                            _ => { }
+                        }
+                    }
+                }
+                Stage1XirTypetest.tt_float => {
+                    if not src_str and (stage1_native_kind_is_float(src_kind) or stage1_native_slot_type_at(b, p.src) == STAGE1_NATIVE_SLOT_TYPE_FLOAT) then { result = 1 }
+                }
+                Stage1XirTypetest.tt_boolean => {
+                    if not src_str then {
+                        when src_kind is {
+                            Stage1XirScalarKind.sk_bool => { result = 1 }
+                            _ => { }
+                        }
+                    }
+                }
+                Stage1XirTypetest.tt_character => {
+                    if not src_str and stage1_native_kind_is_char(src_kind) then { result = 1 }
+                }
+                _ => { }
+            }
+            stage1_native_emit_mov_r32_imm32(b, 0, result)
+            stage1_native_emit_store_slot(b, p.dst, 0)
+        }
+        if p.dst >= 0 and p.dst < b.nb_nslots then {
+            b.nb_string_slots[p.dst] = false
+            b.nb_list_string_slots[p.dst] = false
+            b.nb_thrown_slots[p.dst] = false
+            b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+        }
+    }
         Stage1XirInstr.i_as_type(payload: p) => {
             let src_kind = stage1_native_kind_at(b.nb_kinds, p.src)
             let dst_kind = stage1_native_kind_at(b.nb_kinds, p.dst)
@@ -3685,6 +4365,20 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
                         return
                     }
                     stage1_native_fail("as_type to float requires int or float source slot t" + string(p.src) + " (kind " + stage1_native_slot_kind_text(b, p.src) + ") in function `" + b.nb_func + "`")
+                }
+                Stage1XirTypetest.tt_string => {
+                    if dst_type == STAGE1_NATIVE_SLOT_TYPE_FLOAT or stage1_native_kind_is_float(dst_kind) then {
+                        stage1_native_fail("as_type to string requires a non-float destination slot t" + string(p.dst) + " in function `" + b.nb_func + "`")
+                    }
+                    stage1_native_emit_value_to_string_call(b, p.src)
+                    stage1_native_emit_store_slot(b, p.dst, 0)
+                    if p.dst >= 0 and p.dst < b.nb_nslots then {
+                        b.nb_string_slots[p.dst] = true
+                        b.nb_list_string_slots[p.dst] = false
+                        b.nb_thrown_slots[p.dst] = false
+                        b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+                    }
+                    return
                 }
                 Stage1XirTypetest.tt_integer => {
                     if dst_type == STAGE1_NATIVE_SLOT_TYPE_FLOAT or dst_str or stage1_native_kind_is_float(dst_kind) then {
@@ -3752,15 +4446,7 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
                         let arg_kind = stage1_native_kind_at(b.nb_kinds, arg_slot)
                         let arg_str = stage1_native_slot_is_string(b.nb_string_slots, arg_slot)
                         let pk = sig.nfs_param_kinds[ai2]
-                        let mutable param_is_str = false
-                        if ai2 < sig.nfs_param_strings.length() then {
-                            param_is_str = sig.nfs_param_strings[ai2]
-                        }
-                        if param_is_str then {
-                            if not arg_str then {
-                                stage1_native_fail("call to `" + p.name + "` passes argument " + string(ai2) + " with kind " + stage1_native_slot_kind_text(b, arg_slot) + "; expected string in function `" + b.nb_func + "`")
-                            }
-                        } else if stage1_native_kind_is_float(pk) then {
+                        if stage1_native_kind_is_float(pk) then {
                             if arg_str then {
                                 stage1_native_fail("call to `" + p.name + "` passes argument " + string(ai2) + " with string slot t" + string(arg_slot) + "; expected float in function `" + b.nb_func + "`")
                             }
@@ -3790,13 +4476,6 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
                     } else if stage1_native_kind_is_known_nonfloat(sig.nfs_ret_kind) then {
                         if dst_type == STAGE1_NATIVE_SLOT_TYPE_FLOAT or stage1_native_kind_is_float(dst_kind) then {
                             stage1_native_fail("call to `" + p.name + "` returns kind " + stage1_native_kind_label(sig.nfs_ret_kind) + " but destination slot t" + string(p.dst) + " has float kind in function `" + b.nb_func + "`")
-                        }
-                    } else if sig.nfs_ret_is_string then {
-                        if dst_type == STAGE1_NATIVE_SLOT_TYPE_FLOAT or stage1_native_kind_is_float(dst_kind) then {
-                            stage1_native_fail("call to `" + p.name + "` returns a string but destination slot t" + string(p.dst) + " has float kind in function `" + b.nb_func + "`")
-                        }
-                        if stage1_native_kind_is_known_nonfloat(dst_kind) then {
-                            stage1_native_fail("call to `" + p.name + "` returns a string but destination slot t" + string(p.dst) + " has kind " + stage1_native_kind_label(dst_kind) + " in function `" + b.nb_func + "`")
                         }
                     }
                 }
@@ -3852,11 +4531,38 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
                     if stage1_native_kind_is_float(sig2.nfs_ret_kind) then {
                         stage1_native_slot_set_type(b, p.dst, STAGE1_NATIVE_SLOT_TYPE_FLOAT)
                         stage1_native_slot_set_string(b.nb_string_slots, p.dst, false)
-                    } else if sig2.nfs_ret_is_string then {
-                        stage1_native_slot_set_string(b.nb_string_slots, p.dst, true)
-                        stage1_native_slot_set_type(b, p.dst, STAGE1_NATIVE_SLOT_TYPE_NONFLOAT)
-                    } else if stage1_native_kind_is_known_nonfloat(sig2.nfs_ret_kind) then {
-                        stage1_native_slot_set_type(b, p.dst, STAGE1_NATIVE_SLOT_TYPE_NONFLOAT)
+                        if p.dst >= 0 and p.dst < b.nb_nslots then {
+                            b.nb_list_string_slots[p.dst] = false
+                            b.nb_thrown_slots[p.dst] = false
+                        }
+                    } else {
+                        let mutable argv: [Stage1NativeStringFormula] = []
+                        let mutable argl: [Stage1NativeStringFormula] = []
+                        let mutable aj = 0
+                        while aj < p.args.length() {
+                            let a = p.args[aj]
+                            if a >= 0 and a < b.nb_nslots and b.nb_string_slots[a] then {
+                                argv.push(stage1_native_formula_const())
+                            } else {
+                                argv.push(stage1_native_formula_zero())
+                            }
+                            if a >= 0 and a < b.nb_nslots and b.nb_list_string_slots[a] then {
+                                argl.push(stage1_native_formula_const())
+                            } else {
+                                argl.push(stage1_native_formula_zero())
+                            }
+                            aj += 1
+                        }
+                        let rf = stage1_native_formula_apply(sig2.nfs_ret_formula, argv, argl)
+                        let ret_str = stage1_native_formula_may(rf)
+                        if p.dst >= 0 and p.dst < b.nb_nslots then {
+                            b.nb_string_slots[p.dst] = ret_str
+                            b.nb_list_string_slots[p.dst] = false
+                            b.nb_thrown_slots[p.dst] = false
+                        }
+                        if stage1_native_kind_is_known_nonfloat(sig2.nfs_ret_kind) or ret_str then {
+                            stage1_native_slot_set_type(b, p.dst, STAGE1_NATIVE_SLOT_TYPE_NONFLOAT)
+                        }
                     }
                 }
                 Option.none => { }
@@ -3966,9 +4672,10 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             }
         }
         Stage1XirInstr.i_slice_get(payload: p) => {
-            if p.obj < 0 or p.obj >= b.nb_nslots or not b.nb_string_slots[p.obj] then {
-                stage1_native_fail("instruction i_slice_get supports only string slices (slot t" + string(p.obj) + " is not a known string) in function `" + b.nb_func + "`")
+            if p.obj < 0 or p.obj >= b.nb_nslots then {
+                stage1_native_fail("instruction i_slice_get obj slot out of range in function `" + b.nb_func + "`")
             }
+            let slice_is_str = b.nb_string_slots[p.obj]
             let mutable start_slot = -1
             when p.start is {
                 Stage1XirSliceStart.start_none => { }
@@ -4016,8 +4723,11 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             if slice_dst_type == STAGE1_NATIVE_SLOT_TYPE_FLOAT or stage1_native_kind_is_float(slice_dst_kind) then {
                 stage1_native_fail("instruction i_slice_get cannot store its result in float slot t" + string(p.dst) + " in function `" + b.nb_func + "`")
             }
-            if stage1_native_kind_is_known_nonfloat(slice_dst_kind) then {
+            if slice_is_str and stage1_native_kind_is_known_nonfloat(slice_dst_kind) then {
                 stage1_native_fail("instruction i_slice_get cannot store its result in non-string slot t" + string(p.dst) + " (kind " + stage1_native_kind_label(slice_dst_kind) + ") in function `" + b.nb_func + "`")
+            }
+            if not slice_is_str and b.nb_string_slots[p.dst] then {
+                stage1_native_fail("instruction i_slice_get cannot store a list slice in string slot t" + string(p.dst) + " in function `" + b.nb_func + "`")
             }
             let arg0 = stage1_native_param_reg(b.nb_target, 0)
             let arg1 = stage1_native_param_reg(b.nb_target, 1)
@@ -4036,20 +4746,315 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             }
             stage1_native_emit_mov_r32_imm32(b, arg3, stop_kind)
             let offset = stage1_native_emit_call_placeholder(b)
+            let mutable helper_name = STAGE1_NATIVE_LIST_SLICE_HELPER
+            if slice_is_str then { helper_name = STAGE1_NATIVE_SLICE_HELPER }
             b.nb_calls.push(Stage1NativeCallSite(
                 nc_offset: offset,
                 nc_next: offset + 4,
-                nc_target: STAGE1_NATIVE_SLICE_HELPER,
+                nc_target: helper_name,
                 nc_resolved: Option.none))
             stage1_native_emit_store_slot(b, p.dst, 0)
             if p.dst >= 0 and p.dst < b.nb_nslots then {
+                b.nb_string_slots[p.dst] = slice_is_str
+                if not slice_is_str then {
+                    b.nb_list_string_slots[p.dst] = b.nb_list_string_slots[p.obj]
+                } else {
+                    b.nb_list_string_slots[p.dst] = false
+                }
+                b.nb_thrown_slots[p.dst] = false
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
+        }
+        Stage1XirInstr.i_make_list(payload: p) => {
+            if p.dst < 0 or p.dst >= b.nb_nslots then {
+                stage1_native_fail("i_make_list dst slot out of range in function `" + b.nb_func + "`")
+            }
+            if stage1_native_builder_slot_float_like(b, p.dst) or b.nb_string_slots[p.dst] then {
+                stage1_native_fail("i_make_list destination slot t" + string(p.dst) + " must be a non-float non-string slot in function `" + b.nb_func + "`")
+            }
+            let arg0 = stage1_native_param_reg(b.nb_target, 0)
+            stage1_native_emit_mov_r_imm64(b, arg0, p.items.length())
+            stage1_native_emit_call_named(b, STAGE1_NATIVE_LIST_NEW_HELPER)
+            stage1_native_emit_store_slot(b, p.dst, 0)
+            let mutable all_str = p.items.length() > 0
+            let mutable j = 0
+            while j < p.items.length() {
+                let item = p.items[j]
+                if item < 0 or item >= b.nb_nslots then {
+                    stage1_native_fail("i_make_list item slot out of range in function `" + b.nb_func + "`")
+                }
+                if not b.nb_string_slots[item] then { all_str = false }
+                stage1_native_emit_load_slot(b, p.dst, 10)
+                stage1_native_emit_mov_r64_base_disp(b, 11, 10, 16)
+                stage1_native_emit_load_slot(b, item, 0)
+                stage1_native_emit_store_r64_base_disp(b, 11, 8 * j, 0)
+                j += 1
+            }
+            stage1_native_emit_load_slot(b, p.dst, 10)
+            stage1_native_emit_mov_r_imm64(b, 11, p.items.length())
+            stage1_native_emit_store_r64_base_disp(b, 10, 0, 11)
+            if p.dst >= 0 and p.dst < b.nb_nslots then {
+                b.nb_string_slots[p.dst] = false
+                b.nb_list_string_slots[p.dst] = all_str
+                b.nb_thrown_slots[p.dst] = false
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
+        }
+        Stage1XirInstr.i_index_get(payload: p) => {
+            if p.dst < 0 or p.dst >= b.nb_nslots or p.obj < 0 or p.obj >= b.nb_nslots or p.index < 0 or p.index >= b.nb_nslots then {
+                stage1_native_fail("i_index_get slot out of range in function `" + b.nb_func + "`")
+            }
+            if b.nb_string_slots[p.obj] then {
+                stage1_native_emit_typed_string_get(b, p.obj, p.index)
+                stage1_native_emit_store_slot(b, p.dst, 0)
+                b.nb_string_slots[p.dst] = false
+                b.nb_list_string_slots[p.dst] = false
+            } else {
+                let arg0 = stage1_native_param_reg(b.nb_target, 0)
+                let arg1 = stage1_native_param_reg(b.nb_target, 1)
+                stage1_native_emit_load_slot(b, p.obj, arg0)
+                stage1_native_emit_load_slot(b, p.index, arg1)
+                stage1_native_emit_call_named(b, STAGE1_NATIVE_LIST_GET_HELPER)
+                stage1_native_emit_store_slot(b, p.dst, 0)
+                b.nb_string_slots[p.dst] = b.nb_list_string_slots[p.obj]
+                b.nb_list_string_slots[p.dst] = false
+            }
+            b.nb_thrown_slots[p.dst] = false
+            if stage1_native_kind_is_float(stage1_native_kind_at(b.nb_kinds, p.dst)) then {
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_FLOAT
+            } else {
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
+        }
+        Stage1XirInstr.i_typed_index_get(payload: p) => {
+            if p.dst < 0 or p.dst >= b.nb_nslots or p.obj < 0 or p.obj >= b.nb_nslots or p.index < 0 or p.index >= b.nb_nslots then {
+                stage1_native_fail("i_typed_index_get slot out of range in function `" + b.nb_func + "`")
+            }
+            if b.nb_string_slots[p.obj] then {
+                stage1_native_emit_typed_string_get(b, p.obj, p.index)
+                stage1_native_emit_store_slot(b, p.dst, 0)
+                b.nb_string_slots[p.dst] = false
+                b.nb_list_string_slots[p.dst] = false
+            } else {
+                let arg0 = stage1_native_param_reg(b.nb_target, 0)
+                let arg1 = stage1_native_param_reg(b.nb_target, 1)
+                stage1_native_emit_load_slot(b, p.obj, arg0)
+                stage1_native_emit_load_slot(b, p.index, arg1)
+                stage1_native_emit_call_named(b, STAGE1_NATIVE_LIST_GET_HELPER)
+                stage1_native_emit_store_slot(b, p.dst, 0)
+                b.nb_string_slots[p.dst] = b.nb_list_string_slots[p.obj]
+                b.nb_list_string_slots[p.dst] = false
+            }
+            b.nb_thrown_slots[p.dst] = false
+            if stage1_native_kind_is_float(stage1_native_kind_at(b.nb_kinds, p.dst)) then {
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_FLOAT
+            } else {
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
+        }
+        Stage1XirInstr.i_index_set(payload: p) => {
+            let arg0 = stage1_native_param_reg(b.nb_target, 0)
+            let arg1 = stage1_native_param_reg(b.nb_target, 1)
+            let arg2 = stage1_native_param_reg(b.nb_target, 2)
+            stage1_native_emit_load_slot(b, p.obj, arg0)
+            stage1_native_emit_load_slot(b, p.index, arg1)
+            stage1_native_emit_load_slot(b, p.value, arg2)
+            stage1_native_emit_call_named(b, STAGE1_NATIVE_LIST_SET_HELPER)
+        }
+        Stage1XirInstr.i_typed_index_set(payload: p) => {
+            let arg0 = stage1_native_param_reg(b.nb_target, 0)
+            let arg1 = stage1_native_param_reg(b.nb_target, 1)
+            let arg2 = stage1_native_param_reg(b.nb_target, 2)
+            stage1_native_emit_load_slot(b, p.obj, arg0)
+            stage1_native_emit_load_slot(b, p.index, arg1)
+            stage1_native_emit_load_slot(b, p.value, arg2)
+            stage1_native_emit_call_named(b, STAGE1_NATIVE_LIST_SET_HELPER)
+        }
+        Stage1XirInstr.i_typed_list_length(payload: p) => {
+            if p.obj < 0 or p.obj >= b.nb_nslots or p.dst < 0 or p.dst >= b.nb_nslots then {
+                stage1_native_fail("i_typed_list_length slot out of range in function `" + b.nb_func + "`")
+            }
+            stage1_native_emit_load_slot(b, p.obj, 10)
+            stage1_native_emit_mov_r64_deref(b, 0, 10)
+            stage1_native_emit_store_slot(b, p.dst, 0)
+            b.nb_string_slots[p.dst] = false
+            b.nb_list_string_slots[p.dst] = false
+            b.nb_thrown_slots[p.dst] = false
+            b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+        }
+        Stage1XirInstr.i_typed_builder_clear(payload: p) => {
+            let arg0 = stage1_native_param_reg(b.nb_target, 0)
+            stage1_native_emit_load_slot(b, p.obj, arg0)
+            stage1_native_emit_call_named(b, STAGE1_NATIVE_BUILDER_CLEAR_HELPER)
+            if p.dst >= 0 and p.dst < b.nb_nslots then {
+                stage1_native_emit_alu_rr(b, 0x31, 0, 0)
+                stage1_native_emit_store_slot(b, p.dst, 0)
+                b.nb_string_slots[p.dst] = false
+                b.nb_list_string_slots[p.dst] = false
+                b.nb_thrown_slots[p.dst] = false
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
+        }
+        Stage1XirInstr.i_typed_builder_append_char(payload: p) => {
+            stage1_native_emit_value_to_string_call(b, p.value)
+            let arg1 = stage1_native_param_reg(b.nb_target, 1)
+            let arg0 = stage1_native_param_reg(b.nb_target, 0)
+            stage1_native_emit_mov_rr(b, arg1, 0)
+            stage1_native_emit_load_slot(b, p.obj, arg0)
+            stage1_native_emit_call_named(b, STAGE1_NATIVE_BUILDER_APPEND_STR_HELPER)
+            if p.dst >= 0 and p.dst < b.nb_nslots then {
+                stage1_native_emit_alu_rr(b, 0x31, 0, 0)
+                stage1_native_emit_store_slot(b, p.dst, 0)
+                b.nb_string_slots[p.dst] = false
+                b.nb_list_string_slots[p.dst] = false
+                b.nb_thrown_slots[p.dst] = false
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
+        }
+        Stage1XirInstr.i_typed_builder_to_string(payload: p) => {
+            let arg0 = stage1_native_param_reg(b.nb_target, 0)
+            stage1_native_emit_load_slot(b, p.obj, arg0)
+            stage1_native_emit_call_named(b, STAGE1_NATIVE_BUILDER_TO_STRING_HELPER)
+            stage1_native_emit_store_slot(b, p.dst, 0)
+            if p.dst >= 0 and p.dst < b.nb_nslots then {
                 b.nb_string_slots[p.dst] = true
+                b.nb_list_string_slots[p.dst] = false
+                b.nb_thrown_slots[p.dst] = false
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
+        }
+        Stage1XirInstr.i_box_new(payload: p) => {
+            stage1_native_emit_record_alloc(b, 8)
+            stage1_native_emit_load_slot(b, p.init, 1)
+            stage1_native_emit_store_r64_deref(b, 0, 1)
+            stage1_native_emit_store_slot(b, p.dst, 0)
+            b.nb_string_slots[p.dst] = false
+            b.nb_list_string_slots[p.dst] = false
+            b.nb_thrown_slots[p.dst] = false
+            b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+        }
+        Stage1XirInstr.i_box_get(payload: p) => {
+            stage1_native_emit_load_slot(b, p.box, 10)
+            stage1_native_emit_mov_r64_deref(b, 0, 10)
+            stage1_native_emit_store_slot(b, p.dst, 0)
+            b.nb_string_slots[p.dst] = false
+            b.nb_list_string_slots[p.dst] = false
+            b.nb_thrown_slots[p.dst] = false
+            if stage1_native_kind_is_float(stage1_native_kind_at(b.nb_kinds, p.dst)) then {
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_FLOAT
+            } else {
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
+        }
+        Stage1XirInstr.i_box_set(payload: p) => {
+            stage1_native_emit_load_slot(b, p.box, 10)
+            stage1_native_emit_load_slot(b, p.value, 1)
+            stage1_native_emit_store_r64_deref(b, 10, 1)
+        }
+        Stage1XirInstr.i_make_closure(payload: p) => {
+            let mutable target_index = -1
+            let mutable si = 0
+            while si < b.nb_sigs.length() {
+                if b.nb_sigs[si].nfs_name == p.name then { target_index = si }
+                si += 1
+            }
+            if target_index < 0 then {
+                stage1_native_fail("closure target `" + p.name + "` is not defined in function `" + b.nb_func + "`")
+            }
+            let nfields = 1 + p.captures.length()
+            stage1_native_emit_record_alloc(b, 8 * nfields)
+            stage1_native_emit_mov_rr(b, 8, 0)
+            stage1_native_emit_mov_r_imm64(b, 1, target_index)
+            stage1_native_emit_store_r64_base_disp(b, 8, 0, 1)
+            let mutable j = 0
+            while j < p.captures.length() {
+                stage1_native_emit_load_slot(b, p.captures[j], 1)
+                stage1_native_emit_store_r64_base_disp(b, 8, 8 * (j + 1), 1)
+                j += 1
+            }
+            stage1_native_emit_store_slot(b, p.dst, 8)
+            b.nb_string_slots[p.dst] = false
+            b.nb_list_string_slots[p.dst] = false
+            b.nb_thrown_slots[p.dst] = false
+            b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+        }
+        Stage1XirInstr.i_call_closure(payload: p) => {
+            let nargs = p.args.length()
+            let mutable argv: [Stage1NativeStringFormula] = []
+            let mutable argl: [Stage1NativeStringFormula] = []
+            let mutable aj = 0
+            while aj < nargs {
+                let a = p.args[aj].slot
+                if a >= 0 and a < b.nb_nslots and b.nb_string_slots[a] then {
+                    argv.push(stage1_native_formula_const())
+                } else {
+                    argv.push(stage1_native_formula_zero())
+                }
+                if a >= 0 and a < b.nb_nslots and b.nb_list_string_slots[a] then {
+                    argl.push(stage1_native_formula_const())
+                } else {
+                    argl.push(stage1_native_formula_zero())
+                }
+                aj += 1
+            }
+            let mutable result_formula = stage1_native_formula_zero()
+            let mutable ci = 0
+            while ci < b.nb_sigs.length() {
+                let applied = stage1_native_formula_apply(b.nb_sigs[ci].nfs_ret_formula, argv, argl)
+                result_formula = stage1_native_formula_merge(result_formula, applied)
+                ci += 1
+            }
+            let merge = stage1_native_new_internal_label(b)
+            let trap = stage1_native_new_internal_label(b)
+            stage1_native_emit_load_slot(b, p.fn, 10)
+            stage1_native_emit_mov_r64_deref(b, 0, 10)
+            let mutable ti = 0
+            while ti < b.nb_closure_targets.length() {
+                let target_idx = b.nb_closure_targets[ti]
+                let next = stage1_native_new_internal_label(b)
+                stage1_native_emit_mov_r32_imm32(b, 11, target_idx)
+                stage1_native_emit_alu_rr(b, 0x39, 0, 11)
+                stage1_native_emit_jcc_to(b, 0x5, next)
+                if target_idx >= 0 and target_idx < b.nb_sigs.length() then {
+                    let sig = b.nb_sigs[target_idx]
+                    let nparams = sig.nfs_param_kinds.length()
+                    let ncap = nparams - nargs
+                    if ncap < 0 or nparams > 4 then {
+                        stage1_native_fail("closure call arity mismatch for target `" + sig.nfs_name + "` in function `" + b.nb_func + "`")
+                    }
+                    let mutable pi = 0
+                    while pi < nparams {
+                        let reg = stage1_native_param_reg(b.nb_target, pi)
+                        if pi < ncap then {
+                            stage1_native_emit_mov_r64_base_disp(b, reg, 10, 8 * (1 + pi))
+                        } else {
+                            stage1_native_emit_load_slot(b, p.args[pi - ncap].slot, reg)
+                        }
+                        pi += 1
+                    }
+                    stage1_native_emit_call_named(b, sig.nfs_name)
+                    stage1_native_emit_jmp_to(b, merge)
+                }
+                stage1_native_define_internal_label(b, next)
+                ti += 1
+            }
+            stage1_native_define_internal_label(b, trap)
+            stage1_native_emit_u8(b, 0x0F)
+            stage1_native_emit_u8(b, 0x0B)
+            stage1_native_emit_alu_rr(b, 0x31, 0, 0)
+            stage1_native_define_internal_label(b, merge)
+            stage1_native_emit_store_slot(b, p.dst, 0)
+            let ret_str = stage1_native_formula_may(result_formula)
+            if p.dst >= 0 and p.dst < b.nb_nslots then {
+                b.nb_string_slots[p.dst] = ret_str
+                b.nb_list_string_slots[p.dst] = false
+                b.nb_thrown_slots[p.dst] = false
                 b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
             }
         }
         Stage1XirInstr.i_to_string_value(payload: p) => {
-            if p.src < 0 or p.src >= b.nb_nslots or not b.nb_string_slots[p.src] then {
-                stage1_native_fail("instruction i_to_string_value supports only string values in function `" + b.nb_func + "`")
+            if p.src < 0 or p.src >= b.nb_nslots then {
+                stage1_native_fail("i_to_string_value src slot out of range in function `" + b.nb_func + "`")
             }
             let tostr_dst_kind = stage1_native_kind_at(b.nb_kinds, p.dst)
             let tostr_dst_type = stage1_native_slot_type_at(b, p.dst)
@@ -4059,18 +5064,16 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             if stage1_native_kind_is_known_nonfloat(tostr_dst_kind) then {
                 stage1_native_fail("instruction i_to_string_value cannot store its result in non-string slot t" + string(p.dst) + " (kind " + stage1_native_kind_label(tostr_dst_kind) + ") in function `" + b.nb_func + "`")
             }
-            stage1_native_emit_load_slot(b, p.src, 0)
+            stage1_native_emit_value_to_string_call(b, p.src)
             stage1_native_emit_store_slot(b, p.dst, 0)
             if p.dst >= 0 and p.dst < b.nb_nslots then {
                 b.nb_string_slots[p.dst] = true
+                b.nb_list_string_slots[p.dst] = false
+                b.nb_thrown_slots[p.dst] = false
                 b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
             }
         }
         Stage1XirInstr.i_record_new(payload: p) => {
-            if b.nb_in_init_body then {
-                stage1_native_fail("record and choice instructions are not supported in init_body (constant initializers) by stage1_native (instruction: "
-                    + stage1_xir.instr_text(instr) + ")")
-            }
             if p.dst < 0 or p.dst >= b.nb_nslots then {
                 stage1_native_fail("i_record_new dst slot t" + string(p.dst) + " out of range in function `" + b.nb_func + "` (slots=" + string(b.nb_nslots) + ")")
             }
@@ -4140,10 +5143,6 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             }
         }
         Stage1XirInstr.i_typed_field_get(payload: p) => {
-            if b.nb_in_init_body then {
-                stage1_native_fail("record and choice instructions are not supported in init_body (constant initializers) by stage1_native (instruction: "
-                    + stage1_xir.instr_text(instr) + ")")
-            }
             if p.dst < 0 or p.dst >= b.nb_nslots then {
                 stage1_native_fail("i_typed_field_get dst slot t" + string(p.dst) + " out of range in function `" + b.nb_func + "` (slots=" + string(b.nb_nslots) + ")")
             }
@@ -4196,10 +5195,6 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             }
         }
         Stage1XirInstr.i_typed_field_set(payload: p) => {
-            if b.nb_in_init_body then {
-                stage1_native_fail("record and choice instructions are not supported in init_body (constant initializers) by stage1_native (instruction: "
-                    + stage1_xir.instr_text(instr) + ")")
-            }
             if p.obj < 0 or p.obj >= b.nb_nslots then {
                 stage1_native_fail("i_typed_field_set obj slot t" + string(p.obj) + " out of range in function `" + b.nb_func + "` (slots=" + string(b.nb_nslots) + ")")
             }
@@ -4296,9 +5291,6 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             stage1_native_emit_store_r64_base_disp(b, 0, 8 * idx, 1)
         }
         Stage1XirInstr.i_choice_new(payload: p) => {
-            if b.nb_in_init_body then {
-                stage1_native_fail("choice instructions are not supported in init_body by stage1_native")
-            }
             if p.dst < 0 or p.dst >= b.nb_nslots then {
                 stage1_native_fail("i_choice_new dst slot out of range in function `" + b.nb_func + "`")
             }
@@ -4340,9 +5332,6 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
         }
         Stage1XirInstr.i_make_tuple(payload: p) => {
-            if b.nb_in_init_body then {
-                stage1_native_fail("tuple instructions are not supported in init_body by stage1_native")
-            }
             if p.dst < 0 or p.dst >= b.nb_nslots then {
                 stage1_native_fail("i_make_tuple dst slot out of range in function `" + b.nb_func + "`")
             }
@@ -4386,36 +5375,125 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             stage1_native_emit_u8(b, 0x0B)
             stage1_native_emit_return_none(b)
         }
+    Stage1XirInstr.i_method_call(payload: p) => {
+        let arg0 = stage1_native_param_reg(b.nb_target, 0)
+        let arg1 = stage1_native_param_reg(b.nb_target, 1)
+        if p.name == "length" then {
+            if b.nb_string_slots[p.receiver] then {
+                stage1_native_emit_load_slot(b, p.receiver, 0)
+                stage1_native_emit_string_length(b)
+            } else {
+                stage1_native_emit_load_slot(b, p.receiver, 10)
+                stage1_native_emit_mov_r64_deref(b, 0, 10)
+            }
+            stage1_native_emit_store_slot(b, p.dst, 0)
+            if p.dst >= 0 and p.dst < b.nb_nslots then {
+                b.nb_string_slots[p.dst] = false
+                b.nb_list_string_slots[p.dst] = false
+                b.nb_thrown_slots[p.dst] = false
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
+            return
+        }
+        if p.name == "to_string" then {
+            if b.nb_string_slots[p.receiver] then {
+                stage1_native_emit_load_slot(b, p.receiver, 0)
+            } else {
+                stage1_native_emit_load_slot(b, p.receiver, arg0)
+                stage1_native_emit_call_named(b, STAGE1_NATIVE_BUILDER_TO_STRING_HELPER)
+            }
+            stage1_native_emit_store_slot(b, p.dst, 0)
+            if p.dst >= 0 and p.dst < b.nb_nslots then {
+                b.nb_string_slots[p.dst] = true
+                b.nb_list_string_slots[p.dst] = false
+                b.nb_thrown_slots[p.dst] = false
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
+            return
+        }
+        if p.name == "clear" then {
+            stage1_native_emit_load_slot(b, p.receiver, arg0)
+            stage1_native_emit_call_named(b, STAGE1_NATIVE_BUILDER_CLEAR_HELPER)
+            if p.dst >= 0 and p.dst < b.nb_nslots then {
+                stage1_native_emit_alu_rr(b, 0x31, 0, 0)
+                stage1_native_emit_store_slot(b, p.dst, 0)
+                b.nb_string_slots[p.dst] = false
+                b.nb_list_string_slots[p.dst] = false
+                b.nb_thrown_slots[p.dst] = false
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
+            return
+        }
+        if p.name == "append" or p.name == "append_string" or p.name == "append_integer" or p.name == "append_char" then {
+            if p.args.length() != 1 then {
+                stage1_native_fail("method `" + p.name + "` expects 1 argument in function `" + b.nb_func + "`")
+            }
+            stage1_native_emit_value_to_string_call(b, p.args[0])
+            stage1_native_emit_mov_rr(b, arg1, 0)
+            stage1_native_emit_load_slot(b, p.receiver, arg0)
+            stage1_native_emit_call_named(b, STAGE1_NATIVE_BUILDER_APPEND_STR_HELPER)
+            if p.dst >= 0 and p.dst < b.nb_nslots then {
+                stage1_native_emit_alu_rr(b, 0x31, 0, 0)
+                stage1_native_emit_store_slot(b, p.dst, 0)
+                b.nb_string_slots[p.dst] = false
+                b.nb_list_string_slots[p.dst] = false
+                b.nb_thrown_slots[p.dst] = false
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
+            return
+        }
+        if p.name == "append_byte" then {
+            if p.args.length() != 1 then {
+                stage1_native_fail("method `append_byte` expects 1 argument in function `" + b.nb_func + "`")
+            }
+            stage1_native_emit_load_slot(b, p.receiver, arg0)
+            stage1_native_emit_load_slot(b, p.args[0], arg1)
+            stage1_native_emit_call_named(b, STAGE1_NATIVE_BUILDER_APPEND_BYTE_HELPER)
+            if p.dst >= 0 and p.dst < b.nb_nslots then {
+                stage1_native_emit_alu_rr(b, 0x31, 0, 0)
+                stage1_native_emit_store_slot(b, p.dst, 0)
+                b.nb_string_slots[p.dst] = false
+                b.nb_list_string_slots[p.dst] = false
+                b.nb_thrown_slots[p.dst] = false
+                b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+            }
+            return
+        }
+        stage1_native_fail("unsupported method `" + p.name + "` in function `" + b.nb_func + "`")
+    }
         Stage1XirInstr.i_builtin(payload: p) => {
             if p.name == "print" then {
                 if p.args.length() != 1 then {
                     stage1_native_fail("builtin `print` expects 1 argument, got " + string(p.args.length()))
                 }
                 let print_slot = p.args[0]
-                if print_slot < 0 or print_slot >= b.nb_nslots or not b.nb_string_slots[print_slot] then {
-                    stage1_native_fail("builtin `print` requires a string argument (slot t" + string(print_slot) + " is not a known string) in function `" + b.nb_func + "`")
+                if print_slot < 0 or print_slot >= b.nb_nslots then {
+                    stage1_native_fail("builtin `print` argument slot out of range in function `" + b.nb_func + "`")
                 }
-                if stage1_native_target_is_linux(b.nb_target) then {
-                    stage1_native_emit_linux_print(b, p.args[0])
-                    if p.dst >= 0 and p.dst < b.nb_nslots then {
-                        stage1_native_emit_mov_r_imm64(b, 0, 0)
-                        stage1_native_emit_store_slot(b, p.dst, 0)
-                        b.nb_string_slots[p.dst] = false
-                        b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+                if b.nb_string_slots[print_slot] then {
+                    if stage1_native_target_is_linux(b.nb_target) then {
+                        stage1_native_emit_linux_print(b, print_slot)
+                    } else {
+                        let arg0 = stage1_native_param_reg(b.nb_target, 0)
+                        stage1_native_emit_load_slot(b, print_slot, arg0)
+                        stage1_native_emit_call_named(b, "__x_native_print_string")
                     }
-                    return
+                } else {
+                    stage1_native_emit_value_to_string_call(b, print_slot)
+                    if stage1_native_target_is_linux(b.nb_target) then {
+                        stage1_native_emit_linux_write_ptr_rax(b, true)
+                    } else {
+                        let arg0 = stage1_native_param_reg(b.nb_target, 0)
+                        stage1_native_emit_mov_rr(b, arg0, 0)
+                        stage1_native_emit_call_named(b, "__x_native_print_string")
+                    }
                 }
-                stage1_native_emit_load_slot(b, p.args[0], 1)
-                let offset = stage1_native_emit_call_placeholder(b)
-                b.nb_calls.push(Stage1NativeCallSite(
-                    nc_offset: offset,
-                    nc_next: offset + 4,
-                    nc_target: "__x_native_print_string",
-                    nc_resolved: Option.none))
                 if p.dst >= 0 and p.dst < b.nb_nslots then {
                     stage1_native_emit_mov_r_imm64(b, 0, 0)
                     stage1_native_emit_store_slot(b, p.dst, 0)
                     b.nb_string_slots[p.dst] = false
+                    b.nb_list_string_slots[p.dst] = false
+                    b.nb_thrown_slots[p.dst] = false
                     b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
                 }
                 return
@@ -4425,24 +5503,33 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
                     stage1_native_fail("builtin `write_string` expects 1 argument, got " + string(p.args.length()))
                 }
                 let ws_slot = p.args[0]
-                if ws_slot < 0 or ws_slot >= b.nb_nslots or not b.nb_string_slots[ws_slot] then {
-                    stage1_native_fail("builtin `write_string` requires a string argument (slot t" + string(ws_slot) + " is not a known string) in function `" + b.nb_func + "`")
+                if ws_slot < 0 or ws_slot >= b.nb_nslots then {
+                    stage1_native_fail("builtin `write_string` argument slot out of range in function `" + b.nb_func + "`")
                 }
-                if stage1_native_target_is_linux(b.nb_target) then {
-                    stage1_native_emit_linux_write_string(b, ws_slot)
+                if b.nb_string_slots[ws_slot] then {
+                    if stage1_native_target_is_linux(b.nb_target) then {
+                        stage1_native_emit_linux_write_string(b, ws_slot)
+                    } else {
+                        let arg0 = stage1_native_param_reg(b.nb_target, 0)
+                        stage1_native_emit_load_slot(b, ws_slot, arg0)
+                        stage1_native_emit_call_named(b, "__x_native_write_string")
+                    }
                 } else {
-                    stage1_native_emit_load_slot(b, ws_slot, 1)
-                    let offset = stage1_native_emit_call_placeholder(b)
-                    b.nb_calls.push(Stage1NativeCallSite(
-                        nc_offset: offset,
-                        nc_next: offset + 4,
-                        nc_target: "__x_native_write_string",
-                        nc_resolved: Option.none))
+                    stage1_native_emit_value_to_string_call(b, ws_slot)
+                    if stage1_native_target_is_linux(b.nb_target) then {
+                        stage1_native_emit_linux_write_ptr_rax(b, false)
+                    } else {
+                        let arg0 = stage1_native_param_reg(b.nb_target, 0)
+                        stage1_native_emit_mov_rr(b, arg0, 0)
+                        stage1_native_emit_call_named(b, "__x_native_write_string")
+                    }
                 }
                 if p.dst >= 0 and p.dst < b.nb_nslots then {
                     stage1_native_emit_mov_r_imm64(b, 0, 0)
                     stage1_native_emit_store_slot(b, p.dst, 0)
                     b.nb_string_slots[p.dst] = false
+                    b.nb_list_string_slots[p.dst] = false
+                    b.nb_thrown_slots[p.dst] = false
                     b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
                 }
                 return
@@ -4508,6 +5595,78 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
                     stage1_native_emit_store_slot(b, p.dst, 0)
                     b.nb_string_slots[p.dst] = false
                     b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+                }
+                return
+            }
+            if p.name == "new_string_builder" or p.name == "StringBuilder" then {
+                stage1_native_emit_call_named(b, STAGE1_NATIVE_BUILDER_NEW_HELPER)
+                stage1_native_emit_store_slot(b, p.dst, 0)
+                if p.dst >= 0 and p.dst < b.nb_nslots then {
+                    b.nb_string_slots[p.dst] = false
+                    b.nb_list_string_slots[p.dst] = false
+                    b.nb_thrown_slots[p.dst] = false
+                    b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+                }
+                return
+            }
+            if p.name == "format_fixed" or p.name == "strings.fixed" or p.name == "_runtime_format_fixed" then {
+                if p.args.length() != 2 then {
+                    stage1_native_fail("builtin `" + p.name + "` expects 2 arguments in function `" + b.nb_func + "`")
+                }
+                let arg0 = stage1_native_param_reg(b.nb_target, 0)
+                let arg1 = stage1_native_param_reg(b.nb_target, 1)
+                stage1_native_emit_load_slot(b, p.args[0], arg0)
+                stage1_native_emit_load_slot(b, p.args[1], arg1)
+                stage1_native_emit_call_named(b, STAGE1_NATIVE_FLOAT_TO_STRING_HELPER)
+                stage1_native_emit_store_slot(b, p.dst, 0)
+                if p.dst >= 0 and p.dst < b.nb_nslots then {
+                    b.nb_string_slots[p.dst] = true
+                    b.nb_list_string_slots[p.dst] = false
+                    b.nb_thrown_slots[p.dst] = false
+                    b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+                }
+                return
+            }
+            if p.name == "argument_integer" then {
+                if p.args.length() != 2 then {
+                    stage1_native_fail("builtin `argument_integer` expects 2 arguments in function `" + b.nb_func + "`")
+                }
+                stage1_native_emit_mov_r32_imm32(b, 0, 0)
+                stage1_native_emit_store_slot(b, p.dst, 0)
+                if p.dst >= 0 and p.dst < b.nb_nslots then {
+                    b.nb_string_slots[p.dst] = false
+                    b.nb_list_string_slots[p.dst] = false
+                    b.nb_thrown_slots[p.dst] = false
+                    b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+                }
+                return
+            }
+            if p.name == "abs" then {
+                if p.args.length() != 1 then {
+                    stage1_native_fail("builtin `abs` expects 1 argument in function `" + b.nb_func + "`")
+                }
+                let ak = stage1_native_kind_at(b.nb_kinds, p.args[0])
+                if stage1_native_kind_is_float(ak) or stage1_native_slot_type_at(b, p.args[0]) == STAGE1_NATIVE_SLOT_TYPE_FLOAT then {
+                    stage1_native_emit_load_slot(b, p.args[0], 0)
+                    stage1_native_emit_mov_r_imm64(b, 1, -9223372036854775807 - 1)
+                    stage1_native_emit_alu_rr(b, 0x31, 0, 1)
+                    stage1_native_emit_store_slot(b, p.dst, 0)
+                    b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_FLOAT
+                } else {
+                    stage1_native_emit_load_slot(b, p.args[0], 0)
+                    let neg = stage1_native_new_internal_label(b)
+                    let done = stage1_native_new_internal_label(b)
+                    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+                    stage1_native_emit_jcc_to(b, 0x9, done)
+                    stage1_native_emit_unary_f7(b, 3, 0)
+                    stage1_native_define_internal_label(b, done)
+                    stage1_native_emit_store_slot(b, p.dst, 0)
+                    b.nb_slot_types[p.dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+                }
+                if p.dst >= 0 and p.dst < b.nb_nslots then {
+                    b.nb_string_slots[p.dst] = false
+                    b.nb_list_string_slots[p.dst] = false
+                    b.nb_thrown_slots[p.dst] = false
                 }
                 return
             }
@@ -4596,13 +5755,38 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             stage1_native_emit_mov_r_imm64(b, 1, addr)
             stage1_native_emit_store_r64_deref(b, 1, 0)
         }
-        Stage1XirInstr.i_jump_if_throw(label: _label) => {
-            // Accepted subset calls cannot throw, so the throw flag is
-            // statically clear; this matches the LLVM prototype lowering.
+        Stage1XirInstr.i_set_throw(src: src) => {
+            stage1_native_emit_set_throw_state(b, src)
+        }
+        Stage1XirInstr.i_throw(src: src) => {
+            stage1_native_emit_set_throw_state(b, src)
+            stage1_native_emit_return_none(b)
+        }
+        Stage1XirInstr.i_clear_throw => {
+            stage1_native_emit_alu_rr(b, 0x31, 0, 0)
+            stage1_native_emit_mov_r_imm64(b, 1, b.nb_heap_state_address + STAGE1_NATIVE_THROW_FLAG_OFFSET)
+            stage1_native_emit_store_r64_deref(b, 1, 0)
+        }
+        Stage1XirInstr.i_get_thrown(dst: dst) => {
+            if dst < 0 or dst >= b.nb_nslots then {
+                stage1_native_fail("i_get_thrown dst slot out of range in function `" + b.nb_func + "`")
+            }
+            stage1_native_emit_mov_r_imm64(b, 1, b.nb_heap_state_address + STAGE1_NATIVE_THROW_VALUE_OFFSET)
+            stage1_native_emit_mov_r64_deref(b, 0, 1)
+            stage1_native_emit_store_slot(b, dst, 0)
+            b.nb_string_slots[dst] = false
+            b.nb_list_string_slots[dst] = false
+            b.nb_thrown_slots[dst] = true
+            b.nb_slot_types[dst] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+        }
+        Stage1XirInstr.i_jump_if_throw(label: label) => {
+            stage1_native_emit_mov_r_imm64(b, 1, b.nb_heap_state_address + STAGE1_NATIVE_THROW_FLAG_OFFSET)
+            stage1_native_emit_mov_r64_deref(b, 0, 1)
+            stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+            let offset = stage1_native_emit_jcc_placeholder(b, 0x5)
+            b.nb_fixups.push(Stage1NativeFixup(nfx_offset: offset, nfx_label: label))
         }
         Stage1XirInstr.i_rethrow => {
-            stage1_native_emit_u8(b, 0x0F)
-            stage1_native_emit_u8(b, 0x0B)
             stage1_native_emit_return_none(b)
         }
         _ => {
@@ -4616,9 +5800,6 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
 function stage1_native_validate_function(func: Stage1XirFunc, target: Stage1NativeTarget) {
     if func.xnaked then {
         stage1_native_fail("naked function `" + func.xname + "` is not supported")
-    }
-    if func.xcapture_count != 0 then {
-        stage1_native_fail("closure captures are not supported in function `" + func.xname + "`")
     }
     if func.xnslots < 0 or func.xnslots > 1048576 then {
         stage1_native_fail("invalid slot count " + string(func.xnslots) + " in function `" + func.xname + "`")
@@ -4655,10 +5836,12 @@ function stage1_native_build_function(
     records: [Stage1XirRecordMeta],
     record_field_kinds: [Stage1NativeRecordFieldKind],
     record_field_strings: [boolean],
-    release: boolean = false) -> Stage1NativeFunction {
+    release: boolean = false,
+    closure_targets: [integer] = [],
+    heap_state_address: integer = 0) -> Stage1NativeFunction {
     stage1_native_validate_function(func, target)
     let frame_size = stage1_native_frame_size(func.xnslots)
-    let mutable b = stage1_native_builder_new(target, func.xnslots, func.xname, string_table, string_offsets, data_address, has_data, func.xslot_kinds, globals, global_is_string, global_kinds, globals_address, func.xret_kind, sigs, records, record_field_kinds, record_field_strings, false, release)
+    let mutable b = stage1_native_builder_new(target, func.xnslots, func.xname, string_table, string_offsets, data_address, has_data, func.xslot_kinds, globals, global_is_string, global_kinds, globals_address, func.xret_kind, sigs, records, record_field_kinds, record_field_strings, false, release, closure_targets, heap_state_address)
     // Seed parameter string provenance from the program-wide analysis so
     // comparisons/length/print on string parameters work inside callees.
     when stage1_native_find_sig(sigs, func.xname) is {
@@ -4670,6 +5853,12 @@ function stage1_native_build_function(
                     if pslot >= 0 and pslot < func.xnslots then {
                         b.nb_string_slots[pslot] = true
                         b.nb_slot_types[pslot] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
+                    }
+                }
+                if psi < sig.nfs_param_lists.length() and sig.nfs_param_lists[psi] then {
+                    let pslot = func.xparams[psi]
+                    if pslot >= 0 and pslot < func.xnslots then {
+                        b.nb_list_string_slots[pslot] = true
                     }
                 }
                 psi += 1
@@ -4759,7 +5948,9 @@ function stage1_native_build_init_function(
     records: [Stage1XirRecordMeta],
     record_field_kinds: [Stage1NativeRecordFieldKind],
     record_field_strings: [boolean],
-    release: boolean = false) -> Stage1NativeFunction {
+    release: boolean = false,
+    closure_targets: [integer] = [],
+    heap_state_address: integer = 0) -> Stage1NativeFunction {
     if init_slots < 0 or init_slots > 1048576 then {
         stage1_native_fail("invalid init slot count " + string(init_slots))
     }
@@ -4772,7 +5963,8 @@ function stage1_native_build_init_function(
     let mutable b = stage1_native_builder_new(
         target, nslots, STAGE1_NATIVE_INIT_FUNCTION_NAME, string_table, string_offsets,
         data_address, has_data, empty_kinds, globals, global_is_string, global_kinds, globals_address,
-        Stage1XirScalarKind.sk_unknown, sigs, records, record_field_kinds, record_field_strings, true, release)
+        Stage1XirScalarKind.sk_unknown, sigs, records, record_field_kinds, record_field_strings, true, release,
+        closure_targets, heap_state_address)
     stage1_native_emit_prologue(b, frame_size)
     let mutable i = 0
     while i < init_body.length() {
@@ -5027,6 +6219,8 @@ function stage1_native_helper_builder(name: string, target: Stage1NativeTarget) 
         nb_has_data: false,
         nb_kinds: empty_kinds,
         nb_string_slots: [],
+        nb_list_string_slots: [],
+        nb_thrown_slots: [],
         nb_slot_types: [],
         nb_synth_next: STAGE1_NATIVE_SYNTH_LABEL_BASE,
         nb_globals: empty_globals,
@@ -5041,7 +6235,9 @@ function stage1_native_helper_builder(name: string, target: Stage1NativeTarget) 
         nb_in_init_body: false,
         nb_release: false,
         nb_const_known: [],
-        nb_const_values: [])
+        nb_const_values: [],
+        nb_closure_targets: [],
+        nb_heap_state_address: 0)
 }
 
 // Emits the Win64 print helper:
@@ -5080,6 +6276,8 @@ function stage1_native_build_print_helper() -> Stage1NativeHelper {
         nb_has_data: false,
         nb_kinds: empty_kinds,
         nb_string_slots: [],
+        nb_list_string_slots: [],
+        nb_thrown_slots: [],
         nb_slot_types: [],
         nb_synth_next: STAGE1_NATIVE_SYNTH_LABEL_BASE,
         nb_globals: empty_globals,
@@ -5094,7 +6292,9 @@ function stage1_native_build_print_helper() -> Stage1NativeHelper {
         nb_in_init_body: false,
         nb_release: false,
         nb_const_known: [],
-        nb_const_values: [])
+        nb_const_values: [],
+        nb_closure_targets: [],
+        nb_heap_state_address: 0)
     let mutable external_calls: [Stage1NativeExternalCall] = []
     stage1_native_emit_prologue(b, 80)
     // mov [rbp-8], rcx  (save NativeString pointer)
@@ -5880,6 +7080,1106 @@ function stage1_native_build_slice_helper(target: Stage1NativeTarget) -> Stage1N
     return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
 }
 
+
+// Emits a tiny helper to append one immediate byte through rdi and advance it.
+function stage1_native_emit_putc_imm(mutable b: Stage1NativeBuilder, code: integer) {
+    stage1_native_emit_mov_r32_imm32(b, 11, code)
+    stage1_native_emit_store_byte_base(b, 7, 11)
+    stage1_native_emit_alu64_imm8(b, 0, 7, 1)
+}
+
+function stage1_native_emit_putc_reg(mutable b: Stage1NativeBuilder, reg: integer) {
+    stage1_native_emit_alu64_imm8(b, 0, reg, 48)
+    stage1_native_emit_store_byte_base(b, 7, reg)
+    stage1_native_emit_alu64_imm8(b, 0, 7, 1)
+}
+
+function stage1_native_emit_add_imm64(mutable b: Stage1NativeBuilder, reg: integer, value: integer) {
+    if value >= -128 and value <= 127 then {
+        stage1_native_emit_alu64_imm8(b, 0, reg, value)
+    } else if reg == 11 then {
+        stage1_native_emit_mov_r_imm64(b, 10, value)
+        stage1_native_emit_alu_rr(b, 0x01, reg, 10)
+    } else {
+        stage1_native_emit_mov_r_imm64(b, 11, value)
+        stage1_native_emit_alu_rr(b, 0x01, reg, 11)
+    }
+}
+
+function stage1_native_emit_load_f64_const(mutable b: Stage1NativeBuilder, xmm: integer, bits: integer) {
+    stage1_native_emit_mov_r_imm64(b, 11, bits)
+    stage1_native_emit_movq_xmm_gpr(b, xmm, 11)
+}
+
+function stage1_native_emit_cvttsd2si_rax_xmm0(mutable b: Stage1NativeBuilder) {
+    stage1_native_emit_u8(b, 0xF2)
+    stage1_native_emit_rex(b, true, false, false, false)
+    stage1_native_emit_u8(b, 0x0F)
+    stage1_native_emit_u8(b, 0x2C)
+    stage1_native_emit_modrm(b, 3, 0, 0)
+}
+
+function stage1_native_emit_div_rax_by_reg(mutable b: Stage1NativeBuilder, reg: integer) {
+    stage1_native_emit_rex(b, true, false, false, reg >= 8)
+    stage1_native_emit_u8(b, 0xF7)
+    stage1_native_emit_modrm(b, 3, 6, reg)
+}
+
+// Emits a copy loop: rsi = source, rdi = dest, rcx = count.
+function stage1_native_emit_copy_loop(mutable b: Stage1NativeBuilder) {
+    let lp = stage1_native_new_internal_label(b)
+    let done = stage1_native_new_internal_label(b)
+    stage1_native_define_internal_label(b, lp)
+    stage1_native_emit_alu_rr(b, 0x85, 1, 1)
+    stage1_native_emit_jcc_to(b, 0x4, done)
+    stage1_native_emit_movzx_byte_base_disp(b, 11, 6, 0)
+    stage1_native_emit_store_byte_base(b, 7, 11)
+    stage1_native_emit_alu64_imm8(b, 0, 6, 1)
+    stage1_native_emit_alu64_imm8(b, 0, 7, 1)
+    stage1_native_emit_alu64_imm8(b, 5, 1, 1)
+    stage1_native_emit_jmp_to(b, lp)
+    stage1_native_define_internal_label(b, done)
+}
+
+// __x_native_i64_to_string(value: i64) -> *NativeString
+function stage1_native_build_i64_to_string_helper(target: Stage1NativeTarget) -> Stage1NativeHelper {
+    let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_I64_TO_STRING_HELPER, target)
+    let lp = stage1_native_new_internal_label(b)
+    let after = stage1_native_new_internal_label(b)
+    let not_neg = stage1_native_new_internal_label(b)
+    let no_sign = stage1_native_new_internal_label(b)
+    stage1_native_emit_prologue(b, 96)
+    stage1_native_emit_mov_rr(b, 0, stage1_native_param_reg(target, 0))
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -8)
+    stage1_native_emit_mov_r32_imm32(b, 0, 0)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -16)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -8)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x9, not_neg)
+    stage1_native_emit_mov_r32_imm32(b, 11, 1)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -16)
+    stage1_native_emit_unary_f7(b, 3, 0)
+    stage1_native_define_internal_label(b, not_neg)
+    // rsi = end pointer rbp - 48 (digits grow downward from here)
+    stage1_native_emit_mov_rr(b, 6, 5)
+    stage1_native_emit_alu64_imm8(b, 0, 6, -48)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x5, lp)
+    stage1_native_emit_alu64_imm8(b, 0, 6, -1)
+    stage1_native_emit_mov_r32_imm32(b, 2, 48)
+    stage1_native_emit_store_byte_base(b, 6, 2)
+    stage1_native_emit_jmp_to(b, after)
+    stage1_native_define_internal_label(b, lp)
+    stage1_native_emit_alu_rr(b, 0x31, 2, 2)
+    stage1_native_emit_mov_r32_imm32(b, 1, 10)
+    stage1_native_emit_u8(b, 0x48)
+    stage1_native_emit_u8(b, 0xF7)
+    stage1_native_emit_u8(b, 0xF1)
+    stage1_native_emit_alu64_imm8(b, 0, 2, 48)
+    stage1_native_emit_alu64_imm8(b, 0, 6, -1)
+    stage1_native_emit_store_byte_base(b, 6, 2)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x5, lp)
+    stage1_native_define_internal_label(b, after)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -16)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x4, no_sign)
+    stage1_native_emit_alu64_imm8(b, 0, 6, -1)
+    stage1_native_emit_mov_r32_imm32(b, 2, 45)
+    stage1_native_emit_store_byte_base(b, 6, 2)
+    stage1_native_define_internal_label(b, no_sign)
+    stage1_native_emit_rbp_mem(b, 0x89, 6, -24)
+    // len = (rbp - 48) - start
+    stage1_native_emit_mov_rr(b, 10, 5)
+    stage1_native_emit_alu64_imm8(b, 0, 10, -48)
+    stage1_native_emit_mov_rr(b, 0, 10)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -24)
+    stage1_native_emit_alu_rr(b, 0x29, 0, 1)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -40)
+    stage1_native_emit_alu64_imm8(b, 0, 0, 8)
+    stage1_native_emit_mov_rr(b, stage1_native_param_reg(target, 0), 0)
+    stage1_native_emit_call_named(b, STAGE1_NATIVE_HEAP_ALLOC_HELPER)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -40)
+    stage1_native_emit_store_r64_deref(b, 0, 1)
+    stage1_native_emit_rbp_mem(b, 0x8B, 6, -24)
+    stage1_native_emit_mov_rr(b, 7, 0)
+    stage1_native_emit_alu64_imm8(b, 0, 7, 8)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -40)
+    stage1_native_emit_copy_loop(b)
+    stage1_native_emit_epilogue(b)
+    stage1_native_resolve_fixups(b)
+    return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
+}
+
+// __x_native_bool_to_string(value: i64) -> *NativeString
+function stage1_native_build_bool_to_string_helper(target: Stage1NativeTarget) -> Stage1NativeHelper {
+    let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_BOOL_TO_STRING_HELPER, target)
+    let false_lbl = stage1_native_new_internal_label(b)
+    let alloc_lbl = stage1_native_new_internal_label(b)
+    let true_lbl = stage1_native_new_internal_label(b)
+    stage1_native_emit_prologue(b, 48)
+    stage1_native_emit_mov_rr(b, 0, stage1_native_param_reg(target, 0))
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -8)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x4, false_lbl)
+    stage1_native_define_internal_label(b, true_lbl)
+    stage1_native_emit_mov_r32_imm32(b, 11, 0x65757274)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -16)
+    stage1_native_emit_mov_r32_imm32(b, 11, 4)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -24)
+    stage1_native_emit_jmp_to(b, alloc_lbl)
+    stage1_native_define_internal_label(b, false_lbl)
+    stage1_native_emit_mov_r32_imm32(b, 11, 0x736C6166)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -16)
+    stage1_native_emit_mov_r32_imm32(b, 11, 101)
+    stage1_native_emit_store_byte_rbp_disp(b, -12, 11)
+    stage1_native_emit_mov_r32_imm32(b, 11, 5)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -24)
+    stage1_native_define_internal_label(b, alloc_lbl)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -24)
+    stage1_native_emit_alu64_imm8(b, 0, 0, 8)
+    stage1_native_emit_mov_rr(b, stage1_native_param_reg(target, 0), 0)
+    stage1_native_emit_call_named(b, STAGE1_NATIVE_HEAP_ALLOC_HELPER)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -24)
+    stage1_native_emit_store_r64_deref(b, 0, 1)
+    stage1_native_emit_mov_rr(b, 6, 5)
+    stage1_native_emit_alu64_imm8(b, 0, 6, -16)
+    stage1_native_emit_mov_rr(b, 7, 0)
+    stage1_native_emit_alu64_imm8(b, 0, 7, 8)
+    stage1_native_emit_copy_loop(b)
+    stage1_native_emit_epilogue(b)
+    stage1_native_resolve_fixups(b)
+    return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
+}
+
+// __x_native_char_to_string(cp: i64) -> *NativeString
+function stage1_native_build_char_to_string_helper(target: Stage1NativeTarget) -> Stage1NativeHelper {
+    let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_CHAR_TO_STRING_HELPER, target)
+    let repl = stage1_native_new_internal_label(b)
+    let not_sur = stage1_native_new_internal_label(b)
+    let len1 = stage1_native_new_internal_label(b)
+    let len2 = stage1_native_new_internal_label(b)
+    let len3 = stage1_native_new_internal_label(b)
+    let len4 = stage1_native_new_internal_label(b)
+    let built = stage1_native_new_internal_label(b)
+    stage1_native_emit_prologue(b, 64)
+    stage1_native_emit_mov_rr(b, 0, stage1_native_param_reg(target, 0))
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -8)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -16)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x8, repl)
+    stage1_native_emit_mov_r_imm64(b, 11, 1114111)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 11)
+    stage1_native_emit_jcc_to(b, 0xF, repl)
+    stage1_native_emit_mov_r_imm64(b, 11, 55296)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 11)
+    stage1_native_emit_jcc_to(b, 0xC, not_sur)
+    stage1_native_emit_mov_r_imm64(b, 11, 57343)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 11)
+    stage1_native_emit_jcc_to(b, 0xE, repl)
+    stage1_native_emit_jmp_to(b, not_sur)
+    stage1_native_define_internal_label(b, repl)
+    stage1_native_emit_mov_r_imm64(b, 0, 65533)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -16)
+    stage1_native_define_internal_label(b, not_sur)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -16)
+    stage1_native_emit_mov_r32_imm32(b, 1, 128)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 1)
+    stage1_native_emit_jcc_to(b, 0xC, len1)
+    stage1_native_emit_mov_r32_imm32(b, 1, 2048)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 1)
+    stage1_native_emit_jcc_to(b, 0xC, len2)
+    stage1_native_emit_mov_r32_imm32(b, 1, 65536)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 1)
+    stage1_native_emit_jcc_to(b, 0xC, len3)
+    stage1_native_emit_jmp_to(b, len4)
+    stage1_native_define_internal_label(b, len1)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -16)
+    stage1_native_emit_store_byte_rbp_disp(b, -32, 0)
+    stage1_native_emit_mov_r32_imm32(b, 11, 1)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -24)
+    stage1_native_emit_jmp_to(b, built)
+    stage1_native_define_internal_label(b, len2)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -16)
+    stage1_native_emit_mov_rr(b, 2, 0)
+    stage1_native_emit_shift64_imm8(b, 5, 2, 6)
+    stage1_native_emit_mov_r32_imm32(b, 11, 0xC0)
+    stage1_native_emit_alu_rr(b, 0x09, 2, 11)
+    stage1_native_emit_store_byte_rbp_disp(b, -32, 2)
+    stage1_native_emit_mov_rr(b, 2, 0)
+    stage1_native_emit_mov_r32_imm32(b, 11, 63)
+    stage1_native_emit_alu_rr(b, 0x21, 2, 11)
+    stage1_native_emit_mov_r32_imm32(b, 11, 0x80)
+    stage1_native_emit_alu_rr(b, 0x09, 2, 11)
+    stage1_native_emit_store_byte_rbp_disp(b, -31, 2)
+    stage1_native_emit_mov_r32_imm32(b, 11, 2)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -24)
+    stage1_native_emit_jmp_to(b, built)
+    stage1_native_define_internal_label(b, len3)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -16)
+    stage1_native_emit_mov_rr(b, 2, 0)
+    stage1_native_emit_shift64_imm8(b, 5, 2, 12)
+    stage1_native_emit_mov_r32_imm32(b, 11, 0xE0)
+    stage1_native_emit_alu_rr(b, 0x09, 2, 11)
+    stage1_native_emit_store_byte_rbp_disp(b, -32, 2)
+    stage1_native_emit_mov_rr(b, 2, 0)
+    stage1_native_emit_shift64_imm8(b, 5, 2, 6)
+    stage1_native_emit_mov_r32_imm32(b, 11, 63)
+    stage1_native_emit_alu_rr(b, 0x21, 2, 11)
+    stage1_native_emit_mov_r32_imm32(b, 11, 0x80)
+    stage1_native_emit_alu_rr(b, 0x09, 2, 11)
+    stage1_native_emit_store_byte_rbp_disp(b, -31, 2)
+    stage1_native_emit_mov_rr(b, 2, 0)
+    stage1_native_emit_mov_r32_imm32(b, 11, 63)
+    stage1_native_emit_alu_rr(b, 0x21, 2, 11)
+    stage1_native_emit_mov_r32_imm32(b, 11, 0x80)
+    stage1_native_emit_alu_rr(b, 0x09, 2, 11)
+    stage1_native_emit_store_byte_rbp_disp(b, -30, 2)
+    stage1_native_emit_mov_r32_imm32(b, 11, 3)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -24)
+    stage1_native_emit_jmp_to(b, built)
+    stage1_native_define_internal_label(b, len4)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -16)
+    stage1_native_emit_mov_rr(b, 2, 0)
+    stage1_native_emit_shift64_imm8(b, 5, 2, 18)
+    stage1_native_emit_mov_r32_imm32(b, 11, 0xF0)
+    stage1_native_emit_alu_rr(b, 0x09, 2, 11)
+    stage1_native_emit_store_byte_rbp_disp(b, -32, 2)
+    stage1_native_emit_mov_rr(b, 2, 0)
+    stage1_native_emit_shift64_imm8(b, 5, 2, 12)
+    stage1_native_emit_mov_r32_imm32(b, 11, 63)
+    stage1_native_emit_alu_rr(b, 0x21, 2, 11)
+    stage1_native_emit_mov_r32_imm32(b, 11, 0x80)
+    stage1_native_emit_alu_rr(b, 0x09, 2, 11)
+    stage1_native_emit_store_byte_rbp_disp(b, -31, 2)
+    stage1_native_emit_mov_rr(b, 2, 0)
+    stage1_native_emit_shift64_imm8(b, 5, 2, 6)
+    stage1_native_emit_mov_r32_imm32(b, 11, 63)
+    stage1_native_emit_alu_rr(b, 0x21, 2, 11)
+    stage1_native_emit_mov_r32_imm32(b, 11, 0x80)
+    stage1_native_emit_alu_rr(b, 0x09, 2, 11)
+    stage1_native_emit_store_byte_rbp_disp(b, -30, 2)
+    stage1_native_emit_mov_rr(b, 2, 0)
+    stage1_native_emit_mov_r32_imm32(b, 11, 63)
+    stage1_native_emit_alu_rr(b, 0x21, 2, 11)
+    stage1_native_emit_mov_r32_imm32(b, 11, 0x80)
+    stage1_native_emit_alu_rr(b, 0x09, 2, 11)
+    stage1_native_emit_store_byte_rbp_disp(b, -29, 2)
+    stage1_native_emit_mov_r32_imm32(b, 11, 4)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -24)
+    stage1_native_define_internal_label(b, built)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -24)
+    stage1_native_emit_alu64_imm8(b, 0, 0, 8)
+    stage1_native_emit_mov_rr(b, stage1_native_param_reg(target, 0), 0)
+    stage1_native_emit_call_named(b, STAGE1_NATIVE_HEAP_ALLOC_HELPER)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -24)
+    stage1_native_emit_store_r64_deref(b, 0, 1)
+    stage1_native_emit_mov_rr(b, 6, 5)
+    stage1_native_emit_alu64_imm8(b, 0, 6, -32)
+    stage1_native_emit_mov_rr(b, 7, 0)
+    stage1_native_emit_alu64_imm8(b, 0, 7, 8)
+    stage1_native_emit_copy_loop(b)
+    stage1_native_emit_epilogue(b)
+    stage1_native_resolve_fixups(b)
+    return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
+}
+
+// __x_native_list_new(cap: i64) -> header ptr  { len=0, cap, data }
+function stage1_native_build_list_new_helper(target: Stage1NativeTarget) -> Stage1NativeHelper {
+    let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_LIST_NEW_HELPER, target)
+    stage1_native_emit_prologue(b, 64)
+    stage1_native_emit_mov_rr(b, 0, stage1_native_param_reg(target, 0))
+    stage1_native_emit_alu64_imm8(b, 7, 0, 1)
+    let cap_ok = stage1_native_new_internal_label(b)
+    stage1_native_emit_jcc_to(b, 0xD, cap_ok)
+    stage1_native_emit_mov_r32_imm32(b, 0, 1)
+    stage1_native_define_internal_label(b, cap_ok)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -8)
+    stage1_native_emit_mov_rr(b, stage1_native_param_reg(target, 0), 0)
+    stage1_native_emit_call_named(b, STAGE1_NATIVE_GC_ALLOC_REFS_HELPER)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -16)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -8)
+    stage1_native_emit_mov_rr(b, stage1_native_param_reg(target, 0), 0)
+    stage1_native_emit_call_named(b, STAGE1_NATIVE_GC_ALLOC_REFS_HELPER)
+    stage1_native_emit_rbp_mem(b, 0x8B, 10, -16)
+    stage1_native_emit_alu_rr(b, 0x31, 11, 11)
+    stage1_native_emit_store_r64_base_disp(b, 10, 0, 11)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -8)
+    stage1_native_emit_store_r64_base_disp(b, 10, 8, 1)
+    stage1_native_emit_store_r64_base_disp(b, 10, 16, 0)
+    stage1_native_emit_mov_rr(b, 0, 10)
+    stage1_native_emit_epilogue(b)
+    stage1_native_resolve_fixups(b)
+    return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
+}
+
+// __x_native_list_get(list: ptr, idx: i64) -> value
+function stage1_native_build_list_get_helper(target: Stage1NativeTarget) -> Stage1NativeHelper {
+    let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_LIST_GET_HELPER, target)
+    let trap = stage1_native_new_internal_label(b)
+    let ok = stage1_native_new_internal_label(b)
+    stage1_native_emit_prologue(b, 0)
+    stage1_native_emit_mov_rr(b, 10, stage1_native_param_reg(target, 0))
+    stage1_native_emit_mov_rr(b, 1, stage1_native_param_reg(target, 1))
+    stage1_native_emit_alu_rr(b, 0x85, 1, 1)
+    stage1_native_emit_jcc_to(b, 0x8, trap)
+    stage1_native_emit_mov_r64_base_disp(b, 2, 10, 0)
+    stage1_native_emit_alu_rr(b, 0x39, 1, 2)
+    stage1_native_emit_jcc_to(b, 0xC, ok)
+    stage1_native_define_internal_label(b, trap)
+    stage1_native_emit_u8(b, 0x0F)
+    stage1_native_emit_u8(b, 0x0B)
+    stage1_native_emit_alu_rr(b, 0x31, 0, 0)
+    stage1_native_emit_epilogue(b)
+    stage1_native_define_internal_label(b, ok)
+    stage1_native_emit_mov_r64_base_disp(b, 11, 10, 16)
+    stage1_native_emit_mov_rr(b, 0, 1)
+    stage1_native_emit_shift64_imm8(b, 4, 0, 3)
+    stage1_native_emit_alu_rr(b, 0x01, 11, 0)
+    stage1_native_emit_mov_r64_deref(b, 0, 11)
+    stage1_native_emit_epilogue(b)
+    stage1_native_resolve_fixups(b)
+    return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
+}
+
+// __x_native_list_set(list: ptr, idx: i64, val: i64) -> void
+function stage1_native_build_list_set_helper(target: Stage1NativeTarget) -> Stage1NativeHelper {
+    let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_LIST_SET_HELPER, target)
+    let trap = stage1_native_new_internal_label(b)
+    let ok = stage1_native_new_internal_label(b)
+    stage1_native_emit_prologue(b, 0)
+    stage1_native_emit_mov_rr(b, 10, stage1_native_param_reg(target, 0))
+    stage1_native_emit_mov_rr(b, 1, stage1_native_param_reg(target, 1))
+    stage1_native_emit_alu_rr(b, 0x85, 1, 1)
+    stage1_native_emit_jcc_to(b, 0x8, trap)
+    stage1_native_emit_mov_r64_base_disp(b, 2, 10, 0)
+    stage1_native_emit_alu_rr(b, 0x39, 1, 2)
+    stage1_native_emit_jcc_to(b, 0xC, ok)
+    stage1_native_define_internal_label(b, trap)
+    stage1_native_emit_u8(b, 0x0F)
+    stage1_native_emit_u8(b, 0x0B)
+    stage1_native_emit_epilogue(b)
+    stage1_native_define_internal_label(b, ok)
+    stage1_native_emit_mov_r64_base_disp(b, 11, 10, 16)
+    stage1_native_emit_mov_rr(b, 0, 1)
+    stage1_native_emit_shift64_imm8(b, 4, 0, 3)
+    stage1_native_emit_alu_rr(b, 0x01, 11, 0)
+    stage1_native_emit_mov_rr(b, 0, stage1_native_param_reg(target, 2))
+    stage1_native_emit_store_r64_deref(b, 11, 0)
+    stage1_native_emit_epilogue(b)
+    stage1_native_resolve_fixups(b)
+    return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
+}
+
+// __x_native_list_slice(list, start, stop, kind) -> new list
+function stage1_native_build_list_slice_helper(target: Stage1NativeTarget) -> Stage1NativeHelper {
+    let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_LIST_SLICE_HELPER, target)
+    let trap = stage1_native_new_internal_label(b)
+    let kind_none = stage1_native_new_internal_label(b)
+    let kind_through = stage1_native_new_internal_label(b)
+    let end_done = stage1_native_new_internal_label(b)
+    let copy_loop = stage1_native_new_internal_label(b)
+    let copy_done = stage1_native_new_internal_label(b)
+    stage1_native_emit_prologue(b, 96)
+    let mutable ai = 0
+    while ai < 4 {
+        stage1_native_emit_mov_rr(b, 0, stage1_native_param_reg(target, ai))
+        stage1_native_emit_rbp_mem(b, 0x89, 0, -8 * (ai + 1))
+        ai += 1
+    }
+    // list at -8, start -16, stop -24, kind -32
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -16)
+    stage1_native_emit_alu_rr(b, 0x85, 1, 1)
+    stage1_native_emit_jcc_to(b, 0x8, trap)
+    stage1_native_emit_rbp_mem(b, 0x8B, 8, -8)
+    stage1_native_emit_mov_r64_deref(b, 9, 8)
+    // start <= len
+    stage1_native_emit_alu_rr(b, 0x39, 1, 9)
+    stage1_native_emit_jcc_to(b, 0x7, trap)
+    // kind == 0 -> end = len
+    stage1_native_emit_rbp_mem(b, 0x8B, 2, -32)
+    stage1_native_emit_alu_rr(b, 0x85, 2, 2)
+    stage1_native_emit_jcc_to(b, 0x4, kind_none)
+    // stop must be >=0
+    stage1_native_emit_rbp_mem(b, 0x8B, 10, -24)
+    stage1_native_emit_alu_rr(b, 0x85, 10, 10)
+    stage1_native_emit_jcc_to(b, 0x8, trap)
+    // kind == 1 until else must be 2
+    stage1_native_emit_alu64_imm8(b, 7, 2, 1)
+    stage1_native_emit_jcc_to(b, 0x5, kind_through)
+    // until: stop <= len, stop >= start
+    stage1_native_emit_alu_rr(b, 0x39, 10, 9)
+    stage1_native_emit_jcc_to(b, 0x7, trap)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -16)
+    stage1_native_emit_alu_rr(b, 0x39, 10, 1)
+    stage1_native_emit_jcc_to(b, 0x2, trap)
+    stage1_native_emit_rbp_mem(b, 0x89, 10, -24)
+    stage1_native_emit_jmp_to(b, end_done)
+    stage1_native_define_internal_label(b, kind_through)
+    stage1_native_emit_alu64_imm8(b, 7, 2, 2)
+    stage1_native_emit_jcc_to(b, 0x5, trap)
+    // through: stop < len, stop >= start, end = stop + 1
+    stage1_native_emit_alu_rr(b, 0x39, 10, 9)
+    stage1_native_emit_jcc_to(b, 0x3, trap)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -16)
+    stage1_native_emit_alu_rr(b, 0x39, 10, 1)
+    stage1_native_emit_jcc_to(b, 0x2, trap)
+    stage1_native_emit_alu64_imm8(b, 0, 10, 1)
+    stage1_native_emit_rbp_mem(b, 0x89, 10, -24)
+    stage1_native_emit_jmp_to(b, end_done)
+    stage1_native_define_internal_label(b, kind_none)
+    stage1_native_emit_rbp_mem(b, 0x89, 9, -24)
+    stage1_native_define_internal_label(b, end_done)
+    // count = end - start
+    stage1_native_emit_rbp_mem(b, 0x8B, 8, -24)
+    stage1_native_emit_rbp_mem(b, 0x8B, 9, -16)
+    stage1_native_emit_alu_rr(b, 0x29, 8, 9)
+    stage1_native_emit_rbp_mem(b, 0x89, 8, -40)
+    // call list_new(count)
+    stage1_native_emit_mov_rr(b, stage1_native_param_reg(target, 0), 8)
+    stage1_native_emit_call_named(b, STAGE1_NATIVE_LIST_NEW_HELPER)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -48)
+    // copy words: old list -8, old data; new list -48, new data
+    stage1_native_emit_rbp_mem(b, 0x8B, 8, -8)
+    stage1_native_emit_mov_r64_base_disp(b, 8, 8, 16)
+    stage1_native_emit_rbp_mem(b, 0x8B, 9, -16)
+    stage1_native_emit_shift64_imm8(b, 4, 9, 3)
+    stage1_native_emit_alu_rr(b, 0x01, 8, 9)
+    stage1_native_emit_rbp_mem(b, 0x8B, 10, -48)
+    stage1_native_emit_mov_r64_base_disp(b, 10, 10, 16)
+    stage1_native_emit_mov_rr(b, 1, 0)
+    stage1_native_emit_alu_rr(b, 0x31, 1, 1)
+    stage1_native_define_internal_label(b, copy_loop)
+    stage1_native_emit_rbp_mem(b, 0x8B, 11, -40)
+    stage1_native_emit_alu_rr(b, 0x39, 1, 11)
+    stage1_native_emit_jcc_to(b, 0xD, copy_done)
+    stage1_native_emit_mov_rr(b, 0, 1)
+    stage1_native_emit_shift64_imm8(b, 4, 0, 3)
+    stage1_native_emit_mov_rr(b, 2, 8)
+    stage1_native_emit_alu_rr(b, 0x01, 2, 0)
+    stage1_native_emit_mov_r64_deref(b, 11, 2)
+    stage1_native_emit_mov_rr(b, 2, 10)
+    stage1_native_emit_alu_rr(b, 0x01, 2, 0)
+    stage1_native_emit_store_r64_deref(b, 2, 11)
+    stage1_native_emit_alu64_imm8(b, 0, 1, 1)
+    stage1_native_emit_jmp_to(b, copy_loop)
+    stage1_native_define_internal_label(b, copy_done)
+    stage1_native_emit_rbp_mem(b, 0x8B, 10, -48)
+    stage1_native_emit_rbp_mem(b, 0x8B, 11, -40)
+    stage1_native_emit_store_r64_base_disp(b, 10, 0, 11)
+    stage1_native_emit_mov_rr(b, 0, 10)
+    stage1_native_emit_epilogue(b)
+    stage1_native_define_internal_label(b, trap)
+    stage1_native_emit_u8(b, 0x0F)
+    stage1_native_emit_u8(b, 0x0B)
+    stage1_native_emit_alu_rr(b, 0x31, 0, 0)
+    stage1_native_emit_epilogue(b)
+    stage1_native_resolve_fixups(b)
+    return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
+}
+
+// __x_native_builder_new() -> header ptr { len=0, cap=32, data }
+function stage1_native_build_builder_new_helper(target: Stage1NativeTarget) -> Stage1NativeHelper {
+    let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_BUILDER_NEW_HELPER, target)
+    stage1_native_emit_prologue(b, 48)
+    stage1_native_emit_mov_r32_imm32(b, stage1_native_param_reg(target, 0), 3)
+    stage1_native_emit_call_named(b, STAGE1_NATIVE_GC_ALLOC_REFS_HELPER)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -8)
+    stage1_native_emit_mov_r32_imm32(b, stage1_native_param_reg(target, 0), 32)
+    stage1_native_emit_call_named(b, STAGE1_NATIVE_HEAP_ALLOC_HELPER)
+    stage1_native_emit_rbp_mem(b, 0x8B, 10, -8)
+    stage1_native_emit_alu_rr(b, 0x31, 11, 11)
+    stage1_native_emit_store_r64_base_disp(b, 10, 0, 11)
+    stage1_native_emit_mov_r32_imm32(b, 1, 32)
+    stage1_native_emit_store_r64_base_disp(b, 10, 8, 1)
+    stage1_native_emit_store_r64_base_disp(b, 10, 16, 0)
+    stage1_native_emit_mov_rr(b, 0, 10)
+    stage1_native_emit_epilogue(b)
+    stage1_native_resolve_fixups(b)
+    return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
+}
+
+// __x_native_builder_append_str(builder: ptr, str: ptr) -> void
+function stage1_native_build_builder_append_str_helper(target: Stage1NativeTarget) -> Stage1NativeHelper {
+    let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_BUILDER_APPEND_STR_HELPER, target)
+    let grow_loop = stage1_native_new_internal_label(b)
+    let grow_done = stage1_native_new_internal_label(b)
+    let copy_loop = stage1_native_new_internal_label(b)
+    let copy_done = stage1_native_new_internal_label(b)
+    let copy2_loop = stage1_native_new_internal_label(b)
+    let copy2_done = stage1_native_new_internal_label(b)
+    let alloc_ok = stage1_native_new_internal_label(b)
+    stage1_native_emit_prologue(b, 96)
+    // -8 builder, -16 str, -24 slen, -32 blen, -40 need, -48 cap, -56 newdata
+    stage1_native_emit_mov_rr(b, 0, stage1_native_param_reg(target, 0))
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -8)
+    stage1_native_emit_mov_rr(b, 0, stage1_native_param_reg(target, 1))
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -16)
+    stage1_native_emit_mov_r64_deref(b, 1, 0)
+    stage1_native_emit_rbp_mem(b, 0x89, 1, -24)
+    stage1_native_emit_rbp_mem(b, 0x8B, 8, -8)
+    stage1_native_emit_mov_r64_deref(b, 9, 8)
+    stage1_native_emit_rbp_mem(b, 0x89, 9, -32)
+    stage1_native_emit_mov_rr(b, 10, 9)
+    stage1_native_emit_alu_rr(b, 0x01, 10, 1)
+    stage1_native_emit_rbp_mem(b, 0x89, 10, -40)
+    stage1_native_emit_mov_r64_base_disp(b, 11, 8, 8)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -48)
+    stage1_native_emit_alu64_imm8(b, 0, 10, 1)
+    stage1_native_emit_alu_rr(b, 0x39, 10, 11)
+    stage1_native_emit_jcc_to(b, 0xE, grow_done)
+    stage1_native_define_internal_label(b, grow_loop)
+    stage1_native_emit_alu64_imm8(b, 0, 11, 1)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -48)
+    stage1_native_emit_alu_rr(b, 0x39, 10, 11)
+    stage1_native_emit_jcc_to(b, 0xF, grow_loop)
+    stage1_native_emit_mov_rr(b, stage1_native_param_reg(target, 0), 11)
+    stage1_native_emit_call_named(b, STAGE1_NATIVE_HEAP_ALLOC_HELPER)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -56)
+    stage1_native_emit_rbp_mem(b, 0x8B, 8, -8)
+    stage1_native_emit_mov_r64_base_disp(b, 6, 8, 16)
+    stage1_native_emit_rbp_mem(b, 0x8B, 7, -56)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -32)
+    stage1_native_define_internal_label(b, copy_loop)
+    stage1_native_emit_alu_rr(b, 0x85, 1, 1)
+    stage1_native_emit_jcc_to(b, 0x4, copy_done)
+    stage1_native_emit_movzx_byte_base_disp(b, 11, 6, 0)
+    stage1_native_emit_store_byte_base(b, 7, 11)
+    stage1_native_emit_alu64_imm8(b, 0, 6, 1)
+    stage1_native_emit_alu64_imm8(b, 0, 7, 1)
+    stage1_native_emit_alu64_imm8(b, 5, 1, 1)
+    stage1_native_emit_jmp_to(b, copy_loop)
+    stage1_native_define_internal_label(b, copy_done)
+    stage1_native_emit_rbp_mem(b, 0x8B, 8, -8)
+    stage1_native_emit_rbp_mem(b, 0x8B, 11, -48)
+    stage1_native_emit_store_r64_base_disp(b, 8, 8, 11)
+    stage1_native_emit_rbp_mem(b, 0x8B, 11, -56)
+    stage1_native_emit_store_r64_base_disp(b, 8, 16, 11)
+    stage1_native_define_internal_label(b, grow_done)
+    // copy source string bytes to builder data + blen
+    stage1_native_emit_rbp_mem(b, 0x8B, 8, -8)
+    stage1_native_emit_mov_r64_base_disp(b, 7, 8, 16)
+    stage1_native_emit_rbp_mem(b, 0x8B, 9, -32)
+    stage1_native_emit_alu_rr(b, 0x01, 7, 9)
+    stage1_native_emit_rbp_mem(b, 0x8B, 6, -16)
+    stage1_native_emit_alu64_imm8(b, 0, 6, 8)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -24)
+    stage1_native_define_internal_label(b, copy2_loop)
+    stage1_native_emit_alu_rr(b, 0x85, 1, 1)
+    stage1_native_emit_jcc_to(b, 0x4, copy2_done)
+    stage1_native_emit_movzx_byte_base_disp(b, 11, 6, 0)
+    stage1_native_emit_store_byte_base(b, 7, 11)
+    stage1_native_emit_alu64_imm8(b, 0, 6, 1)
+    stage1_native_emit_alu64_imm8(b, 0, 7, 1)
+    stage1_native_emit_alu64_imm8(b, 5, 1, 1)
+    stage1_native_emit_jmp_to(b, copy2_loop)
+    stage1_native_define_internal_label(b, copy2_done)
+    stage1_native_emit_rbp_mem(b, 0x8B, 8, -8)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -40)
+    stage1_native_emit_store_r64_base_disp(b, 8, 0, 1)
+    stage1_native_emit_epilogue(b)
+    stage1_native_resolve_fixups(b)
+    return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
+}
+
+// __x_native_builder_append_byte(builder: ptr, byte: i64) -> void
+function stage1_native_build_builder_append_byte_helper(target: Stage1NativeTarget) -> Stage1NativeHelper {
+    let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_BUILDER_APPEND_BYTE_HELPER, target)
+    stage1_native_emit_prologue(b, 32)
+    stage1_native_emit_mov_rr(b, 0, stage1_native_param_reg(target, 0))
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -24)
+    stage1_native_emit_mov_r32_imm32(b, 11, 1)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -16)
+    stage1_native_emit_mov_rr(b, 0, stage1_native_param_reg(target, 1))
+    stage1_native_emit_store_byte_rbp_disp(b, -8, 0)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -24)
+    stage1_native_emit_mov_rr(b, stage1_native_param_reg(target, 0), 1)
+    // arg1 = ptr rbp-16
+    stage1_native_emit_mov_rr(b, 6, 5)
+    stage1_native_emit_alu64_imm8(b, 0, 6, -16)
+    stage1_native_emit_mov_rr(b, stage1_native_param_reg(target, 1), 6)
+    stage1_native_emit_call_named(b, STAGE1_NATIVE_BUILDER_APPEND_STR_HELPER)
+    stage1_native_emit_epilogue(b)
+    stage1_native_resolve_fixups(b)
+    return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
+}
+
+// __x_native_builder_clear(builder: ptr) -> void
+function stage1_native_build_builder_clear_helper(target: Stage1NativeTarget) -> Stage1NativeHelper {
+    let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_BUILDER_CLEAR_HELPER, target)
+    stage1_native_emit_prologue(b, 0)
+    stage1_native_emit_mov_rr(b, 10, stage1_native_param_reg(target, 0))
+    stage1_native_emit_alu_rr(b, 0x31, 11, 11)
+    stage1_native_emit_store_r64_deref(b, 10, 11)
+    stage1_native_emit_epilogue(b)
+    stage1_native_resolve_fixups(b)
+    return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
+}
+
+// __x_native_builder_to_string(builder: ptr) -> *NativeString
+function stage1_native_build_builder_to_string_helper(target: Stage1NativeTarget) -> Stage1NativeHelper {
+    let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_BUILDER_TO_STRING_HELPER, target)
+    stage1_native_emit_prologue(b, 64)
+    stage1_native_emit_mov_rr(b, 0, stage1_native_param_reg(target, 0))
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -16)
+    stage1_native_emit_mov_r64_deref(b, 1, 0)
+    stage1_native_emit_rbp_mem(b, 0x89, 1, -8)
+    stage1_native_emit_mov_rr(b, 0, 1)
+    stage1_native_emit_alu64_imm8(b, 0, 0, 8)
+    stage1_native_emit_mov_rr(b, stage1_native_param_reg(target, 0), 0)
+    stage1_native_emit_call_named(b, STAGE1_NATIVE_HEAP_ALLOC_HELPER)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -8)
+    stage1_native_emit_store_r64_deref(b, 0, 1)
+    stage1_native_emit_rbp_mem(b, 0x8B, 10, -16)
+    stage1_native_emit_mov_r64_base_disp(b, 6, 10, 16)
+    stage1_native_emit_mov_rr(b, 7, 0)
+    stage1_native_emit_alu64_imm8(b, 0, 7, 8)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -8)
+    stage1_native_emit_copy_loop(b)
+    stage1_native_emit_epilogue(b)
+    stage1_native_resolve_fixups(b)
+    return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
+}
+
+
+// __x_native_float_to_string(bits: i64, digits: i64) -> *NativeString
+// digits < 0 selects %.15g-style formatting; digits >= 0 selects fixed
+// formatting with that many fractional digits.
+function stage1_native_build_float_to_string_helper(target: Stage1NativeTarget) -> Stage1NativeHelper {
+    let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_FLOAT_TO_STRING_HELPER, target)
+    let nonzero = stage1_native_new_internal_label(b)
+    let not_zero = stage1_native_new_internal_label(b)
+    let zero_no_sign = stage1_native_new_internal_label(b)
+    let gen_no_sign = stage1_native_new_internal_label(b)
+    let sci_exp_neg = stage1_native_new_internal_label(b)
+    let fixed_no_sign = stage1_native_new_internal_label(b)
+    let fixed_d_ok = stage1_native_new_internal_label(b)
+    let fixed_d_store = stage1_native_new_internal_label(b)
+    let fixed_lbl = stage1_native_new_internal_label(b)
+    let norm_loop = stage1_native_new_internal_label(b)
+    let norm_div = stage1_native_new_internal_label(b)
+    let norm_mul = stage1_native_new_internal_label(b)
+    let norm_done = stage1_native_new_internal_label(b)
+    let scale_loop = stage1_native_new_internal_label(b)
+    let scale_mul = stage1_native_new_internal_label(b)
+    let scale_div = stage1_native_new_internal_label(b)
+    let scale_done = stage1_native_new_internal_label(b)
+    let mant_ok = stage1_native_new_internal_label(b)
+    let gen_digits_loop = stage1_native_new_internal_label(b)
+    let trim_loop = stage1_native_new_internal_label(b)
+    let trim_done = stage1_native_new_internal_label(b)
+    let gen_sci = stage1_native_new_internal_label(b)
+    let gen_fixed = stage1_native_new_internal_label(b)
+    let gen_fixed_pos = stage1_native_new_internal_label(b)
+    let gen_fixed_neg = stage1_native_new_internal_label(b)
+    let gen_fixed_pos_short = stage1_native_new_internal_label(b)
+    let gen_fixed_pos_long = stage1_native_new_internal_label(b)
+    let gen_fixed_neg_zeros = stage1_native_new_internal_label(b)
+    let gen_fixed_neg_copy = stage1_native_new_internal_label(b)
+    let sci_after_d0 = stage1_native_new_internal_label(b)
+    let sci_after_digits = stage1_native_new_internal_label(b)
+    let sci_after_sign = stage1_native_new_internal_label(b)
+    let sci_exp_ge100 = stage1_native_new_internal_label(b)
+    let sci_exp_lt10 = stage1_native_new_internal_label(b)
+    let sci_exp_two = stage1_native_new_internal_label(b)
+    let sci_exp_done = stage1_native_new_internal_label(b)
+    let out_done = stage1_native_new_internal_label(b)
+    let finish = stage1_native_new_internal_label(b)
+    let short_zeros = stage1_native_new_internal_label(b)
+    let short_zeros_done = stage1_native_new_internal_label(b)
+    let limit_loop = stage1_native_new_internal_label(b)
+    let limit_done = stage1_native_new_internal_label(b)
+    let frac_ok = stage1_native_new_internal_label(b)
+    let fixed_gen_loop = stage1_native_new_internal_label(b)
+    let fixed_scale_loop = stage1_native_new_internal_label(b)
+    let fixed_scale_done = stage1_native_new_internal_label(b)
+    let fixed_no_frac = stage1_native_new_internal_label(b)
+    let frac_loop = stage1_native_new_internal_label(b)
+    stage1_native_emit_prologue(b, 224)
+    // -8 bits, -16 digits, -24 neg, -32 e, -40 len, -48 frac_int,
+    // -56 intpart, -64 outlen, -72 scratch
+    stage1_native_emit_mov_rr(b, 0, stage1_native_param_reg(target, 0))
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -8)
+    stage1_native_emit_mov_rr(b, 0, stage1_native_param_reg(target, 1))
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -16)
+    stage1_native_emit_alu_rr(b, 0x31, 0, 0)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -24)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -8)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x9, nonzero)
+    stage1_native_emit_mov_r32_imm32(b, 0, 1)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -24)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -8)
+    stage1_native_emit_mov_r_imm64(b, 11, -9223372036854775807 - 1)
+    stage1_native_emit_alu_rr(b, 0x31, 0, 11)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -8)
+    stage1_native_define_internal_label(b, nonzero)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -8)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x5, not_zero)
+    // zero output
+    stage1_native_emit_mov_rr(b, 7, 5)
+    stage1_native_emit_add_imm64(b, 7, -224)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -24)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x4, zero_no_sign)
+    stage1_native_emit_putc_imm(b, 45)
+    stage1_native_define_internal_label(b, zero_no_sign)
+    stage1_native_emit_putc_imm(b, 48)
+    stage1_native_emit_jmp_to(b, out_done)
+    stage1_native_define_internal_label(b, not_zero)
+    stage1_native_emit_mov_rr(b, 0, 0)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -8)
+    stage1_native_emit_movq_xmm_gpr(b, 0, 0)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -16)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x9, fixed_lbl)
+    // ---- general %.15g path ----
+    stage1_native_emit_alu_rr(b, 0x31, 0, 0)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -32)
+    stage1_native_emit_load_f64_const(b, 1, 0x4024000000000000)
+    stage1_native_define_internal_label(b, norm_loop)
+    stage1_native_emit_ucomisd(b, 0, 1)
+    stage1_native_emit_jcc_to(b, 0x3, norm_div)
+    stage1_native_emit_load_f64_const(b, 2, 0x3FF0000000000000)
+    stage1_native_emit_ucomisd(b, 0, 2)
+    stage1_native_emit_jcc_to(b, 0x2, norm_mul)
+    stage1_native_emit_jmp_to(b, norm_done)
+    stage1_native_define_internal_label(b, norm_div)
+    stage1_native_emit_sse_binop(b, 0x5E, 0, 1)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -32)
+    stage1_native_emit_alu64_imm8(b, 0, 0, 1)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -32)
+    stage1_native_emit_jmp_to(b, norm_loop)
+    stage1_native_define_internal_label(b, norm_mul)
+    stage1_native_emit_sse_binop(b, 0x59, 0, 1)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -32)
+    stage1_native_emit_alu64_imm8(b, 5, 0, 1)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -32)
+    stage1_native_emit_jmp_to(b, norm_loop)
+    stage1_native_define_internal_label(b, norm_done)
+    stage1_native_emit_mov_r32_imm32(b, 0, 14)
+    stage1_native_emit_rbp_mem(b, 0x8B, 11, -32)
+    stage1_native_emit_alu_rr(b, 0x29, 0, 11)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -72)
+    stage1_native_emit_movq_gpr_xmm(b, 11, 0)
+    stage1_native_emit_movq_xmm_gpr(b, 2, 11)
+    stage1_native_emit_load_f64_const(b, 1, 0x4024000000000000)
+    stage1_native_define_internal_label(b, scale_loop)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -72)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x4, scale_done)
+    stage1_native_emit_jcc_to(b, 0xF, scale_mul)
+    stage1_native_emit_jmp_to(b, scale_div)
+    stage1_native_define_internal_label(b, scale_mul)
+    stage1_native_emit_sse_binop(b, 0x59, 2, 1)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -72)
+    stage1_native_emit_alu64_imm8(b, 5, 0, 1)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -72)
+    stage1_native_emit_jmp_to(b, scale_loop)
+    stage1_native_define_internal_label(b, scale_div)
+    stage1_native_emit_sse_binop(b, 0x5E, 2, 1)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -72)
+    stage1_native_emit_alu64_imm8(b, 0, 0, 1)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -72)
+    stage1_native_emit_jmp_to(b, scale_loop)
+    stage1_native_define_internal_label(b, scale_done)
+    stage1_native_emit_movq_gpr_xmm(b, 11, 2)
+    stage1_native_emit_movq_xmm_gpr(b, 0, 11)
+    stage1_native_emit_load_f64_const(b, 1, 0x3FE0000000000000)
+    stage1_native_emit_sse_binop(b, 0x58, 0, 1)
+    stage1_native_emit_cvttsd2si_rax_xmm0(b)
+    stage1_native_emit_mov_r_imm64(b, 11, 1000000000000000)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 11)
+    stage1_native_emit_jcc_to(b, 0xC, mant_ok)
+    stage1_native_emit_alu_rr(b, 0x31, 2, 2)
+    stage1_native_emit_mov_r32_imm32(b, 1, 10)
+    stage1_native_emit_div_rax_by_reg(b, 1)
+    stage1_native_emit_rbp_mem(b, 0x8B, 11, -32)
+    stage1_native_emit_alu64_imm8(b, 0, 11, 1)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -32)
+    stage1_native_define_internal_label(b, mant_ok)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -48)
+    stage1_native_emit_mov_rr(b, 6, 5)
+    stage1_native_emit_add_imm64(b, 6, -129)
+    stage1_native_emit_mov_r32_imm32(b, 10, 15)
+    stage1_native_emit_mov_r32_imm32(b, 7, 10)
+    stage1_native_define_internal_label(b, gen_digits_loop)
+    stage1_native_emit_alu_rr(b, 0x31, 2, 2)
+    stage1_native_emit_div_rax_by_reg(b, 7)
+    stage1_native_emit_alu64_imm8(b, 0, 2, 48)
+    stage1_native_emit_alu64_imm8(b, 0, 6, -1)
+    stage1_native_emit_store_byte_base(b, 6, 2)
+    stage1_native_emit_alu64_imm8(b, 5, 10, 1)
+    stage1_native_emit_jcc_to(b, 0x5, gen_digits_loop)
+    stage1_native_emit_rbp_mem(b, 0x89, 6, -72)
+    stage1_native_emit_mov_r32_imm32(b, 1, 15)
+    stage1_native_define_internal_label(b, trim_loop)
+    stage1_native_emit_alu64_imm8(b, 7, 1, 1)
+    stage1_native_emit_jcc_to(b, 0xE, trim_done)
+    stage1_native_emit_mov_rr(b, 11, 6)
+    stage1_native_emit_alu_rr(b, 0x01, 11, 1)
+    stage1_native_emit_alu64_imm8(b, 0, 11, -1)
+    stage1_native_emit_movzx_byte_base_disp(b, 0, 11, 0)
+    stage1_native_emit_mov_r32_imm32(b, 10, 48)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 10)
+    stage1_native_emit_jcc_to(b, 0x5, trim_done)
+    stage1_native_emit_alu64_imm8(b, 5, 1, 1)
+    stage1_native_emit_jmp_to(b, trim_loop)
+    stage1_native_define_internal_label(b, trim_done)
+    stage1_native_emit_rbp_mem(b, 0x89, 1, -40)
+    stage1_native_emit_mov_rr(b, 7, 5)
+    stage1_native_emit_add_imm64(b, 7, -224)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -24)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x4, gen_no_sign)
+    stage1_native_emit_putc_imm(b, 45)
+    stage1_native_define_internal_label(b, gen_no_sign)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -32)
+    stage1_native_emit_mov_r_imm64(b, 11, -4)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 11)
+    stage1_native_emit_jcc_to(b, 0xC, gen_sci)
+    stage1_native_emit_mov_r32_imm32(b, 11, 15)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 11)
+    stage1_native_emit_jcc_to(b, 0xD, gen_sci)
+    stage1_native_emit_jmp_to(b, gen_fixed)
+    // scientific
+    stage1_native_define_internal_label(b, gen_sci)
+    stage1_native_emit_rbp_mem(b, 0x8B, 6, -72)
+    stage1_native_emit_movzx_byte_base_disp(b, 11, 6, 0)
+    stage1_native_emit_store_byte_base(b, 7, 11)
+    stage1_native_emit_alu64_imm8(b, 0, 7, 1)
+    stage1_native_emit_alu64_imm8(b, 0, 6, 1)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -40)
+    stage1_native_emit_alu64_imm8(b, 7, 1, 1)
+    stage1_native_emit_jcc_to(b, 0xE, sci_after_digits)
+    stage1_native_emit_putc_imm(b, 46)
+    stage1_native_emit_alu64_imm8(b, 5, 1, 1)
+    stage1_native_emit_copy_loop(b)
+    stage1_native_define_internal_label(b, sci_after_digits)
+    stage1_native_emit_putc_imm(b, 101)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -32)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x8, sci_exp_neg)
+    stage1_native_emit_putc_imm(b, 43)
+    stage1_native_emit_jmp_to(b, sci_after_sign)
+    stage1_native_define_internal_label(b, sci_exp_neg)
+    stage1_native_emit_unary_f7(b, 3, 0)
+    stage1_native_emit_putc_imm(b, 45)
+    stage1_native_define_internal_label(b, sci_after_sign)
+    stage1_native_emit_mov_r32_imm32(b, 11, 100)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 11)
+    stage1_native_emit_jcc_to(b, 0xD, sci_exp_ge100)
+    stage1_native_emit_mov_r32_imm32(b, 11, 10)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 11)
+    stage1_native_emit_jcc_to(b, 0xC, sci_exp_lt10)
+    stage1_native_emit_alu_rr(b, 0x31, 2, 2)
+    stage1_native_emit_mov_r32_imm32(b, 1, 10)
+    stage1_native_emit_div_rax_by_reg(b, 1)
+    stage1_native_emit_putc_reg(b, 0)
+    stage1_native_emit_mov_rr(b, 0, 2)
+    stage1_native_emit_putc_reg(b, 0)
+    stage1_native_emit_jmp_to(b, sci_exp_done)
+    stage1_native_define_internal_label(b, sci_exp_lt10)
+    stage1_native_emit_putc_imm(b, 48)
+    stage1_native_emit_putc_reg(b, 0)
+    stage1_native_emit_jmp_to(b, sci_exp_done)
+    stage1_native_define_internal_label(b, sci_exp_ge100)
+    stage1_native_emit_alu_rr(b, 0x31, 2, 2)
+    stage1_native_emit_mov_r32_imm32(b, 1, 100)
+    stage1_native_emit_div_rax_by_reg(b, 1)
+    stage1_native_emit_putc_reg(b, 0)
+    stage1_native_emit_mov_rr(b, 0, 2)
+    stage1_native_emit_alu_rr(b, 0x31, 2, 2)
+    stage1_native_emit_mov_r32_imm32(b, 1, 10)
+    stage1_native_emit_div_rax_by_reg(b, 1)
+    stage1_native_emit_putc_reg(b, 0)
+    stage1_native_emit_mov_rr(b, 0, 2)
+    stage1_native_emit_putc_reg(b, 0)
+    stage1_native_define_internal_label(b, sci_exp_done)
+    stage1_native_emit_jmp_to(b, out_done)
+    // fixed %.15g
+    stage1_native_define_internal_label(b, gen_fixed)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -32)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x8, gen_fixed_neg)
+    stage1_native_emit_mov_rr(b, 10, 0)
+    stage1_native_emit_alu64_imm8(b, 0, 10, 1)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -40)
+    stage1_native_emit_alu_rr(b, 0x39, 1, 10)
+    stage1_native_emit_jcc_to(b, 0xE, gen_fixed_pos_short)
+    // long
+    stage1_native_emit_rbp_mem(b, 0x8B, 6, -72)
+    stage1_native_emit_mov_rr(b, 11, 1)
+    stage1_native_emit_alu_rr(b, 0x29, 11, 10)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -72)
+    stage1_native_emit_mov_rr(b, 1, 10)
+    stage1_native_emit_copy_loop(b)
+    stage1_native_emit_putc_imm(b, 46)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -72)
+    stage1_native_emit_copy_loop(b)
+    stage1_native_emit_jmp_to(b, out_done)
+    stage1_native_define_internal_label(b, gen_fixed_pos_short)
+    stage1_native_emit_rbp_mem(b, 0x8B, 6, -72)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -40)
+    stage1_native_emit_mov_rr(b, 11, 1)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -72)
+    stage1_native_emit_copy_loop(b)
+    stage1_native_emit_rbp_mem(b, 0x8B, 11, -72)
+    stage1_native_emit_alu_rr(b, 0x29, 10, 11)
+    stage1_native_define_internal_label(b, short_zeros)
+    stage1_native_emit_alu_rr(b, 0x85, 10, 10)
+    stage1_native_emit_jcc_to(b, 0x4, short_zeros_done)
+    stage1_native_emit_putc_imm(b, 48)
+    stage1_native_emit_alu64_imm8(b, 5, 10, 1)
+    stage1_native_emit_jmp_to(b, short_zeros)
+    stage1_native_define_internal_label(b, short_zeros_done)
+    stage1_native_emit_jmp_to(b, out_done)
+    stage1_native_define_internal_label(b, gen_fixed_neg)
+    stage1_native_emit_putc_imm(b, 48)
+    stage1_native_emit_putc_imm(b, 46)
+    stage1_native_emit_unary_f7(b, 3, 0)
+    stage1_native_emit_alu64_imm8(b, 5, 0, 1)
+    stage1_native_emit_mov_rr(b, 10, 0)
+    stage1_native_define_internal_label(b, gen_fixed_neg_zeros)
+    stage1_native_emit_alu_rr(b, 0x85, 10, 10)
+    stage1_native_emit_jcc_to(b, 0x4, gen_fixed_neg_copy)
+    stage1_native_emit_putc_imm(b, 48)
+    stage1_native_emit_alu64_imm8(b, 5, 10, 1)
+    stage1_native_emit_jmp_to(b, gen_fixed_neg_zeros)
+    stage1_native_define_internal_label(b, gen_fixed_neg_copy)
+    stage1_native_emit_rbp_mem(b, 0x8B, 6, -72)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -40)
+    stage1_native_emit_copy_loop(b)
+    stage1_native_emit_jmp_to(b, out_done)
+    // ---- fixed-digits path ----
+    stage1_native_define_internal_label(b, fixed_lbl)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -16)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0xD, fixed_d_ok)
+    stage1_native_emit_alu_rr(b, 0x31, 0, 0)
+    stage1_native_define_internal_label(b, fixed_d_ok)
+    stage1_native_emit_mov_r32_imm32(b, 11, 12)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 11)
+    stage1_native_emit_jcc_to(b, 0xE, fixed_d_store)
+    stage1_native_emit_mov_rr(b, 0, 11)
+    stage1_native_define_internal_label(b, fixed_d_store)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -16)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -8)
+    stage1_native_emit_movq_xmm_gpr(b, 0, 0)
+    stage1_native_emit_cvttsd2si_rax_xmm0(b)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -56)
+    // intpart -> double in xmm1
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -56)
+    stage1_native_emit_int_to_float_op(b)
+    stage1_native_emit_movq_xmm_gpr(b, 1, 0)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -8)
+    stage1_native_emit_movq_xmm_gpr(b, 0, 0)
+    stage1_native_emit_sse_binop(b, 0x5C, 0, 1)
+    stage1_native_emit_load_f64_const(b, 1, 0x4024000000000000)
+    stage1_native_emit_rbp_mem(b, 0x8B, 10, -16)
+    stage1_native_define_internal_label(b, fixed_scale_loop)
+    stage1_native_emit_alu_rr(b, 0x85, 10, 10)
+    stage1_native_emit_jcc_to(b, 0x4, fixed_scale_done)
+    stage1_native_emit_sse_binop(b, 0x59, 0, 1)
+    stage1_native_emit_alu64_imm8(b, 5, 10, 1)
+    stage1_native_emit_jmp_to(b, fixed_scale_loop)
+    stage1_native_define_internal_label(b, fixed_scale_done)
+    stage1_native_emit_load_f64_const(b, 1, 0x3FE0000000000000)
+    stage1_native_emit_sse_binop(b, 0x58, 0, 1)
+    stage1_native_emit_cvttsd2si_rax_xmm0(b)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -48)
+    stage1_native_emit_mov_r32_imm32(b, 10, 1)
+    stage1_native_emit_mov_r32_imm32(b, 11, 10)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -16)
+    stage1_native_define_internal_label(b, limit_loop)
+    stage1_native_emit_alu_rr(b, 0x85, 1, 1)
+    stage1_native_emit_jcc_to(b, 0x4, limit_done)
+    stage1_native_emit_imul_rr(b, 10, 11)
+    stage1_native_emit_alu64_imm8(b, 5, 1, 1)
+    stage1_native_emit_jmp_to(b, limit_loop)
+    stage1_native_define_internal_label(b, limit_done)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -48)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 10)
+    stage1_native_emit_jcc_to(b, 0xC, frac_ok)
+    stage1_native_emit_alu_rr(b, 0x29, 0, 10)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -48)
+    stage1_native_emit_rbp_mem(b, 0x8B, 11, -56)
+    stage1_native_emit_alu64_imm8(b, 0, 11, 1)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -56)
+    stage1_native_define_internal_label(b, frac_ok)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -56)
+    stage1_native_emit_mov_rr(b, 6, 5)
+    stage1_native_emit_add_imm64(b, 6, -129)
+    stage1_native_emit_mov_r32_imm32(b, 7, 10)
+    stage1_native_define_internal_label(b, fixed_gen_loop)
+    stage1_native_emit_alu_rr(b, 0x31, 2, 2)
+    stage1_native_emit_div_rax_by_reg(b, 7)
+    stage1_native_emit_alu64_imm8(b, 0, 2, 48)
+    stage1_native_emit_alu64_imm8(b, 0, 6, -1)
+    stage1_native_emit_store_byte_base(b, 6, 2)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x5, fixed_gen_loop)
+    stage1_native_emit_rbp_mem(b, 0x89, 6, -72)
+    stage1_native_emit_mov_rr(b, 11, 5)
+    stage1_native_emit_add_imm64(b, 11, -129)
+    stage1_native_emit_alu_rr(b, 0x29, 11, 6)
+    stage1_native_emit_rbp_mem(b, 0x89, 11, -40)
+    stage1_native_emit_mov_rr(b, 7, 5)
+    stage1_native_emit_add_imm64(b, 7, -224)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -24)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x4, fixed_no_sign)
+    stage1_native_emit_putc_imm(b, 45)
+    stage1_native_define_internal_label(b, fixed_no_sign)
+    stage1_native_emit_rbp_mem(b, 0x8B, 6, -72)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -40)
+    stage1_native_emit_copy_loop(b)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -16)
+    stage1_native_emit_alu_rr(b, 0x85, 1, 1)
+    stage1_native_emit_jcc_to(b, 0x4, fixed_no_frac)
+    stage1_native_emit_putc_imm(b, 46)
+    stage1_native_emit_rbp_mem(b, 0x8B, 10, -16)
+    stage1_native_emit_mov_rr(b, 6, 5)
+    stage1_native_emit_add_imm64(b, 6, -144)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -48)
+    stage1_native_emit_mov_rr(b, 1, 10)
+    stage1_native_emit_mov_r32_imm32(b, 8, 10)
+    stage1_native_define_internal_label(b, frac_loop)
+    stage1_native_emit_alu_rr(b, 0x31, 2, 2)
+    stage1_native_emit_div_rax_by_reg(b, 8)
+    stage1_native_emit_alu64_imm8(b, 0, 2, 48)
+    stage1_native_emit_alu64_imm8(b, 0, 6, -1)
+    stage1_native_emit_store_byte_base(b, 6, 2)
+    stage1_native_emit_alu64_imm8(b, 5, 1, 1)
+    stage1_native_emit_jcc_to(b, 0x5, frac_loop)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -16)
+    stage1_native_emit_copy_loop(b)
+    stage1_native_define_internal_label(b, fixed_no_frac)
+    stage1_native_define_internal_label(b, out_done)
+    stage1_native_emit_mov_rr(b, 0, 7)
+    stage1_native_emit_mov_rr(b, 11, 5)
+    stage1_native_emit_add_imm64(b, 11, -224)
+    stage1_native_emit_alu_rr(b, 0x29, 0, 11)
+    stage1_native_emit_rbp_mem(b, 0x89, 0, -64)
+    stage1_native_define_internal_label(b, finish)
+    stage1_native_emit_rbp_mem(b, 0x8B, 0, -64)
+    stage1_native_emit_alu64_imm8(b, 0, 0, 8)
+    stage1_native_emit_mov_rr(b, stage1_native_param_reg(target, 0), 0)
+    stage1_native_emit_call_named(b, STAGE1_NATIVE_HEAP_ALLOC_HELPER)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -64)
+    stage1_native_emit_store_r64_deref(b, 0, 1)
+    stage1_native_emit_mov_rr(b, 6, 5)
+    stage1_native_emit_add_imm64(b, 6, -224)
+    stage1_native_emit_mov_rr(b, 7, 0)
+    stage1_native_emit_alu64_imm8(b, 0, 7, 8)
+    stage1_native_emit_rbp_mem(b, 0x8B, 1, -64)
+    stage1_native_emit_copy_loop(b)
+    stage1_native_emit_epilogue(b)
+    stage1_native_resolve_fixups(b)
+    return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
+}
+
 // ---------------------------------------------------------------- program build
 
 function stage1_native_find_function_index(fns: [Stage1NativeFunction], name: string) -> Option<integer> {
@@ -5912,23 +8212,140 @@ function stage1_native_helper_function(name: string, helper: Stage1NativeHelper,
         nf_frame_size: frame_size)
 }
 
-function stage1_native_compile_program_inner(program: Stage1XirProgram, target: Stage1NativeTarget, data_address: integer, globals_address: integer, heap_state_address: integer, release: boolean = false) -> Stage1NativeProgram {
+function stage1_native_scan_reachable_body(
+    body: [Stage1XirInstr],
+    functions: [Stage1XirFunc],
+    mutable reach: [boolean],
+    mutable queue: [integer]) {
+    let mutable ii = 0
+    while ii < body.length() {
+        when body[ii] is {
+            Stage1XirInstr.i_call(payload: p) => {
+                let ci = stage1_native_find_xir_func_index(functions, p.name)
+                if ci >= 0 and ci < reach.length() and not reach[ci] then {
+                    reach[ci] = true
+                    queue.push(ci)
+                }
+            }
+            Stage1XirInstr.i_make_closure(payload: p) => {
+                let ci = stage1_native_find_xir_func_index(functions, p.name)
+                if ci >= 0 and ci < reach.length() and not reach[ci] then {
+                    reach[ci] = true
+                    queue.push(ci)
+                }
+            }
+            _ => { }
+        }
+        ii += 1
+    }
+}
+
+// Drops functions that are unreachable from main and the init body via direct
+// calls or closure construction.  Keeps stdlib modules' unused functions out
+// of native lowering (and out of the analysis passes).
+function stage1_native_prune_program(program: Stage1XirProgram) -> Stage1XirProgram {
+    if program.functions.length() == 0 then {
+        return program
+    }
+    let functions = program.functions
+    let mutable main_i = -1
+    let mutable i = 0
+    while i < functions.length() {
+        if functions[i].xname == program.main_name then {
+            main_i = i
+        }
+        i += 1
+    }
+    if main_i < 0 then {
+        return program
+    }
+    let mutable reach = stage1_native_bool_slots(functions.length())
+    let mutable queue: [integer] = []
+    reach[main_i] = true
+    queue.push(main_i)
+    stage1_native_scan_reachable_body(program.init_body, functions, reach, queue)
+    let mutable qi = 0
+    while qi < queue.length() {
+        let fi = queue[qi]
+        qi += 1
+        stage1_native_scan_reachable_body(functions[fi].xbody, functions, reach, queue)
+    }
+    let mutable kept: [Stage1XirFunc] = []
+    i = 0
+    while i < functions.length() {
+        if reach[i] then {
+            kept.push(functions[i])
+        }
+        i += 1
+    }
+    if kept.length() == functions.length() then {
+        return program
+    }
+    return Stage1XirProgram(
+        functions: kept,
+        globals: program.globals,
+        global_kinds: program.global_kinds,
+        init_slots: program.init_slots,
+        init_body: program.init_body,
+        records: program.records,
+        choices: program.choices,
+        global_asm: program.global_asm,
+        main_name: program.main_name)
+}
+
+function stage1_native_collect_closure_targets(program: Stage1XirProgram) -> [integer] {
+    let functions = program.functions
+    let mutable result: [integer] = []
+    let mutable fi = 0
+    while fi < functions.length() {
+        let body = functions[fi].xbody
+        let mutable ii = 0
+        while ii < body.length() {
+            when body[ii] is {
+                Stage1XirInstr.i_make_closure(payload: p) => {
+                    let ci = stage1_native_find_xir_func_index(functions, p.name)
+                    if ci >= 0 and stage1_native_find_string_int(result, ci) < 0 then {
+                        result.push(ci)
+                    }
+                }
+                _ => { }
+            }
+            ii += 1
+        }
+        fi += 1
+    }
+    let mutable bi = 0
+    while bi < program.init_body.length() {
+        when program.init_body[bi] is {
+            Stage1XirInstr.i_make_closure(payload: p) => {
+                let ci = stage1_native_find_xir_func_index(functions, p.name)
+                if ci >= 0 and stage1_native_find_string_int(result, ci) < 0 then {
+                    result.push(ci)
+                }
+            }
+            _ => { }
+        }
+        bi += 1
+    }
+    return result
+}
+
+function stage1_native_find_string_int(arr: [integer], value: integer) -> integer {
+    let mutable i = 0
+    while i < arr.length() {
+        if arr[i] == value then { return i }
+        i += 1
+    }
+    return -1
+}
+
+function stage1_native_compile_program_inner(mutable program: Stage1XirProgram, target: Stage1NativeTarget, data_address: integer, globals_address: integer, heap_state_address: integer, release: boolean = false) -> Stage1NativeProgram {
+    program = stage1_native_prune_program(program)
     if program.global_asm.length() > 0 then {
         stage1_native_fail("global assembly is not supported")
     }
     if program.main_name == "" then {
         stage1_native_fail("program has no main function name")
-    }
-    // Records/choices are rejected in init_body (constant initializers),
-    // matching the LLVM backend.  Checked before global-kind validation so a
-    // record constant reports the record/init_body limit.
-    let mutable ibi = 0
-    while ibi < program.init_body.length() {
-        if stage1_native_instr_is_record_like(program.init_body[ibi]) then {
-            stage1_native_fail("record and choice instructions are not supported in init_body (constant initializers) by stage1_native (instruction at index "
-                + string(ibi) + ")")
-        }
-        ibi += 1
     }
     let record_field_kinds = stage1_native_analyze_records(program)
     if program.globals.length() != program.global_kinds.length() then {
@@ -5966,9 +8383,9 @@ function stage1_native_compile_program_inner(program: Stage1XirProgram, target: 
     let string_sigs = stage1_native_analyze_string_sigs(
         program.functions, program.init_body, program.init_slots,
         program.globals, global_is_string, program.records)
-    let (uses_concat, uses_slice) = stage1_native_program_heap_features_with_sigs(
+    let (uses_concat, uses_slice, uses_extra) = stage1_native_program_heap_features_with_sigs(
         program, global_is_string, string_sigs)
-    let uses_heap = uses_concat or uses_slice or stage1_native_program_uses_record_new(program)
+    let uses_heap = uses_concat or uses_slice or uses_extra or stage1_native_program_uses_record_new(program)
     // Build the GC helper image once when the program allocates; its entries
     // are resolved by name after code layout alongside compiled functions.
     let mutable gc_entries: [Stage1NativeGcEntry] = []
@@ -5979,35 +8396,44 @@ function stage1_native_compile_program_inner(program: Stage1XirProgram, target: 
         gc_code_ints = gc_image.gi_code
     }
     let mutable sigs: [Stage1NativeFuncSig] = []
-    let mutable param_base = 0
     let mutable sfi = 0
     while sfi < program.functions.length() {
         let sf = program.functions[sfi]
         let mutable param_kinds: [Stage1XirScalarKind] = []
         let mutable param_strings: [boolean] = []
+        let mutable param_lists: [boolean] = []
+        let mutable ssum = Stage1NativeStringSummary(
+            nsm_params: [], nsm_param_lists: [], nsm_ret: stage1_native_formula_zero())
+        if sfi < string_sigs.nss_summaries.length() then {
+            ssum = string_sigs.nss_summaries[sfi]
+        }
         let mutable spi = 0
         while spi < sf.xparams.length() {
             param_kinds.push(stage1_native_kind_at(sf.xslot_kinds, sf.xparams[spi]))
             let mutable pstr = false
-            if param_base + spi < string_sigs.nss_param_strings.length() then {
-                pstr = string_sigs.nss_param_strings[param_base + spi]
+            if spi < ssum.nsm_params.length() then {
+                pstr = ssum.nsm_params[spi]
+            }
+            let mutable plist = false
+            if spi < ssum.nsm_param_lists.length() then {
+                plist = ssum.nsm_param_lists[spi]
             }
             param_strings.push(pstr)
+            param_lists.push(plist)
             spi += 1
         }
-        let mutable ret_str = false
-        if sfi < string_sigs.nss_ret_strings.length() then {
-            ret_str = string_sigs.nss_ret_strings[sfi]
-        }
+        let ret_str = stage1_native_formula_may(ssum.nsm_ret)
         sigs.push(Stage1NativeFuncSig(
             nfs_name: sf.xname,
             nfs_param_kinds: param_kinds,
             nfs_ret_kind: sf.xret_kind,
             nfs_param_strings: param_strings,
+            nfs_param_lists: param_lists,
+            nfs_ret_formula: ssum.nsm_ret,
             nfs_ret_is_string: ret_str))
-        param_base += sf.xparams.length()
         sfi += 1
     }
+    let closure_targets = stage1_native_collect_closure_targets(program)
     let mutable compiled: [Stage1NativeFunction] = []
     let mutable fi = 0
     while fi < program.functions.length() {
@@ -6026,7 +8452,8 @@ function stage1_native_compile_program_inner(program: Stage1XirProgram, target: 
         compiled.push(stage1_native_build_function(
             f, target, string_table, string_offsets, data_address, has_data,
             program.globals, global_is_string, program.global_kinds, globals_address, sigs,
-            program.records, record_field_kinds, string_sigs.nss_record_field_strings, release))
+            program.records, record_field_kinds, string_sigs.nss_record_field_strings, release,
+            closure_targets, heap_state_address))
         fi += 1
     }
     if program.init_body.length() > 0 then {
@@ -6035,7 +8462,7 @@ function stage1_native_compile_program_inner(program: Stage1XirProgram, target: 
             target, program.init_slots, program.init_body, string_table, string_offsets,
             data_address, has_data, program.globals, global_is_string, program.global_kinds,
             globals_address, sigs, program.records, record_field_kinds,
-            string_sigs.nss_record_field_strings, release))
+            string_sigs.nss_record_field_strings, release, closure_targets, heap_state_address))
     }
     let mutable helpers: [Stage1NativeHelperEntry] = []
     if not stage1_native_target_is_linux(target) then {
@@ -6125,6 +8552,60 @@ function stage1_native_compile_program_inner(program: Stage1XirProgram, target: 
                 nhe_name: STAGE1_NATIVE_SLICE_HELPER,
                 nhe_external_calls: slice_helper.nh_external_calls))
         }
+        // Formatting, list and builder helpers (emitted together whenever the
+        // program allocates; their calls are all resolved by name).
+        stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_I64_TO_STRING_HELPER)
+        let i64_helper = stage1_native_build_i64_to_string_helper(target)
+        compiled.push(stage1_native_helper_function(STAGE1_NATIVE_I64_TO_STRING_HELPER, i64_helper, 96))
+        helpers.push(Stage1NativeHelperEntry(nhe_name: STAGE1_NATIVE_I64_TO_STRING_HELPER, nhe_external_calls: i64_helper.nh_external_calls))
+        stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_BOOL_TO_STRING_HELPER)
+        let bool_helper = stage1_native_build_bool_to_string_helper(target)
+        compiled.push(stage1_native_helper_function(STAGE1_NATIVE_BOOL_TO_STRING_HELPER, bool_helper, 48))
+        helpers.push(Stage1NativeHelperEntry(nhe_name: STAGE1_NATIVE_BOOL_TO_STRING_HELPER, nhe_external_calls: bool_helper.nh_external_calls))
+        stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_CHAR_TO_STRING_HELPER)
+        let char_helper = stage1_native_build_char_to_string_helper(target)
+        compiled.push(stage1_native_helper_function(STAGE1_NATIVE_CHAR_TO_STRING_HELPER, char_helper, 64))
+        helpers.push(Stage1NativeHelperEntry(nhe_name: STAGE1_NATIVE_CHAR_TO_STRING_HELPER, nhe_external_calls: char_helper.nh_external_calls))
+        stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_FLOAT_TO_STRING_HELPER)
+        let float_helper = stage1_native_build_float_to_string_helper(target)
+        compiled.push(stage1_native_helper_function(STAGE1_NATIVE_FLOAT_TO_STRING_HELPER, float_helper, 224))
+        helpers.push(Stage1NativeHelperEntry(nhe_name: STAGE1_NATIVE_FLOAT_TO_STRING_HELPER, nhe_external_calls: float_helper.nh_external_calls))
+        stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_LIST_NEW_HELPER)
+        let list_new_helper = stage1_native_build_list_new_helper(target)
+        compiled.push(stage1_native_helper_function(STAGE1_NATIVE_LIST_NEW_HELPER, list_new_helper, 64))
+        helpers.push(Stage1NativeHelperEntry(nhe_name: STAGE1_NATIVE_LIST_NEW_HELPER, nhe_external_calls: list_new_helper.nh_external_calls))
+        stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_LIST_GET_HELPER)
+        let list_get_helper = stage1_native_build_list_get_helper(target)
+        compiled.push(stage1_native_helper_function(STAGE1_NATIVE_LIST_GET_HELPER, list_get_helper, 16))
+        helpers.push(Stage1NativeHelperEntry(nhe_name: STAGE1_NATIVE_LIST_GET_HELPER, nhe_external_calls: list_get_helper.nh_external_calls))
+        stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_LIST_SET_HELPER)
+        let list_set_helper = stage1_native_build_list_set_helper(target)
+        compiled.push(stage1_native_helper_function(STAGE1_NATIVE_LIST_SET_HELPER, list_set_helper, 16))
+        helpers.push(Stage1NativeHelperEntry(nhe_name: STAGE1_NATIVE_LIST_SET_HELPER, nhe_external_calls: list_set_helper.nh_external_calls))
+        stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_LIST_SLICE_HELPER)
+        let list_slice_helper = stage1_native_build_list_slice_helper(target)
+        compiled.push(stage1_native_helper_function(STAGE1_NATIVE_LIST_SLICE_HELPER, list_slice_helper, 96))
+        helpers.push(Stage1NativeHelperEntry(nhe_name: STAGE1_NATIVE_LIST_SLICE_HELPER, nhe_external_calls: list_slice_helper.nh_external_calls))
+        stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_BUILDER_NEW_HELPER)
+        let builder_new_helper = stage1_native_build_builder_new_helper(target)
+        compiled.push(stage1_native_helper_function(STAGE1_NATIVE_BUILDER_NEW_HELPER, builder_new_helper, 48))
+        helpers.push(Stage1NativeHelperEntry(nhe_name: STAGE1_NATIVE_BUILDER_NEW_HELPER, nhe_external_calls: builder_new_helper.nh_external_calls))
+        stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_BUILDER_APPEND_STR_HELPER)
+        let builder_append_helper = stage1_native_build_builder_append_str_helper(target)
+        compiled.push(stage1_native_helper_function(STAGE1_NATIVE_BUILDER_APPEND_STR_HELPER, builder_append_helper, 96))
+        helpers.push(Stage1NativeHelperEntry(nhe_name: STAGE1_NATIVE_BUILDER_APPEND_STR_HELPER, nhe_external_calls: builder_append_helper.nh_external_calls))
+        stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_BUILDER_APPEND_BYTE_HELPER)
+        let builder_append_byte_helper = stage1_native_build_builder_append_byte_helper(target)
+        compiled.push(stage1_native_helper_function(STAGE1_NATIVE_BUILDER_APPEND_BYTE_HELPER, builder_append_byte_helper, 32))
+        helpers.push(Stage1NativeHelperEntry(nhe_name: STAGE1_NATIVE_BUILDER_APPEND_BYTE_HELPER, nhe_external_calls: builder_append_byte_helper.nh_external_calls))
+        stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_BUILDER_CLEAR_HELPER)
+        let builder_clear_helper = stage1_native_build_builder_clear_helper(target)
+        compiled.push(stage1_native_helper_function(STAGE1_NATIVE_BUILDER_CLEAR_HELPER, builder_clear_helper, 16))
+        helpers.push(Stage1NativeHelperEntry(nhe_name: STAGE1_NATIVE_BUILDER_CLEAR_HELPER, nhe_external_calls: builder_clear_helper.nh_external_calls))
+        stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_BUILDER_TO_STRING_HELPER)
+        let builder_to_string_helper = stage1_native_build_builder_to_string_helper(target)
+        compiled.push(stage1_native_helper_function(STAGE1_NATIVE_BUILDER_TO_STRING_HELPER, builder_to_string_helper, 64))
+        helpers.push(Stage1NativeHelperEntry(nhe_name: STAGE1_NATIVE_BUILDER_TO_STRING_HELPER, nhe_external_calls: builder_to_string_helper.nh_external_calls))
         // GC machine-code image appended last; internal rel32 calls were
         // resolved by stage1_x64_asm relative to the blob start, and external
         // helper calls resolve to blob entries by symbol name.

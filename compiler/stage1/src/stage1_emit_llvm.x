@@ -587,15 +587,56 @@ record Stage1EmitLlvmChoiceTrack {
     ct_tests: [Stage1EmitLlvmChoiceTestInfo],
 }
 
+record Stage1EmitLlvmStringFormula {
+    sf_const: boolean,
+    sf_params: integer,
+    sf_lists: integer,
+}
+
+record Stage1EmitLlvmStringField {
+    sfs_record_id: integer,
+    sfs_index: integer,
+    sfs_is_string: boolean,
+}
+
+record Stage1EmitLlvmStringSummary {
+    ssm_params: [boolean],
+    ssm_param_lists: [boolean],
+    ssm_ret: Stage1EmitLlvmStringFormula,
+}
+
+record Stage1EmitLlvmStringInfo {
+    lsi_summaries: [Stage1EmitLlvmStringSummary],
+    lsi_record_fields: [Stage1EmitLlvmStringField],
+    lsi_choice_field_string: boolean,
+}
+
+record Stage1EmitLlvmMapSummary {
+    msm_params: [boolean],
+    msm_ret: boolean,
+}
+
+record Stage1EmitLlvmMapInfo {
+    lmi_summaries: [Stage1EmitLlvmMapSummary],
+}
+
 record Stage1EmitLlvmState {
     next_temp: integer,
     next_block: integer,
     uses_trap: boolean,
     slot_is_string: [boolean],
+    slot_list_is_string: [boolean],
+    slot_iter_string: [boolean],
+    slot_is_map: [boolean],
+    slot_is_builder: [boolean],
     slot_is_thrown: [boolean],
     global_is_string: [boolean],
     choice_track: Stage1EmitLlvmChoiceTrack,
+    string_info: Stage1EmitLlvmStringInfo,
+    map_info: Stage1EmitLlvmMapInfo,
+    fn_index: integer,
 }
+
 
 // Inferred storage kind of one record field, collected across all uses in the
 // program.  Bit mask: 1 float, 2 int, 4 bool, 8 char, 16 unknown.
@@ -643,10 +684,15 @@ record Stage1EmitLlvmModuleState {
     uses_sqrt: boolean,
     uses_closure: boolean,
     uses_throw: boolean,
+    uses_map: boolean,
+    uses_iter: boolean,
+    uses_read_stdin: boolean,
     is_release: boolean,
     closure_targets: [string],
     record_field_kinds: [Stage1EmitLlvmRecordFieldKind],
     choice_field_kinds: [Stage1EmitLlvmChoiceFieldKind],
+    string_info: Stage1EmitLlvmStringInfo,
+    map_info: Stage1EmitLlvmMapInfo,
 }
 
 function stage1_emit_llvm_bool_slots(count: integer) -> [boolean] {
@@ -956,7 +1002,7 @@ function stage1_emit_llvm_global_kind_allowed(
         Stage1XirScalarKind.sk_bool => { return true }
         Stage1XirScalarKind.sk_char => { return true }
         Stage1XirScalarKind.sk_float => { return true }
-        Stage1XirScalarKind.sk_unknown => { return is_string and not has_nonstring }
+        Stage1XirScalarKind.sk_unknown => { return true }
     }
     return false
 }
@@ -1078,6 +1124,594 @@ function stage1_emit_llvm_analyze_init_globals(prog: Stage1XirProgram) -> ([bool
         bi += 1
     }
     return (is_string, has_nonstring)
+}
+
+// ---------------------------------------------------------------- string taint analysis
+
+function stage1_emit_llvm_string_formula_zero() -> Stage1EmitLlvmStringFormula {
+    return Stage1EmitLlvmStringFormula(sf_const: false, sf_params: 0, sf_lists: 0)
+}
+
+function stage1_emit_llvm_string_formula_const() -> Stage1EmitLlvmStringFormula {
+    return Stage1EmitLlvmStringFormula(sf_const: true, sf_params: 0, sf_lists: 0)
+}
+
+function stage1_emit_llvm_string_formula_merge(
+    a: Stage1EmitLlvmStringFormula,
+    b: Stage1EmitLlvmStringFormula) -> Stage1EmitLlvmStringFormula {
+    return Stage1EmitLlvmStringFormula(
+        sf_const: a.sf_const or b.sf_const,
+        sf_params: a.sf_params | b.sf_params,
+        sf_lists: a.sf_lists | b.sf_lists)
+}
+
+function stage1_emit_llvm_string_formula_may(f: Stage1EmitLlvmStringFormula) -> boolean {
+    return f.sf_const or f.sf_params != 0 or f.sf_lists != 0
+}
+
+function stage1_emit_llvm_string_formula_equal(
+    a: Stage1EmitLlvmStringFormula,
+    b: Stage1EmitLlvmStringFormula) -> boolean {
+    return a.sf_const == b.sf_const and a.sf_params == b.sf_params and a.sf_lists == b.sf_lists
+}
+
+function stage1_emit_llvm_string_formula_at(
+    arr: [Stage1EmitLlvmStringFormula],
+    idx: integer) -> Stage1EmitLlvmStringFormula {
+    if idx >= 0 and idx < arr.length() then {
+        return arr[idx]
+    }
+    return stage1_emit_llvm_string_formula_zero()
+}
+
+function stage1_emit_llvm_string_formula_apply(
+    ret: Stage1EmitLlvmStringFormula,
+    arg_vals: [Stage1EmitLlvmStringFormula],
+    arg_lists: [Stage1EmitLlvmStringFormula]) -> Stage1EmitLlvmStringFormula {
+    let mutable r = Stage1EmitLlvmStringFormula(
+        sf_const: ret.sf_const, sf_params: 0, sf_lists: 0)
+    let mutable i = 0
+    while i < arg_vals.length() and i < 62 {
+        let bit = 1 << i
+        if (ret.sf_params & bit) != 0 then {
+            r = stage1_emit_llvm_string_formula_merge(r, arg_vals[i])
+        }
+        if (ret.sf_lists & bit) != 0 then {
+            r = stage1_emit_llvm_string_formula_merge(r, arg_lists[i])
+        }
+        i += 1
+    }
+    return r
+}
+
+function stage1_emit_llvm_string_formula_actual(
+    f: Stage1EmitLlvmStringFormula,
+    summary: Stage1EmitLlvmStringSummary) -> boolean {
+    if f.sf_const then {
+        return true
+    }
+    let mutable i = 0
+    while i < summary.ssm_params.length() and i < 62 {
+        let bit = 1 << i
+        if (f.sf_params & bit) != 0 and summary.ssm_params[i] then {
+            return true
+        }
+        if (f.sf_lists & bit) != 0 and summary.ssm_param_lists[i] then {
+            return true
+        }
+        i += 1
+    }
+    return false
+}
+
+function stage1_emit_llvm_field_string_index(
+    fields: [Stage1EmitLlvmStringField],
+    record_id: integer,
+    index: integer) -> integer {
+    let mutable i = 0
+    while i < fields.length() {
+        if fields[i].sfs_record_id == record_id and fields[i].sfs_index == index then {
+            return i
+        }
+        i += 1
+    }
+    return -1
+}
+
+function stage1_emit_llvm_field_string_is(
+    fields: [Stage1EmitLlvmStringField],
+    record_id: integer,
+    index: integer) -> boolean {
+    let idx = stage1_emit_llvm_field_string_index(fields, record_id, index)
+    if idx >= 0 then {
+        return fields[idx].sfs_is_string
+    }
+    return false
+}
+
+function stage1_emit_llvm_field_string_mark(
+    mutable fields: [Stage1EmitLlvmStringField],
+    record_id: integer,
+    index: integer) -> boolean {
+    let idx = stage1_emit_llvm_field_string_index(fields, record_id, index)
+    if idx >= 0 and not fields[idx].sfs_is_string then {
+        fields[idx] = Stage1EmitLlvmStringField(
+            sfs_record_id: record_id,
+            sfs_index: index,
+            sfs_is_string: true)
+        return true
+    }
+    return false
+}
+
+// Whole-program string provenance analysis.  For every function we compute a
+// return formula over its parameter string / string-list-element properties;
+// call sites instantiate that formula with the actual argument formulas, so
+// generic identity/pair_second/first-style functions keep precise string
+// provenance per call instead of tainting a function globally.  Record field
+// stringness and a conservative choice payload flag are iterated to a fixed
+// point alongside function summaries.
+function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1EmitLlvmStringInfo {
+    let (global_is_string, _unused_nonstring) = stage1_emit_llvm_analyze_init_globals(prog)
+    let mutable summaries: [Stage1EmitLlvmStringSummary] = []
+    let mutable fi = 0
+    while fi < prog.functions.length() {
+        let fn = prog.functions[fi]
+        let mutable ps: [boolean] = []
+        let mutable pl: [boolean] = []
+        let mutable pi = 0
+        while pi < fn.xparams.length() {
+            ps.push(false)
+            pl.push(false)
+            pi += 1
+        }
+        summaries.push(Stage1EmitLlvmStringSummary(
+            ssm_params: ps,
+            ssm_param_lists: pl,
+            ssm_ret: stage1_emit_llvm_string_formula_zero()))
+        fi += 1
+    }
+    let mutable record_fields: [Stage1EmitLlvmStringField] = []
+    let mutable ri = 0
+    while ri < prog.records.length() {
+        let rm = prog.records[ri]
+        let mutable rfi = 0
+        while rfi < rm.rm_fields.length() {
+            record_fields.push(Stage1EmitLlvmStringField(
+                sfs_record_id: rm.rm_id, sfs_index: rfi, sfs_is_string: false))
+            rfi += 1
+        }
+        ri += 1
+    }
+    let mutable choice_any_string = false
+    let mutable changed = true
+    let mutable guard = 0
+    while changed and guard < 80 {
+        changed = false
+        fi = 0
+        while fi < prog.functions.length() {
+            let fn = prog.functions[fi]
+            let nslots = fn.xnslots
+            let mutable vals: [Stage1EmitLlvmStringFormula] = []
+            let mutable lists: [Stage1EmitLlvmStringFormula] = []
+            let mutable iters: [Stage1EmitLlvmStringFormula] = []
+            let mutable si = 0
+            while si < nslots {
+                vals.push(stage1_emit_llvm_string_formula_zero())
+                lists.push(stage1_emit_llvm_string_formula_zero())
+                iters.push(stage1_emit_llvm_string_formula_zero())
+                si += 1
+            }
+            let mutable pi = 0
+            while pi < fn.xparams.length() {
+                let ps = fn.xparams[pi]
+                let pk = stage1_emit_llvm_slot_kind_at(fn, ps)
+                if ps >= 0 and ps < nslots and pi < 62 and stage1_emit_llvm_kind_is_unknown(pk) then {
+                    let bit = 1 << pi
+                    vals[ps] = stage1_emit_llvm_string_formula_merge(
+                        vals[ps],
+                        Stage1EmitLlvmStringFormula(sf_const: false, sf_params: bit, sf_lists: 0))
+                    lists[ps] = stage1_emit_llvm_string_formula_merge(
+                        lists[ps],
+                        Stage1EmitLlvmStringFormula(sf_const: false, sf_params: 0, sf_lists: bit))
+                }
+                pi += 1
+            }
+            let mutable ii = 0
+            while ii < fn.xbody.length() {
+                let instr = fn.xbody[ii]
+                let mutable dst = -1
+                when instr is {
+                    Stage1XirInstr.i_const_string(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_const_int(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_const_float_bits(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_const_bool(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_const_char(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_const_unit(dst: d) => { dst = d }
+                    Stage1XirInstr.i_const_none(dst: d) => { dst = d }
+                    Stage1XirInstr.i_move(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_unary(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_binary(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_make_range(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_is_type(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_as_type(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_to_string_value(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_concat_string(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_make_list(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_make_map(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_make_tuple(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_index_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_typed_index_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_typed_string_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_typed_list_length(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_typed_builder_to_string(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_slice_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_field_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_typed_field_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_member_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_record_new(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_choice_new(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_choice_test(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_tuple_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_call(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_call_closure(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_make_closure(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_box_new(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_box_get(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_channel_new(dst: d) => { dst = d }
+                    Stage1XirInstr.i_channel_receive(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_builtin(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_inline_asm(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_method_call(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_iter_new(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_iter_step(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_get_global(payload: p) => { dst = p.dst }
+                    Stage1XirInstr.i_get_thrown(dst: d) => { dst = d }
+                    _ => { }
+                }
+                let mutable new_val = stage1_emit_llvm_string_formula_zero()
+                let mutable new_list = stage1_emit_llvm_string_formula_zero()
+                let mutable new_iter = stage1_emit_llvm_string_formula_zero()
+                when instr is {
+                    Stage1XirInstr.i_const_string(payload: p) => {
+                        new_val = stage1_emit_llvm_string_formula_const()
+                    }
+                    Stage1XirInstr.i_move(payload: p) => {
+                        new_val = stage1_emit_llvm_string_formula_at(vals, p.src)
+                        new_list = stage1_emit_llvm_string_formula_at(lists, p.src)
+                        new_iter = stage1_emit_llvm_string_formula_at(iters, p.src)
+                    }
+                    Stage1XirInstr.i_binary(payload: p) => {
+                        if p.op == "+" then {
+                            new_val = stage1_emit_llvm_string_formula_merge(
+                                stage1_emit_llvm_string_formula_at(vals, p.left),
+                                stage1_emit_llvm_string_formula_at(vals, p.right))
+                        }
+                    }
+                    Stage1XirInstr.i_to_string_value(payload: _p) => {
+                        new_val = stage1_emit_llvm_string_formula_const()
+                    }
+                    Stage1XirInstr.i_concat_string(payload: _p) => {
+                        new_val = stage1_emit_llvm_string_formula_const()
+                    }
+                    Stage1XirInstr.i_slice_get(payload: p) => {
+                        new_val = stage1_emit_llvm_string_formula_at(vals, p.obj)
+                        new_list = stage1_emit_llvm_string_formula_at(lists, p.obj)
+                    }
+                    Stage1XirInstr.i_make_list(payload: p) => {
+                        let mutable f = stage1_emit_llvm_string_formula_zero()
+                        let mutable j = 0
+                        while j < p.items.length() {
+                            f = stage1_emit_llvm_string_formula_merge(
+                                f, stage1_emit_llvm_string_formula_at(vals, p.items[j]))
+                            j += 1
+                        }
+                        new_list = f
+                    }
+                    Stage1XirInstr.i_index_get(payload: p) => {
+                        new_val = stage1_emit_llvm_string_formula_at(lists, p.obj)
+                    }
+                    Stage1XirInstr.i_typed_index_get(payload: p) => {
+                        new_val = stage1_emit_llvm_string_formula_at(lists, p.obj)
+                    }
+                    Stage1XirInstr.i_iter_new(payload: p) => {
+                        new_iter = stage1_emit_llvm_string_formula_at(lists, p.src)
+                    }
+                    Stage1XirInstr.i_iter_step(payload: p) => {
+                        if p.value >= 0 and p.value < nslots then {
+                            vals[p.value] = stage1_emit_llvm_string_formula_at(iters, p.iter)
+                        }
+                        if p.key >= 0 and p.key < nslots then {
+                            vals[p.key] = stage1_emit_llvm_string_formula_zero()
+                        }
+                    }
+                    Stage1XirInstr.i_typed_builder_to_string(payload: _p) => {
+                        new_val = stage1_emit_llvm_string_formula_const()
+                    }
+                    Stage1XirInstr.i_method_call(payload: p) => {
+                        if p.name == "to_string" then {
+                            new_val = stage1_emit_llvm_string_formula_const()
+                        }
+                    }
+                    Stage1XirInstr.i_typed_field_get(payload: p) => {
+                        if stage1_emit_llvm_field_string_is(record_fields, p.record_id, p.index) then {
+                            new_val = stage1_emit_llvm_string_formula_const()
+                        }
+                    }
+
+                    Stage1XirInstr.i_record_new(payload: p) => {
+                        let mutable j = 0
+                        while j < p.fields.length() {
+                            if stage1_emit_llvm_string_formula_actual(
+                                stage1_emit_llvm_string_formula_at(vals, p.fields[j]), summaries[fi]) then {
+                                if stage1_emit_llvm_field_string_mark(record_fields, p.record_id, j) then {
+                                    changed = true
+                                }
+                            }
+                            j += 1
+                        }
+                    }
+                    Stage1XirInstr.i_typed_field_set(payload: p) => {
+                        if stage1_emit_llvm_string_formula_actual(
+                            stage1_emit_llvm_string_formula_at(vals, p.value), summaries[fi]) then {
+                            if stage1_emit_llvm_field_string_mark(record_fields, p.record_id, p.index) then {
+                                changed = true
+                            }
+                        }
+                    }
+                    Stage1XirInstr.i_choice_new(payload: p) => {
+                        let mutable j = 0
+                        while j < p.fields.length() {
+                            if stage1_emit_llvm_string_formula_may(
+                                stage1_emit_llvm_string_formula_at(vals, p.fields[j])) then {
+                                if not choice_any_string then {
+                                    choice_any_string = true
+                                    changed = true
+                                }
+                            }
+                            j += 1
+                        }
+                    }
+                    Stage1XirInstr.i_field_get(payload: p) => {
+                        // Dynamic generic choice payloads can mix value kinds
+                        // across variants; keep their provenance unknown unless
+                        // surrounding string operations explicitly demand it.
+                    }
+                    Stage1XirInstr.i_field_set(payload: p) => {
+                        if stage1_emit_llvm_string_formula_may(
+                            stage1_emit_llvm_string_formula_at(vals, p.value)) then {
+                            if not choice_any_string then {
+                                choice_any_string = true
+                                changed = true
+                            }
+                        }
+                    }
+                    Stage1XirInstr.i_get_global(payload: p) => {
+                        let gi = stage1_emit_llvm_find_global(prog.globals, p.name)
+                        if gi >= 0 and gi < global_is_string.length() and global_is_string[gi] then {
+                            new_val = stage1_emit_llvm_string_formula_const()
+                        }
+                    }
+                    Stage1XirInstr.i_as_type(payload: p) => {
+                        when p.ty is {
+                            Stage1XirTypetest.tt_string => {
+                                new_val = stage1_emit_llvm_string_formula_const()
+                            }
+                            _ => { }
+                        }
+                    }
+                    Stage1XirInstr.i_builtin(payload: p) => {
+                        if p.name == "format_fixed" or p.name == "strings.fixed" or p.name == "_runtime_format_fixed" or p.name == "argument_string" or p.name == "read_stdin_all" or p.name == "strings.join" or p.name == "strings.pad_left" or p.name == "_runtime_format_scientific" then {
+                            new_val = stage1_emit_llvm_string_formula_const()
+                        }
+                    }
+                    Stage1XirInstr.i_call(payload: p) => {
+                        let ci = stage1_emit_llvm_find_function(prog.functions, p.name)
+                        if ci >= 0 then {
+                            let mutable summary = summaries[ci]
+                            let mutable argv: [Stage1EmitLlvmStringFormula] = []
+                            let mutable argl: [Stage1EmitLlvmStringFormula] = []
+                            let mutable j = 0
+                            while j < p.args.length() {
+                                argv.push(stage1_emit_llvm_string_formula_at(vals, p.args[j]))
+                                argl.push(stage1_emit_llvm_string_formula_at(lists, p.args[j]))
+                                j += 1
+                            }
+                            new_val = stage1_emit_llvm_string_formula_apply(summary.ssm_ret, argv, argl)
+                            j = 0
+                            while j < p.args.length() and j < summary.ssm_params.length() {
+                                let callee_fn = prog.functions[ci]
+                                let callee_pk = stage1_emit_llvm_slot_kind_at(callee_fn, callee_fn.xparams[j])
+                                let caller_summary = summaries[fi]
+                                if stage1_emit_llvm_kind_is_unknown(callee_pk) and stage1_emit_llvm_string_formula_actual(stage1_emit_llvm_string_formula_at(vals, p.args[j]), caller_summary) and not summary.ssm_params[j] then {
+                                    summary.ssm_params[j] = true
+                                    changed = true
+                                }
+                                if stage1_emit_llvm_kind_is_unknown(callee_pk) and stage1_emit_llvm_string_formula_actual(stage1_emit_llvm_string_formula_at(lists, p.args[j]), caller_summary) and not summary.ssm_param_lists[j] then {
+                                    summary.ssm_param_lists[j] = true
+                                    changed = true
+                                }
+                                j += 1
+                            }
+                        }
+                    }
+                    Stage1XirInstr.i_call_closure(payload: p) => {
+                        let mutable argv: [Stage1EmitLlvmStringFormula] = []
+                        let mutable argl: [Stage1EmitLlvmStringFormula] = []
+                        let mutable j = 0
+                        while j < p.args.length() {
+                            argv.push(stage1_emit_llvm_string_formula_at(vals, p.args[j].slot))
+                            argl.push(stage1_emit_llvm_string_formula_at(lists, p.args[j].slot))
+                            j += 1
+                        }
+                        let mutable ci = 0
+                        while ci < summaries.length() {
+                            let applied = stage1_emit_llvm_string_formula_apply(
+                                summaries[ci].ssm_ret, argv, argl)
+                            new_val = stage1_emit_llvm_string_formula_merge(new_val, applied)
+                            ci += 1
+                        }
+                    }
+                    _ => { }
+                }
+                if dst >= 0 and dst < nslots then {
+                    vals[dst] = new_val
+                    lists[dst] = new_list
+                    iters[dst] = new_iter
+                }
+                ii += 1
+            }
+            let mutable ret_f = stage1_emit_llvm_string_formula_zero()
+            let mutable bi2 = 0
+            while bi2 < fn.xbody.length() {
+                when fn.xbody[bi2] is {
+                    Stage1XirInstr.i_return(value: rv) => {
+                        when rv is {
+                            Option.some(value: slot) => {
+                                ret_f = stage1_emit_llvm_string_formula_merge(
+                                    ret_f, stage1_emit_llvm_string_formula_at(vals, slot))
+                            }
+                            Option.none => { }
+                        }
+                    }
+                    _ => { }
+                }
+                bi2 += 1
+            }
+            let old = summaries[fi].ssm_ret
+            if not stage1_emit_llvm_string_formula_equal(old, ret_f) then {
+                summaries[fi] = Stage1EmitLlvmStringSummary(
+                    ssm_params: summaries[fi].ssm_params,
+                    ssm_param_lists: summaries[fi].ssm_param_lists,
+                    ssm_ret: ret_f)
+                changed = true
+            }
+            fi += 1
+        }
+        guard += 1
+    }
+    return Stage1EmitLlvmStringInfo(
+        lsi_summaries: summaries,
+        lsi_record_fields: record_fields,
+        lsi_choice_field_string: choice_any_string)
+}
+
+function stage1_emit_llvm_string_info_record_field_is_string(
+    info: Stage1EmitLlvmStringInfo,
+    record_id: integer,
+    index: integer) -> boolean {
+    return stage1_emit_llvm_field_string_is(info.lsi_record_fields, record_id, index)
+}
+
+// Simple map-reachability analysis: marks slots holding maps and function
+// parameters/returns carrying maps so index/binary/in/iterator lowering can
+// choose map helpers instead of list helpers without runtime tags.
+function stage1_emit_llvm_analyze_map_info(prog: Stage1XirProgram) -> Stage1EmitLlvmMapInfo {
+    let mutable summaries: [Stage1EmitLlvmMapSummary] = []
+    let mutable fi = 0
+    while fi < prog.functions.length() {
+        let fn = prog.functions[fi]
+        let mutable ps: [boolean] = []
+        let mutable pi = 0
+        while pi < fn.xparams.length() {
+            ps.push(false)
+            pi += 1
+        }
+        summaries.push(Stage1EmitLlvmMapSummary(msm_params: ps, msm_ret: false))
+        fi += 1
+    }
+    let mutable changed = true
+    let mutable guard = 0
+    while changed and guard < 40 {
+        changed = false
+        fi = 0
+        while fi < prog.functions.length() {
+            let fn = prog.functions[fi]
+            let nslots = fn.xnslots
+            let mutable maps: [boolean] = stage1_emit_llvm_bool_slots(nslots)
+            let mutable pi = 0
+            while pi < fn.xparams.length() {
+                let ps = fn.xparams[pi]
+                if ps >= 0 and ps < nslots and pi < summaries[fi].msm_params.length() then {
+                    if summaries[fi].msm_params[pi] then { maps[ps] = true }
+                }
+                pi += 1
+            }
+            let mutable ii = 0
+            while ii < fn.xbody.length() {
+                let instr = fn.xbody[ii]
+                when instr is {
+                    Stage1XirInstr.i_make_map(payload: p) => {
+                        if p.dst >= 0 and p.dst < nslots then { maps[p.dst] = true }
+                    }
+                    Stage1XirInstr.i_move(payload: p) => {
+                        let mutable v = false
+                        if p.src >= 0 and p.src < nslots then { v = maps[p.src] }
+                        if p.dst >= 0 and p.dst < nslots then { maps[p.dst] = v }
+                    }
+                    Stage1XirInstr.i_call(payload: p) => {
+                        let ci = stage1_emit_llvm_find_function(prog.functions, p.name)
+                        let mutable retm = false
+                        if ci >= 0 then {
+                            retm = summaries[ci].msm_ret
+                            let callee = prog.functions[ci]
+                            let mutable j = 0
+                            while j < p.args.length() and j < callee.xparams.length() {
+                                let a = p.args[j]
+                                let mutable am = false
+                                if a >= 0 and a < nslots then { am = maps[a] }
+                                if am and j < summaries[ci].msm_params.length() and not summaries[ci].msm_params[j] then {
+                                    summaries[ci].msm_params[j] = true
+                                    changed = true
+                                }
+                                j += 1
+                            }
+                        }
+                        if p.dst >= 0 and p.dst < nslots then { maps[p.dst] = retm }
+                    }
+                    Stage1XirInstr.i_typed_field_get(payload: p) => {
+                        if p.dst >= 0 and p.dst < nslots then { maps[p.dst] = false }
+                    }
+                    Stage1XirInstr.i_get_global(payload: g) => {
+                        if g.dst >= 0 and g.dst < nslots then { maps[g.dst] = false }
+                    }
+                    _ => {
+                        when stage1_emit_llvm_instr_dst_slot(instr) is {
+                            Option.some(value: d) => {
+                                if d >= 0 and d < nslots then { maps[d] = false }
+                            }
+                            Option.none => { }
+                        }
+                    }
+                }
+                ii += 1
+            }
+            let mutable retm = false
+            let mutable bi = 0
+            while bi < fn.xbody.length() {
+                when fn.xbody[bi] is {
+                    Stage1XirInstr.i_return(value: rv) => {
+                        when rv is {
+                            Option.some(value: slot) => {
+                                if slot >= 0 and slot < nslots and maps[slot] then { retm = true }
+                            }
+                            Option.none => { }
+                        }
+                    }
+                    _ => { }
+                }
+                bi += 1
+            }
+            if retm and not summaries[fi].msm_ret then {
+                summaries[fi] = Stage1EmitLlvmMapSummary(
+                    msm_params: summaries[fi].msm_params, msm_ret: true)
+                changed = true
+            }
+            fi += 1
+        }
+        guard += 1
+    }
+    return Stage1EmitLlvmMapInfo(lmi_summaries: summaries)
 }
 
 function stage1_emit_llvm_kind_at_kinds(kinds: [Stage1XirScalarKind], slot: integer) -> Stage1XirScalarKind {
@@ -1389,16 +2023,6 @@ function stage1_emit_llvm_validate_program(prog: Stage1XirProgram) {
         }
         gi += 1
     }
-    let mutable ibi = 0
-    while ibi < prog.init_body.length() {
-        if stage1_emit_llvm_instr_is_record_like(prog.init_body[ibi]) then {
-            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_unsupported_program,
-                "$init", -1, ibi,
-                "record and choice instructions are not supported in init_body (constant initializers) by stage1_emit_llvm (instruction at index "
-                + string(ibi) + ")")
-        }
-        ibi += 1
-    }
     let (global_is_string, global_has_nonstring) = stage1_emit_llvm_analyze_init_globals(prog)
     gi = 0
     while gi < prog.globals.length() {
@@ -1543,9 +2167,6 @@ function stage1_emit_llvm_record_field_bits_ok(bits: integer) -> boolean {
             return false
         }
         return true
-    }
-    if known_nonfloat > 1 then {
-        return false
     }
     return true
 }
@@ -2258,12 +2879,22 @@ function stage1_emit_llvm_append_c_string(mutable out: StringBuilder, text: stri
 function stage1_emit_llvm_string_global_text(index: integer, text: string) -> string {
     let data = bytes.from_string(text)
     let nbytes = bytes.length(data)
+    let mutable ascii_flag = 1
+    let mutable ai = 0
+    while ai < text.length() {
+        if (text[ai] as integer) >= 128 then {
+            ascii_flag = 0
+        }
+        ai += 1
+    }
     let mutable out = new_string_builder()
     out.append("@x_str_")
     out.append(string(index))
-    out.append(" = private unnamed_addr constant {{ i64, [")
+    out.append(" = private unnamed_addr constant {{ i64, i64, [")
     out.append(string(nbytes))
     out.append(" x i8] }} {{ i64 ")
+    out.append(string(ascii_flag))
+    out.append(", i64 ")
     out.append(string(nbytes))
     out.append(", [")
     out.append(string(nbytes))
@@ -2410,13 +3041,29 @@ bb.ret.pos:
 function stage1_emit_llvm_string_length_helper_text() -> string {
     return `define internal i64 @x_native_string_length(ptr %s) {
 entry:
+  %lflagp = getelementptr i8, ptr %s, i64 -8
+  %lflag = load i64, ptr %lflagp
+  %lflag1 = and i64 %lflag, 1
+  %lisascii = icmp ne i64 %lflag1, 0
+  br i1 %lisascii, label %bb.asciilen, label %bb.full
+bb.asciilen:
+  %alen = load i64, ptr %s
+  ret i64 %alen
+bb.full:
+  %lp = load ptr, ptr @x_str_len_last_ptr
+  %same = icmp eq ptr %lp, %s
+  br i1 %same, label %bb.hit, label %bb.miss
+bb.hit:
+  %lv = load i64, ptr @x_str_len_last_val
+  ret i64 %lv
+bb.miss:
   %len_ptr = getelementptr i8, ptr %s, i64 0
   %len = load i64, ptr %len_ptr
   %data = getelementptr i8, ptr %s, i64 8
   br label %bb.loop
 bb.loop:
-  %i = phi i64 [ 0, %entry ], [ %i.next, %bb.body ]
-  %count = phi i64 [ 0, %entry ], [ %count.next, %bb.body ]
+  %i = phi i64 [ 0, %bb.miss ], [ %i.next, %bb.body ]
+  %count = phi i64 [ 0, %bb.miss ], [ %count.next, %bb.body ]
   %done = icmp sge i64 %i, %len
   br i1 %done, label %bb.exit, label %bb.body
 bb.body:
@@ -2429,26 +3076,32 @@ bb.body:
   %i.next = add i64 %i, 1
   br label %bb.loop
 bb.exit:
+  store ptr %s, ptr @x_str_len_last_ptr
+  store i64 %count, ptr @x_str_len_last_val
   ret i64 %count
 }
 `
 }
 
 // Byte allocator for heap strings.  @x_str_alloc(size) allocates `size` bytes
-// via libc @calloc (zero-initialized) and traps on allocation failure.  It is
-// emitted only when a heap-allocating string operation (concat, slice,
-// int/char formatting) is used; the string helpers below share it.
+// of string payload plus an 8-byte prefix holding the string flags (bit 0 =
+// ASCII-only) and returns a pointer to the `{ i64 len; bytes at +8 }` view
+// (flags live at ptr-8).  Traps on allocation failure.  It is emitted only
+// when a heap-allocating string operation (concat, slice, int/char formatting)
+// is used; the string helpers below share it.
 function stage1_emit_llvm_str_alloc_helper_text() -> string {
     return `define internal ptr @x_str_alloc(i64 %size) {
 entry:
-  %raw = call ptr @calloc(i64 1, i64 %size)
+  %total = add i64 %size, 8
+  %raw = call ptr @calloc(i64 1, i64 %total)
   %is_null = icmp eq ptr %raw, null
   br i1 %is_null, label %bb.trap, label %bb.ok
 bb.trap:
   call void @llvm.trap()
   unreachable
 bb.ok:
-  ret ptr %raw
+  %sp = getelementptr i8, ptr %raw, i64 8
+  ret ptr %sp
 }
 `
 }
@@ -2461,13 +3114,42 @@ bb.ok:
 function stage1_emit_llvm_string_offset_helper_text() -> string {
     return `define internal i64 @x_native_string_offset(ptr %s, i64 %cp) {
 entry:
+  %oflagp = getelementptr i8, ptr %s, i64 -8
+  %oflag = load i64, ptr %oflagp
+  %oflag1 = and i64 %oflag, 1
+  %oisascii = icmp ne i64 %oflag1, 0
+  br i1 %oisascii, label %bb.ascii.off, label %bb.full
+bb.ascii.off:
+  %alen = load i64, ptr %s
+  %alt0 = icmp slt i64 %cp, 0
+  %age = icmp sge i64 %cp, %alen
+  %aoob = or i1 %alt0, %age
+  %aoff = select i1 %aoob, i64 %alen, i64 %cp
+  ret i64 %aoff
+bb.full:
   %len_ptr = getelementptr i8, ptr %s, i64 0
   %len = load i64, ptr %len_ptr
   %data = getelementptr i8, ptr %s, i64 8
+  %ip = alloca i64
+  %cpv = alloca i64
+  %lp = load ptr, ptr @x_off_last_ptr
+  %same = icmp eq ptr %lp, %s
+  %lc = load i64, ptr @x_off_last_cp
+  %ge = icmp sge i64 %cp, %lc
+  %fast = and i1 %same, %ge
+  br i1 %fast, label %bb.fast, label %bb.slow
+bb.fast:
+  %lb = load i64, ptr @x_off_last_byte
+  store i64 %lb, ptr %ip
+  store i64 %lc, ptr %cpv
+  br label %bb.loop
+bb.slow:
+  store i64 0, ptr %ip
+  store i64 0, ptr %cpv
   br label %bb.loop
 bb.loop:
-  %i = phi i64 [ 0, %entry ], [ %i.next, %bb.next ]
-  %c = phi i64 [ 0, %entry ], [ %c.next, %bb.next ]
+  %i = load i64, ptr %ip
+  %c = load i64, ptr %cpv
   %done = icmp sge i64 %i, %len
   br i1 %done, label %bb.exit, label %bb.body
 bb.body:
@@ -2490,48 +3172,227 @@ bb.skip.body:
 bb.next:
   %i.next = phi i64 [ %si, %bb.skip ], [ %si, %bb.skip.body ]
   %c.next = add i64 %c, 1
+  store i64 %i.next, ptr %ip
+  store i64 %c.next, ptr %cpv
   br label %bb.loop
 bb.exit:
-  %res = phi i64 [ %len, %bb.loop ], [ %i, %bb.body ]
-  ret i64 %res
+  %ri = load i64, ptr %ip
+  %rc = load i64, ptr %cpv
+  store ptr %s, ptr @x_off_last_ptr
+  store i64 %rc, ptr @x_off_last_cp
+  store i64 %ri, ptr @x_off_last_byte
+  ret i64 %ri
 }
 `
 }
 
-// UTF-8 scalar lookup at a code point index, matching stage1_native's
-// i_typed_string_get and the C runtime x_string_get_i64 / x_utf8_decode_at:
-// negative or out-of-range indices trap; the code point is decoded at the
-// scalar byte offset with 1/2/3/4-byte validity checks and falls back to the
-// lead byte for malformed or truncated sequences.
 function stage1_emit_llvm_string_get_helper_text() -> string {
     return `define internal i64 @x_native_string_get(ptr %s, i64 %index) {
 entry:
-  %neg = icmp slt i64 %index, 0
-  br i1 %neg, label %bb.trap, label %bb.count.init
-bb.count.init:
+  %gflagp = getelementptr i8, ptr %s, i64 -8
+  %gflag = load i64, ptr %gflagp
+  %gflag1 = and i64 %gflag, 1
+  %gisascii = icmp ne i64 %gflag1, 0
+  br i1 %gisascii, label %bb.ascii.check, label %bb.full
+bb.ascii.check:
+  %alen_ptr = getelementptr i8, ptr %s, i64 0
+  %alen = load i64, ptr %alen_ptr
+  %aneg = icmp slt i64 %index, 0
+  %age = icmp sge i64 %index, %alen
+  %abad = or i1 %aneg, %age
+  br i1 %abad, label %bb.trap, label %bb.ascii.ret
+bb.ascii.ret:
+  %adata = getelementptr i8, ptr %s, i64 8
+  %aelem = getelementptr i8, ptr %adata, i64 %index
+  %abyte = load i8, ptr %aelem
+  %az = zext i8 %abyte to i64
+  ret i64 %az
+bb.full:
   %len_ptr = getelementptr i8, ptr %s, i64 0
   %len = load i64, ptr %len_ptr
   %data = getelementptr i8, ptr %s, i64 8
-  br label %bb.count.loop
-bb.count.loop:
-  %ci = phi i64 [ 0, %bb.count.init ], [ %ci.next, %bb.count.body ]
-  %total = phi i64 [ 0, %bb.count.init ], [ %total.next, %bb.count.body ]
-  %cdone = icmp sge i64 %ci, %len
-  br i1 %cdone, label %bb.bound, label %bb.count.body
-bb.count.body:
-  %celem = getelementptr i8, ptr %data, i64 %ci
-  %cbyte = load i8, ptr %celem
-  %cmasked = and i8 %cbyte, 192
-  %ciscont = icmp eq i8 %cmasked, 128
-  %cinc = select i1 %ciscont, i64 0, i64 1
-  %total.next = add i64 %total, %cinc
-  %ci.next = add i64 %ci, 1
-  br label %bb.count.loop
-bb.bound:
-  %oob = icmp sge i64 %index, %total
-  br i1 %oob, label %bb.trap, label %bb.decode
+  %offp = alloca i64
+  %neg = icmp slt i64 %index, 0
+  br i1 %neg, label %bb.trap, label %bb.lencheck
+bb.lencheck:
+  %small = icmp sle i64 %len, 256
+  br i1 %small, label %bb.small.init, label %bb.init
+bb.small.init:
+  %sp = load ptr, ptr @x_small_str_ptr
+  %samep = icmp eq ptr %sp, %s
+  br i1 %samep, label %bb.small.flag, label %bb.small.scan.init
+bb.small.flag:
+  %sf = load i64, ptr @x_small_str_ascii
+  %ok = icmp ne i64 %sf, 0
+  br i1 %ok, label %bb.small.direct, label %bb.slow
+bb.small.scan.init:
+  br label %bb.small.scan
+bb.small.scan:
+  %ssi = phi i64 [ 0, %bb.small.scan.init ], [ %ssi1, %bb.small.scan.body ]
+  %sascii = phi i1 [ true, %bb.small.scan.init ], [ %snext, %bb.small.scan.body ]
+  %sdone = icmp sge i64 %ssi, %len
+  br i1 %sdone, label %bb.small.scan.done, label %bb.small.scan.body
+bb.small.scan.body:
+  %se = getelementptr i8, ptr %data, i64 %ssi
+  %sb = load i8, ptr %se
+  %shi = and i8 %sb, 128
+  %sok = icmp eq i8 %shi, 0
+  %snext = and i1 %sascii, %sok
+  %ssi1 = add i64 %ssi, 1
+  br label %bb.small.scan
+bb.small.scan.done:
+  store ptr %s, ptr @x_small_str_ptr
+  %sflag = zext i1 %sascii to i64
+  store i64 %sflag, ptr @x_small_str_ascii
+  br i1 %sascii, label %bb.small.direct, label %bb.slow
+bb.small.direct:
+  %soob = icmp uge i64 %index, %len
+  br i1 %soob, label %bb.trap, label %bb.small.ret
+bb.small.ret:
+  %sde = getelementptr i8, ptr %data, i64 %index
+  %sdb = load i8, ptr %sde
+  %sdz = zext i8 %sdb to i64
+  ret i64 %sdz
+bb.init:
+  %lap = load ptr, ptr @x_large_str_ptr
+  %lasame = icmp eq ptr %lap, %s
+  br i1 %lasame, label %bb.large.flag, label %bb.large.scan.init
+bb.large.flag:
+  %laf = load i64, ptr @x_large_str_ascii
+  %laok = icmp ne i64 %laf, 0
+  br i1 %laok, label %bb.large.direct, label %bb.large.cache
+bb.large.scan.init:
+  br label %bb.large.scan
+bb.large.scan:
+  %lsi = phi i64 [ 0, %bb.large.scan.init ], [ %lsi1, %bb.large.scan.body ]
+  %lascii = phi i1 [ true, %bb.large.scan.init ], [ %lanext, %bb.large.scan.body ]
+  %lsdone = icmp sge i64 %lsi, %len
+  br i1 %lsdone, label %bb.large.scan.done, label %bb.large.scan.body
+bb.large.scan.body:
+  %lse = getelementptr i8, ptr %data, i64 %lsi
+  %lsb = load i8, ptr %lse
+  %lshi = and i8 %lsb, 128
+  %lsok = icmp eq i8 %lshi, 0
+  %lanext = and i1 %lascii, %lsok
+  %lsi1 = add i64 %lsi, 1
+  br label %bb.large.scan
+bb.large.scan.done:
+  store ptr %s, ptr @x_large_str_ptr
+  %laflag = zext i1 %lascii to i64
+  store i64 %laflag, ptr @x_large_str_ascii
+  br i1 %lascii, label %bb.large.direct, label %bb.large.cache
+bb.large.direct:
+  %loob = icmp uge i64 %index, %len
+  br i1 %loob, label %bb.trap, label %bb.large.ret
+bb.large.ret:
+  %lde = getelementptr i8, ptr %data, i64 %index
+  %ldb = load i8, ptr %lde
+  %ldz = zext i8 %ldb to i64
+  ret i64 %ldz
+bb.large.cache:
+  %lp = load ptr, ptr @x_str_get_last_ptr
+  %same = icmp eq ptr %lp, %s
+  %li = load i64, ptr @x_str_get_last_idx
+  %li1 = add i64 %li, 1
+  %seq = icmp eq i64 %li1, %index
+  %fast = and i1 %same, %seq
+  %seqs = icmp eq i64 %li, %index
+  %fasts = and i1 %same, %seqs
+  %liprev = sub i64 %li, 1
+  %seqb = icmp eq i64 %liprev, %index
+  %fastb = and i1 %same, %seqb
+  br i1 %fast, label %bb.fast, label %bb.check.same
+bb.check.same:
+  br i1 %fasts, label %bb.same, label %bb.check.back
+bb.same:
+  %slo = load i64, ptr @x_str_get_last_off
+  store i64 %slo, ptr %offp
+  br label %bb.decode
+bb.check.back:
+  br i1 %fastb, label %bb.back, label %bb.slow
+bb.back:
+  %blo = load i64, ptr @x_str_get_last_off
+  %bp = sub i64 %blo, 1
+  br label %bb.back.skip
+bb.back.skip:
+  %bo = phi i64 [ %bp, %bb.back ], [ %bo1, %bb.back.skip.body ]
+  %bneg = icmp slt i64 %bo, 0
+  br i1 %bneg, label %bb.trap, label %bb.back.check
+bb.back.check:
+  %be = getelementptr i8, ptr %data, i64 %bo
+  %bb = load i8, ptr %be
+  %bm = and i8 %bb, 192
+  %bc = icmp eq i8 %bm, 128
+  br i1 %bc, label %bb.back.skip.body, label %bb.back.ok
+bb.back.skip.body:
+  %bo1 = sub i64 %bo, 1
+  br label %bb.back.skip
+bb.back.ok:
+  store i64 %bo, ptr %offp
+  br label %bb.decode
+bb.fast:
+  %lo = load i64, ptr @x_str_get_last_off
+  %adv = add i64 %lo, 1
+  br label %bb.fast.skip
+bb.fast.skip:
+  %fo = phi i64 [ %adv, %bb.fast ], [ %fo1, %bb.fast.skip.body ]
+  %fend = icmp sge i64 %fo, %len
+  br i1 %fend, label %bb.trap, label %bb.fast.check
+bb.fast.check:
+  %fe = getelementptr i8, ptr %data, i64 %fo
+  %fb = load i8, ptr %fe
+  %fm = and i8 %fb, 192
+  %fc = icmp eq i8 %fm, 128
+  br i1 %fc, label %bb.fast.skip.body, label %bb.fast.ok
+bb.fast.skip.body:
+  %fo1 = add i64 %fo, 1
+  br label %bb.fast.skip
+bb.fast.ok:
+  store i64 %fo, ptr %offp
+  br label %bb.decode
+bb.slow:
+  br label %bb.scan
+bb.scan:
+  %si = phi i64 [ 0, %bb.slow ], [ %si_next, %bb.scan.next ]
+  %sc = phi i64 [ 0, %bb.slow ], [ %sc_next, %bb.scan.next ]
+  %s_done = icmp sge i64 %si, %len
+  br i1 %s_done, label %bb.trap, label %bb.scan.body
+bb.scan.body:
+  %at = icmp eq i64 %sc, %index
+  br i1 %at, label %bb.scan.found, label %bb.scan.advance
+bb.scan.found:
+  store i64 %si, ptr %offp
+  br label %bb.decode
+bb.scan.advance:
+  %si1 = add i64 %si, 1
+  br label %bb.scan.skip
+bb.scan.skip:
+  %sk = phi i64 [ %si1, %bb.scan.advance ], [ %sk1, %bb.scan.skip.body ]
+  %skdone = icmp sge i64 %sk, %len
+  br i1 %skdone, label %bb.scan.next, label %bb.scan.skip.body
+bb.scan.skip.body:
+  %ske = getelementptr i8, ptr %data, i64 %sk
+  %skb = load i8, ptr %ske
+  %skm = and i8 %skb, 192
+  %skc = icmp eq i8 %skm, 128
+  %sk1 = add i64 %sk, 1
+  br i1 %skc, label %bb.scan.skip, label %bb.scan.next
+bb.scan.next:
+  %si_next = phi i64 [ %sk, %bb.scan.skip ], [ %sk, %bb.scan.skip.body ]
+  %sc_next = add i64 %sc, 1
+  br label %bb.scan
 bb.decode:
-  %off = call i64 @x_native_string_offset(ptr %s, i64 %index)
+  %off = load i64, ptr %offp
+  %do_cache = icmp sgt i64 %len, 256
+  br i1 %do_cache, label %bb.cache.up, label %bb.cache.skip
+bb.cache.up:
+  store ptr %s, ptr @x_str_get_last_ptr
+  store i64 %index, ptr @x_str_get_last_idx
+  store i64 %off, ptr @x_str_get_last_off
+  br label %bb.cache.go
+bb.cache.skip:
+  br label %bb.cache.go
+bb.cache.go:
   %off1 = add i64 %off, 1
   %off2 = add i64 %off, 2
   %off3 = add i64 %off, 3
@@ -2669,6 +3530,13 @@ entry:
 bb.alloc:
   %raw = call ptr @x_str_alloc(i64 %size)
   store i64 %sum, ptr %raw
+  %a_flagp = getelementptr i8, ptr %a, i64 -8
+  %a_flag = load i64, ptr %a_flagp
+  %b_flagp = getelementptr i8, ptr %b, i64 -8
+  %b_flag = load i64, ptr %b_flagp
+  %r_flag = and i64 %a_flag, %b_flag
+  %r_flagp = getelementptr i8, ptr %raw, i64 -8
+  store i64 %r_flag, ptr %r_flagp
   %a_data = getelementptr i8, ptr %a, i64 8
   %b_data = getelementptr i8, ptr %b, i64 8
   %out_data = getelementptr i8, ptr %raw, i64 8
@@ -2721,21 +3589,8 @@ bb.count.init:
   %len_ptr = getelementptr i8, ptr %s, i64 0
   %len = load i64, ptr %len_ptr
   %data = getelementptr i8, ptr %s, i64 8
-  br label %bb.count.loop
-bb.count.loop:
-  %ci = phi i64 [ 0, %bb.count.init ], [ %ci.next, %bb.count.body ]
-  %total = phi i64 [ 0, %bb.count.init ], [ %total.next, %bb.count.body ]
-  %cdone = icmp sge i64 %ci, %len
-  br i1 %cdone, label %bb.bounds, label %bb.count.body
-bb.count.body:
-  %celem = getelementptr i8, ptr %data, i64 %ci
-  %cbyte = load i8, ptr %celem
-  %cmasked = and i8 %cbyte, 192
-  %ciscont = icmp eq i8 %cmasked, 128
-  %cinc = select i1 %ciscont, i64 0, i64 1
-  %total.next = add i64 %total, %cinc
-  %ci.next = add i64 %ci, 1
-  br label %bb.count.loop
+  %total = call i64 @x_native_string_length(ptr %s)
+  br label %bb.bounds
 bb.bounds:
   %start_gt = icmp sgt i64 %start, %total
   br i1 %start_gt, label %bb.trap, label %bb.kind
@@ -2780,6 +3635,11 @@ bb.alloc:
 bb.alloc.ok:
   %raw = call ptr @x_str_alloc(i64 %size)
   store i64 %byte_len, ptr %raw
+  %s_flagp = getelementptr i8, ptr %s, i64 -8
+  %s_flag = load i64, ptr %s_flagp
+  %s_flag1 = and i64 %s_flag, 1
+  %r_flagp = getelementptr i8, ptr %raw, i64 -8
+  store i64 %s_flag1, ptr %r_flagp
   %src_base = getelementptr i8, ptr %data, i64 %b0
   %out_data = getelementptr i8, ptr %raw, i64 8
   br label %bb.copy
@@ -2840,6 +3700,8 @@ bb.alloc:
   %size = add i64 %nlen, 8
   %raw = call ptr @x_str_alloc(i64 %size)
   store i64 %nlen, ptr %raw
+  %r_flagp = getelementptr i8, ptr %raw, i64 -8
+  store i64 1, ptr %r_flagp
   %out = getelementptr i8, ptr %raw, i64 8
   br label %bb.copy
 bb.copy:
@@ -2885,6 +3747,8 @@ bb.ge3:
 bb.len1:
   %raw1 = call ptr @x_str_alloc(i64 9)
   store i64 1, ptr %raw1
+  %r1_flagp = getelementptr i8, ptr %raw1, i64 -8
+  store i64 1, ptr %r1_flagp
   %o1 = getelementptr i8, ptr %raw1, i64 8
   %c1 = trunc i64 %norm to i8
   store i8 %c1, ptr %o1
@@ -2978,6 +3842,503 @@ entry:
   %fp = call ptr @__acrt_iob_func(i32 1)
   %w = call i64 @fwrite(ptr @x_nl, i64 1, i64 1, ptr %fp)
   ret void
+}
+`
+}
+
+function stage1_emit_llvm_map_helpers_text() -> string {
+    return `define internal i64 @x_map_find(ptr %m, i64 %key) {
+entry:
+  %cp0 = getelementptr i8, ptr %m, i64 8
+  %cap = load i64, ptr %cp0
+  %kp0 = getelementptr i8, ptr %m, i64 16
+  %karr = load ptr, ptr %kp0
+  %mask = sub i64 %cap, 1
+  %hmul = mul i64 %key, 6364136223846793005
+  %h = and i64 %hmul, %mask
+  br label %loop
+loop:
+  %idx = phi i64 [ %h, %entry ], [ %next, %probe ]
+  %ep = getelementptr i64, ptr %karr, i64 %idx
+  %k = load i64, ptr %ep
+  %empty = icmp eq i64 %k, -9223372036854775808
+  br i1 %empty, label %miss, label %check
+check:
+  %eq = icmp eq i64 %k, %key
+  br i1 %eq, label %found, label %probe
+probe:
+  %idx1 = add i64 %idx, 1
+  %next = and i64 %idx1, %mask
+  br label %loop
+found:
+  ret i64 %idx
+miss:
+  ret i64 -1
+}
+define internal i64 @x_map_insert_slot(ptr %karr, i64 %cap, i64 %key) {
+entry:
+  %mask = sub i64 %cap, 1
+  %hmul = mul i64 %key, 6364136223846793005
+  %h = and i64 %hmul, %mask
+  br label %loop
+loop:
+  %idx = phi i64 [ %h, %entry ], [ %next, %step ]
+  %ep = getelementptr i64, ptr %karr, i64 %idx
+  %k = load i64, ptr %ep
+  %empty = icmp eq i64 %k, -9223372036854775808
+  br i1 %empty, label %ret, label %step
+step:
+  %idx1 = add i64 %idx, 1
+  %next = and i64 %idx1, %mask
+  br label %loop
+ret:
+  ret i64 %idx
+}
+define internal ptr @x_map_new() {
+entry:
+  %m = call ptr @calloc(i64 1, i64 32)
+  %null = icmp eq ptr %m, null
+  br i1 %null, label %bb.trap, label %ok
+ok:
+  %k = call ptr @calloc(i64 16, i64 8)
+  %knull = icmp eq ptr %k, null
+  br i1 %knull, label %bb.trap, label %ok2
+ok2:
+  %v = call ptr @calloc(i64 16, i64 8)
+  %vnull = icmp eq ptr %v, null
+  br i1 %vnull, label %bb.trap, label %fill
+fill:
+  %fi = phi i64 [ 0, %ok2 ], [ %fi1, %fill.body ]
+  %fdone = icmp sge i64 %fi, 16
+  br i1 %fdone, label %done, label %fill.body
+fill.body:
+  %fp = getelementptr i64, ptr %k, i64 %fi
+  store i64 -9223372036854775808, ptr %fp
+  %fi1 = add i64 %fi, 1
+  br label %fill
+done:
+  store i64 0, ptr %m
+  %cp = getelementptr i8, ptr %m, i64 8
+  store i64 16, ptr %cp
+  %kp = getelementptr i8, ptr %m, i64 16
+  store ptr %k, ptr %kp
+  %vp = getelementptr i8, ptr %m, i64 24
+  store ptr %v, ptr %vp
+  ret ptr %m
+bb.trap:
+  call void @llvm.trap()
+  unreachable
+}
+define internal void @x_map_rehash(ptr %m, i64 %newcap) {
+entry:
+  %cp0 = getelementptr i8, ptr %m, i64 8
+  %oldcap = load i64, ptr %cp0
+  %kp0 = getelementptr i8, ptr %m, i64 16
+  %oldk = load ptr, ptr %kp0
+  %vp0 = getelementptr i8, ptr %m, i64 24
+  %oldv = load ptr, ptr %vp0
+  %nk = call ptr @calloc(i64 %newcap, i64 8)
+  %nknull = icmp eq ptr %nk, null
+  br i1 %nknull, label %bb.trap, label %nv
+nv:
+  %nv0 = call ptr @calloc(i64 %newcap, i64 8)
+  %nvnull = icmp eq ptr %nv0, null
+  br i1 %nvnull, label %bb.trap, label %fill
+fill:
+  %fi = phi i64 [ 0, %nv ], [ %fi1, %fill.body ]
+  %fdone = icmp sge i64 %fi, %newcap
+  br i1 %fdone, label %copy.init, label %fill.body
+fill.body:
+  %fp = getelementptr i64, ptr %nk, i64 %fi
+  store i64 -9223372036854775808, ptr %fp
+  %fi1 = add i64 %fi, 1
+  br label %fill
+copy.init:
+  %idxp = alloca i64
+  store i64 0, ptr %idxp
+  br label %copy.loop
+copy.loop:
+  %ci = load i64, ptr %idxp
+  %cdone = icmp sge i64 %ci, %oldcap
+  br i1 %cdone, label %done, label %copy.body
+copy.body:
+  %okp = getelementptr i64, ptr %oldk, i64 %ci
+  %k = load i64, ptr %okp
+  %empty = icmp eq i64 %k, -9223372036854775808
+  br i1 %empty, label %skip, label %insert
+insert:
+  %slot = call i64 @x_map_insert_slot(ptr %nk, i64 %newcap, i64 %k)
+  %nkp = getelementptr i64, ptr %nk, i64 %slot
+  store i64 %k, ptr %nkp
+  %ovp = getelementptr i64, ptr %oldv, i64 %ci
+  %val = load i64, ptr %ovp
+  %nvp = getelementptr i64, ptr %nv0, i64 %slot
+  store i64 %val, ptr %nvp
+  br label %skip
+skip:
+  %ci1 = add i64 %ci, 1
+  store i64 %ci1, ptr %idxp
+  br label %copy.loop
+done:
+  store i64 %newcap, ptr %cp0
+  store ptr %nk, ptr %kp0
+  store ptr %nv0, ptr %vp0
+  call void @free(ptr %oldk)
+  call void @free(ptr %oldv)
+  ret void
+bb.trap:
+  call void @llvm.trap()
+  unreachable
+}
+define internal void @x_map_set(ptr %m, i64 %key, i64 %val) {
+entry:
+  %lenp = getelementptr i8, ptr %m, i64 0
+  %len0 = load i64, ptr %lenp
+  %cp0 = getelementptr i8, ptr %m, i64 8
+  %cap0 = load i64, ptr %cp0
+  %twice = mul i64 %len0, 2
+  %grow = icmp sge i64 %twice, %cap0
+  br i1 %grow, label %do.grow, label %after.grow
+do.grow:
+  %nc = mul i64 %cap0, 2
+  call void @x_map_rehash(ptr %m, i64 %nc)
+  br label %after.grow
+after.grow:
+  %slot = call i64 @x_map_find(ptr %m, i64 %key)
+  %found = icmp sge i64 %slot, 0
+  br i1 %found, label %set.val, label %set.new
+set.val:
+  %vp = getelementptr i8, ptr %m, i64 24
+  %varr = load ptr, ptr %vp
+  %ep = getelementptr i64, ptr %varr, i64 %slot
+  store i64 %val, ptr %ep
+  ret void
+set.new:
+  %cap = load i64, ptr %cp0
+  %kp = getelementptr i8, ptr %m, i64 16
+  %karr = load ptr, ptr %kp
+  %slot2 = call i64 @x_map_insert_slot(ptr %karr, i64 %cap, i64 %key)
+  %kp2 = getelementptr i64, ptr %karr, i64 %slot2
+  store i64 %key, ptr %kp2
+  %vp2 = getelementptr i8, ptr %m, i64 24
+  %varr2 = load ptr, ptr %vp2
+  %vp3 = getelementptr i64, ptr %varr2, i64 %slot2
+  store i64 %val, ptr %vp3
+  %len1 = add i64 %len0, 1
+  store i64 %len1, ptr %lenp
+  ret void
+}
+define internal i64 @x_map_get(ptr %m, i64 %key) {
+entry:
+  %slot = call i64 @x_map_find(ptr %m, i64 %key)
+  %found = icmp sge i64 %slot, 0
+  br i1 %found, label %hit, label %miss
+hit:
+  %vp = getelementptr i8, ptr %m, i64 24
+  %varr = load ptr, ptr %vp
+  %ep = getelementptr i64, ptr %varr, i64 %slot
+  %v = load i64, ptr %ep
+  ret i64 %v
+miss:
+  ret i64 0
+}
+define internal i64 @x_map_has(ptr %m, i64 %key) {
+entry:
+  %slot = call i64 @x_map_find(ptr %m, i64 %key)
+  %found = icmp sge i64 %slot, 0
+  %z = zext i1 %found to i64
+  ret i64 %z
+}
+define internal ptr @x_map_keys(ptr %m) {
+entry:
+  %len = load i64, ptr %m
+  %lst = call ptr @x_list_new(i64 %len)
+  %cp = getelementptr i8, ptr %m, i64 8
+  %cap = load i64, ptr %cp
+  %kp = getelementptr i8, ptr %m, i64 16
+  %karr = load ptr, ptr %kp
+  %idxp = alloca i64
+  store i64 0, ptr %idxp
+  br label %loop
+loop:
+  %i = load i64, ptr %idxp
+  %done = icmp sge i64 %i, %cap
+  br i1 %done, label %ret, label %body
+body:
+  %ep = getelementptr i64, ptr %karr, i64 %i
+  %k = load i64, ptr %ep
+  %empty = icmp eq i64 %k, -9223372036854775808
+  br i1 %empty, label %skip, label %push
+push:
+  call void @x_list_push(ptr %lst, i64 %k)
+  br label %skip
+skip:
+  %i1 = add i64 %i, 1
+  store i64 %i1, ptr %idxp
+  br label %loop
+ret:
+  ret ptr %lst
+}
+define internal ptr @x_map_values(ptr %m) {
+entry:
+  %len = load i64, ptr %m
+  %lst = call ptr @x_list_new(i64 %len)
+  %cp = getelementptr i8, ptr %m, i64 8
+  %cap = load i64, ptr %cp
+  %kp = getelementptr i8, ptr %m, i64 16
+  %karr = load ptr, ptr %kp
+  %vp = getelementptr i8, ptr %m, i64 24
+  %varr = load ptr, ptr %vp
+  %idxp = alloca i64
+  store i64 0, ptr %idxp
+  br label %loop
+loop:
+  %i = load i64, ptr %idxp
+  %done = icmp sge i64 %i, %cap
+  br i1 %done, label %ret, label %body
+body:
+  %ep = getelementptr i64, ptr %karr, i64 %i
+  %k = load i64, ptr %ep
+  %empty = icmp eq i64 %k, -9223372036854775808
+  br i1 %empty, label %skip, label %push
+push:
+  %vpl = getelementptr i64, ptr %varr, i64 %i
+  %v = load i64, ptr %vpl
+  call void @x_list_push(ptr %lst, i64 %v)
+  br label %skip
+skip:
+  %i1 = add i64 %i, 1
+  store i64 %i1, ptr %idxp
+  br label %loop
+ret:
+  ret ptr %lst
+}
+`
+}
+
+function stage1_emit_llvm_iter_helpers_text() -> string {
+    return `define internal ptr @x_iter_new(ptr %src, i64 %kind) {
+entry:
+  %it = call ptr @calloc(i64 1, i64 40)
+  %null = icmp eq ptr %it, null
+  br i1 %null, label %bb.trap, label %ok
+ok:
+  store i64 %kind, ptr %it
+  %ip = getelementptr i8, ptr %it, i64 8
+  store i64 0, ptr %ip
+  %sp = getelementptr i8, ptr %it, i64 16
+  store ptr %src, ptr %sp
+  %kp = getelementptr i8, ptr %it, i64 24
+  store i64 0, ptr %kp
+  %vp = getelementptr i8, ptr %it, i64 32
+  store i64 0, ptr %vp
+  ret ptr %it
+bb.trap:
+  call void @llvm.trap()
+  unreachable
+}
+define internal i64 @x_iter_next(ptr %it) {
+entry:
+  %loopidx = alloca i64
+  %kindp = getelementptr i8, ptr %it, i64 0
+  %kind = load i64, ptr %kindp
+  %islist = icmp eq i64 %kind, 0
+  br i1 %islist, label %list.entry, label %notlist
+list.entry:
+  %lsp = getelementptr i8, ptr %it, i64 16
+  %lsrc = load ptr, ptr %lsp
+  %llen = load i64, ptr %lsrc
+  %lip = getelementptr i8, ptr %it, i64 8
+  %lidx = load i64, ptr %lip
+  %ldone = icmp sge i64 %lidx, %llen
+  br i1 %ldone, label %ret0, label %list.body
+list.body:
+  %ldpp = getelementptr i8, ptr %lsrc, i64 16
+  %ldp = load ptr, ptr %ldpp
+  %lep = getelementptr i64, ptr %ldp, i64 %lidx
+  %lv = load i64, ptr %lep
+  %lkp = getelementptr i8, ptr %it, i64 24
+  store i64 %lidx, ptr %lkp
+  %lvp = getelementptr i8, ptr %it, i64 32
+  store i64 %lv, ptr %lvp
+  %lidx1 = add i64 %lidx, 1
+  store i64 %lidx1, ptr %lip
+  ret i64 1
+notlist:
+  %ismap = icmp eq i64 %kind, 1
+  br i1 %ismap, label %map.entry, label %string.entry
+map.entry:
+  %msp = getelementptr i8, ptr %it, i64 16
+  %msrc = load ptr, ptr %msp
+  %mcp0 = getelementptr i8, ptr %msrc, i64 8
+  %mcap = load i64, ptr %mcp0
+  %mip = getelementptr i8, ptr %it, i64 8
+  %midx0 = load i64, ptr %mip
+  store i64 %midx0, ptr %loopidx
+  br label %map.loop
+map.loop:
+  %midx = load i64, ptr %loopidx
+  %mdone = icmp sge i64 %midx, %mcap
+  br i1 %mdone, label %ret0, label %map.body
+map.body:
+  %mkpp = getelementptr i8, ptr %msrc, i64 16
+  %mkarr = load ptr, ptr %mkpp
+  %mep = getelementptr i64, ptr %mkarr, i64 %midx
+  %mk = load i64, ptr %mep
+  %mempty = icmp eq i64 %mk, -9223372036854775808
+  br i1 %mempty, label %map.next, label %map.found
+map.next:
+  %midx1 = add i64 %midx, 1
+  store i64 %midx1, ptr %loopidx
+  br label %map.loop
+map.found:
+  %mvpp = getelementptr i8, ptr %msrc, i64 24
+  %mvarr = load ptr, ptr %mvpp
+  %mep2 = getelementptr i64, ptr %mvarr, i64 %midx
+  %mv = load i64, ptr %mep2
+  %mkp = getelementptr i8, ptr %it, i64 24
+  store i64 %midx, ptr %mkp
+  %mvp = getelementptr i8, ptr %it, i64 32
+  store i64 %mv, ptr %mvp
+  %midx2 = add i64 %midx, 1
+  store i64 %midx2, ptr %mip
+  ret i64 1
+string.entry:
+  %ssp = getelementptr i8, ptr %it, i64 16
+  %ssrc = load ptr, ptr %ssp
+  %slen = call i64 @x_native_string_length(ptr %ssrc)
+  %sip = getelementptr i8, ptr %it, i64 8
+  %sidx = load i64, ptr %sip
+  %sdone = icmp sge i64 %sidx, %slen
+  br i1 %sdone, label %ret0, label %string.body
+string.body:
+  %sv = call i64 @x_native_string_get(ptr %ssrc, i64 %sidx)
+  %skp = getelementptr i8, ptr %it, i64 24
+  store i64 %sidx, ptr %skp
+  %svp = getelementptr i8, ptr %it, i64 32
+  store i64 %sv, ptr %svp
+  %sidx1 = add i64 %sidx, 1
+  store i64 %sidx1, ptr %sip
+  ret i64 1
+ret0:
+  ret i64 0
+}
+define internal i64 @x_iter_key(ptr %it) {
+entry:
+  %kp = getelementptr i8, ptr %it, i64 24
+  %k = load i64, ptr %kp
+  ret i64 %k
+}
+define internal i64 @x_iter_value(ptr %it) {
+entry:
+  %vp = getelementptr i8, ptr %it, i64 32
+  %v = load i64, ptr %vp
+  ret i64 %v
+}
+`
+}
+
+function stage1_emit_llvm_list_contains_helper_text() -> string {
+    return `define internal i64 @x_list_contains(ptr %l, i64 %v) {
+entry:
+  %len = load i64, ptr %l
+  %dp = getelementptr i8, ptr %l, i64 16
+  %data = load ptr, ptr %dp
+  %idxp = alloca i64
+  store i64 0, ptr %idxp
+  br label %loop
+loop:
+  %i = load i64, ptr %idxp
+  %done = icmp sge i64 %i, %len
+  br i1 %done, label %miss, label %body
+body:
+  %ep = getelementptr i64, ptr %data, i64 %i
+  %x = load i64, ptr %ep
+  %eq = icmp eq i64 %x, %v
+  br i1 %eq, label %hit, label %next
+next:
+  %i1 = add i64 %i, 1
+  store i64 %i1, ptr %idxp
+  br label %loop
+hit:
+  ret i64 1
+miss:
+  ret i64 0
+}
+`
+}
+
+function stage1_emit_llvm_read_stdin_helper_text() -> string {
+    return `define internal ptr @x_read_stdin_all() {
+entry:
+  %mode = call i32 @_setmode(i32 0, i32 32768)
+  %fp = call ptr @__acrt_iob_func(i32 0)
+  %basep = alloca ptr
+  %lenp = alloca i64
+  %capp = alloca i64
+  %b0 = call ptr @calloc(i64 1, i64 1048592)
+  %bnull = icmp eq ptr %b0, null
+  br i1 %bnull, label %bb.trap, label %init
+init:
+  store ptr %b0, ptr %basep
+  store i64 0, ptr %lenp
+  store i64 1048576, ptr %capp
+  br label %loop
+loop:
+  %len = load i64, ptr %lenp
+  %cap = load i64, ptr %capp
+  %need = add i64 %len, 1048576
+  %too = icmp sgt i64 %need, %cap
+  br i1 %too, label %grow, label %read
+grow:
+  %cap2 = mul i64 %cap, 2
+  %base = load ptr, ptr %basep
+  %total2 = add i64 %cap2, 16
+  %nb = call ptr @realloc(ptr %base, i64 %total2)
+  %nbnull = icmp eq ptr %nb, null
+  br i1 %nbnull, label %bb.trap, label %grow.ok
+grow.ok:
+  store ptr %nb, ptr %basep
+  store i64 %cap2, ptr %capp
+  br label %loop
+read:
+  %base2 = load ptr, ptr %basep
+  %data = getelementptr i8, ptr %base2, i64 16
+  %dst = getelementptr i8, ptr %data, i64 %len
+  %n = call i64 @fread(ptr %dst, i64 1, i64 1048576, ptr %fp)
+  %zero = icmp eq i64 %n, 0
+  br i1 %zero, label %done, label %more
+more:
+  %nl = add i64 %len, %n
+  store i64 %nl, ptr %lenp
+  br label %loop
+done:
+  %final_len = load i64, ptr %lenp
+  %base3 = load ptr, ptr %basep
+  %hdr = getelementptr i8, ptr %base3, i64 8
+  store i64 %final_len, ptr %hdr
+  %d3 = getelementptr i8, ptr %base3, i64 16
+  br label %scan
+scan:
+  %i = phi i64 [ 0, %done ], [ %i1, %scan.body ]
+  %all = phi i1 [ true, %done ], [ %allnext, %scan.body ]
+  %scan_done = icmp sge i64 %i, %final_len
+  br i1 %scan_done, label %finish, label %scan.body
+scan.body:
+  %ep = getelementptr i8, ptr %d3, i64 %i
+  %ch = load i8, ptr %ep
+  %ok = icmp ult i8 %ch, 128
+  %allnext = and i1 %all, %ok
+  %i1 = add i64 %i, 1
+  br label %scan
+finish:
+  %flag = zext i1 %all to i64
+  store i64 %flag, ptr %base3
+  %ret = getelementptr i8, ptr %base3, i64 8
+  ret ptr %ret
+bb.trap:
+  call void @llvm.trap()
+  unreachable
 }
 `
 }
@@ -3115,6 +4476,19 @@ exit:
 bb.trap:
   call void @llvm.trap()
   unreachable
+}
+`
+}
+
+function stage1_emit_llvm_builder_write_helper_text() -> string {
+    return `define internal void @x_builder_write(ptr %b) {
+entry:
+  %len = load i64, ptr %b
+  %dp = getelementptr i8, ptr %b, i64 16
+  %data = load ptr, ptr %dp
+  %fp = call ptr @__acrt_iob_func(i32 1)
+  %w = call i64 @fwrite(ptr %data, i64 1, i64 %len, ptr %fp)
+  ret void
 }
 `
 }
@@ -3305,6 +4679,7 @@ entry:
   br label %loop
 loop:
   %i = phi i64 [ 0, %entry ], [ %inext, %body ]
+  %all = phi i1 [ true, %entry ], [ %allnext, %body ]
   %done = icmp sge i64 %i, %len
   br i1 %done, label %exit, label %body
 body:
@@ -3312,9 +4687,14 @@ body:
   %ch = load i8, ptr %sp
   %tp = getelementptr i8, ptr %out, i64 %i
   store i8 %ch, ptr %tp
+  %ok = icmp ult i8 %ch, 128
+  %allnext = and i1 %all, %ok
   %inext = add i64 %i, 1
   br label %loop
 exit:
+  %flag = zext i1 %all to i64
+  %r_flagp = getelementptr i8, ptr %raw, i64 -8
+  store i64 %flag, ptr %r_flagp
   ret ptr %raw
 }
 `
@@ -3336,6 +4716,8 @@ entry:
   %size = add i64 %n64, 8
   %raw = call ptr @x_str_alloc(i64 %size)
   store i64 %n64, ptr %raw
+  %r_flagp = getelementptr i8, ptr %raw, i64 -8
+  store i64 1, ptr %r_flagp
   %out = getelementptr i8, ptr %raw, i64 8
   br label %loop
 loop:
@@ -3366,6 +4748,8 @@ entry:
   %size = add i64 %n64, 8
   %raw = call ptr @x_str_alloc(i64 %size)
   store i64 %n64, ptr %raw
+  %r_flagp = getelementptr i8, ptr %raw, i64 -8
+  store i64 1, ptr %r_flagp
   %out = getelementptr i8, ptr %raw, i64 8
   br label %loop
 loop:
@@ -3862,7 +5246,7 @@ function stage1_emit_llvm_emit_binary(
     if op == "+" or op == "-" or op == "*" or op == "/" or op == "%" then {
         is_supported = true
     }
-    if op == "&" or op == "|" or op == "^" or op == "<<" or op == ">>" or op == "and" or op == "or" then {
+    if op == "&" or op == "|" or op == "^" or op == "<<" or op == ">>" or op == "and" or op == "or" or op == "in" then {
         is_supported = true
     }
     if not is_supported then {
@@ -3914,6 +5298,38 @@ function stage1_emit_llvm_emit_binary(
     // runtime) are rejected rather than pointer-compared.  This runs before
     // char validation because XIR scalar kinds do not represent strings (a
     // string slot may carry sk_unknown or even a numeric kind).
+    if op == "in" then {
+        if left_float or right_float or dst_float then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+                fn.xname, fn_index, instr_index,
+                "operator 'in' does not support float operands in function '" + fn.xname + "'")
+        }
+        let rb = stage1_emit_llvm_slot_bits_load(out, st, fn, p.right)
+        let rp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(rp)
+        out.append(" = inttoptr i64 ")
+        out.append(rb)
+        out.append(" to ptr\n")
+        let lb = stage1_emit_llvm_slot_bits_load(out, st, fn, p.left)
+        let r = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(r)
+        if stage1_emit_llvm_slot_is_string(st.slot_is_map, p.right) then {
+            mod_st.uses_map = true
+            out.append(" = call i64 @x_map_has(ptr ")
+        } else {
+            mod_st.uses_list = true
+            mod_st.uses_realloc = true
+            out.append(" = call i64 @x_list_contains(ptr ")
+        }
+        out.append(rp)
+        out.append(", i64 ")
+        out.append(lb)
+        out.append(")\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, r)
+        return
+    }
     let left_str = stage1_emit_llvm_slot_is_string(st.slot_is_string, p.left)
     let right_str = stage1_emit_llvm_slot_is_string(st.slot_is_string, p.right)
     if is_cmp then {
@@ -4452,6 +5868,34 @@ function stage1_emit_llvm_emit_call(
     } else {
         stage1_emit_llvm_emit_store(out, fn, p.dst, t)
     }
+    let mutable argv: [Stage1EmitLlvmStringFormula] = []
+    let mutable argl: [Stage1EmitLlvmStringFormula] = []
+    let mutable sj = 0
+    while sj < p.args.length() {
+        let av = stage1_emit_llvm_slot_is_string(st.slot_is_string, p.args[sj])
+        let al = stage1_emit_llvm_slot_is_string(st.slot_list_is_string, p.args[sj])
+        if av then {
+            argv.push(stage1_emit_llvm_string_formula_const())
+        } else {
+            argv.push(stage1_emit_llvm_string_formula_zero())
+        }
+        if al then {
+            argl.push(stage1_emit_llvm_string_formula_const())
+        } else {
+            argl.push(stage1_emit_llvm_string_formula_zero())
+        }
+        sj += 1
+    }
+    let result_formula = stage1_emit_llvm_string_formula_apply(
+        st.string_info.lsi_summaries[callee_index].ssm_ret, argv, argl)
+    st.slot_is_string[p.dst] = stage1_emit_llvm_string_formula_may(result_formula)
+    st.slot_list_is_string[p.dst] = false
+    st.slot_iter_string[p.dst] = false
+    let mutable call_ret_map = false
+    if callee_index < st.map_info.lmi_summaries.length() then {
+        call_ret_map = st.map_info.lmi_summaries[callee_index].msm_ret
+    }
+    st.slot_is_map[p.dst] = call_ret_map
 }
 
 function stage1_emit_llvm_emit_builtin(
@@ -4536,7 +5980,12 @@ function stage1_emit_llvm_emit_builtin(
         out.append(" = inttoptr i64 ")
         out.append(v)
         out.append(" to ptr\n")
-        out.append("  call void @x_native_write_string(ptr ")
+        if stage1_emit_llvm_slot_is_string(st.slot_is_builder, p.args[0]) then {
+            mod_st.uses_builder = true
+            out.append("  call void @x_builder_write(ptr ")
+        } else {
+            out.append("  call void @x_native_write_string(ptr ")
+        }
         out.append(ptr)
         out.append(")\n")
         stage1_emit_llvm_emit_store_imm(out, fn, p.dst, "0")
@@ -4696,6 +6145,46 @@ function stage1_emit_llvm_emit_builtin(
             out.append("\n")
             stage1_emit_llvm_emit_store(out, fn, p.dst, sel)
         }
+        return
+    }
+    if p.name == "exit_program" or p.name == "exit" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin exit dst")
+        if p.args.length() != 1 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index, "builtin 'exit_program' expects 1 argument")
+        }
+        let v = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let t = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(t)
+        out.append(" = trunc i64 ")
+        out.append(v)
+        out.append(" to i32\n")
+        out.append("  call void @exit(i32 ")
+        out.append(t)
+        out.append(")\n")
+        stage1_emit_llvm_emit_store_imm(out, fn, p.dst, "0")
+        return
+    }
+    if p.name == "read_stdin_all" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin read_stdin_all dst")
+        if p.args.length() != 0 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index, "builtin 'read_stdin_all' expects 0 arguments")
+        }
+        mod_st.uses_read_stdin = true
+        mod_st.uses_string_alloc = true
+        let rp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(rp)
+        out.append(" = call ptr @x_read_stdin_all()\n")
+        let ri = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(ri)
+        out.append(" = ptrtoint ptr ")
+        out.append(rp)
+        out.append(" to i64\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
         return
     }
     if p.name != "print" then {
@@ -5022,12 +6511,24 @@ function stage1_emit_llvm_emit_to_string_value(
         mod_st.uses_bool_strings = true
         let v = stage1_emit_llvm_emit_load(out, st, fn, p.src)
         let nz = stage1_emit_llvm_emit_icmp_bool(out, st, "ne", v, "0")
+        let tp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(tp)
+        out.append(" = getelementptr i8, ptr @x_bool_str_true, i64 8\n")
+        let fp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(fp)
+        out.append(" = getelementptr i8, ptr @x_bool_str_false, i64 8\n")
         let sel = stage1_emit_llvm_fresh_temp(st)
         out.append("  ")
         out.append(sel)
         out.append(" = select i1 ")
         out.append(nz)
-        out.append(", ptr @x_bool_str_true, ptr @x_bool_str_false\n")
+        out.append(", ptr ")
+        out.append(tp)
+        out.append(", ptr ")
+        out.append(fp)
+        out.append("\n")
         let ri = stage1_emit_llvm_fresh_temp(st)
         out.append("  ")
         out.append(ri)
@@ -5093,6 +6594,222 @@ function stage1_emit_llvm_emit_to_string_value(
     stage1_emit_llvm_emit_store(out, fn, p.dst, uri)
 }
 
+function stage1_emit_llvm_emit_string_get_fast(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    obj_ptr: string,
+    idx_v: string) -> string {
+    let neg = stage1_emit_llvm_emit_icmp_bool(out, st, "slt", idx_v, "0")
+    let len = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(len)
+    out.append(" = load i64, ptr ")
+    out.append(obj_ptr)
+    out.append("\n")
+    let ge = stage1_emit_llvm_emit_icmp_bool(out, st, "sge", idx_v, len)
+    let bad = stage1_emit_llvm_emit_bool_bin(out, st, "or", neg, ge)
+    let check = stage1_emit_llvm_fresh_block(st, "strget.chk")
+    let slow = stage1_emit_llvm_fresh_block(st, "strget.slow")
+    let direct = stage1_emit_llvm_fresh_block(st, "strget.direct")
+    let merge = stage1_emit_llvm_fresh_block(st, "strget.merge")
+    out.append("  br i1 ")
+    out.append(bad)
+    out.append(", label %bb.trap, label %")
+    out.append(check)
+    out.append("\n")
+    out.append(check)
+    out.append(":\n")
+    let fp = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(fp)
+    out.append(" = getelementptr i8, ptr ")
+    out.append(obj_ptr)
+    out.append(", i64 -8\n")
+    let flag = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(flag)
+    out.append(" = load i64, ptr ")
+    out.append(fp)
+    out.append("\n")
+    let f1 = stage1_emit_llvm_emit_bin_inst(out, st, "and", "i64", flag, "1")
+    let isa = stage1_emit_llvm_emit_icmp_bool(out, st, "ne", f1, "0")
+    out.append("  br i1 ")
+    out.append(isa)
+    out.append(", label %")
+    out.append(direct)
+    out.append(", label %")
+    out.append(slow)
+    out.append("\n")
+    out.append(direct)
+    out.append(":\n")
+    let data = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(data)
+    out.append(" = getelementptr i8, ptr ")
+    out.append(obj_ptr)
+    out.append(", i64 8\n")
+    let ep = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(ep)
+    out.append(" = getelementptr i8, ptr ")
+    out.append(data)
+    out.append(", i64 ")
+    out.append(idx_v)
+    out.append("\n")
+    let b = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(b)
+    out.append(" = load i8, ptr ")
+    out.append(ep)
+    out.append("\n")
+    let z = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(z)
+    out.append(" = zext i8 ")
+    out.append(b)
+    out.append(" to i64\n")
+    out.append("  br label %")
+    out.append(merge)
+    out.append("\n")
+    out.append(slow)
+    out.append(":\n")
+    let sv = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(sv)
+    out.append(" = call i64 @x_native_string_get(ptr ")
+    out.append(obj_ptr)
+    out.append(", i64 ")
+    out.append(idx_v)
+    out.append(")\n")
+    out.append("  br label %")
+    out.append(merge)
+    out.append("\n")
+    out.append(merge)
+    out.append(":\n")
+    let r = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(r)
+    out.append(" = phi i64 [ ")
+    out.append(z)
+    out.append(", %")
+    out.append(direct)
+    out.append(" ], [ ")
+    out.append(sv)
+    out.append(", %")
+    out.append(slow)
+    out.append(" ]\n")
+    st.uses_trap = true
+    mod_st.uses_string_get = true
+    return r
+}
+
+function stage1_emit_llvm_emit_builder_append_char_fast(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    bptr: string,
+    cp: string) {
+    let len = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(len)
+    out.append(" = load i64, ptr ")
+    out.append(bptr)
+    out.append("\n")
+    let cap_ptr = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(cap_ptr)
+    out.append(" = getelementptr i8, ptr ")
+    out.append(bptr)
+    out.append(", i64 8\n")
+    let cap = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(cap)
+    out.append(" = load i64, ptr ")
+    out.append(cap_ptr)
+    out.append("\n")
+    let len1 = stage1_emit_llvm_emit_bin_inst(out, st, "add", "i64", len, "1")
+    let room = stage1_emit_llvm_emit_icmp_bool(out, st, "slt", len1, cap)
+    let cp0 = stage1_emit_llvm_emit_icmp_bool(out, st, "sge", cp, "0")
+    let cp1 = stage1_emit_llvm_emit_icmp_bool(out, st, "slt", cp, "128")
+    let isascii = stage1_emit_llvm_emit_bool_bin(out, st, "and", cp0, cp1)
+    let fast = stage1_emit_llvm_emit_bool_bin(out, st, "and", room, isascii)
+    let flabel = stage1_emit_llvm_fresh_block(st, "bappend.fast")
+    let slabel = stage1_emit_llvm_fresh_block(st, "bappend.slow")
+    let mlabel = stage1_emit_llvm_fresh_block(st, "bappend.merge")
+    out.append("  br i1 ")
+    out.append(fast)
+    out.append(", label %")
+    out.append(flabel)
+    out.append(", label %")
+    out.append(slabel)
+    out.append("\n")
+    out.append(flabel)
+    out.append(":\n")
+    let dptrp = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(dptrp)
+    out.append(" = getelementptr i8, ptr ")
+    out.append(bptr)
+    out.append(", i64 16\n")
+    let dptr = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(dptr)
+    out.append(" = load ptr, ptr ")
+    out.append(dptrp)
+    out.append("\n")
+    let p = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(p)
+    out.append(" = getelementptr i8, ptr ")
+    out.append(dptr)
+    out.append(", i64 ")
+    out.append(len)
+    out.append("\n")
+    let b = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(b)
+    out.append(" = trunc i64 ")
+    out.append(cp)
+    out.append(" to i8\n")
+    out.append("  store i8 ")
+    out.append(b)
+    out.append(", ptr ")
+    out.append(p)
+    out.append("\n")
+    out.append("  store i64 ")
+    out.append(len1)
+    out.append(", ptr ")
+    out.append(bptr)
+    out.append("\n")
+    let np = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(np)
+    out.append(" = getelementptr i8, ptr ")
+    out.append(dptr)
+    out.append(", i64 ")
+    out.append(len1)
+    out.append("\n")
+    out.append("  store i8 0, ptr ")
+    out.append(np)
+    out.append("\n")
+    out.append("  br label %")
+    out.append(mlabel)
+    out.append("\n")
+    out.append(slabel)
+    out.append(":\n")
+    out.append("  call void @x_builder_append_char(ptr ")
+    out.append(bptr)
+    out.append(", i64 ")
+    out.append(cp)
+    out.append(")\n")
+    out.append("  br label %")
+    out.append(mlabel)
+    out.append("\n")
+    out.append(mlabel)
+    out.append(":\n")
+}
+
 function stage1_emit_llvm_emit_typed_string_get(
     mutable out: StringBuilder,
     mutable st: Stage1EmitLlvmState,
@@ -5131,8 +6848,6 @@ function stage1_emit_llvm_emit_typed_string_get(
             "instruction i_typed_string_get cannot store its result in float slot t" + string(p.dst)
             + " in function '" + fn.xname + "'")
     }
-    mod_st.uses_string_get = true
-    mod_st.uses_string_offset = true
     let obj_v = stage1_emit_llvm_emit_load(out, st, fn, p.obj)
     let obj_ptr = stage1_emit_llvm_fresh_temp(st)
     out.append("  ")
@@ -5141,14 +6856,7 @@ function stage1_emit_llvm_emit_typed_string_get(
     out.append(obj_v)
     out.append(" to ptr\n")
     let idx_v = stage1_emit_llvm_emit_load(out, st, fn, p.index)
-    let r = stage1_emit_llvm_fresh_temp(st)
-    out.append("  ")
-    out.append(r)
-    out.append(" = call i64 @x_native_string_get(ptr ")
-    out.append(obj_ptr)
-    out.append(", i64 ")
-    out.append(idx_v)
-    out.append(")\n")
+    let r = stage1_emit_llvm_emit_string_get_fast(out, st, mod_st, obj_ptr, idx_v)
     stage1_emit_llvm_emit_store(out, fn, p.dst, r)
 }
 
@@ -5233,7 +6941,7 @@ function stage1_emit_llvm_emit_as_type(
                 stage1_emit_llvm_emit_store(out, fn, p.dst, v)
                 return
             }
-            if not stage1_emit_llvm_kind_is_int(src_kind) then {
+            if not (stage1_emit_llvm_kind_is_int(src_kind) or stage1_emit_llvm_kind_is_unknown(src_kind)) then {
                 stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
                     fn.xname, fn_index, instr_index,
                     "as_type to float requires int or float source slot " + string(p.src)
@@ -5261,7 +6969,7 @@ function stage1_emit_llvm_emit_as_type(
                 stage1_emit_llvm_emit_store(out, fn, p.dst, v)
                 return
             }
-            if stage1_emit_llvm_kind_is_char(src_kind) then {
+            if stage1_emit_llvm_kind_is_char(src_kind) or stage1_emit_llvm_kind_is_unknown(src_kind) then {
                 let v = stage1_emit_llvm_emit_load(out, st, fn, p.src)
                 stage1_emit_llvm_emit_store(out, fn, p.dst, v)
                 return
@@ -6039,6 +7747,147 @@ function stage1_emit_llvm_bits_to_float_slot(
     stage1_emit_llvm_emit_store(out, fn, slot, bits)
 }
 
+function stage1_emit_llvm_emit_make_map(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirMakeMap) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_make_map dst")
+    let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
+    if stage1_emit_llvm_kind_is_float(dst_kind) then {
+        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
+            fn.xname, fn_index, instr_index,
+            "i_make_map destination slot has float kind in function '" + fn.xname + "'")
+    }
+    let mutable j = 0
+    while j < p.entries.length() {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.entries[j].key, "i_make_map key " + string(j))
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.entries[j].value, "i_make_map value " + string(j))
+        j += 1
+    }
+    mod_st.uses_map = true
+    mod_st.uses_list = true
+    mod_st.uses_realloc = true
+    let ptr = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(ptr)
+    out.append(" = call ptr @x_map_new()\n")
+    j = 0
+    while j < p.entries.length() {
+        let kb = stage1_emit_llvm_slot_bits_load(out, st, fn, p.entries[j].key)
+        let vb = stage1_emit_llvm_slot_bits_load(out, st, fn, p.entries[j].value)
+        out.append("  call void @x_map_set(ptr ")
+        out.append(ptr)
+        out.append(", i64 ")
+        out.append(kb)
+        out.append(", i64 ")
+        out.append(vb)
+        out.append(")\n")
+        j += 1
+    }
+    let i = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(i)
+    out.append(" = ptrtoint ptr ")
+    out.append(ptr)
+    out.append(" to i64\n")
+    stage1_emit_llvm_emit_store(out, fn, p.dst, i)
+}
+
+function stage1_emit_llvm_emit_iter_new(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirIterNew) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_iter_new dst")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.src, "i_iter_new src")
+    let mutable kind = 0
+    if stage1_emit_llvm_slot_is_string(st.slot_is_map, p.src) then {
+        kind = 1
+        mod_st.uses_map = true
+    } else if stage1_emit_llvm_slot_is_string(st.slot_is_string, p.src) then {
+        kind = 2
+        mod_st.uses_string_length = true
+        mod_st.uses_string_get = true
+        mod_st.uses_string_offset = true
+    } else {
+        mod_st.uses_list = true
+        mod_st.uses_realloc = true
+    }
+    mod_st.uses_iter = true
+    let sv = stage1_emit_llvm_emit_load(out, st, fn, p.src)
+    let sp = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(sp)
+    out.append(" = inttoptr i64 ")
+    out.append(sv)
+    out.append(" to ptr\n")
+    let rp = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(rp)
+    out.append(" = call ptr @x_iter_new(ptr ")
+    out.append(sp)
+    out.append(", i64 ")
+    out.append(string(kind))
+    out.append(")\n")
+    let ri = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(ri)
+    out.append(" = ptrtoint ptr ")
+    out.append(rp)
+    out.append(" to i64\n")
+    stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
+}
+
+function stage1_emit_llvm_emit_iter_step(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmState,
+    mutable mod_st: Stage1EmitLlvmModuleState,
+    fn: Stage1XirFunc,
+    fn_index: integer,
+    instr_index: integer,
+    p: Stage1XirIterStep) {
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_iter_step dst")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.iter, "i_iter_step iter")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.key, "i_iter_step key")
+    stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.value, "i_iter_step value")
+    mod_st.uses_iter = true
+    let iv = stage1_emit_llvm_emit_load(out, st, fn, p.iter)
+    let ip = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(ip)
+    out.append(" = inttoptr i64 ")
+    out.append(iv)
+    out.append(" to ptr\n")
+    let r = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(r)
+    out.append(" = call i64 @x_iter_next(ptr ")
+    out.append(ip)
+    out.append(")\n")
+    stage1_emit_llvm_emit_store(out, fn, p.dst, r)
+    let kv = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(kv)
+    out.append(" = call i64 @x_iter_key(ptr ")
+    out.append(ip)
+    out.append(")\n")
+    stage1_emit_llvm_bits_to_float_slot(out, st, fn, p.key, kv)
+    let vv = stage1_emit_llvm_fresh_temp(st)
+    out.append("  ")
+    out.append(vv)
+    out.append(" = call i64 @x_iter_value(ptr ")
+    out.append(ip)
+    out.append(")\n")
+    stage1_emit_llvm_bits_to_float_slot(out, st, fn, p.value, vv)
+}
+
 function stage1_emit_llvm_emit_make_list(
     mutable out: StringBuilder,
     mutable st: Stage1EmitLlvmState,
@@ -6184,8 +8033,20 @@ function stage1_emit_llvm_emit_index_get(
     stage1_emit_llvm_check_slot(fn, fn_index, instr_index, obj, desc + " obj")
     stage1_emit_llvm_check_slot(fn, fn_index, instr_index, index, desc + " index")
     if stage1_emit_llvm_slot_is_string(st.slot_is_string, obj) then {
-        mod_st.uses_string_get = true
-        mod_st.uses_string_offset = true
+        let ov = stage1_emit_llvm_emit_load(out, st, fn, obj)
+        let op = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(op)
+        out.append(" = inttoptr i64 ")
+        out.append(ov)
+        out.append(" to ptr\n")
+        let iv = stage1_emit_llvm_emit_load(out, st, fn, index)
+        let r = stage1_emit_llvm_emit_string_get_fast(out, st, mod_st, op, iv)
+        stage1_emit_llvm_bits_to_float_slot(out, st, fn, dst, r)
+        return
+    }
+    if stage1_emit_llvm_slot_is_string(st.slot_is_map, obj) then {
+        mod_st.uses_map = true
         let ov = stage1_emit_llvm_emit_load(out, st, fn, obj)
         let op = stage1_emit_llvm_fresh_temp(st)
         out.append("  ")
@@ -6197,7 +8058,7 @@ function stage1_emit_llvm_emit_index_get(
         let r = stage1_emit_llvm_fresh_temp(st)
         out.append("  ")
         out.append(r)
-        out.append(" = call i64 @x_native_string_get(ptr ")
+        out.append(" = call i64 @x_map_get(ptr ")
         out.append(op)
         out.append(", i64 ")
         out.append(iv)
@@ -6240,6 +8101,26 @@ function stage1_emit_llvm_emit_index_set(
     stage1_emit_llvm_check_slot(fn, fn_index, instr_index, obj, desc + " obj")
     stage1_emit_llvm_check_slot(fn, fn_index, instr_index, index, desc + " index")
     stage1_emit_llvm_check_slot(fn, fn_index, instr_index, value, desc + " value")
+    if stage1_emit_llvm_slot_is_string(st.slot_is_map, obj) then {
+        mod_st.uses_map = true
+        let ov = stage1_emit_llvm_emit_load(out, st, fn, obj)
+        let op = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(op)
+        out.append(" = inttoptr i64 ")
+        out.append(ov)
+        out.append(" to ptr\n")
+        let iv = stage1_emit_llvm_emit_load(out, st, fn, index)
+        let vb = stage1_emit_llvm_slot_bits_load(out, st, fn, value)
+        out.append("  call void @x_map_set(ptr ")
+        out.append(op)
+        out.append(", i64 ")
+        out.append(iv)
+        out.append(", i64 ")
+        out.append(vb)
+        out.append(")\n")
+        return
+    }
     mod_st.uses_list = true
     mod_st.uses_realloc = true
     let ov = stage1_emit_llvm_emit_load(out, st, fn, obj)
@@ -6318,12 +8199,24 @@ function stage1_emit_llvm_value_to_string_ptr(
         mod_st.uses_bool_strings = true
         let v = stage1_emit_llvm_emit_load(out, st, fn, slot)
         let nz = stage1_emit_llvm_emit_icmp_bool(out, st, "ne", v, "0")
+        let tp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(tp)
+        out.append(" = getelementptr i8, ptr @x_bool_str_true, i64 8\n")
+        let fp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(fp)
+        out.append(" = getelementptr i8, ptr @x_bool_str_false, i64 8\n")
         let sel = stage1_emit_llvm_fresh_temp(st)
         out.append("  ")
         out.append(sel)
         out.append(" = select i1 ")
         out.append(nz)
-        out.append(", ptr @x_bool_str_true, ptr @x_bool_str_false\n")
+        out.append(", ptr ")
+        out.append(tp)
+        out.append(", ptr ")
+        out.append(fp)
+        out.append("\n")
         return sel
     }
     if stage1_emit_llvm_kind_is_char(sk) then {
@@ -6375,6 +8268,34 @@ function stage1_emit_llvm_emit_method_call(
         stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.args[j], "i_method_call arg " + string(j))
         j += 1
     }
+    if p.name == "keys" or p.name == "values" then {
+        mod_st.uses_map = true
+        mod_st.uses_list = true
+        mod_st.uses_realloc = true
+        let ov = stage1_emit_llvm_emit_load(out, st, fn, p.receiver)
+        let op = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(op)
+        out.append(" = inttoptr i64 ")
+        out.append(ov)
+        out.append(" to ptr\n")
+        let rp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(rp)
+        out.append(" = call ptr @")
+        if p.name == "keys" then { out.append("x_map_keys") } else { out.append("x_map_values") }
+        out.append("(ptr ")
+        out.append(op)
+        out.append(")\n")
+        let ri = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(ri)
+        out.append(" = ptrtoint ptr ")
+        out.append(rp)
+        out.append(" to i64\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
+        return
+    }
     if p.name == "push" then {
         if p.args.length() != 1 then {
             stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
@@ -6415,11 +8336,6 @@ function stage1_emit_llvm_emit_method_call(
         out.append(op)
         out.append("\n")
         let len1 = stage1_emit_llvm_emit_bin_inst(out, st, "sub", "i64", len, "1")
-        out.append("  store i64 ")
-        out.append(len1)
-        out.append(", ptr ")
-        out.append(op)
-        out.append("\n")
         let r = stage1_emit_llvm_fresh_temp(st)
         out.append("  ")
         out.append(r)
@@ -6428,6 +8344,11 @@ function stage1_emit_llvm_emit_method_call(
         out.append(", i64 ")
         out.append(len1)
         out.append(")\n")
+        out.append("  store i64 ")
+        out.append(len1)
+        out.append(", ptr ")
+        out.append(op)
+        out.append("\n")
         stage1_emit_llvm_bits_to_float_slot(out, st, fn, p.dst, r)
         return
     }
@@ -6576,11 +8497,7 @@ function stage1_emit_llvm_emit_method_call(
         out.append(ov)
         out.append(" to ptr\n")
         let v = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
-        out.append("  call void @x_builder_append_char(ptr ")
-        out.append(op)
-        out.append(", i64 ")
-        out.append(v)
-        out.append(")\n")
+        stage1_emit_llvm_emit_builder_append_char_fast(out, st, mod_st, op, v)
         stage1_emit_llvm_emit_store_imm(out, fn, p.dst, "0")
         return
     }
@@ -6882,6 +8799,35 @@ function stage1_emit_llvm_emit_call_closure(
     out.append(abuf)
     out.append(")\n")
     stage1_emit_llvm_bits_to_float_slot(out, st, fn, p.dst, r)
+    let mutable argv: [Stage1EmitLlvmStringFormula] = []
+    let mutable argl: [Stage1EmitLlvmStringFormula] = []
+    let mutable sj = 0
+    while sj < nargs {
+        let av = stage1_emit_llvm_slot_is_string(st.slot_is_string, p.args[sj].slot)
+        let al = stage1_emit_llvm_slot_is_string(st.slot_list_is_string, p.args[sj].slot)
+        if av then {
+            argv.push(stage1_emit_llvm_string_formula_const())
+        } else {
+            argv.push(stage1_emit_llvm_string_formula_zero())
+        }
+        if al then {
+            argl.push(stage1_emit_llvm_string_formula_const())
+        } else {
+            argl.push(stage1_emit_llvm_string_formula_zero())
+        }
+        sj += 1
+    }
+    let mutable rf = stage1_emit_llvm_string_formula_zero()
+    let mutable ci = 0
+    while ci < st.string_info.lsi_summaries.length() {
+        rf = stage1_emit_llvm_string_formula_merge(
+            rf,
+            stage1_emit_llvm_string_formula_apply(
+                st.string_info.lsi_summaries[ci].ssm_ret, argv, argl))
+        ci += 1
+    }
+    st.slot_is_string[p.dst] = stage1_emit_llvm_string_formula_may(rf)
+    st.slot_list_is_string[p.dst] = false
 }
 
 function stage1_emit_llvm_emit_set_throw(
@@ -7119,6 +9065,13 @@ function stage1_emit_llvm_emit_instr(
                     st.slot_is_thrown[dst_slot] = false
                 }
             }
+            if not is_move_instr then {
+                if dst_slot >= 0 and dst_slot < st.slot_is_map.length() then {
+                    st.slot_is_map[dst_slot] = false
+                    st.slot_iter_string[dst_slot] = false
+                    st.slot_is_builder[dst_slot] = false
+                }
+            }
         }
         Option.none => { }
     }
@@ -7189,11 +9142,17 @@ function stage1_emit_llvm_emit_instr(
                     fn.xname, fn_index, instr_index,
                     "string constant is missing from the module string pool in function '" + fn.xname + "'")
             }
+            let sp = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(sp)
+            out.append(" = getelementptr i8, ptr @x_str_")
+            out.append(string(idx))
+            out.append(", i64 8\n")
             let t = stage1_emit_llvm_fresh_temp(st)
             out.append("  ")
             out.append(t)
-            out.append(" = ptrtoint ptr @x_str_")
-            out.append(string(idx))
+            out.append(" = ptrtoint ptr ")
+            out.append(sp)
             out.append(" to i64\n")
             stage1_emit_llvm_emit_store(out, fn, p.dst, t)
             st.slot_is_string[p.dst] = true
@@ -7209,6 +9168,7 @@ function stage1_emit_llvm_emit_instr(
             }
             stage1_emit_llvm_emit_store_imm(out, fn, p.dst, stage1_emit_llvm_float_hex(p.bits))
             st.slot_is_string[p.dst] = false
+            st.slot_list_is_string[p.dst] = false
         }
         Stage1XirInstr.i_move(payload: p) => {
             stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_move dst")
@@ -7249,6 +9209,10 @@ function stage1_emit_llvm_emit_instr(
                 stage1_emit_llvm_emit_store(out, fn, p.dst, v)
             }
             st.slot_is_string[p.dst] = stage1_emit_llvm_slot_is_string(st.slot_is_string, p.src)
+            st.slot_list_is_string[p.dst] = stage1_emit_llvm_slot_is_string(st.slot_list_is_string, p.src)
+            st.slot_iter_string[p.dst] = stage1_emit_llvm_slot_is_string(st.slot_iter_string, p.src)
+            st.slot_is_map[p.dst] = stage1_emit_llvm_slot_is_string(st.slot_is_map, p.src)
+            st.slot_is_builder[p.dst] = stage1_emit_llvm_slot_is_string(st.slot_is_builder, p.src)
             if p.dst >= 0 and p.dst < st.slot_is_thrown.length() and p.src >= 0 and p.src < st.slot_is_thrown.length() then {
                 st.slot_is_thrown[p.dst] = st.slot_is_thrown[p.src]
             }
@@ -7257,32 +9221,55 @@ function stage1_emit_llvm_emit_instr(
         Stage1XirInstr.i_unary(payload: p) => {
             stage1_emit_llvm_emit_unary(out, st, fn, fn_index, instr_index, p)
             st.slot_is_string[p.dst] = false
+            st.slot_list_is_string[p.dst] = false
         }
         Stage1XirInstr.i_binary(payload: p) => {
             let left_str = stage1_emit_llvm_slot_is_string(st.slot_is_string, p.left)
             let right_str = stage1_emit_llvm_slot_is_string(st.slot_is_string, p.right)
             stage1_emit_llvm_emit_binary(out, st, mod_st, fn, fn_index, instr_index, p)
             st.slot_is_string[p.dst] = p.op == "+" and (left_str or right_str)
+            st.slot_list_is_string[p.dst] = false
         }
         Stage1XirInstr.i_concat_string(payload: p) => {
             stage1_emit_llvm_emit_concat_string(out, st, mod_st, fn, fn_index, instr_index, p)
             st.slot_is_string[p.dst] = true
+            st.slot_list_is_string[p.dst] = false
         }
         Stage1XirInstr.i_slice_get(payload: p) => {
+            let slice_obj_str = stage1_emit_llvm_slot_is_string(st.slot_is_string, p.obj)
+            let slice_obj_list = stage1_emit_llvm_slot_is_string(st.slot_list_is_string, p.obj)
             stage1_emit_llvm_emit_slice_get(out, st, mod_st, fn, fn_index, instr_index, p)
-            st.slot_is_string[p.dst] = true
+            st.slot_is_string[p.dst] = slice_obj_str
+            st.slot_list_is_string[p.dst] = slice_obj_list and not slice_obj_str
         }
         Stage1XirInstr.i_to_string_value(payload: p) => {
             stage1_emit_llvm_emit_to_string_value(out, st, mod_st, fn, fn_index, instr_index, p)
             st.slot_is_string[p.dst] = true
+            st.slot_list_is_string[p.dst] = false
         }
         Stage1XirInstr.i_typed_string_get(payload: p) => {
             stage1_emit_llvm_emit_typed_string_get(out, st, mod_st, fn, fn_index, instr_index, p)
             st.slot_is_string[p.dst] = false
+            st.slot_list_is_string[p.dst] = false
         }
         Stage1XirInstr.i_make_list(payload: p) => {
             stage1_emit_llvm_emit_make_list(out, st, mod_st, fn, fn_index, instr_index, p)
+            let mutable all_items_str = p.items.length() > 0
+            let mutable li = 0
+            while li < p.items.length() {
+                if not stage1_emit_llvm_slot_is_string(st.slot_is_string, p.items[li]) then {
+                    all_items_str = false
+                }
+                li += 1
+            }
             st.slot_is_string[p.dst] = false
+            st.slot_list_is_string[p.dst] = all_items_str
+        }
+        Stage1XirInstr.i_make_map(payload: p) => {
+            stage1_emit_llvm_emit_make_map(out, st, mod_st, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = false
+            st.slot_list_is_string[p.dst] = false
+            st.slot_is_map[p.dst] = true
         }
         Stage1XirInstr.i_make_tuple(payload: p) => {
             stage1_emit_llvm_emit_make_tuple(out, st, mod_st, fn, fn_index, instr_index, p)
@@ -7294,11 +9281,13 @@ function stage1_emit_llvm_emit_instr(
         }
         Stage1XirInstr.i_index_get(payload: p) => {
             stage1_emit_llvm_emit_index_get(out, st, mod_st, fn, fn_index, instr_index, p.dst, p.obj, p.index, "i_index_get")
-            st.slot_is_string[p.dst] = false
+            st.slot_is_string[p.dst] = stage1_emit_llvm_slot_is_string(st.slot_list_is_string, p.obj)
+            st.slot_list_is_string[p.dst] = false
         }
         Stage1XirInstr.i_typed_index_get(payload: p) => {
             stage1_emit_llvm_emit_index_get(out, st, mod_st, fn, fn_index, instr_index, p.dst, p.obj, p.index, "i_typed_index_get")
-            st.slot_is_string[p.dst] = false
+            st.slot_is_string[p.dst] = stage1_emit_llvm_slot_is_string(st.slot_list_is_string, p.obj)
+            st.slot_list_is_string[p.dst] = false
         }
         Stage1XirInstr.i_index_set(payload: p) => {
             stage1_emit_llvm_emit_index_set(out, st, mod_st, fn, fn_index, instr_index, p.obj, p.index, p.value, "i_index_set")
@@ -7309,6 +9298,7 @@ function stage1_emit_llvm_emit_instr(
         Stage1XirInstr.i_typed_list_length(payload: p) => {
             stage1_emit_llvm_emit_typed_list_length(out, st, fn, fn_index, instr_index, p)
             st.slot_is_string[p.dst] = false
+            st.slot_list_is_string[p.dst] = false
         }
         Stage1XirInstr.i_typed_builder_clear(payload: p) => {
             stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.obj, "i_typed_builder_clear obj")
@@ -7339,11 +9329,7 @@ function stage1_emit_llvm_emit_instr(
             out.append(ov)
             out.append(" to ptr\n")
             let vv = stage1_emit_llvm_emit_load(out, st, fn, p.value)
-            out.append("  call void @x_builder_append_char(ptr ")
-            out.append(op)
-            out.append(", i64 ")
-            out.append(vv)
-            out.append(")\n")
+            stage1_emit_llvm_emit_builder_append_char_fast(out, st, mod_st, op, vv)
             stage1_emit_llvm_emit_store_imm(out, fn, p.dst, "0")
         }
         Stage1XirInstr.i_typed_builder_to_string(payload: p) => {
@@ -7372,10 +9358,12 @@ function stage1_emit_llvm_emit_instr(
             out.append(" to i64\n")
             stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
             st.slot_is_string[p.dst] = true
+            st.slot_list_is_string[p.dst] = false
         }
         Stage1XirInstr.i_method_call(payload: p) => {
             stage1_emit_llvm_emit_method_call(out, st, mod_st, fn, fn_index, instr_index, p)
             st.slot_is_string[p.dst] = p.name == "to_string"
+            st.slot_list_is_string[p.dst] = false
         }
         Stage1XirInstr.i_is_type(payload: p) => {
             stage1_emit_llvm_emit_is_type(out, st, fn, fn_index, instr_index, p)
@@ -7398,7 +9386,7 @@ function stage1_emit_llvm_emit_instr(
         }
         Stage1XirInstr.i_call_closure(payload: p) => {
             stage1_emit_llvm_emit_call_closure(out, st, mod_st, fn, fn_index, instr_index, p)
-            st.slot_is_string[p.dst] = false
+            st.slot_list_is_string[p.dst] = false
         }
         Stage1XirInstr.i_as_type(payload: p) => {
             stage1_emit_llvm_emit_as_type(out, st, mod_st, fn, fn_index, instr_index, p)
@@ -7408,6 +9396,7 @@ function stage1_emit_llvm_emit_instr(
                 _ => { }
             }
             st.slot_is_string[p.dst] = mut_is_str
+            st.slot_list_is_string[p.dst] = false
         }
         Stage1XirInstr.i_record_new(payload: p) => {
             stage1_emit_llvm_emit_record_new(out, st, mod_st, prog, fn, fn_index, instr_index, p)
@@ -7415,7 +9404,9 @@ function stage1_emit_llvm_emit_instr(
         }
         Stage1XirInstr.i_typed_field_get(payload: p) => {
             stage1_emit_llvm_emit_typed_field_get(out, st, mod_st, prog, fn, fn_index, instr_index, p)
-            st.slot_is_string[p.dst] = false
+            st.slot_is_string[p.dst] = stage1_emit_llvm_string_info_record_field_is_string(
+                st.string_info, p.record_id, p.index)
+            st.slot_list_is_string[p.dst] = false
         }
         Stage1XirInstr.i_typed_field_set(payload: p) => {
             stage1_emit_llvm_emit_typed_field_set(out, st, mod_st, prog, fn, fn_index, instr_index, p)
@@ -7433,6 +9424,7 @@ function stage1_emit_llvm_emit_instr(
         Stage1XirInstr.i_field_get(payload: p) => {
             stage1_emit_llvm_emit_field_get(out, st, mod_st, prog, fn, fn_index, instr_index, p)
             st.slot_is_string[p.dst] = false
+            st.slot_list_is_string[p.dst] = false
             stage1_emit_llvm_choice_clear_slot(st.choice_track, p.dst)
         }
         Stage1XirInstr.i_field_set(payload: p) => {
@@ -7447,17 +9439,32 @@ function stage1_emit_llvm_emit_instr(
         }
         Stage1XirInstr.i_call(payload: p) => {
             stage1_emit_llvm_emit_call(out, st, prog, fn, fn_index, instr_index, p)
-            st.slot_is_string[p.dst] = false
         }
         Stage1XirInstr.i_builtin(payload: p) => {
             stage1_emit_llvm_emit_builtin(out, st, mod_st, fn, fn_index, instr_index, p)
             st.slot_is_string[p.dst] = p.name == "format_fixed" or p.name == "strings.fixed" or p.name == "_runtime_format_fixed" or p.name == "argument_string" or p.name == "read_stdin_all" or p.name == "strings.join" or p.name == "strings.pad_left" or p.name == "_runtime_format_scientific"
+            st.slot_list_is_string[p.dst] = false
+            st.slot_is_builder[p.dst] = p.name == "new_string_builder" or p.name == "StringBuilder"
         }
         Stage1XirInstr.i_get_global(payload: p) => {
             stage1_emit_llvm_emit_get_global(out, st, prog, fn, fn_index, instr_index, p)
         }
         Stage1XirInstr.i_set_global(payload: p) => {
             stage1_emit_llvm_emit_set_global(out, st, prog, fn, fn_index, instr_index, p)
+        }
+        Stage1XirInstr.i_iter_new(payload: p) => {
+            let iter_src_is_list = st.slot_list_is_string[p.src]
+            stage1_emit_llvm_emit_iter_new(out, st, mod_st, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = false
+            st.slot_list_is_string[p.dst] = false
+            st.slot_iter_string[p.dst] = iter_src_is_list
+        }
+        Stage1XirInstr.i_iter_step(payload: p) => {
+            stage1_emit_llvm_emit_iter_step(out, st, mod_st, fn, fn_index, instr_index, p)
+            st.slot_is_string[p.dst] = false
+            st.slot_list_is_string[p.dst] = false
+            st.slot_is_string[p.key] = false
+            st.slot_is_string[p.value] = st.slot_iter_string[p.iter]
         }
         Stage1XirInstr.i_jump(label: target) => {
             stage1_emit_llvm_check_label(fn, fn_index, instr_index, labels, target, "i_jump")
@@ -7592,9 +9599,39 @@ function stage1_emit_llvm_emit_function_body(
         next_block: 0,
         uses_trap: false,
         slot_is_string: stage1_emit_llvm_bool_slots(fn.xnslots),
+        slot_list_is_string: stage1_emit_llvm_bool_slots(fn.xnslots),
+        slot_iter_string: stage1_emit_llvm_bool_slots(fn.xnslots),
+        slot_is_map: stage1_emit_llvm_bool_slots(fn.xnslots),
+        slot_is_builder: stage1_emit_llvm_bool_slots(fn.xnslots),
         slot_is_thrown: stage1_emit_llvm_bool_slots(fn.xnslots),
         global_is_string: global_is_string,
-        choice_track: stage1_emit_llvm_choice_track_new(fn.xnslots))
+        choice_track: stage1_emit_llvm_choice_track_new(fn.xnslots),
+        string_info: mod_st.string_info,
+        map_info: mod_st.map_info,
+        fn_index: fn_index)
+    if fn_index >= 0 and fn_index < mod_st.string_info.lsi_summaries.length() then {
+        let ssum = mod_st.string_info.lsi_summaries[fn_index]
+        let mutable pseed = 0
+        while pseed < fn.xparams.length() and pseed < ssum.ssm_params.length() {
+            let ps = fn.xparams[pseed]
+            if ps >= 0 and ps < fn.xnslots then {
+                st.slot_is_string[ps] = ssum.ssm_params[pseed]
+                st.slot_list_is_string[ps] = ssum.ssm_param_lists[pseed]
+            }
+            pseed += 1
+        }
+    }
+    if fn_index >= 0 and fn_index < mod_st.map_info.lmi_summaries.length() then {
+        let msum = mod_st.map_info.lmi_summaries[fn_index]
+        let mutable mseed = 0
+        while mseed < fn.xparams.length() and mseed < msum.msm_params.length() {
+            let ps = fn.xparams[mseed]
+            if ps >= 0 and ps < fn.xnslots and msum.msm_params[mseed] then {
+                st.slot_is_map[ps] = true
+            }
+            mseed += 1
+        }
+    }
     out.append("define ")
     out.append(linkage)
     out.append(ret_type)
@@ -7800,6 +9837,8 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
         let strings = stage1_emit_llvm_collect_strings(prog)
         let closure_targets = stage1_emit_llvm_collect_closure_targets(prog)
         let (global_is_string, _global_has_nonstring) = stage1_emit_llvm_analyze_init_globals(prog)
+        let string_info = stage1_emit_llvm_analyze_string_info(prog)
+        let map_info = stage1_emit_llvm_analyze_map_info(prog)
         let mutable mod_st = Stage1EmitLlvmModuleState(
             uses_string_eq: false,
             uses_string_cmp: false,
@@ -7825,10 +9864,15 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
             uses_sqrt: false,
             uses_closure: false,
             uses_throw: false,
+            uses_map: false,
+            uses_iter: false,
+            uses_read_stdin: false,
             is_release: is_release,
             closure_targets: closure_targets,
             record_field_kinds: record_field_kinds,
-            choice_field_kinds: choice_field_kinds)
+            choice_field_kinds: choice_field_kinds,
+            string_info: string_info,
+            map_info: map_info)
         let mutable fn_texts: [string] = []
         let mutable fi = 0
         while fi < prog.functions.length() {
@@ -7889,6 +9933,19 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
                 has_main = true
             }
         }
+        if mod_st.uses_builder then {
+            mod_st.uses_int_to_string = true
+            mod_st.uses_string_alloc = true
+        }
+        if mod_st.uses_map then {
+            mod_st.uses_list = true
+            mod_st.uses_realloc = true
+        }
+        if mod_st.uses_iter then {
+            mod_st.uses_string_length = true
+            mod_st.uses_string_get = true
+            mod_st.uses_string_offset = true
+        }
         let mutable out = new_string_builder()
         out.append("; stage1_emit_llvm: XIR scalar subset (integers, booleans, characters and IEEE-754 doubles; bool is 0/1, char is its code point)\n")
         out.append("; arithmetic wraps mod 2^64; div/rem/shift and float->int conversions guard invalid operands with llvm.trap\n")
@@ -7906,10 +9963,16 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
         }
         out.append("declare void @llvm.trap()\n")
         out.append("declare double @llvm.fabs.f64(double)\n")
-        out.append("declare i32 @_setmode(i32, i32)\n\n")
-        if uses_print or mod_st.uses_write_string then {
+        out.append("declare i32 @_setmode(i32, i32)\n")
+        out.append("declare void @exit(i32) noreturn\n\n")
+        if uses_print or mod_st.uses_write_string or mod_st.uses_read_stdin then {
             out.append("declare ptr @__acrt_iob_func(i32)\n")
-            out.append("declare i64 @fwrite(ptr, i64, i64, ptr)\n\n")
+            out.append("declare i64 @fwrite(ptr, i64, i64, ptr)\n")
+            if mod_st.uses_read_stdin then {
+                out.append("declare i64 @fread(ptr, i64, i64, ptr)\n")
+                out.append("declare ptr @memcpy(ptr, ptr, i64)\n")
+            }
+            out.append("\n")
         }
         if mod_st.uses_format_fixed or mod_st.uses_float_to_string then {
             out.append("declare i32 @snprintf(ptr, i64, ptr, ...)\n\n")
@@ -7925,11 +9988,14 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
         if mod_st.uses_sqrt then {
             out.append("declare double @llvm.sqrt.f64(double)\n\n")
         }
-        if mod_st.uses_record_alloc or mod_st.uses_string_alloc or mod_st.uses_list or mod_st.uses_builder then {
+        if mod_st.uses_record_alloc or mod_st.uses_string_alloc or mod_st.uses_list or mod_st.uses_builder or mod_st.uses_map or mod_st.uses_iter or mod_st.uses_read_stdin then {
             out.append("declare ptr @calloc(i64, i64)\n\n")
         }
-        if mod_st.uses_realloc then {
+        if mod_st.uses_realloc or mod_st.uses_read_stdin then {
             out.append("declare ptr @realloc(ptr, i64)\n\n")
+        }
+        if mod_st.uses_map or mod_st.uses_read_stdin then {
+            out.append("declare void @free(ptr)\n\n")
         }
         if mod_st.uses_record_alloc then {
             out.append(stage1_emit_llvm_record_alloc_helper_text())
@@ -7939,8 +10005,12 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
             out.append(stage1_emit_llvm_str_alloc_helper_text())
             out.append("\n")
         }
-        if uses_print or mod_st.uses_write_string then {
+        if uses_print or mod_st.uses_write_string or mod_st.uses_read_stdin then {
             out.append(stage1_emit_llvm_io_helpers_text())
+            out.append("\n")
+        }
+        if mod_st.uses_read_stdin then {
+            out.append(stage1_emit_llvm_read_stdin_helper_text())
             out.append("\n")
         }
         if mod_st.uses_argument then {
@@ -7950,9 +10020,21 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
         if mod_st.uses_list then {
             out.append(stage1_emit_llvm_list_helpers_text())
             out.append("\n")
+            out.append(stage1_emit_llvm_list_contains_helper_text())
+            out.append("\n")
+        }
+        if mod_st.uses_iter then {
+            out.append(stage1_emit_llvm_iter_helpers_text())
+            out.append("\n")
+        }
+        if mod_st.uses_map then {
+            out.append(stage1_emit_llvm_map_helpers_text())
+            out.append("\n")
         }
         if mod_st.uses_builder then {
             out.append(stage1_emit_llvm_builder_helpers_text())
+            out.append("\n")
+            out.append(stage1_emit_llvm_builder_write_helper_text())
             out.append("\n")
         }
         if mod_st.uses_format_fixed then {
@@ -7970,7 +10052,7 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
         if mod_st.uses_string_cmp then {
             helpers.push(stage1_emit_llvm_string_cmp_helper_text())
         }
-        if mod_st.uses_string_length then {
+        if mod_st.uses_string_length or mod_st.uses_string_slice then {
             helpers.push(stage1_emit_llvm_string_length_helper_text())
         }
         if mod_st.uses_string_offset then {
@@ -8010,9 +10092,21 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
         out.append("@x_throw_flag = internal global i64 0\n")
         out.append("@x_thrown_tag = internal global i64 0\n")
         out.append("@x_thrown_val = internal global i64 0\n")
+        out.append("@x_str_get_last_ptr = internal global ptr null\n")
+        out.append("@x_str_get_last_idx = internal global i64 -1\n")
+        out.append("@x_str_get_last_off = internal global i64 0\n")
+        out.append("@x_str_len_last_ptr = internal global ptr null\n")
+        out.append("@x_str_len_last_val = internal global i64 0\n")
+        out.append("@x_off_last_ptr = internal global ptr null\n")
+        out.append("@x_off_last_cp = internal global i64 -1\n")
+        out.append("@x_off_last_byte = internal global i64 0\n")
+        out.append("@x_small_str_ptr = internal global ptr null\n")
+        out.append("@x_small_str_ascii = internal global i64 0\n")
+        out.append("@x_large_str_ptr = internal global ptr null\n")
+        out.append("@x_large_str_ascii = internal global i64 0\n")
         if mod_st.uses_bool_strings then {
-            out.append("@x_bool_str_true = private unnamed_addr constant {{ i64, [4 x i8] }} {{ i64 4, [4 x i8] c\"true\" }}, align 8\n")
-            out.append("@x_bool_str_false = private unnamed_addr constant {{ i64, [5 x i8] }} {{ i64 5, [5 x i8] c\"false\" }}, align 8\n")
+            out.append("@x_bool_str_true = private unnamed_addr constant {{ i64, i64, [4 x i8] }} {{ i64 1, i64 4, [4 x i8] c\"true\" }}, align 8\n")
+            out.append("@x_bool_str_false = private unnamed_addr constant {{ i64, i64, [5 x i8] }} {{ i64 1, i64 5, [5 x i8] c\"false\" }}, align 8\n")
         }
         if uses_print or mod_st.uses_write_string then {
             out.append("@x_nl = private unnamed_addr constant [1 x i8] c\"\\0A\"\n")
