@@ -1,9 +1,8 @@
 // X stage1 runtime-core pure-X in-memory filesystem model (module stage1_xrt_fs)
 //
-// STATUS: NOT WIRED.  This module is a standalone, deterministic pure-X model
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone, deterministic pure-X model
 // of the `_runtime_fs_*` filesystem primitive family plus the stdlib
-// `filesystem` module surface.  Nothing in the compiler, stage1 self-hosting
-// compiler, or stdlib imports it yet; it is only exercised by
+// `filesystem` module surface.  Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is only exercised by
 // `compiler/stage1/tests/xrt_fs_smoke.x`.  It performs NO real OS filesystem
 // I/O, does not replace any C symbol, and does not change the compiler,
 // runtime, or stdlib.
@@ -23,7 +22,7 @@
 //     panics for some type/argument errors or returns host strerror text.
 //   - Single-threaded; callers must mutate tables only through this API.
 //
-// Runtime / stdlib mapping table (all entries STATUS: NOT WIRED):
+// Runtime / stdlib mapping table (all entries wired through the pure-X runtime assembly, Round 3):
 //
 //   C runtime primitive                          pure-X function
 //   -------------------------------------------  -------------------------------------------
@@ -238,7 +237,7 @@
 //     files_created + directories_created + symlinks_created == creates.
 //
 // Explicit deviations and honest limits:
-//   - Simulation only; NOT WIRED.  No host files are read or written and
+//   - Simulation only; wired into the pure-X runtime assembly (Round 3).  No host files are read or written and
 //     handles cannot be passed to native code or `_runtime_*` builtins.
 //     Backing X lists consume far more host memory than the modeled byte
 //     counts.

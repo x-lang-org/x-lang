@@ -1,10 +1,9 @@
 // X stage1 runtime-core pure-X character encoding prototype
 // (module stage1_xrt_encoding)
 //
-// STATUS: NOT WIRED.  This module is a standalone, pure-X prototype for a
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone, pure-X prototype for a
 // future X-implemented runtime's UTF-16/UTF-32/Latin-1/ASCII conversion
-// substrate.  Nothing in the compiler, stage1 self-hosting compiler, or stdlib
-// imports it yet; it is only exercised by
+// substrate.  Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is only exercised by
 // `compiler/stage1/tests/xrt_encoding_smoke.x`.
 //
 // Design constraints:
@@ -154,7 +153,7 @@
 //     count, matching the scalar counts of the encoded UTF-16/UTF-32 forms.
 //
 // Explicit limitations:
-//   - Prototype only, not wired into the runtime, compiler, or stdlib.
+//   - Wired into the pure-X runtime assembly (Round 3); not yet wired into the C runtime, compiler, or stdlib.
 //   - No BOM detection/insertion, no stateful streaming encoder/decoder, no
 //     lossy encoding from invalid scalar values, and no WTF-8/surrogatepass
 //     mode.

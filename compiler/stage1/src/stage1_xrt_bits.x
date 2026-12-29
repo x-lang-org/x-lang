@@ -1,6 +1,6 @@
 // X stage1 runtime-core pure-X bit primitives (module stage1_xrt_bits)
 //
-// STATUS: NOT WIRED.  This module is a standalone pure-X replacement prototype
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone pure-X replacement prototype
 // for the 25 `_runtime_bits_*` C runtime primitives (bit queries, rotations,
 // byte/bit reversal, first-bit helpers, width-aware queries, and width-aware
 // add/sub/mul/div).  Nothing in the compiler, stage1 self-hosting compiler, or
@@ -23,7 +23,7 @@
 //   - Deterministic and single-threaded: no clocks, randomness, hash-map
 //     ordering, locale, or mutable global state.
 //
-// Runtime mapping table (all entries STATUS: NOT WIRED):
+// Runtime mapping table (all entries wired through the pure-X runtime assembly, Round 3):
 //
 //   C runtime primitive                       pure-X function
 //   ----------------------------------------  --------------------------------------------
@@ -166,7 +166,7 @@
 //   it for all eight primitives.
 //
 // Explicit limitations:
-//   - Prototype only, not wired into the runtime, compiler, or stdlib.  It
+//   - Wired into the pure-X runtime assembly (Round 3); not yet wired into the C runtime, compiler, or stdlib.  It
 //     does not replace `_runtime_bits_*` or change code generation.
 //   - Bit queries use simple 64-iteration loops (and unsigned division uses a
 //     64-step restoring loop); this is intentionally straightforward rather

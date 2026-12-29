@@ -1,6 +1,6 @@
 // X stage1 runtime-core pure-X hash map prototype (module stage1_xrt_map)
 //
-// STATUS: NOT WIRED.  This module is a standalone pure-X prototype of a
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone pure-X prototype of a
 // runtime-level open-addressing hash map for a future X-implemented runtime.
 // Nothing in the compiler, stage1 self-hosting compiler, or stdlib imports it
 // yet; it is only exercised by `compiler/stage1/tests/xrt_map_smoke.x` and

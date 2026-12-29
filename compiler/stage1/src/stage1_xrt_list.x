@@ -1,6 +1,6 @@
 // X stage1 runtime-core pure-X dynamic vector/list prototype (module stage1_xrt_list)
 //
-// STATUS: NOT WIRED.  This module is a standalone pure-X prototype of a
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone pure-X prototype of a
 // runtime-level dynamic array/vector for a future X-implemented runtime.
 // Nothing in the compiler, stage1 self-hosting compiler, or stdlib imports it
 // yet; it is only exercised by `compiler/stage1/tests/xrt_list_smoke.x` and

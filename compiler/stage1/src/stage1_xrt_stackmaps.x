@@ -1,9 +1,8 @@
 // X stage1 runtime-core pure-X stack-map / root-layout analysis
 // (module stage1_xrt_stackmaps)
 //
-// STATUS: NOT WIRED.  This module is a standalone, deterministic pure-X
-// analysis pass for a future native GC.  Nothing in the compiler, stage1
-// self-hosting compiler, stdlib, or stage1_native imports it yet; it is only
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone, deterministic pure-X
+// analysis pass for a future native GC.  Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is only
 // exercised by `compiler/stage1/tests/xrt_stackmaps_smoke.x`.  It computes
 // per-function frame layout, root/stack-map layouts, and validation errors
 // from `Stage1XirFunc` / `Stage1XirProgram` records (or from the equivalent

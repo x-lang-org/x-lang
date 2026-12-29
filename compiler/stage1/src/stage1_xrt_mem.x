@@ -1,9 +1,8 @@
 // X stage1 runtime-core pure-X memory primitives prototype (module stage1_xrt_mem)
 //
-// STATUS: NOT WIRED.  This module is a standalone pure-X model of the ten
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone pure-X model of the ten
 // `_runtime_mem_*` C runtime primitives (alloc/free/read/write and the
-// cstr/wstr helpers).  Nothing in the compiler, stage1 self-hosting compiler,
-// or stdlib imports it yet; it is only exercised by
+// cstr/wstr helpers).  Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is only exercised by
 // `compiler/stage1/tests/xrt_mem_smoke.x`.  It does not replace any C symbol
 // or change the compiler/runtime.
 //
@@ -18,7 +17,7 @@
 //     and malformed cstr/wstr data return Result.error with deterministic
 //     messages (the C runtime panics or has undefined behavior instead).
 //
-// Runtime mapping table (all entries STATUS: NOT WIRED):
+// Runtime mapping table (all entries wired through the pure-X runtime assembly, Round 3):
 //
 //   C runtime primitive                     pure-X replacement
 //   --------------------------------------  ------------------------------------------
@@ -185,7 +184,7 @@
 //     the modeled limit and return the same errors as alloc on failure.
 //
 // Explicit deviations and honest limits:
-//   - Simulation only; NOT WIRED to the compiler/runtime.  Addresses are
+//   - Simulation only; wired into the pure-X runtime assembly (Round 3), not to the compiler/runtime.  Addresses are
 //     modeled integers in a list-backed table, not real pointers; they cannot
 //     be passed to FFI, native code, or `_runtime_mem_*`.  The backing X lists
 //     consume far more host memory than the modeled byte counts.

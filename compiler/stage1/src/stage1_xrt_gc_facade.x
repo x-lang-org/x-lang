@@ -1,10 +1,9 @@
 // X stage1 runtime-core pure-X GC facade (module stage1_xrt_gc_facade)
 //
-// STATUS: NOT WIRED.  This module is a wiring-layer prototype that connects
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a wiring-layer prototype that connects
 // the selectable GC policy layer (`stage1_xrt_gc.x`) to the pure-X runtime GC
 // collector prototypes and adds stack-map root scanning from
-// `stage1_xrt_stackmaps.x`.  Nothing in the compiler, stage1 self-hosting
-// compiler, stdlib, native backend, or allocator imports it yet; it is only
+// `stage1_xrt_stackmaps.x`.  Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is only
 // exercised by `compiler/stage1/tests/xrt_gc_facade_smoke.x`,
 // `compiler/stage1/tests/xrt_gc_roots_smoke.x`, and
 // `compiler/stage1/tests/xrt_gc_wave8_smoke.x`.  It does not implement a
@@ -54,7 +53,7 @@
 //     can locate the object after renumbering; `resolve_id` is unsupported
 //     for datas (use handles).
 //
-// Stack-map root scanning (still NOT WIRED):
+// Stack-map root scanning (wired in Round 3 via `stage1_interp_heap.x` root_sync):
 //   The facade imports `stage1_xrt_stackmaps` and turns stack-map root lists
 //   into backend roots for a simulated frame of slot values.
 //   - A `Stage1XrtGcRootFrame` holds `rf_slot_count` and `rf_slots`, where
@@ -2492,4 +2491,196 @@ function stage1_xrt_gc_facade_verify(facade: Stage1XrtGcFacade) -> Result<unit, 
         i += 1
     }
     return Result.ok(value: ())
+}
+
+// ---------------------------------------------------------------- batch handle resolution
+
+// Resolves a list of facade handles to their current backend live object ids
+// in one pass and reports -1 for unknown/released/dead handles.  For datas,
+// which renumber ids on every collection, the tag table is rebuilt once so
+// resolving k handles costs O(objects + k) instead of O(k * objects).
+function stage1_xrt_gc_facade_resolve_handles(facade: Stage1XrtGcFacade, handles: [integer]) -> [integer] {
+    let code = stage1_xrt_gc.kind_code(facade.gf_kind)
+    let mutable out: [integer] = []
+    if code == 4 then {
+        let h = facade.gf_datas_heap
+        let mutable by_tag: {integer: integer} = {}
+        let mutable i = 0
+        while i < h.objects.length() {
+            by_tag[h.objects[i].tag] = i
+            i += 1
+        }
+        i = 0
+        while i < handles.length() {
+            let handle = handles[i]
+            if handle < 0 or handle >= facade.gf_handles.length() then {
+                out.push(-1)
+            } else {
+                let entry = facade.gf_handles[handle]
+                if not entry.h_used or not entry.h_live or entry.h_tag <= 0 then {
+                    out.push(-1)
+                } else if entry.h_tag in by_tag then {
+                    out.push(by_tag[entry.h_tag])
+                } else {
+                    out.push(-1)
+                }
+            }
+            i += 1
+        }
+        return out
+    }
+    let mutable i = 0
+    while i < handles.length() {
+        let handle = handles[i]
+        if handle < 0 or handle >= facade.gf_handles.length() then {
+            out.push(-1)
+        } else {
+            let entry = facade.gf_handles[handle]
+            if not entry.h_used or not entry.h_live then {
+                out.push(-1)
+            } else if code == 0 then {
+                if stage1_xrt_alloc.is_live(facade.gf_alloc_heap, entry.h_id) then {
+                    out.push(entry.h_id)
+                } else {
+                    out.push(-1)
+                }
+            } else if code == 1 then {
+                let h = facade.gf_zgc_heap
+                when stage1_xrt_zgc.resolve(h, entry.h_id) is {
+                    Result.ok(value: resolved) => {
+                        if stage1_xrt_zgc.is_live(h, resolved) then {
+                            out.push(resolved)
+                        } else {
+                            out.push(-1)
+                        }
+                    }
+                    Result.error(problem: _) => { out.push(-1) }
+                }
+            } else if code == 2 then {
+                if stage1_xrt_greentea.object_live(facade.gf_greentea_heap, entry.h_id) then {
+                    out.push(entry.h_id)
+                } else {
+                    out.push(-1)
+                }
+            } else if code == 3 then {
+                let resolved = stage1_xrt_lxr.resolve(facade.gf_lxr_heap, entry.h_id)
+                if resolved >= 0 and stage1_xrt_lxr.is_live(facade.gf_lxr_heap, resolved) then {
+                    out.push(resolved)
+                } else {
+                    out.push(-1)
+                }
+            } else {
+                out.push(-1)
+            }
+        }
+        i += 1
+    }
+    return out
+}
+
+// ---------------------------------------------------------------- AOT flat-ABI support (Round 4)
+//
+// Helpers exposed for the pure-X compile-time AOT/LLVM four-GC runtime facade
+// (`stage1_xrt_aot_runtime.x`).  Flat ABI slots store object handles (indexes
+// into `gf_handles`) so relocating collectors (zgc, datas) can re-resolve them
+// after a collection; these entry points resolve/update handles in place.
+
+function stage1_xrt_gc_facade_handle_id(facade: Stage1XrtGcFacade, handle: integer) -> integer {
+    if handle < 0 or handle >= facade.gf_handles.length() then {
+        return -1
+    }
+    let entry = facade.gf_handles[handle]
+    if not entry.h_used or not entry.h_live then {
+        return -1
+    }
+    let code = stage1_xrt_gc.kind_code(facade.gf_kind)
+    if code == 0 then {
+        if stage1_xrt_alloc.is_live(facade.gf_alloc_heap, entry.h_id) then { return entry.h_id }
+        return -1
+    }
+    if code == 1 then {
+        when stage1_xrt_zgc.resolve(facade.gf_zgc_heap, entry.h_id) is {
+            Result.ok(value: resolved) => {
+                if stage1_xrt_zgc.is_live(facade.gf_zgc_heap, resolved) then { return resolved }
+            }
+            Result.error(problem: _) => { }
+        }
+        return -1
+    }
+    if code == 2 then {
+        if stage1_xrt_greentea.object_live(facade.gf_greentea_heap, entry.h_id) then { return entry.h_id }
+        return -1
+    }
+    if code == 3 then {
+        let resolved = stage1_xrt_lxr.resolve(facade.gf_lxr_heap, entry.h_id)
+        if resolved >= 0 and stage1_xrt_lxr.is_live(facade.gf_lxr_heap, resolved) then { return resolved }
+        return -1
+    }
+    if code == 4 then {
+        when stage1_xrt_datas.find_by_tag(facade.gf_datas_heap, entry.h_tag) is {
+            Option.some(value: found) => { return found }
+            Option.none => { }
+        }
+        return -1
+    }
+    return -1
+}
+
+// Refreshes handle entries after a collection and returns the list of current
+// live object ids (or -1 when the referent was reclaimed).
+function stage1_xrt_gc_facade_handle_resolve_all(mutable facade: Stage1XrtGcFacade) -> [integer] {
+    let mutable out: [integer] = []
+    let code = stage1_xrt_gc.kind_code(facade.gf_kind)
+    let mutable i = 0
+    while i < facade.gf_handles.length() {
+        let entry = facade.gf_handles[i]
+        if entry.h_used then {
+            let mutable resolved = -1
+            if code == 0 then {
+                if stage1_xrt_alloc.is_live(facade.gf_alloc_heap, entry.h_id) then { resolved = entry.h_id }
+            } else if code == 1 then {
+                when stage1_xrt_zgc.resolve(facade.gf_zgc_heap, entry.h_id) is {
+                    Result.ok(value: rid) => {
+                        if stage1_xrt_zgc.is_live(facade.gf_zgc_heap, rid) then { resolved = rid }
+                    }
+                    Result.error(problem: _) => { }
+                }
+            } else if code == 2 then {
+                if stage1_xrt_greentea.object_live(facade.gf_greentea_heap, entry.h_id) then { resolved = entry.h_id }
+            } else if code == 3 then {
+                let rid = stage1_xrt_lxr.resolve(facade.gf_lxr_heap, entry.h_id)
+                if rid >= 0 and stage1_xrt_lxr.is_live(facade.gf_lxr_heap, rid) then { resolved = rid }
+            } else if code == 4 then {
+                when stage1_xrt_datas.find_by_tag(facade.gf_datas_heap, entry.h_tag) is {
+                    Option.some(value: found) => { resolved = found }
+                    Option.none => { }
+                }
+            }
+            let mutable fresh = entry
+            if resolved >= 0 then {
+                fresh.h_live = true
+                if code != 4 then { fresh.h_id = resolved }
+            } else {
+                fresh.h_live = false
+            }
+            facade.gf_handles[i] = fresh
+            out.push(resolved)
+        } else {
+            out.push(-1)
+        }
+        i += 1
+    }
+    return out
+}
+
+// Makes `id` the referent of handle `handle` (used after allocation to bind a
+// flat slot handle to the newly allocated object and to mark it live).
+function stage1_xrt_gc_facade_handle_bind(mutable facade: Stage1XrtGcFacade, handle: integer, id: integer) -> boolean {
+    if handle < 0 or handle >= facade.gf_handles.length() then { return false }
+    let mutable entry = facade.gf_handles[handle]
+    if not entry.h_used then { return false }
+    entry.h_id = id
+    entry.h_live = true
+    facade.gf_handles[handle] = entry
+    return true
 }

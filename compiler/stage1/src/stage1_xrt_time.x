@@ -1,9 +1,8 @@
 // X stage1 runtime-core pure-X time/calendar helpers (module stage1_xrt_time)
 //
-// STATUS: NOT WIRED.  This module is a standalone, pure-X prototype of the
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone, pure-X prototype of the
 // pure computation parts of the `_runtime_time_*` family for a future
-// X-implemented runtime.  Nothing in the compiler, stage1 self-hosting
-// compiler, or stdlib imports it yet; it is only exercised by
+// X-implemented runtime.  Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is only exercised by
 // `compiler/stage1/tests/xrt_time_smoke.x`.
 //
 // Design constraints:
@@ -122,7 +121,7 @@
 //       // YYYY-MM-DDTHH:MM:SS[.fffffffff](Z|+HH:MM[:SS]|-HH:MM[:SS])
 //     format_iso8601(parts) -> Result<string, Stage1XrtError>    // alias
 //
-// Mapping of runtime builtins to pure-X counterparts (all NOT WIRED):
+// Mapping of runtime builtins to pure-X counterparts (all wired through the pure-X runtime assembly, Round 3):
 //
 //   _runtime_time_monotonic_ns()
 //     Runtime semantics: signed 64-bit nanoseconds from an unspecified
