@@ -1,9 +1,8 @@
 // X stage1 runtime-core pure-X lexical path manipulation (module stage1_xrt_path)
 //
-// STATUS: NOT WIRED.  This module is a standalone pure-X companion to
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone pure-X companion to
 // `compiler/stage1/src/stage1_xrt.x` for a future X-implemented runtime's
-// lexical path surface.  Nothing in the compiler, stage1 self-hosting
-// compiler, or stdlib imports it yet; it is only exercised by
+// lexical path surface.  Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is only exercised by
 // `compiler/stage1/tests/xrt_path_smoke.x`.
 //
 // Design constraints:
@@ -190,7 +189,7 @@
 //   - Strings are immutable; each operation scans and allocates O(n) scalars
 //     with list-backed helpers.  Memory exhaustion is not recoverable.
 //     Single-threaded; no shared-growth alias concerns.
-//   - The module is not wired into the compiler, stage1 self-hosting
+//   - The module is wired into the pure-X runtime assembly (Round 3) but not the compiler, stage1 self-hosting
 //     compiler, or stdlib; internal helper declarations are private by
 //     convention and may change without notice.
 

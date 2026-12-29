@@ -1,12 +1,11 @@
 // X stage1 runtime-core pure-X deterministic synchronization model
 // (module stage1_xrt_sync)
 //
-// STATUS: NOT WIRED.  This module is a standalone, deterministic,
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone, deterministic,
 // single-threaded pure-X model of the `_runtime_sync_*`, `_runtime_thread_*`,
 // and `_runtime_wait_channel_change` primitive families from
 // `compiler/lib/runtime_source.ml`.  It covers all 49 inventory symbols in
-// those categories (40 sync, 8 thread, 1 wait).  Nothing in the compiler,
-// stage1 self-hosting compiler, or stdlib imports it yet; it is only
+// those categories (40 sync, 8 thread, 1 wait).  Wired into the pure-X runtime assembly (`stage1_xrt_runtime.x`) and consumed by the Round 3 pure-X XIR interpreter (`stage1_interp.x` / `stage1_xrt_gc_facade.x`); it is only
 // exercised by `compiler/stage1/tests/xrt_sync_smoke.x`.  It creates no OS
 // threads, locks, condition variables, or atomics, calls no `_runtime_*`
 // builtin, and does not replace any C symbol.
@@ -33,7 +32,7 @@
 //   - Single-threaded: callers must mutate state only through this API.
 //     Callers drive modeled threads explicitly (see "Thread model").
 //
-// Runtime mapping table (all entries STATUS: NOT WIRED):
+// Runtime mapping table (all entries wired through the pure-X runtime assembly, Round 3):
 //
 //   C runtime primitive                              pure-X model function
 //   -----------------------------------------------  -----------------------------------------

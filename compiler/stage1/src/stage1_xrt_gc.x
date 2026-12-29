@@ -1,12 +1,17 @@
 // X stage1 runtime-core pure-X GC selection layer (module stage1_xrt_gc)
 //
-// STATUS: NOT WIRED.  This module is the selectable/default-GC policy layer
-// for the pure-X runtime GC prototypes.  It does not implement a collector
+// WIRED (Round 3).  This module is the selectable/default-GC policy layer for
+// the pure-X runtime GC implementations.  It does not implement a collector
 // itself; it names the available collectors, exposes deterministic metadata
 // for each one, and resolves a requested GC name against a configurable
-// default selection.  Nothing in the compiler, stage1 self-hosting compiler,
-// or stdlib imports it yet; it is only exercised by
-// `compiler/stage1/tests/xrt_gc_smoke.x`.
+// default selection.  It is the policy source consumed by
+// `stage1_xrt_gc_facade.x` (which instantiates the selected collector and
+// exposes allocation, root registration, barriers, collection and stats) and
+// by the pure-X XIR interpreter (`stage1_interp.x`), whose default GC is
+// `interp_default_gc_name()` == `kind_name(default_kind())`.  Earlier smoke
+// coverage lives in `compiler/stage1/tests/xrt_gc_smoke.x`; the end-to-end
+// default/switch/reclamation proof is
+// `compiler/stage1/tests/xrt_gc_interp_selftest.x`.
 //
 // Available collectors (all pure-X prototypes under compiler/stage1/src):
 //   gck_marksweep  stage1_xrt_alloc.x       simple stop-the-world mark-sweep baseline
@@ -23,11 +28,15 @@
 //                                           adaptation, dynamic heap count
 //
 // Default policy:
-//   `default_kind()` returns `gck_greentea` (the initial selectable default;
-//   change it here or per `Stage1XrtGcSelection`).  The names "default" and
-//   the empty string resolve to the active default in `resolve` /
-//   `selection_resolve`; every other kind can be requested explicitly by
-//   name or by alias (case-insensitive, spaces/hyphens/underscores ignored).
+//   `default_kind()` returns `gck_lxr` (LXR, the Round 3 red-line default:
+//   Immix blocks/lines, coalescing reference counting, lazy decrements, SATB
+//   backup trace, remembered sets, opportunistic defragmentation).  An absent
+//   `--gc`, an empty name and the literal "default" all resolve here in
+//   `resolve` / `selection_resolve`; an unknown name is rejected with an
+//   error listing the available names.  The default can be overridden per
+//   `Stage1XrtGcSelection` (`selection_set_default*`), never by an unknown
+//   name.  Every other kind can be requested explicitly by name or by alias
+//   (case-insensitive, spaces/hyphens/underscores/dots ignored).
 //
 // Public API (qualified as stage1_xrt_gc.<name>):
 //   default_kind() -> Stage1XrtGcKind
@@ -113,7 +122,7 @@ function stage1_xrt_gc_internal_normalize(name: string) -> string {
 // ---------------------------------------------------------------- kinds
 
 function default_kind() -> Stage1XrtGcKind {
-    return Stage1XrtGcKind.gck_greentea
+    return Stage1XrtGcKind.gck_lxr
 }
 
 function available_kinds() -> [Stage1XrtGcKind] {

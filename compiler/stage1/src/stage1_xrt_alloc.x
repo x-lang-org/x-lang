@@ -1,6 +1,6 @@
 // X stage1 runtime-core pure-X allocator/GC prototype (module stage1_xrt_alloc)
 //
-// STATUS: NOT WIRED.  This module is a standalone, deterministic pure-X
+// STATUS: WIRED (Round 3, pure-X runtime assembly).  This module is a standalone, deterministic pure-X
 // prototype modelling a heap, object headers, bump allocation with free-list
 // reuse, root management, and stop-the-world mark-sweep collection.  Nothing
 // in the compiler, stage1 self-hosting compiler, or stdlib imports it yet; it
@@ -134,7 +134,7 @@
 //     no indices.
 //
 // Explicit limitations (honest scope):
-//   - Simulation only; not wired to the compiler/runtime.  No raw memory,
+//   - Simulation only; wired into the pure-X runtime assembly (Round 3), not to the compiler/runtime.  No raw memory,
 //     pointers, alignment, or real allocation; the X lists holding the table
 //     and payloads are far larger than the modeled byte counts.
 //   - No moving/compacting collector, generational/incremental/concurrent GC,
