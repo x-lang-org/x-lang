@@ -151,3 +151,4 @@ import XDesign.XIRInterpAndLowering
 import XDesign.FTLCOptSoundnessFull
 import XDesign.CodegenRuntimeSoundness
 import XDesign.ToolchainDiagSoundness
+import XDesign.DeCifiedBootstrapSoundness
