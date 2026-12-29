@@ -180,10 +180,10 @@ function main() { print(count_bytes("banana")) }
     // ---- facts JSON ----
     when stage1_driver.facts_json(scalar, "scalar.x", [], "release", "") is {
         Result.ok(value: facts) => {
-            testing.is_true(strings.contains(facts, "\"schema\": \"x-stage1-facts-v1\""), "facts schema")
+            testing.is_true(strings.contains(facts, "\"schema\": \"x-stage0-facts-v1\""), "facts schema")
             testing.is_true(strings.contains(facts, "\"name\": \"add\""), "facts lists add")
-            testing.is_true(strings.contains(facts, "\"optimized\": true"), "facts reports optimized")
-            testing.is_true(strings.contains(facts, "\"instructions_before\""), "facts has instruction counts")
+            testing.is_true(strings.contains(facts, "\"passes\""), "facts reports passes")
+            testing.is_true(strings.contains(facts, "\"ir_instructions_before\""), "facts has instruction counts")
         }
         Result.error(problem: e) => {
             testing.fail("facts_json failed: " + e.message)

@@ -12,9 +12,9 @@
 //       compile_xir_to_native / jit_run_xir, called with the shared backend
 //       options `is_release` and `gc_kind` (default GC = lxr)
 //   * pure-X interpreter + GC selection hook (王翦): stage1_cli_hooks_interp_run
-//       / stage1_cli_hooks_gc_select stay reserved for Round 4 phase 2; the
-//       interpreter reports the "not wired" diagnostic and GC names are
-//       validated against the four pure-X collectors (default lxr).
+//       / stage1_cli_hooks_interp_run_gc execute XIR through
+//       stage1_interp.interp_exec_program with one of the four pure-X
+//       collectors (default lxr, switchable via --gc / X_GC).
 //
 // Defaults (mirrored by compiler/lib/xcli_hooks.ml):
 //   * backend: C23 (legacy oracle) — `--native`, `--emit-llvm`, `--jit`,
@@ -24,9 +24,11 @@
 module stage1_cli_hooks
 
 import filesystem
+import os
 import strings
 import stage1_backend_api
 import stage1_driver
+import stage1_interp
 import stage1_xir
 
 // ---------------------------------------------------------------- types
@@ -147,6 +149,7 @@ function stage1_cli_hooks_default_backend() -> Stage1CliBackend {
 function stage1_cli_hooks_parse_args(args: [string]) -> Stage1CliHooksOpts {
     let mutable backend = Stage1CliBackend.cb_c
     let mutable gc = Stage1CliGc.gc_lxr
+    let mutable gc_explicit = false
     let mutable pipeline = "legacy"
     let mutable facts = ""
     let mutable has_facts = false
@@ -218,6 +221,7 @@ function stage1_cli_hooks_parse_args(args: [string]) -> Stage1CliHooksOpts {
                 when stage1_cli_hooks_parse_gc(args[i + 1]) is {
                     Option.some(value: g) => {
                         gc = g
+                        gc_explicit = true
                         i += 2
                     }
                     Option.none => {
@@ -230,6 +234,7 @@ function stage1_cli_hooks_parse_args(args: [string]) -> Stage1CliHooksOpts {
             when stage1_cli_hooks_parse_gc(v) is {
                 Option.some(value: g) => {
                     gc = g
+                    gc_explicit = true
                     i += 1
                 }
                 Option.none => {
@@ -269,6 +274,25 @@ function stage1_cli_hooks_parse_args(args: [string]) -> Stage1CliHooksOpts {
         } else {
             remaining.push(a)
             i += 1
+        }
+    }
+    // X_GC selects the GC when no explicit --gc flag was given.  The default
+    // stays lxr; invalid values are rejected with the same diagnostic as
+    // --gc so misconfiguration never silently runs a different collector.
+    if error == "" and not help and not gc_explicit then {
+        when os.environment("X_GC") is {
+            Option.some(value: raw) => {
+                let trimmed = strings.trim(raw)
+                if trimmed != "" then {
+                    when stage1_cli_hooks_parse_gc(trimmed) is {
+                        Option.some(value: g) => { gc = g }
+                        Option.none => {
+                            error = "invalid X_GC value `" + raw + "` (expected lxr, zgc, greentea, or datas)"
+                        }
+                    }
+                }
+            }
+            Option.none => { }
         }
     }
     return Stage1CliHooksOpts(
@@ -350,7 +374,7 @@ function stage1_cli_hooks_pipeline_lower(
     return Result.error(problem: stage1_driver_error("unreachable", 0, 0))
 }
 
-// Facts hook: per-function pipeline facts JSON (`x-stage1-facts-v1`).
+// Facts hook: per-function pipeline facts JSON (`x-stage0-facts-v1`).
 function stage1_cli_hooks_facts_json(
     source: string,
     source_label: string,
@@ -406,7 +430,7 @@ function stage1_cli_hooks_diff_opt_run(args: [string]) -> Stage1DriverDiffOptOut
 // ---------------------------------------------------------------- LLVM / native / JIT hooks (蒙武)
 
 function stage1_cli_hooks_unavailable(backend: string) -> string {
-    return backend + " backend is not wired in stage1 yet (Round 4 phase 2 merges the pure-X interpreter; use the default C23 backend, --legacy-c, --native, --emit-llvm or --jit)"
+    return backend + " backend is not wired in stage1 yet (use the default C backend, --legacy-c, --native, --emit-llvm, --jit or --interp)"
 }
 
 // LLVM IR emission hook (--emit-llvm <file>), Threaded with is_release and
@@ -476,10 +500,15 @@ function stage1_cli_hooks_jit_run(xir: Stage1XirProgram, args: [string]) -> Resu
 
 // ---------------------------------------------------------------- interpreter / GC hooks (王翦, phase 2)
 
-// Pure-X interpreter hook (--interp).  Reserved for Round 4 phase 2 (王翦's
-// pure-X interpreter); reports the not-wired diagnostic until merged.
+// Pure-X interpreter hook (--interp / `x interp`): runs the XIR program with
+// the pure-X interpreter and the collector named by `gc_kind` ("lxr", "zgc",
+// "greentea", "datas", or "" / "default" for LXR).
+function stage1_cli_hooks_interp_run_gc(xir: Stage1XirProgram, gc_kind: string, args: [string]) -> Result<integer, string> {
+    return stage1_interp.interp_exec_program(xir, gc_kind, args)
+}
+
 function stage1_cli_hooks_interp_run(xir: Stage1XirProgram, args: [string]) -> Result<integer, string> {
-    return Result.error(problem: stage1_cli_hooks_unavailable("interpreter"))
+    return stage1_cli_hooks_interp_run_gc(xir, stage1_cli_hooks_default_gc_name(), args)
 }
 
 // GC selection hook (--gc=lxr|zgc|greentea|datas, default lxr).  Validates

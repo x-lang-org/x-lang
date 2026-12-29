@@ -144,6 +144,13 @@ function interp_internal_return(mutable state: Stage1XrtInterpState, value: any)
         let parent = state.st_frame_stack[fs.length() - 1]
         let mutable pslots = parent.fr_slots
         pslots[rs] = value
+    } else if fs.length() == 0 and popped.fr_func >= 0 then {
+        // Top-level `main` return value becomes the process exit code,
+        // matching the C/native/JIT backends.
+        if value is integer then {
+            state.st_exit_requested = true
+            state.st_exit_code = value as integer
+        }
     }
 }
 
@@ -1166,7 +1173,11 @@ function interp_internal_exec_into_state(mutable state: Stage1XrtInterpState, pr
                     error_text = "X runtime error: unhandled throw: " + stage1_interp_format_value_to_string(state, tv)
                 } else {
                     ok = true
-                    exit_code = 0
+                    if state.st_exit_requested then {
+                        exit_code = state.st_exit_code
+                    } else {
+                        exit_code = 0
+                    }
                 }
             }
         }

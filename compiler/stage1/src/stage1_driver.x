@@ -260,7 +260,8 @@ function stage1_driver_codegen(xir: Stage1XirProgram) -> Result<string, Stage1Dr
 //       Same pipeline followed by C23 codegen.
 //   stage1_driver_facts_json(source, source_label, extra_dirs, pipeline,
 //       profile) -> Result<string, Stage1DriverError>
-//       Per-function pipeline facts JSON (`x-stage1-facts-v1` schema).
+//       Per-function pipeline facts JSON (`x-stage0-facts-v1` schema, rendered by
+//       stage1_pipeline_facts_json_auto for stage0 parity).
 //   stage1_driver_cache_compile(source, extra_dirs, pipeline, profile,
 //       cache_root, cache_kind, use_cache)
 //       -> Result<Stage1DriverCacheCompileResult, Stage1DriverError>
@@ -887,56 +888,9 @@ function stage1_driver_facts_json(source: string, source_label: string, extra_di
         Result.ok(value: r) => { result = r }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let source_hash = stage1_cache.hash_string(source)
-    let before_total = stage1_driver_count_instructions(input_xir)
-    let after_total = stage1_driver_count_instructions(result.xir)
-    let mutable out = new_string_builder()
-    out.append("{{\n")
-    out.append("  \"x_stage1_facts\": 1,\n")
-    out.append("  \"schema\": \"x-stage1-facts-v1\",\n")
-    out.append("  \"compiler\": {{\"name\": \"x\", \"version\": \"0.1.0\", \"stage\": 1, \"build_id\": \"stage1\"}},\n")
-    out.append("  \"source\": \"" + stage1_driver_json_escape(source_label) + "\",\n")
-    out.append("  \"source_sha256\": \"" + source_hash + "\",\n")
-    out.append("  \"pipeline\": {{\"name\": \"" + stage1_driver_json_escape(result.pipeline_name)
-        + "\", \"profile\": \"" + stage1_driver_json_escape(result.profile)
-        + "\", \"passes\": " + stage1_driver_json_string_list(result.passes)
-        + ", \"optimized\": " + stage1_driver_bool_text(result.optimized)
-        + ", \"notes\": " + stage1_driver_json_string_list(result.notes) + "}},\n")
-    out.append("  \"program\": {{\"functions\": " + string(result.xir.functions.length())
-        + ", \"instructions_before\": " + string(before_total)
-        + ", \"instructions_after\": " + string(after_total)
-        + ", \"init_instructions_before\": " + string(input_xir.init_body.length())
-        + ", \"init_instructions_after\": " + string(result.xir.init_body.length()) + "}},\n")
-    out.append("  \"functions\": [\n")
-    let mutable fi = 0
-    while fi < result.xir.functions.length() {
-        let after = result.xir.functions[fi]
-        let mutable before_count = 0
-        let mutable before_features: [string] = []
-        when stage1_driver_find_xir_func(input_xir, after.xname) is {
-            Option.some(value: before) => {
-                before_count = before.xbody.length()
-                before_features = stage1_driver_func_features(before)
-            }
-            Option.none => { }
-        }
-        let after_features = stage1_driver_func_features(after)
-        let changed = before_count != after.xbody.length()
-        out.append("    {{\"name\": \"" + stage1_driver_json_escape(after.xname)
-            + "\", \"instructions_before\": " + string(before_count)
-            + ", \"instructions_after\": " + string(after.xbody.length())
-            + ", \"features_before\": " + stage1_driver_json_string_list(before_features)
-            + ", \"features_after\": " + stage1_driver_json_string_list(after_features)
-            + ", \"changed\": " + stage1_driver_bool_text(changed) + "}}")
-        if fi + 1 < result.xir.functions.length() then {
-            out.append(",")
-        }
-        out.append("\n")
-        fi += 1
-    }
-    out.append("  ]\n")
-    out.append("}}\n")
-    return Result.ok(value: out.to_string())
+    return Result.ok(value: stage1_pipeline.facts_json_auto(
+        source_label, "0.1.0", "stage1", result.pipeline_name, result.passes,
+        input_xir, result.xir))
 }
 
 function stage1_driver_bool_text(value: boolean) -> string {

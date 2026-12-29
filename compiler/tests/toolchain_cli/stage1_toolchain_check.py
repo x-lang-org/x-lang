@@ -22,12 +22,12 @@ script drives the pure-X stage1 binary built from
     publish``; host forwarding ``build``/``run``/``fmt --check`` and
     ``--version`` probes)
   * ``x diff-opt`` (``MATCH`` + ``--json``, delegated to ``stage1_driver``)
-  * CLI hooks (Round 4 phase 1 wiring): ``--emit-llvm <file.ll>`` writes LLVM
+  * CLI hooks (Round 4 phase 2 wiring): ``--emit-llvm <file.ll>`` writes LLVM
     IR text, ``--native`` builds and runs a host executable, ``--jit`` runs
-    the scalar subset, ``--interp`` stays reserved for phase 2 (exit 1 with
-    the "not wired" diagnostic), ``--gc=lxr|zgc|greentea|datas`` builds,
-    ``--gc=bogus`` exits 2, ``--pipeline xir-opt --facts`` writes the
-    ``x-stage1-facts-v1`` facts JSON, ``--cache`` reports hit/store under
+    the scalar subset, ``--interp`` / ``x interp`` run the pure-X interpreter
+    with all four GCs (default lxr, ``--gc=lxr|zgc|greentea|datas`` and
+    ``X_GC``), ``--gc=bogus`` exits 2, ``--pipeline xir-opt --facts`` writes
+    the ``x-stage0-facts-v1`` facts JSON, ``--cache`` reports hit/store under
     ``X_CACHE``, ``--legacy-c`` builds and runs, and ``x xir --pipeline``/
     ``x emit-c --pipeline --facts`` use the pure-X driver.
 
@@ -87,6 +87,7 @@ def clean_env() -> dict:
     for key in (
         "X_CC", "X_CFLAGS", "X_STDLIB", "X_CACHE", "X_BIN",
         "X_GO", "X_ZIG", "X_CARGO", "X_RUSTC", "X_RUSTFMT", "X_CLIPPY", "X_RUSTDOC",
+        "X_GC",
     ):
         env.pop(key, None)
     env["PYTHONUTF8"] = "1"
@@ -726,13 +727,24 @@ def check_native_hooks(exe, work, env):
     expect_eq(rj.returncode, 42, f"stage1 run --jit exit ({rj.stderr[:200]!r})")
     rj_build = run(exe, ["build", str(scalar), "--jit"], cwd=work, env=env)
     expect_eq(rj_build.returncode, 42, f"stage1 build --jit exit ({rj_build.stderr[:200]!r})")
-    # Interpreter hook stays reserved for Round 4 phase 2.
+    # Pure-X interpreter hook (--interp) and `x interp` command: execute the
+    # XIR program directly (default GC = lxr).
     ri = run(exe, ["build", str(HELLO), "--interp"], cwd=work, env=env)
-    expect_eq(ri.returncode, 1, f"stage1 build --interp exit ({ri.stderr[:200]!r})")
-    expect("not wired" in ri.stderr, f"stage1 build --interp stderr: {ri.stderr[:200]!r}")
+    expect_eq(ri.returncode, 0, f"stage1 build --interp exit ({ri.stderr[:200]!r})")
+    expect_eq(ri.stdout, "hello, X!\n", "stage1 build --interp output")
     ri_run = run(exe, ["run", str(HELLO), "--interp"], cwd=work, env=env)
-    expect_eq(ri_run.returncode, 1, "stage1 run --interp exit")
-    expect("not wired" in ri_run.stderr, f"stage1 run --interp stderr: {ri_run.stderr[:200]!r}")
+    expect_eq(ri_run.returncode, 0, f"stage1 run --interp exit ({ri_run.stderr[:200]!r})")
+    expect_eq(ri_run.stdout, "hello, X!\n", "stage1 run --interp output")
+    ri_cmd = run(exe, ["interp", str(HELLO)], cwd=work, env=env)
+    expect_eq(ri_cmd.returncode, 0, f"stage1 interp exit ({ri_cmd.stderr[:200]!r})")
+    expect_eq(ri_cmd.stdout, "hello, X!\n", "stage1 interp output")
+    ri_cmd_help = run(exe, ["interp", "--help"], cwd=work, env=env)
+    expect_eq(ri_cmd_help.returncode, 0, "stage1 interp --help exit")
+    expect("x interp <file.x>" in ri_cmd_help.stdout, "stage1 interp help synopsis")
+    ri_cmd_exit = run(exe, ["interp", str(scalar)], cwd=work, env=env)
+    expect_eq(ri_cmd_exit.returncode, 42, f"stage1 interp exit code ({ri_cmd_exit.stderr[:200]!r})")
+    ri_run_exit = run(exe, ["run", str(scalar), "--interp"], cwd=work, env=env)
+    expect_eq(ri_run_exit.returncode, 42, f"stage1 run --interp exit code ({ri_run_exit.stderr[:200]!r})")
     # --gc is threaded to the backend (valid names accepted, bogus exits 2).
     rg = run(exe, ["build", str(HELLO), "--native", "--gc=zgc", "-o", str(work / "hello_native_zgc")],
              cwd=work, env=env)
@@ -760,7 +772,42 @@ def check_hooks(exe, work, env):
     bad_gc = run(exe, ["build", str(HELLO), "--gc=bogus"], cwd=work, env=env)
     expect_eq(bad_gc.returncode, 2, "stage1 build --gc=bogus exit")
     expect("invalid --gc value `bogus`" in bad_gc.stderr, f"stage1 bad gc stderr: {bad_gc.stderr[:200]!r}")
-    # pipeline validation + facts (x-stage1-facts-v1 from stage1_driver_facts_json)
+    # interpreter GC matrix: default lxr, --gc=<kind>, and X_GC=<kind> for
+    # both `x interp` and `x run --interp`.
+    base_env = dict(env)
+    base_env.pop("X_GC", None)
+    for gc_name in ("lxr", "zgc", "greentea", "datas"):
+        ri_gc = run(exe, ["interp", str(HELLO), f"--gc={gc_name}"], cwd=work, env=base_env)
+        expect_eq(ri_gc.returncode, 0, f"stage1 interp --gc={gc_name} exit ({ri_gc.stderr[:200]!r})")
+        expect_eq(ri_gc.stdout, "hello, X!\n", f"stage1 interp --gc={gc_name} output")
+        rr_gc = run(exe, ["run", str(HELLO), "--interp", f"--gc={gc_name}"], cwd=work, env=base_env)
+        expect_eq(rr_gc.returncode, 0, f"stage1 run --interp --gc={gc_name} exit ({rr_gc.stderr[:200]!r})")
+        expect_eq(rr_gc.stdout, "hello, X!\n", f"stage1 run --interp --gc={gc_name} output")
+        env_gc = dict(base_env)
+        env_gc["X_GC"] = gc_name
+        ri_env = run(exe, ["interp", str(HELLO)], cwd=work, env=env_gc)
+        expect_eq(ri_env.returncode, 0, f"stage1 interp X_GC={gc_name} exit ({ri_env.stderr[:200]!r})")
+        expect_eq(ri_env.stdout, "hello, X!\n", f"stage1 interp X_GC={gc_name} output")
+        rr_env = run(exe, ["run", str(HELLO), "--interp"], cwd=work, env=env_gc)
+        expect_eq(rr_env.returncode, 0, f"stage1 run --interp X_GC={gc_name} exit ({rr_env.stderr[:200]!r})")
+        expect_eq(rr_env.stdout, "hello, X!\n", f"stage1 run --interp X_GC={gc_name} output")
+    bad_interp_gc = run(exe, ["interp", str(HELLO), "--gc=bogus"], cwd=work, env=base_env)
+    expect_eq(bad_interp_gc.returncode, 2, "stage1 interp --gc=bogus exit")
+    expect("invalid --gc value `bogus`" in bad_interp_gc.stderr,
+           f"stage1 interp bad gc stderr: {bad_interp_gc.stderr[:200]!r}")
+    bad_env_gc = dict(base_env)
+    bad_env_gc["X_GC"] = "bogus"
+    ri_bad_env = run(exe, ["interp", str(HELLO)], cwd=work, env=bad_env_gc)
+    expect_eq(ri_bad_env.returncode, 2, "stage1 interp invalid X_GC exit")
+    expect("invalid X_GC value `bogus`" in ri_bad_env.stderr,
+           f"stage1 interp bad X_GC stderr: {ri_bad_env.stderr[:200]!r}")
+    # explicit --gc overrides X_GC
+    override_env = dict(base_env)
+    override_env["X_GC"] = "bogus"
+    ri_override = run(exe, ["interp", str(HELLO), "--gc=lxr"], cwd=work, env=override_env)
+    expect_eq(ri_override.returncode, 0, f"stage1 interp --gc overrides X_GC exit ({ri_override.stderr[:200]!r})")
+    expect_eq(ri_override.stdout, "hello, X!\n", "stage1 interp --gc overrides X_GC output")
+    # pipeline validation + facts (x-stage0-facts-v1 from stage1_driver_facts_json)
     bad_pipe = run(exe, ["build", str(HELLO), "--pipeline", "bogus"], cwd=work, env=env)
     expect_eq(bad_pipe.returncode, 2, "stage1 build --pipeline bogus exit")
     facts = work / "facts.json"
@@ -769,12 +816,15 @@ def check_hooks(exe, work, env):
     expect_eq(rf.returncode, 0, f"stage1 build --pipeline/--facts exit ({rf.stderr[:200]!r})")
     expect(facts.is_file(), "stage1 --facts output missing")
     fdoc = json.loads(facts.read_text(encoding="utf-8"))
-    expect_eq(fdoc.get("schema"), "x-stage1-facts-v1", f"stage1 facts schema: {fdoc.get('schema')!r}")
+    expect_eq(fdoc.get("schema"), "x-stage0-facts-v1", f"stage1 facts schema: {fdoc.get('schema')!r}")
     pipeline_doc = fdoc.get("pipeline") or {}
     expect_eq(pipeline_doc.get("name"), "release", f"stage1 facts pipeline name: {pipeline_doc!r}")
     expect(isinstance(pipeline_doc.get("passes"), list) and len(pipeline_doc.get("passes", [])) > 0,
            f"stage1 facts pipeline passes: {pipeline_doc!r}")
     expect(any(fn.get("name") == "main" for fn in fdoc.get("functions", [])), "stage1 facts missing main")
+    expect(all("passes" in fn and "ir_instructions_before" in fn for fn in fdoc.get("functions", [])),
+           "stage1 facts functions missing passes/ir_instructions_before")
+    expect("scheduler" in fdoc and "program" in fdoc, "stage1 facts missing scheduler/program")
     # xir --pipeline legacy is byte-identical to plain xir; xir-opt optimizes.
     plain_xir = run(exe, ["xir", str(HELLO)], cwd=work, env=env)
     expect_eq(plain_xir.returncode, 0, f"stage1 xir exit ({plain_xir.stderr[:200]!r})")
@@ -791,7 +841,7 @@ def check_hooks(exe, work, env):
                     "--pipeline", "xir-opt"], cwd=work, env=env)
     expect_eq(rec.returncode, 0, f"stage1 emit-c --facts exit ({rec.stderr[:200]!r})")
     expect(ec_out.is_file() and ec_facts.is_file(), "stage1 emit-c --facts outputs missing")
-    expect(json.loads(ec_facts.read_text(encoding="utf-8")).get("schema") == "x-stage1-facts-v1",
+    expect(json.loads(ec_facts.read_text(encoding="utf-8")).get("schema") == "x-stage0-facts-v1",
            "stage1 emit-c facts schema")
     # cache hook: isolated X_CACHE reports miss/store then hit.
     cache_env = dict(env)

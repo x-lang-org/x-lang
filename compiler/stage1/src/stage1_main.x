@@ -376,6 +376,30 @@ function stage1_main_run_help() -> string {
         "-o <out> and before the default link libraries (-L/-Xlinker/-Wl,).\n"
 }
 
+function stage1_main_interp_help() -> string {
+    return "\n" +
+        "Usage:\n" +
+        "  x interp <file.x> [options] [-- args...]\n" +
+        "\n" +
+        "Run an X source file directly through the pure-X XIR interpreter\n" +
+        "(stage1_interp) without emitting C or a native executable.\n" +
+        "\n" +
+        "Options (accepted before --):\n" +
+        "  --gc <name>             Select the GC: lxr (default), zgc, greentea, or\n" +
+        "                          datas (also --gc=<name>); X_GC is used when no\n" +
+        "                          --gc flag is given\n" +
+        "  --pipeline <spec>       XIR pass pipeline (legacy default or xir-opt)\n" +
+        "  --facts <file.json>     Write per-function pipeline facts JSON\n" +
+        "  -I <dir>                Add <dir> to the X module import search path\n" +
+        "                          (searched before the standard library roots)\n" +
+        "  -C <dir>                Change to <dir> before resolving the input file;\n" +
+        "                          must be the first command option\n" +
+        "  -v, --verbose           Verbose mode\n" +
+        "  -h, --help              Show this help\n" +
+        "\n" +
+        "Everything after `--` is passed to the interpreted program as arguments.\n"
+}
+
 function stage1_main_test_help() -> string {
     return "" +
         "\n" +
@@ -1031,6 +1055,9 @@ function stage1_main_help_for(command: string) -> Option<string> {
     }
     if command == "run" then {
         return Option.some(value: stage1_main_run_help())
+    }
+    if command == "interp" then {
+        return Option.some(value: stage1_main_interp_help())
     }
     if command == "test" then {
         return Option.some(value: stage1_main_test_help())
@@ -2642,7 +2669,7 @@ function stage1_main_handle_build(rest: [string], initial_verbose: boolean) {
 }
 
 // Handles the wired Round 4 backend hooks (--emit-llvm, --native, --jit and
-// the still-reserved --interp) for `x build`.  The hooks live in
+// --interp) for `x build`.  The hooks live in
 // stage1_cli_hooks.x and dispatch to stage1_backend_api.x with the shared
 // backend options is_release and gc_kind (default GC = lxr).
 function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildArgs, hooks: Stage1CliHooksOpts) {
@@ -2759,7 +2786,7 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
             }
         }
     }
-    when stage1_cli_hooks.interp_run(xir, []) is {
+    when stage1_cli_hooks.interp_run_gc(xir, gc_kind, []) is {
         Result.ok(value: code) => {
             os.exit(code)
         }
@@ -2848,7 +2875,7 @@ function stage1_main_handle_run(rest: [string], initial_verbose: boolean) {
         }
     }
     if hooks.interp then {
-        when stage1_cli_hooks.interp_run(xir, parsed.extra) is {
+        when stage1_cli_hooks.interp_run_gc(xir, gc_kind, parsed.extra) is {
             Result.ok(value: code) => {
                 os.exit(code)
             }
@@ -2968,6 +2995,69 @@ function stage1_main_handle_run(rest: [string], initial_verbose: boolean) {
     }
     stage1_main_remove_temp_dir(temp_dir)
     os.exit(program_rc)
+}
+
+function stage1_main_handle_interp(rest: [string], initial_verbose: boolean) {
+    let interp_args = stage1_main_prepend_verbose(initial_verbose, rest)
+    let hooks = stage1_cli_hooks.parse_args(interp_args)
+    if hooks.error != "" then {
+        stage1_main_fail_cmd("interp", hooks.error)
+    }
+    let parsed = stage1_driver_parse_run_args(hooks.remaining)
+    if parsed.error != "" then {
+        stage1_main_fail_cmd("interp", parsed.error)
+    }
+    if parsed.help then {
+        stage1_main_write_stdout(stage1_main_interp_help())
+        return
+    }
+    let pipeline_error = stage1_cli_hooks.pipeline_validate(hooks.pipeline)
+    if pipeline_error != "" then {
+        stage1_main_fail_cmd("interp", pipeline_error)
+    }
+    if not parsed.has_input then {
+        stage1_main_fail_cmd("interp", "missing input file")
+    }
+    let file = parsed.input
+    let mutable source = ""
+    when stage1_main_read_file_checked(file) is {
+        Result.ok(value: text) => {
+            source = text
+        }
+        Result.error(problem: message) => {
+            stage1_main_write_stderr("x: " + message + "\n")
+            os.exit(2)
+        }
+    }
+    let profile = stage1_main_run_profile(parsed)
+    let gc_kind = hooks.gc_name
+    let mutable xir = Stage1XirProgram(functions: [], globals: [], global_kinds: [], init_slots: 0, init_body: [], records: [], choices: [], global_asm: [], main_name: "")
+    when stage1_cli_hooks.pipeline_lower(source, parsed.includes, hooks.pipeline, profile) is {
+        Result.ok(value: lowered) => {
+            xir = lowered
+        }
+        Result.error(problem: e) => {
+            stage1_main_backend_report_error(file, source, e, false)
+        }
+    }
+    if hooks.has_facts then {
+        when stage1_cli_hooks.facts_write(source, file, parsed.includes, hooks.facts, hooks.pipeline, profile) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: message) => {
+                stage1_main_write_stderr("x: " + message + "\n")
+                os.exit(2)
+            }
+        }
+    }
+    when stage1_cli_hooks.interp_run_gc(xir, gc_kind, parsed.extra) is {
+        Result.ok(value: code) => {
+            os.exit(code)
+        }
+        Result.error(problem: message) => {
+            stage1_main_write_stderr(file + ": error: " + message + "\n")
+            os.exit(1)
+        }
+    }
 }
 
 // ---------------------------------------------------------------- bench / profile
@@ -4541,6 +4631,10 @@ function main() {
     }
     if command == "run" then {
         stage1_main_handle_run(rest, prefix.verbose)
+        return
+    }
+    if command == "interp" then {
+        stage1_main_handle_interp(rest, prefix.verbose)
         return
     }
     if command == "bench" then {
