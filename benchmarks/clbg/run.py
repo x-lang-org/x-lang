@@ -505,7 +505,7 @@ def build_one(
                 f"X compiler not found: {toolchain.compiler}; build compiler/ with dune "
                 "or pass --compiler / set X_BIN"
             )
-        cmd = [str(toolchain.compiler), "build", str(src), "-o", str(exe)]
+        cmd = [str(toolchain.compiler), "build", str(src), "--release", "-o", str(exe)]
     elif lang == "C":
         cmd = c_compile_command(toolchain, src, exe)
     elif lang == "Go":
