@@ -32157,6 +32157,8 @@ record Stage1LowerInfo {
     funcs: {string: Stage1AstFuncDecl},
     records: {string: Stage1LowerRecordEntry},
     choices: {string: Stage1LowerChoiceEntry},
+    records_by_id: {integer: Stage1LowerRecordEntry},
+    choices_by_id: {integer: Stage1LowerChoiceEntry},
     aliases: {string: Stage1AstTyp},
     newtypes: {string: Stage1AstTyp},
     constants: {string: Stage1LowerConstEntry},
@@ -32928,6 +32930,11 @@ constant STAGE1_LOWER_NATIVE_INTRINSICS: [(string, integer, string)] = [
     ("__x_win_GetTempPathA", 2, "integer"),
     ("__x_win_CreateHardLinkA", 3, "integer"),
     ("__x_win_GetCurrentProcessId", 0, "integer"),
+    ("__x_win_GetCommandLineA", 0, "integer"),
+    ("__x_win_GetModuleFileNameA", 3, "integer"),
+    ("__x_win_FindFirstFileA", 2, "integer"),
+    ("__x_win_FindNextFileA", 2, "integer"),
+    ("__x_win_FindClose", 1, "integer"),
     ("__x_win_GetComputerNameA", 2, "integer"),
     ("__x_win_GetSystemInfo", 1, "integer"),
     ("__x_win_GetEnvironmentVariableA", 3, "integer"),
@@ -33739,27 +33746,13 @@ function stage1_lower_record_field_info(info: Stage1LowerInfo, ty: Stage1AstTyp,
 }
 
 function stage1_lower_record_by_id(info: Stage1LowerInfo, tid: integer) -> Option<Stage1LowerRecordEntry> {
-    let all = maps.values(info.records)
-    let mutable i = 0
-    while i < all.length() {
-        let re = all[i]
-        if re.re_id == tid then {
-            return Option.some(value: re)
-        }
-        i += 1
-    }
-    return Option.none
+    return maps.get(info.records_by_id, tid)
 }
 
 function stage1_lower_choice_name_by_id(info: Stage1LowerInfo, cid: integer) -> Option<string> {
-    let all = maps.values(info.choices)
-    let mutable i = 0
-    while i < all.length() {
-        let ce = all[i]
-        if ce.ce_id == cid then {
-            return Option.some(value: ce.ce_name)
-        }
-        i += 1
+    when maps.get(info.choices_by_id, cid) is {
+        Option.some(value: ce) => { return Option.some(value: ce.ce_name) }
+        Option.none => { return Option.none }
     }
     return Option.none
 }
@@ -38701,6 +38694,8 @@ function stage1_lower_collect_info(program: Stage1AstProgram) -> Stage1LowerInfo
     let mutable funcs: {string: Stage1AstFuncDecl} = {}
     let mutable records: {string: Stage1LowerRecordEntry} = {}
     let mutable choices: {string: Stage1LowerChoiceEntry} = {}
+    let mutable records_by_id: {integer: Stage1LowerRecordEntry} = {}
+    let mutable choices_by_id: {integer: Stage1LowerChoiceEntry} = {}
     let mutable aliases: {string: Stage1AstTyp} = {}
     let mutable newtypes: {string: Stage1AstTyp} = {}
     let mutable constants: {string: Stage1LowerConstEntry} = {}
@@ -38719,6 +38714,8 @@ function stage1_lower_collect_info(program: Stage1AstProgram) -> Stage1LowerInfo
         funcs: funcs,
         records: records,
         choices: choices,
+        records_by_id: records_by_id,
+        choices_by_id: choices_by_id,
         aliases: aliases,
         newtypes: newtypes,
         constants: constants,
@@ -38833,6 +38830,7 @@ function stage1_lower_collect_info(program: Stage1AstProgram) -> Stage1LowerInfo
                     re_fields: rd.rec_fields,
                     re_methods: methods)
                 maps.set(info.records, rd.rec_name, re)
+                maps.set(records_by_id, id, re)
                 let mutable field_names: [string] = []
                 fi = 0
                 while fi < rd.rec_fields.length() {
@@ -38883,6 +38881,7 @@ function stage1_lower_collect_info(program: Stage1AstProgram) -> Stage1LowerInfo
                     ce_variants: vt,
                     ce_list: variants)
                 maps.set(info.choices, cd.choice_name, ce)
+                maps.set(choices_by_id, id, ce)
                 let mutable metas: [Stage1XirVariantMeta] = []
                 vi = 0
                 while vi < variants.length() {
@@ -39630,6 +39629,120 @@ function stage1_lower_inferred_method_result(name: string) -> Stage1LowerInferre
     return Stage1LowerInferred.itop
 }
 
+function stage1_lower_typ_subst_params(ty: Stage1AstTyp, params: [string], args: [Stage1AstTyp]) -> Stage1AstTyp {
+    when ty is {
+        Stage1AstTyp.basic(name: _n) => { return ty }
+        Stage1AstTyp.named(name: n, args: targs) => {
+            if targs.length() == 0 then {
+                let mutable i = 0
+                while i < params.length() {
+                    if params[i] == n then {
+                        if i < args.length() then {
+                            return args[i]
+                        }
+                        return ty
+                    }
+                    i += 1
+                }
+            }
+            let mutable na: [Stage1AstTyp] = []
+            let mutable j = 0
+            while j < targs.length() {
+                na.push(stage1_lower_typ_subst_params(targs[j], params, args))
+                j += 1
+            }
+            return Stage1AstTyp.named(name: n, args: na)
+        }
+        Stage1AstTyp.list_of(elem: e) => {
+            return Stage1AstTyp.list_of(elem: stage1_lower_typ_subst_params(e, params, args))
+        }
+        Stage1AstTyp.array_of(elem: e, length: length) => {
+            return Stage1AstTyp.array_of(
+                elem: stage1_lower_typ_subst_params(e, params, args), length: length)
+        }
+        Stage1AstTyp.map_of(key: key, value: value) => {
+            return Stage1AstTyp.map_of(
+                key: stage1_lower_typ_subst_params(key, params, args),
+                value: stage1_lower_typ_subst_params(value, params, args))
+        }
+        Stage1AstTyp.tuple_of(items: items) => {
+            let mutable out: [Stage1AstTyp] = []
+            let mutable j = 0
+            while j < items.length() {
+                out.push(stage1_lower_typ_subst_params(items[j], params, args))
+                j += 1
+            }
+            return Stage1AstTyp.tuple_of(items: out)
+        }
+        Stage1AstTyp.union_of(items: items) => {
+            let mutable out: [Stage1AstTyp] = []
+            let mutable j = 0
+            while j < items.length() {
+                out.push(stage1_lower_typ_subst_params(items[j], params, args))
+                j += 1
+            }
+            return Stage1AstTyp.union_of(items: out)
+        }
+        Stage1AstTyp.func_of(args: fargs, ret: ret) => {
+            let mutable out: [Stage1AstTyp] = []
+            let mutable j = 0
+            while j < fargs.length() {
+                out.push(stage1_lower_typ_subst_params(fargs[j], params, args))
+                j += 1
+            }
+            return Stage1AstTyp.func_of(args: out,
+                ret: stage1_lower_typ_subst_params(ret, params, args))
+        }
+        Stage1AstTyp.channel_of(elem: e, direction: direction) => {
+            return Stage1AstTyp.channel_of(
+                elem: stage1_lower_typ_subst_params(e, params, args), direction: direction)
+        }
+        Stage1AstTyp.infer => { return ty }
+    }
+    return ty
+}
+
+function stage1_lower_choice_field_type_by_type(
+    info: Stage1LowerInfo,
+    ty: Stage1AstTyp,
+    index: integer) -> Option<Stage1AstTyp> {
+    when ty is {
+        Stage1AstTyp.named(name: n, args: targs) => {
+            when maps.get(info.choices, n) is {
+                Option.some(value: ce) => {
+                    let mutable found = false
+                    let mutable ft: Stage1AstTyp = Stage1AstTyp.infer
+                    let mutable agree = true
+                    let mutable vi = 0
+                    while vi < ce.ce_list.length() {
+                        let cv = ce.ce_list[vi]
+                        if index >= 0 and index < cv.cv_fields.length() then {
+                            let raw = cv.cv_fields[index].fld_type
+                            let sub = stage1_lower_typ_subst_params(raw, ce.ce_type_params, targs)
+                            if not stage1_lower_typ_is_infer(sub) then {
+                                if not found then {
+                                    found = true
+                                    ft = sub
+                                } else if not stage1_lower_typ_equal(ft, sub) then {
+                                    agree = false
+                                }
+                            }
+                        }
+                        vi += 1
+                    }
+                    if found and agree then {
+                        return Option.some(value: ft)
+                    }
+                    return Option.none
+                }
+                Option.none => { return Option.none }
+            }
+        }
+        _ => { return Option.none }
+    }
+    return Option.none
+}
+
 function stage1_lower_infer_slot_kinds(
     info: Stage1LowerInfo,
     declared: {integer: Stage1AstTyp},
@@ -39820,7 +39933,21 @@ function stage1_lower_infer_slot_kinds(
                     stage1_lower_inferred_add(next, n, p.dst, res)
                 }
                 Stage1XirInstr.i_field_get(payload: p) => {
-                    stage1_lower_inferred_add(next, n, p.dst, Stage1LowerInferred.itop)
+                    let mutable res = Stage1LowerInferred.itop
+                    when stage1_lower_inferred_get(types, n, p.obj) is {
+                        Stage1LowerInferred.iknown(ty: t) => {
+                            when stage1_lower_choice_field_type_by_type(info, t, p.index) is {
+                                Option.some(value: ft) => {
+                                    if not stage1_lower_typ_is_infer(ft) then {
+                                        res = Stage1LowerInferred.iknown(ty: ft)
+                                    }
+                                }
+                                Option.none => { }
+                            }
+                        }
+                        _ => { }
+                    }
+                    stage1_lower_inferred_add(next, n, p.dst, res)
                 }
                 Stage1XirInstr.i_member_get(payload: p) => {
                     stage1_lower_inferred_add(next, n, p.dst, Stage1LowerInferred.itop)
