@@ -62,7 +62,7 @@ def find_compiler() -> pathlib.Path:
 def run_one(compiler: pathlib.Path, source: pathlib.Path):
     try:
         return subprocess.run(
-            [str(compiler), "run", str(source)],
+            [str(compiler), "run", "--legacy-c", str(source)],
             cwd=str(ROOT),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -117,7 +117,7 @@ def cli_cases(compiler: pathlib.Path):
 
     # ---- --debug / --release: build dry-run C compiler argv ------------
     for flag, want_g in (("--debug", True), ("--release", False)):
-        result = run_cli(compiler, ["build", source, flag, "-n"])
+        result = run_cli(compiler, ["build", source, "--legacy-c", flag, "-n"])
         if result is None:
             yield (f"cli/build_{flag.lstrip('-')}_dry_run", False, "timed out")
             continue

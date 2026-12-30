@@ -3,8 +3,19 @@
 
 Usage (from anywhere):
     python -I compiler/stage1/tools/bootstrap_check.py
+    python -I compiler/stage1/tools/bootstrap_check.py --legacy-c
 
-What it verifies, in a temporary directory:
+Default (zero-C) mode verifies, in a temporary directory:
+1. Stage 0 (`--native`, zero C) compiles `stage1_main.x` into `stage1.exe`.
+2. `stage1.exe` emits `s1.xir` and `s1.ll` from `stage1_main.x` directly.
+3. `clang -x ir -O3` compiles `s1.ll` into `stage2.exe` (zero C).
+4. `stage2.exe` re-emits `s2.xir` and `s2.ll`; the script verifies
+   `sha256(s1.xir) == sha256(s2.xir)` and `sha256(s1.ll) == sha256(s2.ll)`.
+
+`--legacy-c` instead runs the previous C23 `emit-c` fixed-point comparison
+(stage0 C vs stage1 C vs stage1' C).
+
+The legacy C mode verifies, in a temporary directory:
 
 1. stage0 (`compiler/_build/default/bin/x.exe`) builds
    `compiler/stage1/src/stage1_main.x` with `X_STDLIB=compiler/stage1/src`
@@ -193,7 +204,7 @@ def build_stage1_with_stage0(xbin: pathlib.Path, tmp: pathlib.Path, timeout: int
     env = with_x_stdlib(os.environ)
     start = time.perf_counter()
     proc = run_cmd(
-        [xbin, "build", MAIN_SRC, "--emit-c", c_file, "-o", exe],
+        [xbin, "build", "--legacy-c", MAIN_SRC, "--emit-c", c_file, "-o", exe],
         cwd=ROOT,
         env=env,
         timeout=timeout,
@@ -219,7 +230,7 @@ def emit_c_with_stage0(xbin: pathlib.Path, source: pathlib.Path, out_c: pathlib.
     stub_exe = tmp / ("stage0_noop" + EXE_SUFFIX)
     start = time.perf_counter()
     proc = run_cmd(
-        [xbin, "build", source, "--emit-c", out_c, "-o", stub_exe,
+        [xbin, "build", "--legacy-c", source, "--emit-c", out_c, "-o", stub_exe,
          "--cc", noop_cc()],
         cwd=ROOT,
         env=env,
@@ -513,14 +524,201 @@ def run_cli_parity(stage1_exe: pathlib.Path, xbin: pathlib.Path,
                     print("  ok check missing file --json diagnostic at line 0, column 0", flush=True)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT,
-                        help=f"per-subprocess timeout in seconds (default {DEFAULT_TIMEOUT})")
-    parser.add_argument("--keep-temp", action="store_true",
-                        help="keep the temporary directory and print its path")
-    args = parser.parse_args()
+def find_clang() -> str:
+    for name in ("X_CLANG", "X_LLVM_CC"):
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value
+    if os.name == "nt":
+        for candidate in (
+            "C:/Program Files/LLVM/bin/clang.exe",
+            "C:/Program Files/LLVM/bin/clang",
+        ):
+            if pathlib.Path(candidate).exists():
+                return candidate
+    return "clang"
 
+
+def llvm_link_libs() -> list[str]:
+    if os.name == "nt":
+        return [
+            "-lws2_32", "-luser32", "-lbcrypt", "-lcrypt32",
+            "-ldbghelp", "-liphlpapi", "-ldnsapi", "-ladvapi32",
+        ]
+    return ["-lm", "-lpthread"]
+
+
+def run_zero_c(args) -> int:
+    xbin = find_compiler()
+    clang = find_clang()
+    self_env = with_x_stdlib(os.environ)
+    failures: list[str] = []
+
+    def note_failure(message: str):
+        failures.append(message)
+        print(f"  FAIL {message}", flush=True)
+
+    td = None
+    if args.keep_temp:
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="x-bootstrap-zeroc-"))
+    else:
+        td = tempfile.TemporaryDirectory(prefix="x-bootstrap-zeroc-")
+        tmp = pathlib.Path(td.name)
+    try:
+        print(f"root: {ROOT}", flush=True)
+        print(f"stage0: {xbin}", flush=True)
+        print(f"clang: {clang}", flush=True)
+        print(f"stage1 main: {MAIN_SRC}", flush=True)
+        print("", flush=True)
+
+        stage1_exe = tmp / ("stage1" + EXE_SUFFIX)
+        print("== step 1: stage0 --native -> stage1 (zero C) ==", flush=True)
+        start = time.perf_counter()
+        proc = run_cmd(
+            [xbin, "build", "--native", MAIN_SRC, "-o", stage1_exe],
+            cwd=ROOT, env=self_env, timeout=args.timeout)
+        elapsed = time.perf_counter() - start
+        if proc.returncode != 0 or not stage1_exe.exists():
+            raise SystemExit(
+                f"stage0 --native failed to build {MAIN_SRC.name} "
+                f"(rc={proc.returncode}):\n" + tail(proc.stdout + proc.stderr))
+        print(
+            f"  stage1.exe built in {elapsed:.2f}s: {stage1_exe.stat().st_size} bytes "
+            f"(sha256 {sha256(stage1_exe.read_bytes())[:16]}...)",
+            flush=True)
+        print("", flush=True)
+
+        print("== step 2: stage1 emits s1.xir and s1.ll from stage1_main.x ==", flush=True)
+        s1_xir = tmp / "s1.xir"
+        s1_ll = tmp / "s1.ll"
+        start = time.perf_counter()
+        proc = run_cmd(
+            [stage1_exe, "xir", MAIN_SRC, "-o", s1_xir],
+            cwd=ROOT, env=self_env, timeout=args.timeout)
+        xir_time = time.perf_counter() - start
+        if proc.returncode != 0 or not s1_xir.exists():
+            note_failure("stage1 xir stage1_main.x failed: " + tail(proc.stdout + proc.stderr))
+            s1_xir_bytes = b""
+        else:
+            s1_xir_bytes = s1_xir.read_bytes()
+            print(
+                f"  s1.xir: {len(s1_xir_bytes)} bytes in {xir_time:.2f}s "
+                f"(sha256 {sha256(s1_xir_bytes)[:16]}...)",
+                flush=True)
+        start = time.perf_counter()
+        proc = run_cmd(
+            [stage1_exe, "build", MAIN_SRC, "--emit-llvm", s1_ll],
+            cwd=ROOT, env=self_env, timeout=args.timeout)
+        ll_time = time.perf_counter() - start
+        if proc.returncode != 0 or not s1_ll.exists():
+            note_failure("stage1 --emit-llvm stage1_main.x failed: " + tail(proc.stdout + proc.stderr))
+            s1_ll_bytes = b""
+        else:
+            s1_ll_bytes = s1_ll.read_bytes()
+            print(
+                f"  s1.ll: {len(s1_ll_bytes)} bytes in {ll_time:.2f}s "
+                f"(sha256 {sha256(s1_ll_bytes)[:16]}...)",
+                flush=True)
+        print("", flush=True)
+
+        print("== step 3: clang -x ir -O3 builds stage2.exe (zero C) ==", flush=True)
+        stage2_exe = tmp / ("stage2" + EXE_SUFFIX)
+        if not s1_ll_bytes:
+            note_failure("cannot build stage2.exe because s1.ll was not produced")
+        else:
+            start = time.perf_counter()
+            cc_args = [
+                clang, "-x", "ir", "-O3", "-Wno-override-module",
+                s1_ll, "-o", stage2_exe,
+            ] + llvm_link_libs()
+            proc = run_cmd(cc_args, cwd=ROOT, env=self_env, timeout=args.timeout)
+            elapsed = time.perf_counter() - start
+            if proc.returncode != 0 or not stage2_exe.exists():
+                note_failure(
+                    f"clang -x ir stage2 build failed (rc={proc.returncode}): "
+                    + tail(proc.stdout + proc.stderr))
+            else:
+                print(
+                    f"  stage2.exe built in {elapsed:.2f}s: {stage2_exe.stat().st_size} bytes "
+                    f"(sha256 {sha256(stage2_exe.read_bytes())[:16]}...)",
+                    flush=True)
+        print("", flush=True)
+
+        if not stage2_exe.exists():
+            print("== step 4: stage2 re-emits s2.xir and s2.ll ==", flush=True)
+            note_failure("skipped stage2 re-emission because stage2.exe was not built")
+        else:
+            print("== step 4: stage2 re-emits s2.xir and s2.ll ==", flush=True)
+            s2_xir = tmp / "s2.xir"
+            s2_ll = tmp / "s2.ll"
+            start = time.perf_counter()
+            proc = run_cmd(
+                [stage2_exe, "xir", MAIN_SRC, "-o", s2_xir],
+                cwd=ROOT, env=self_env, timeout=args.timeout)
+            xir2_time = time.perf_counter() - start
+            if proc.returncode != 0 or not s2_xir.exists():
+                note_failure("stage2 xir stage1_main.x failed: " + tail(proc.stdout + proc.stderr))
+                s2_xir_bytes = b""
+            else:
+                s2_xir_bytes = s2_xir.read_bytes()
+                print(
+                    f"  s2.xir: {len(s2_xir_bytes)} bytes in {xir2_time:.2f}s "
+                    f"(sha256 {sha256(s2_xir_bytes)[:16]}...)",
+                    flush=True)
+            start = time.perf_counter()
+            proc = run_cmd(
+                [stage2_exe, "build", MAIN_SRC, "--emit-llvm", s2_ll],
+                cwd=ROOT, env=self_env, timeout=args.timeout)
+            ll2_time = time.perf_counter() - start
+            if proc.returncode != 0 or not s2_ll.exists():
+                note_failure("stage2 --emit-llvm stage1_main.x failed: " + tail(proc.stdout + proc.stderr))
+                s2_ll_bytes = b""
+            else:
+                s2_ll_bytes = s2_ll.read_bytes()
+                print(
+                    f"  s2.ll: {len(s2_ll_bytes)} bytes in {ll2_time:.2f}s "
+                    f"(sha256 {sha256(s2_ll_bytes)[:16]}...)",
+                    flush=True)
+            if s1_xir_bytes and s2_xir_bytes:
+                if sha256(s1_xir_bytes) == sha256(s2_xir_bytes):
+                    print(
+                        f"  ok sha256(s1.xir) == sha256(s2.xir) = "
+                        f"{sha256(s1_xir_bytes)}",
+                        flush=True)
+                else:
+                    note_failure(
+                        "xir fixed point mismatch: "
+                        f"sha256(s1.xir)={sha256(s1_xir_bytes)} "
+                        f"sha256(s2.xir)={sha256(s2_xir_bytes)} "
+                        + first_diff(s1_xir_bytes, s2_xir_bytes))
+            if s1_ll_bytes and s2_ll_bytes:
+                if sha256(s1_ll_bytes) == sha256(s2_ll_bytes):
+                    print(
+                        f"  ok sha256(s1.ll) == sha256(s2.ll) = "
+                        f"{sha256(s1_ll_bytes)}",
+                        flush=True)
+                else:
+                    note_failure(
+                        "llvm fixed point mismatch: "
+                        f"sha256(s1.ll)={sha256(s1_ll_bytes)} "
+                        f"sha256(s2.ll)={sha256(s2_ll_bytes)} "
+                        + first_diff(s1_ll_bytes, s2_ll_bytes))
+        print("", flush=True)
+        if failures:
+            print(f"bootstrap check (zero-C): FAILED ({len(failures)} failures)", flush=True)
+            for failure in failures:
+                print(f"  - {failure}", flush=True)
+            return 1
+        print("bootstrap check (zero-C): all checks passed", flush=True)
+        return 0
+    finally:
+        if args.keep_temp:
+            print(f"kept temporary directory: {tmp}", flush=True)
+        elif td is not None:
+            td.cleanup()
+
+
+def run_legacy_c(args) -> int:
     xbin = find_compiler()
     fixtures = sorted(FIXTURES.glob("*.x"))
     language = [p for p in LANGUAGE_TESTS if p.exists()]
@@ -717,6 +915,20 @@ def main() -> int:
             print(f"kept temporary directory: {tmp}", flush=True)
         elif td is not None:
             td.cleanup()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT,
+                        help=f"per-subprocess timeout in seconds (default {DEFAULT_TIMEOUT})")
+    parser.add_argument("--keep-temp", action="store_true",
+                        help="keep the temporary directory and print its path")
+    parser.add_argument("--legacy-c", action="store_true",
+                        help="run the legacy C emit-c fixed-point comparison instead of the zero-C native/LLVM fixed point")
+    args = parser.parse_args()
+    if args.legacy_c:
+        return run_legacy_c(args)
+    return run_zero_c(args)
 
 
 if __name__ == "__main__":

@@ -2435,6 +2435,19 @@ function stage1_native_scan_heap_body(
                 uses_extra = true
                 if d >= 0 and d < nslots then { flags[d] = false }
             }
+            // Throw-state checks/clears read or write the heap state block even
+            // when the program allocates nothing (e.g. `write_string` is
+            // followed by `jump_if_throw`), so reserve the state block whenever
+            // they appear.
+            Stage1XirInstr.i_jump_if_throw(label: _l) => {
+                uses_extra = true
+            }
+            Stage1XirInstr.i_clear_throw => {
+                uses_extra = true
+            }
+            Stage1XirInstr.i_rethrow => {
+                uses_extra = true
+            }
             Stage1XirInstr.i_typed_field_get(payload: p) => {
                 if p.dst >= 0 and p.dst < nslots then {
                     flags[p.dst] = stage1_native_record_field_is_string(

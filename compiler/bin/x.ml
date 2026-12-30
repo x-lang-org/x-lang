@@ -61,6 +61,33 @@ let run_process prog args =
   | Unix.WSIGNALED s -> 128 + s
   | Unix.WSTOPPED s -> 128 + s
 
+(* Locate the LLVM IR compiler used by the zero-C LLVM release backend.
+   Honours X_CLANG / X_LLVM_CC, then the default LLVM install on Windows,
+   and finally falls back to `clang` on PATH. *)
+let find_clang () =
+  let from_env name =
+    match Sys.getenv_opt name with
+    | Some v when String.trim v <> "" -> Some (String.trim v)
+    | _ -> None
+  in
+  match from_env "X_CLANG" with
+  | Some v -> v
+  | None -> (
+      match from_env "X_LLVM_CC" with
+      | Some v -> v
+      | None ->
+          if Sys.win32 then
+            let candidates =
+              [
+                "C:/Program Files/LLVM/bin/clang.exe";
+                "C:/Program Files/LLVM/bin/clang";
+              ]
+            in
+            (match List.find_opt Sys.file_exists candidates with
+             | Some p -> p
+             | None -> "clang")
+          else "clang")
+
 let compile_argv ~mode ~cc ~cflags ~opt ~debug ~target ~c_compile_args
     ~c_link_args ~c_file ~out_file =
   let prog, args =
@@ -727,6 +754,8 @@ let handle_build g rest =
   let emit_llvm = ref None in
   let jit = ref false in
   let interp = ref false in
+  let legacy_c = ref false in
+  let release = ref false in
   let gc = ref Xcli_hooks.default_gc in
   let add_include v =
     if v = "" then fail_cmd "build" "option `-I` requires a non-empty directory";
@@ -836,8 +865,10 @@ let handle_build g rest =
                         | None -> parse tl)
                     | "--native" :: tl ->
                         native := true;
+                        legacy_c := false;
                         parse tl
                     | "--legacy-c" :: tl ->
+                        legacy_c := true;
                         native := false;
                         parse tl
                     | "--emit-llvm" :: v :: tl ->
@@ -926,6 +957,7 @@ let handle_build g rest =
                         parse tl
                     | "--release" :: tl ->
                         opt := "3";
+                        release := true;
                         parse tl
                     | "--target" :: v :: tl -> (
                         match Xcli_env.resolve_target v with
@@ -1026,6 +1058,11 @@ let handle_build g rest =
     | Xcli_env.Compile_only -> ".o"
     | Xcli_env.Asm -> ".s"
   in
+  let selected_backend =
+    if !legacy_c then Xcli_hooks.Backend_c
+    else if !native then Xcli_hooks.Backend_native
+    else Xcli_hooks.default_backend_for ~release:!release
+  in
   let compile_one file =
     let src =
       try read_file file
@@ -1093,18 +1130,7 @@ let handle_build g rest =
     (match !emit_xir with
      | Some p -> if not !dry_run then write_file p (Lazy.force xir_text)
      | None -> ());
-    (match !emit_kind with
-     | Emit_xir ->
-         let p = resolve_output ~create:true ~cmd:"build" ~out:!out ~base ~ext:".xir" in
-         write_file p (Lazy.force xir_text)
-     | Emit_c ->
-         let c = Codegen.emit_program xir in
-         let p = resolve_output ~create:true ~cmd:"build" ~out:!out ~base ~ext:".c" in
-         write_file p c;
-         (match !emit_c with
-          | Some p2 when p2 <> p -> write_file p2 c
-          | _ -> ())
-     | Emit_exe when !native && !mode = Xcli_env.Link ->
+    let build_native_executable () =
          (match !emit_c with
           | Some p ->
               if not !dry_run then write_file p (Codegen.emit_program xir)
@@ -1187,6 +1213,66 @@ let handle_build g rest =
                    with _ -> ())
                | _ -> ())
           )
+    in
+    (match !emit_kind with
+     | Emit_xir ->
+         let p = resolve_output ~create:true ~cmd:"build" ~out:!out ~base ~ext:".xir" in
+         write_file p (Lazy.force xir_text)
+     | Emit_c ->
+         let c = Codegen.emit_program xir in
+         let p = resolve_output ~create:true ~cmd:"build" ~out:!out ~base ~ext:".c" in
+         write_file p c;
+         (match !emit_c with
+          | Some p2 when p2 <> p -> write_file p2 c
+          | _ -> ())
+     | Emit_exe when !mode = Xcli_env.Link && selected_backend <> Xcli_hooks.Backend_c -> (
+         let llvm_ir =
+           if selected_backend = Xcli_hooks.Backend_llvm then
+             Emit_llvm.emit_program_opt xir
+           else None
+         in
+         match llvm_ir with
+         | Some ir ->
+             (match !emit_c with
+              | Some p ->
+                  if not !dry_run then write_file p (Codegen.emit_program xir)
+              | None -> ());
+             let out_path =
+               resolve_output ~create:(not !dry_run) ~cmd:"build" ~out:!out
+                 ~base ~ext:output_ext
+             in
+             let out_file = actual_executable out_path in
+             let cc = find_clang () in
+             let ir_file = Filename.temp_file "xllvm" ".ll" in
+             if not !dry_run then write_file ir_file ir;
+             let args =
+               ["-x"; "ir"; (if !release then "-O3" else "-O0"); "-Wno-override-module"]
+               @ (if !debug then ["-g"] else [])
+               @ [ir_file; "-o"; out_file]
+             in
+             let cmdline = Xcli_util.command_line cc args in
+             if !json then begin
+               if g.verbose || !xflag || !dry_run then
+                 commands := cmdline :: !commands
+             end else if g.verbose then
+               Printf.printf "compile %s: %s\n%!" file cmdline
+             else if !xflag || !dry_run then Printf.printf "%s\n%!" cmdline;
+             let rc = if !dry_run then 0 else run_process cc args in
+             (try Sys.remove ir_file with _ -> ());
+             if rc <> 0 then begin
+               if !json then begin
+                 json_diag_dump ~phase:"build" 0 0
+                   (Printf.sprintf "LLVM compiler exited with status %d" rc);
+                 exit rc
+               end else begin
+                 Printf.eprintf "x: LLVM compiler exited with status %d\n" rc;
+                 exit rc
+               end
+             end;
+             if g.verbose then
+               Printf.printf "llvm %s -> %s (release=%b, %d bytes IR)\n%!" file
+                 out_file !release (String.length ir)
+         | None -> build_native_executable ())
      | Emit_exe ->
          let c = Codegen.emit_program xir in
          let out_path =
@@ -1402,6 +1488,8 @@ let handle_run g rest =
   let jit = ref false in
   let interp = ref false in
   let native = ref false in
+  let legacy_c = ref false in
+  let release = ref false in
   let gc = ref Xcli_hooks.default_gc in
   let add_include v =
     if v = "" then fail_cmd "run" "option `-I` requires a non-empty directory";
@@ -1519,6 +1607,7 @@ let handle_run g rest =
                         parse tl
                     | "--release" :: tl ->
                         opt := "3";
+                        release := true;
                         parse tl
                     | "--jit" :: tl ->
                         jit := true;
@@ -1528,8 +1617,10 @@ let handle_run g rest =
                         parse tl
                     | "--native" :: tl ->
                         native := true;
+                        legacy_c := false;
                         parse tl
                     | "--legacy-c" :: tl ->
+                        legacy_c := true;
                         native := false;
                         parse tl
                     | "--gc" :: v :: tl -> (
@@ -1571,6 +1662,11 @@ let handle_run g rest =
   parse rest;
   let _ = resolve_pipeline ~cmd:"run" !pipeline in
   Xcli_hooks.select_gc !gc;
+  let selected_backend =
+    if !legacy_c then Xcli_hooks.Backend_c
+    else if !native then Xcli_hooks.Backend_native
+    else Xcli_hooks.default_backend_for ~release:!release
+  in
   if !jit && !interp then fail_cmd "run" "cannot combine --jit with --interp";
   if !native && (!jit || !interp) then
     fail_cmd "run" "cannot combine --native with --jit or --interp";
@@ -1608,7 +1704,7 @@ let handle_run g rest =
             (Xcli_hooks.unavailable_message ~backend ~stage:"stage0");
           exit 1
     end;
-    if !native then begin
+    let run_native () =
       (* Native x86-64 backend: write the in-process PE image to a temporary
          executable and run it. *)
       let image, _entry_rva = Native_codegen.compile_program xir in
@@ -1623,6 +1719,45 @@ let handle_run g rest =
       | Unix.WEXITED c -> exit c
       | Unix.WSIGNALED s -> exit (128 + s)
       | Unix.WSTOPPED s -> exit (128 + s)
+    in
+    if selected_backend <> Xcli_hooks.Backend_c then begin
+      let llvm_ir =
+        if selected_backend = Xcli_hooks.Backend_llvm then
+          Emit_llvm.emit_program_opt xir
+        else None
+      in
+      match llvm_ir with
+      | Some ir ->
+          let exe =
+            Filename.temp_file "xrun_llvm" (if Sys.win32 then ".exe" else "")
+          in
+          let ir_file = Filename.temp_file "xrun_llvm" ".ll" in
+          write_file ir_file ir;
+          let cc = find_clang () in
+          let args =
+            ["-x"; "ir"; (if !release then "-O3" else "-O0"); "-Wno-override-module"]
+            @ (if !debug then ["-g"] else [])
+            @ [ir_file; "-o"; exe]
+          in
+          let cmdline = Xcli_util.command_line cc args in
+          if g.verbose then Printf.printf "compile %s: %s\n%!" file cmdline
+          else if !xflag then Printf.printf "%s\n%!" cmdline;
+          let rc = run_process cc args in
+          (try Sys.remove ir_file with _ -> ());
+          if rc <> 0 then begin
+            (try Sys.remove exe with _ -> ());
+            Printf.eprintf "x: LLVM compiler exited with status %d\n" rc;
+            exit rc
+          end;
+          let argv = Array.of_list (exe :: extra_args) in
+          let pid = Unix.create_process exe argv Unix.stdin Unix.stdout Unix.stderr in
+          let _, status = Unix.waitpid [] pid in
+          (try Sys.remove exe with _ -> ());
+          (match status with
+           | Unix.WEXITED c -> exit c
+           | Unix.WSIGNALED s -> exit (128 + s)
+           | Unix.WSTOPPED s -> exit (128 + s))
+      | None -> run_native ()
     end;
     let c = Codegen.emit_program xir in
     let exe = Filename.temp_file "xrun" (if Sys.win32 then ".exe" else "") in

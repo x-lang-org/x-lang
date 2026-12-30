@@ -497,6 +497,7 @@ module stage1_emit_llvm
 import bytes
 import stage1_ast
 import stage1_xir
+import stage1_emit_llvm_xval
 
 // ---------------------------------------------------------------- errors
 
@@ -2580,15 +2581,10 @@ function stage1_emit_llvm_choice_note_field(
     }
     let old_bits = kinds[pos].cfk_bits
     let merged = old_bits | bits
-    if not stage1_emit_llvm_record_field_bits_ok(merged) then {
-        stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
-            fn.xname, fn_index, instr_index,
-            "choice '" + cm.cm_name + "' variant '" + vm.vm_name + "' field '"
-            + vm.vm_fields[index] + "' (index " + string(index)
-            + ") mixes incompatible scalar kinds in function '" + fn.xname
-            + "' (new use has kind " + stage1_emit_llvm_kind_text(slot_kind)
-            + "); payload values must use one LLVM representation (float bits or i64) across the program")
-    }
+    // Generic choices (Option<T>, Result<T, E>, ...) are instantiated with
+    // different payload types across the program.  Payload words are always
+    // i64; float values are bitcast at each construction/extraction site based
+    // on that slot's kind, so mixed instantiations remain well-defined.
     kinds[pos].cfk_bits = merged
 }
 
@@ -7356,7 +7352,8 @@ function stage1_emit_llvm_emit_choice_new(
     j = 0
     while j < p.fields.length() {
         let mutable bits = ""
-        if stage1_emit_llvm_choice_field_is_float(mod_st.choice_field_kinds, p.choice_id, p.variant_id, j) then {
+        let field_kind = stage1_emit_llvm_slot_kind_at(fn, p.fields[j])
+        if stage1_emit_llvm_kind_is_float(field_kind) then {
             let d = stage1_emit_llvm_emit_load(out, st, fn, p.fields[j])
             let b = stage1_emit_llvm_fresh_temp(st)
             out.append("  ")
@@ -7487,29 +7484,8 @@ function stage1_emit_llvm_emit_field_get(
             + cm.cm_name + "' variant '" + vm.vm_name + "' ("
             + string(vm.vm_fields.length()) + " field(s)) in function '" + fn.xname + "'")
     }
-    let is_float = stage1_emit_llvm_choice_field_is_float(mod_st.choice_field_kinds,
-        sv.sv_choice_id, sv.sv_variant_id, p.index)
     let dst_kind = stage1_emit_llvm_slot_kind_at(fn, p.dst)
-    if is_float then {
-        if not stage1_emit_llvm_kind_is_float(dst_kind) then {
-            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
-                fn.xname, fn_index, instr_index,
-                "i_field_get for float payload '" + vm.vm_fields[p.index]
-                + "' of choice '" + cm.cm_name + "' variant '" + vm.vm_name
-                + "' requires a float destination slot; slot " + string(p.dst)
-                + " has kind " + stage1_emit_llvm_kind_text(dst_kind)
-                + " in function '" + fn.xname + "'")
-        }
-    } else {
-        if stage1_emit_llvm_kind_is_float(dst_kind) then {
-            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_kind_mismatch,
-                fn.xname, fn_index, instr_index,
-                "i_field_get for non-float payload '" + vm.vm_fields[p.index]
-                + "' of choice '" + cm.cm_name + "' variant '" + vm.vm_name
-                + "' cannot store into float slot " + string(p.dst)
-                + " in function '" + fn.xname + "'")
-        }
-    }
+    let is_float = stage1_emit_llvm_kind_is_float(dst_kind)
     mod_st.uses_choices = true
     let obj_bits = stage1_emit_llvm_emit_load(out, st, fn, p.obj)
     let obj_ptr = stage1_emit_llvm_fresh_temp(st)
@@ -10213,6 +10189,9 @@ function stage1_emit_llvm_emit_program_with_triple(
 function stage1_emit_llvm_emit_program_mode(
     prog: Stage1XirProgram,
     is_release: boolean) -> Result<string, Stage1EmitLlvmError> {
+    if prog.functions.length() >= 256 then {
+        return Result.ok(value: stage1_emit_llvm_xval_emit_program(prog, is_release))
+    }
     return stage1_emit_llvm_emit_program_with_triple_mode(prog, "", is_release)
 }
 

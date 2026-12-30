@@ -183,7 +183,12 @@ function stage1_main_build_help() -> string {
         "  -g, --debug             Add -g to the C compiler command\n" +
         "  --release               Use the default release optimization level (3)\n" +
         "  --native                Select the in-process x86_64 native backend\n" +
-        "  --legacy-c              Select the C backend (legacy oracle; default)\n" +
+        "                          (default for debug builds)\n" +
+        "  --backend <name>        Select the backend: native, llvm, c, jit, or\n" +
+        "                          interp (default: native for debug, llvm for\n" +
+        "                          release; also --backend=<name>)\n" +
+        "  --legacy-c              Select the legacy C backend (explicit\n" +
+        "                          compatibility switch)\n" +
         "  --emit-llvm <file.ll>   Emit LLVM IR text for the program (also\n" +
         "                          --emit-llvm=<file.ll>)\n" +
         "  --jit                   Run the program through the JIT backend\n" +
@@ -307,7 +312,12 @@ function stage1_main_run_help() -> string {
         "  -g, --debug             Add -g to the C compiler command\n" +
         "  --release               Use the default release optimization level (3)\n" +
         "  --native                Run the program through the in-process native backend\n" +
-        "  --legacy-c              Run the program through the C backend (default)\n" +
+        "                          (default for debug builds)\n" +
+        "  --backend <name>        Select the backend: native, llvm, c, jit, or\n" +
+        "                          interp (default: native for debug, llvm for\n" +
+        "                          release; also --backend=<name>)\n" +
+        "  --legacy-c              Run the program through the legacy C backend\n" +
+        "                          (explicit compatibility switch)\n" +
         "  --jit                   Run the program through the JIT backend\n" +
         "  --interp                Run the program through the pure-X interpreter\n" +
         "  --gc <name>             Select the GC: lxr (default), zgc, greentea, or\n" +
@@ -2650,7 +2660,17 @@ function stage1_main_handle_build(rest: [string], initial_verbose: boolean) {
         stage1_main_fail_cmd("build",
             "option `-n`/`--dry-run` requires building an executable, object, or assembly")
     }
-    if hooks.has_emit_llvm or hooks.jit or hooks.interp or hooks.native then {
+    let build_is_release = stage1_main_build_is_release(parsed)
+    let build_backend = stage1_cli_hooks.resolve_backend_name(hooks, build_is_release)
+    if not emit_only and (hooks.has_emit_llvm or hooks.jit or hooks.interp or build_backend == "native" or build_backend == "llvm") then {
+        if (build_backend == "native" or build_backend == "llvm") and not hooks.has_emit_llvm and not hooks.jit and not hooks.interp then {
+            let mutable bi = 0
+            while bi < files.length() {
+                stage1_main_build_backend_hook(files[bi], parsed, hooks)
+                bi += 1
+            }
+            return
+        }
         stage1_main_build_backend_hook(files[0], parsed, hooks)
         return
     }
@@ -2668,8 +2688,119 @@ function stage1_main_handle_build(rest: [string], initial_verbose: boolean) {
     }
 }
 
-// Handles the wired Round 4 backend hooks (--emit-llvm, --native, --jit and
-// --interp) for `x build`.  The hooks live in
+// Locate the LLVM IR compiler used by the zero-C LLVM backend.  Honours
+// X_CLANG / X_LLVM_CC, then the default LLVM install on Windows, then clang
+// on PATH.
+function stage1_main_llvm_cc() -> string {
+    when os.environment("X_CLANG") is {
+        Option.some(value: raw) => {
+            let t = strings.trim(raw)
+            if t != "" then { return t }
+        }
+        Option.none => { }
+    }
+    when os.environment("X_LLVM_CC") is {
+        Option.some(value: raw) => {
+            let t = strings.trim(raw)
+            if t != "" then { return t }
+        }
+        Option.none => { }
+    }
+    if os.is_windows() then {
+        if filesystem.is_file("C:/Program Files/LLVM/bin/clang.exe") then {
+            return "C:/Program Files/LLVM/bin/clang.exe"
+        }
+    }
+    return "clang"
+}
+
+// clang -x ir arguments: release -> -O3; debug -> -O0 [-g].
+function stage1_main_llvm_args(ir_file: string, out_path: string, is_release: boolean, debug: boolean) -> [string] {
+    let mutable args: [string] = []
+    args.push("-x")
+    args.push("ir")
+    if is_release then {
+        args.push("-O3")
+    } else {
+        args.push("-O0")
+        if debug then {
+            args.push("-g")
+        }
+    }
+    args.push("-Wno-override-module")
+    args.push(ir_file)
+    args.push("-o")
+    args.push(out_path)
+    if os.is_windows() then {
+        args.push("-lws2_32")
+        args.push("-luser32")
+        args.push("-lbcrypt")
+        args.push("-lcrypt32")
+        args.push("-ldbghelp")
+        args.push("-liphlpapi")
+        args.push("-ldnsapi")
+        args.push("-ladvapi32")
+    }
+    return args
+}
+
+function stage1_main_llvm_compile_ir(temp_dir: string, ir_text: string, out_path: string, is_release: boolean, debug: boolean, file: string, parsed_json: boolean, verbose: boolean) -> Result<unit, string> {
+    let ir_file = path.join([temp_dir, "xrun_llvm.ll"])
+    when stage1_main_write_file_checked(ir_file, ir_text) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: message) => {
+            return Result.error(problem: message)
+        }
+    }
+    let cc = stage1_main_llvm_cc()
+    let args = stage1_main_llvm_args(ir_file, out_path, is_release, debug)
+    let mutable rc = 0
+    when stage1_main_run_and_forward(cc, args) is {
+        Result.ok(value: code) => { rc = code }
+        Result.error(problem: message) => {
+            return Result.error(problem: message)
+        }
+    }
+    if rc != 0 then {
+        return Result.error(problem: "LLVM compiler exited with status " + string(rc))
+    }
+    if verbose then {
+        stage1_main_write_stdout("llvm " + file + " -> " + out_path + "\n")
+    }
+    return Result.ok(value: ())
+}
+
+// Content-addressed build cache hook for the zero-C native/LLVM backend
+// paths.  The cache key/payload format is shared with the C path; the status
+// lines (`cache: miss` / `cache: hit`) are reported under -v just like
+// `stage1_main_build_compile_one`, while code generation stays zero-C.
+function stage1_main_backend_cache_check(file: string, source: string, parsed: Stage1DriverBuildArgs, hooks: Stage1CliHooksOpts, profile: string) {
+    if not stage1_main_cache_enabled(hooks) or parsed.dry_run or hooks.has_emit_llvm or hooks.jit or hooks.interp then {
+        return
+    }
+    let cache_root = stage1_driver_env_cache(stage1_driver_env_find_root())
+    when stage1_cli_hooks.cache_compile(source, parsed.includes, hooks.pipeline, profile, cache_root, "stage1", true) is {
+        Result.ok(value: res) => {
+            if parsed.verbose then {
+                let key_prefix = stage1_main_key_prefix(res.key)
+                if res.status == "hit" then {
+                    stage1_main_write_stdout("cache: hit " + key_prefix + "\n")
+                } else {
+                    stage1_main_write_stdout("cache: miss " + key_prefix + "\n")
+                    if res.status == "stored" or res.status == "stored-after-corrupt" then {
+                        stage1_main_write_stdout("cache: store " + key_prefix + "\n")
+                    }
+                }
+            }
+        }
+        Result.error(problem: e) => {
+            stage1_main_backend_report_error(file, source, e, parsed.json)
+        }
+    }
+}
+
+// Handles the wired Round 4 backend hooks (--emit-llvm, --native, --llvm,
+// --jit and --interp) for `x build`.  The hooks live in
 // stage1_cli_hooks.x and dispatch to stage1_backend_api.x with the shared
 // backend options is_release and gc_kind (default GC = lxr).
 function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildArgs, hooks: Stage1CliHooksOpts) {
@@ -2684,7 +2815,9 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
     }
     let profile = stage1_main_pipeline_profile(parsed)
     let is_release = stage1_main_build_is_release(parsed)
+    let backend = stage1_cli_hooks.resolve_backend_name(hooks, is_release)
     let gc_kind = hooks.gc_name
+    stage1_main_backend_cache_check(file, source, parsed, hooks, profile)
     let mutable xir = Stage1XirProgram(functions: [], globals: [], global_kinds: [], init_slots: 0, init_body: [], records: [], choices: [], global_asm: [], main_name: "")
     when stage1_cli_hooks.pipeline_lower(source, parsed.includes, hooks.pipeline, profile) is {
         Result.ok(value: lowered) => {
@@ -2725,7 +2858,7 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
             }
         }
     }
-    if hooks.native then {
+    if backend == "native" then {
         let base = stage1_driver_source_base(file)
         let out_opt = stage1_driver_output_arg(parsed.has_output, parsed.output)
         let mutable out_path = ""
@@ -2760,6 +2893,77 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
                     stage1_main_write_stdout("native " + file + " -> " + out_path + "\n")
                 }
                 return
+            }
+            Result.error(problem: message) => {
+                if parsed.json then {
+                    stage1_main_json_fail_phase(file, 0, 0, message, "native")
+                } else {
+                    stage1_main_write_stderr(file + ": error: " + message + "\n")
+                }
+                os.exit(1)
+            }
+        }
+    }
+    if backend == "llvm" then {
+        let base = stage1_driver_source_base(file)
+        let out_opt = stage1_driver_output_arg(parsed.has_output, parsed.output)
+        let mutable out_path = ""
+        when stage1_driver_resolve_output_create(not parsed.dry_run, out_opt, base, "") is {
+            Result.ok(value: p) => {
+                out_path = stage1_driver_actual_executable(p)
+            }
+            Result.error(problem: message) => {
+                stage1_main_fail_cmd("build", message)
+            }
+        }
+        if parsed.has_emit_c and not parsed.dry_run then {
+            when stage1_driver.codegen(xir) is {
+                Result.ok(value: c_text) => {
+                    when stage1_main_write_file_checked(parsed.emit_c, c_text) is {
+                        Result.ok(value: _) => { }
+                        Result.error(problem: message) => {
+                            stage1_main_build_fail_io(file, message, parsed.json)
+                        }
+                    }
+                }
+                Result.error(problem: _) => { }
+            }
+        }
+        when stage1_cli_hooks.emit_llvm_mode(xir, is_release, gc_kind) is {
+            Result.ok(value: ir_text) => {
+                if parsed.dry_run then {
+                    if parsed.verbose then {
+                        stage1_main_write_stdout("llvm " + file + " -> " + out_path + "\n")
+                    }
+                    return
+                }
+                let mutable temp_dir = ""
+                when filesystem.temporary_directory() is {
+                    Result.ok(value: dir) => { temp_dir = dir }
+                    Result.error(problem: e) => {
+                        if parsed.json then {
+                            stage1_main_json_fail_phase(file, 0, 0, "cannot create temporary directory: " + e.message, "native")
+                        } else {
+                            stage1_main_write_stderr(file + ": error: cannot create temporary directory: " + e.message + "\n")
+                        }
+                        os.exit(1)
+                    }
+                }
+                when stage1_main_llvm_compile_ir(temp_dir, ir_text, out_path, is_release, parsed.debug, file, parsed.json, parsed.verbose) is {
+                    Result.ok(value: _) => {
+                        stage1_main_remove_temp_dir(temp_dir)
+                        return
+                    }
+                    Result.error(problem: message) => {
+                        stage1_main_remove_temp_dir(temp_dir)
+                        if parsed.json then {
+                            stage1_main_json_fail_phase(file, 0, 0, message, "native")
+                        } else {
+                            stage1_main_write_stderr(file + ": error: " + message + "\n")
+                        }
+                        os.exit(1)
+                    }
+                }
             }
             Result.error(problem: message) => {
                 if parsed.json then {
@@ -2842,6 +3046,7 @@ function stage1_main_handle_run(rest: [string], initial_verbose: boolean) {
     let mutable c_text = ""
     let profile = stage1_main_run_profile(parsed)
     let is_release = stage1_main_run_is_release(parsed)
+    let backend = stage1_cli_hooks.resolve_backend_name(hooks, is_release)
     let gc_kind = hooks.gc_name
     let mutable xir = Stage1XirProgram(functions: [], globals: [], global_kinds: [], init_slots: 0, init_body: [], records: [], choices: [], global_asm: [], main_name: "")
     let mutable have_xir = false
@@ -2885,7 +3090,54 @@ function stage1_main_handle_run(rest: [string], initial_verbose: boolean) {
             }
         }
     }
-    if hooks.native and have_xir then {
+    if backend == "llvm" and have_xir then {
+        let mutable temp_dir = ""
+        when filesystem.temporary_directory() is {
+            Result.ok(value: dir) => {
+                temp_dir = dir
+            }
+            Result.error(problem: e) => {
+                stage1_main_write_stderr("x: cannot create temporary directory: " + e.message + "\n")
+                os.exit(2)
+            }
+        }
+        let mutable exe_name = "xrun_llvm"
+        if os.is_windows() then {
+            exe_name = "xrun_llvm.exe"
+        }
+        let exe = path.join([temp_dir, exe_name])
+        when stage1_cli_hooks.emit_llvm_mode(xir, is_release, gc_kind) is {
+            Result.ok(value: ir_text) => {
+                when stage1_main_llvm_compile_ir(temp_dir, ir_text, exe, is_release, parsed.debug, file, false, false) is {
+                    Result.ok(value: _) => { }
+                    Result.error(problem: message) => {
+                        stage1_main_remove_temp_dir(temp_dir)
+                        stage1_main_write_stderr(file + ": error: " + message + "\n")
+                        os.exit(1)
+                    }
+                }
+            }
+            Result.error(problem: message) => {
+                stage1_main_remove_temp_dir(temp_dir)
+                stage1_main_write_stderr(file + ": error: " + message + "\n")
+                os.exit(1)
+            }
+        }
+        let mutable program_rc = 0
+        when stage1_main_run_and_forward(exe, parsed.extra) is {
+            Result.ok(value: code) => {
+                program_rc = code
+            }
+            Result.error(problem: message) => {
+                stage1_main_remove_temp_dir(temp_dir)
+                stage1_main_write_stderr("x: " + message + "\n")
+                os.exit(2)
+            }
+        }
+        stage1_main_remove_temp_dir(temp_dir)
+        os.exit(program_rc)
+    }
+    if backend == "native" and have_xir then {
         let mutable temp_dir = ""
         when filesystem.temporary_directory() is {
             Result.ok(value: dir) => {

@@ -231,10 +231,10 @@ def check_fixture_run(
     shutil.copyfile(src, orig_path)
     shutil.copyfile(expected, fmt_path)
     env = compiler_env()
-    a = run_tool([str(x), "run", str(orig_path)], cwd=orig_dir, env=env, timeout=180)
+    a = run_tool([str(x), "run", "--legacy-c", str(orig_path)], cwd=orig_dir, env=env, timeout=180)
     if a.returncode != 0:
         raise TestFailure(f"x run original failed: {decode(a.stderr)[:250]}")
-    b = run_tool([str(x), "run", str(fmt_path)], cwd=fmt_dir, env=env, timeout=180)
+    b = run_tool([str(x), "run", "--legacy-c", str(fmt_path)], cwd=fmt_dir, env=env, timeout=180)
     if b.returncode != 0:
         raise TestFailure(f"x run formatted failed: {decode(b.stderr)[:250]}")
     if a.stdout != b.stdout:

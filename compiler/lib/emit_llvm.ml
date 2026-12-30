@@ -236,7 +236,11 @@ let emit_program (p : program) : string =
     List.iteri
       (fun pi s -> line "  store %s %%p%d, ptr %%slot%d" (slot_type s) s s)
       f.xparams;
-    let load_slot s = Printf.sprintf "load %s, ptr %%slot%d" (slot_type s) s in
+    let load_slot s =
+      let t = fresh () in
+      line "  %s = load %s, ptr %%slot%d" t (slot_type s) s;
+      t
+    in
     let store_slot s v =
       line "  store %s %s, ptr %%slot%d" (slot_type s) v s
     in
@@ -251,12 +255,12 @@ let emit_program (p : program) : string =
                line "xL%d:" l;
                terminated := false
            | Nop -> ()
-           | ConstInt (d, v) -> store_slot d (Printf.sprintf "i64 %Ld" v)
-           | ConstBool (d, v) -> store_slot d (Printf.sprintf "i64 %d" (if v then 1 else 0))
-           | ConstChar (d, c) -> store_slot d (Printf.sprintf "i64 %d" c)
-           | ConstFloatBits (d, bits) -> store_slot d (Printf.sprintf "double 0x%016Lx" bits)
-           | ConstUnit d -> store_slot d "i64 0"
-           | ConstNone d -> store_slot d "i64 0"
+           | ConstInt (d, v) -> store_slot d (Printf.sprintf "%Ld" v)
+           | ConstBool (d, v) -> store_slot d (if v then "1" else "0")
+           | ConstChar (d, c) -> store_slot d (Printf.sprintf "%d" c)
+           | ConstFloatBits (d, bits) -> store_slot d (Printf.sprintf "0x%016Lx" bits)
+           | ConstUnit d -> store_slot d "0"
+           | ConstNone d -> store_slot d "0"
            | ConstString (d, s) ->
                let gi = string_index strings s in
                let t = fresh () in
@@ -376,7 +380,7 @@ let emit_program (p : program) : string =
                     line "  call void @%s(ptr %s)"
                       (if name = "print" then "x_native_print_string" else "x_native_write_string")
                       pnt;
-                    store_slot d "i64 0"
+                    store_slot d "0"
                 | _ -> fail "unsupported builtin %s" name)
            | Jump l ->
                line "  br label %%xL%d" l;

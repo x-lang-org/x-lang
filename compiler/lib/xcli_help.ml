@@ -136,8 +136,10 @@ Options:
                           also --facts=<file.json>)
   -j, --jobs <n>          Pipeline worker limit (positive integer; overrides
                           X_JOBS; also --jobs=<n>)
-  --native                Select the in-process x86_64 native backend
-  --legacy-c              Select the C backend (legacy oracle; default)
+  --native                Select the in-process x86_64 native backend (default
+                          for debug builds)
+  --legacy-c              Select the legacy C backend (explicit compatibility
+                          switch)
   --emit-llvm <file.ll>   Emit LLVM IR text for the program (also
                           --emit-llvm=<file.ll>)
   --jit                   Run the program through the JIT backend
@@ -250,7 +252,9 @@ Options (accepted before --):
   -g, --debug             Add -g to the C compiler command
   --release               Use the default release optimization level (3)
   --native                Run the program through the in-process native backend
-  --legacy-c              Run the program through the C backend (default)
+                          (default for debug builds)
+  --legacy-c              Run the program through the legacy C backend
+                          (explicit compatibility switch)
   --jit                   Run the program through the JIT backend
   --interp                Run the program through the pure-X interpreter
   --gc <name>             Select the GC: lxr (default), zgc, greentea, or

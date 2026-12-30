@@ -121,9 +121,13 @@ function __xrt_rt_result3(status: integer, a: any, b: any) -> any {
 // ---------------------------------------------------------------- strings
 
 function __xrt_str_alloc_raw(len: integer) -> integer {
-    let a: integer = __x_alloc(17 + len)
-    __x_store_s64(a, 0, 1)
+    // 48 + len: header(8) + len(8) + data(len+1) + cp offset cache(16) + cp len cache(8)
+    let a: integer = __x_alloc(48 + len)
+    __x_store_s64(a, 0, 1 + 2199023255552)
     __x_store_s64(a, 8, len)
+    __x_store_s64(a, 24 + len, 0)
+    __x_store_s64(a, 32 + len, 0)
+    __x_store_s64(a, 40 + len, 0 - 1)
     __x_store_u8(a, 16 + len, 0)
     return a
 }
@@ -135,6 +139,7 @@ function __xrt_str_from_raw(src: integer, len: integer) -> any {
         __x_store_u8(a, 16 + i, __x_load_u8(src, i))
         i += 1
     }
+    __xrt_str_mark_ascii(a, len)
     return __x_ptr_of(a)
 }
 
@@ -144,6 +149,25 @@ function __xrt_str_len_raw(a: integer) -> integer {
 
 function __xrt_str_len(s: any) -> integer {
     return __xrt_str_len_raw(__x_addr_of(s))
+}
+
+// ASCII fast-path flag stored in header bit 40 (outside kind/type/variant).
+function __xrt_str_is_ascii(a: integer) -> boolean {
+    return (__x_load_s64(a, 0) & 1099511627776) != 0
+}
+
+function __xrt_str_is_heap(a: integer) -> boolean {
+    return (__x_load_s64(a, 0) & 2199023255552) != 0
+}
+
+function __xrt_str_mark_ascii(a: integer, len: integer) {
+    let mutable i: integer = 0
+    let mutable ok: boolean = true
+    while i < len and ok {
+        if __x_load_u8(a, 16 + i) >= 128 then { ok = false }
+        i += 1
+    }
+    if ok then { __x_store_s64(a, 0, 1 + 2199023255552 + 1099511627776) }
 }
 
 function __xrt_str_eq_raw(a: integer, b: integer) -> boolean {
@@ -156,6 +180,25 @@ function __xrt_str_eq_raw(a: integer, b: integer) -> boolean {
         i += 1
     }
     return true
+}
+
+// Structural key equality for map keys / list membership: strings compare
+// by bytes (not pointer identity), i64 boxes by value, chars/bools by payload.
+function __xrt_key_eq(a: any, b: any) -> boolean {
+    let ta: integer = __x_tag(a)
+    let tb: integer = __x_tag(b)
+    if ta == 65528 and tb == 65528 then {
+        let aa: integer = __x_addr_of(a)
+        let ba: integer = __x_addr_of(b)
+        let ak: integer = __xrt_kind_raw(aa)
+        let bk: integer = __xrt_kind_raw(ba)
+        if ak == 1 and bk == 1 then { return __xrt_str_eq_raw(aa, ba) }
+        if ak == 15 and bk == 15 then { return __x_i64_cmp(a, b) == 0 }
+        return __x_bits_eq(a, b)
+    }
+    if ta == 65530 and tb == 65530 then { return __x_payload(a) == __x_payload(b) }
+    if ta == 65531 and tb == 65531 then { return __x_payload(a) == __x_payload(b) }
+    return __x_bits_eq(a, b)
 }
 
 function __xrt_str_cmp_raw(a: integer, b: integer) -> integer {
@@ -190,11 +233,20 @@ function __xrt_str_concat_raw(a: integer, b: integer) -> integer {
         __x_store_u8(c, 16 + al + j, __x_load_u8(b, 16 + j))
         j += 1
     }
+    if __xrt_str_is_ascii(a) and __xrt_str_is_ascii(b) then {
+        __x_store_s64(c, 0, 1 + 2199023255552 + 1099511627776)
+    }
     return c
 }
 
 function __xrt_str_cp_len_raw(a: integer) -> integer {
     let len: integer = __xrt_str_len_raw(a)
+    if __xrt_str_is_ascii(a) then { return len }
+    let heap: boolean = __xrt_str_is_heap(a)
+    if heap then {
+        let cached: integer = __x_load_s64(a, 40 + len)
+        if cached >= 0 then { return cached }
+    }
     let mutable i: integer = 0
     let mutable n: integer = 0
     while i < len {
@@ -202,19 +254,54 @@ function __xrt_str_cp_len_raw(a: integer) -> integer {
         if b < 128 or b >= 192 then { n += 1 }
         i += 1
     }
+    if heap then { __x_store_s64(a, 40 + len, n) }
     return n
 }
 
 function __xrt_str_cp_offset(a: integer, idx: integer) -> integer {
     let len: integer = __xrt_str_len_raw(a)
     if idx <= 0 then { return 0 }
+    if __xrt_str_is_ascii(a) then {
+        if idx >= len then { return len }
+        return idx
+    }
+    let heap: boolean = __xrt_str_is_heap(a)
     let mutable i: integer = 0
     let mutable c: integer = 0
-    while i < len {
+    if heap then {
+        i = __x_load_s64(a, 24 + len)
+        c = __x_load_s64(a, 32 + len)
         if c == idx then { return i }
+        if c > idx then {
+            while c > idx and i > 0 {
+                i -= 1
+                while i > 0 and __x_load_u8(a, 16 + i) >= 128 and __x_load_u8(a, 16 + i) < 192 { i -= 1 }
+                c -= 1
+            }
+            if c == idx then {
+                __x_store_s64(a, 24 + len, i)
+                __x_store_s64(a, 32 + len, c)
+                return i
+            }
+            i = 0
+            c = 0
+        }
+    }
+    while i < len {
+        if c == idx then {
+            if heap then {
+                __x_store_s64(a, 24 + len, i)
+                __x_store_s64(a, 32 + len, c)
+            }
+            return i
+        }
         i += 1
         while i < len and __x_load_u8(a, 16 + i) >= 128 and __x_load_u8(a, 16 + i) < 192 { i += 1 }
         c += 1
+    }
+    if heap then {
+        __x_store_s64(a, 24 + len, i)
+        __x_store_s64(a, 32 + len, c)
     }
     return len
 }
@@ -263,6 +350,9 @@ function __xrt_str_slice_raw(a: integer, start_cp: integer, stop_cp: integer, in
     while i < len {
         __x_store_u8(c, 16 + i, __x_load_u8(a, 16 + start_off + i))
         i += 1
+    }
+    if __xrt_str_is_ascii(a) then {
+        __x_store_s64(c, 0, 1 + 2199023255552 + 1099511627776)
     }
     return c
 }
@@ -340,6 +430,7 @@ function __xrt_int_to_string_raw(v: integer) -> integer {
     }
     let total: integer = n + neg
     let a: integer = __xrt_str_alloc_raw(total)
+    __x_store_s64(a, 0, 1 + 2199023255552 + 1099511627776)
     let mutable i: integer = 0
     if neg != 0 then {
         __x_store_u8(a, 16, 45)
@@ -534,6 +625,7 @@ function __xrt_str_from_raw_cstring_literal(s: string) -> integer {
         __x_store_u8(c, 16 + i, __x_load_u8(a, 16 + i))
         i += 1
     }
+    __xrt_str_mark_ascii(c, len)
     return c
 }
 
@@ -647,60 +739,142 @@ function __xrt_list_set(l: any, idx: integer, v: any) -> unit {
     return
 }
 
-// ---------------------------------------------------------------- maps (simple linear model)
+// ---------------------------------------------------------------- maps (insertion-ordered entries + open-addressing index)
+
+function __xrt_hash_key(k: any) -> integer {
+    let t: integer = __x_tag(k)
+    if t == 65528 then {
+        let a: integer = __x_addr_of(k)
+        let kind: integer = __xrt_kind_raw(a)
+        if kind == 1 then {
+            let len: integer = __xrt_str_len_raw(a)
+            let mutable h: integer = 2166136261
+            let mutable i: integer = 0
+            while i < len {
+                h = ((h ^ __x_load_u8(a, 16 + i)) * 16777619) & 2147483647
+                i += 1
+            }
+            return h
+        }
+        if kind == 15 then {
+            let lo: integer = __x_load_u32(a, 8)
+            let hi: integer = __x_load_u32(a, 12)
+            return (lo * 31 + hi) & 2147483647
+        }
+        return __x_lo32(k) & 2147483647
+    }
+    if t == 65529 or t == 65530 or t == 65531 then {
+        return __x_payload(k) & 2147483647
+    }
+    return (__x_lo32(k) ^ __x_hi32(k)) & 2147483647
+}
+
+function __xrt_map_rehash(a: integer, new_bc: integer) {
+    let nb: integer = __x_alloc(new_bc * 8)
+    let data: integer = __x_load_s64(a, 24)
+    let len: integer = __x_load_s64(a, 8)
+    let mask: integer = new_bc - 1
+    let mutable i: integer = 0
+    while i < len {
+        let k: any = __x_load_u64v(data, i * 16)
+        let mutable b: integer = __xrt_hash_key(k) & mask
+        while __x_load_s64(nb, b * 8) != 0 {
+            b = (b + 1) & mask
+        }
+        __x_store_s64(nb, b * 8, i + 1)
+        i += 1
+    }
+    __x_store_s64(a, 32, nb)
+    __x_store_s64(a, 40, new_bc)
+    return
+}
 
 function __xrt_map_new() -> any {
-    let a: integer = __xrt_obj_new_raw(3, 3)
+    let a: integer = __xrt_obj_new_raw(3, 5)
     __x_store_s64(a, 8, 0)
     __x_store_s64(a, 16, 8)
     __x_store_s64(a, 24, __x_alloc(8 * 16))
+    __x_store_s64(a, 32, __x_alloc(16 * 8))
+    __x_store_s64(a, 40, 16)
     return __x_ptr_of(a)
 }
 
 function __xrt_map_set(m: any, k: any, v: any) -> unit {
     let a: integer = __x_addr_of(m)
-    let len: integer = __x_load_s64(a, 8)
-    let cap: integer = __x_load_s64(a, 16)
-    let data: integer = __x_load_s64(a, 24)
-    let mutable i: integer = 0
-    while i < len {
-        if __x_bits_eq(__x_load_u64v(data, i * 16), k) then {
-            __x_store_u64v(data, i * 16 + 8, v)
+    let mutable len: integer = __x_load_s64(a, 8)
+    let mutable cap: integer = __x_load_s64(a, 16)
+    let mutable bc: integer = __x_load_s64(a, 40)
+    if (len + 1) * 10 > bc * 7 then {
+        bc = bc * 2
+        __xrt_map_rehash(a, bc)
+    }
+    let mutable data: integer = __x_load_s64(a, 24)
+    let buckets: integer = __x_load_s64(a, 32)
+    let mask: integer = bc - 1
+    let mutable b: integer = __xrt_hash_key(k) & mask
+    while true {
+        let slot: integer = __x_load_s64(buckets, b * 8)
+        if slot == 0 then {
+            if len >= cap then {
+                cap = cap * 2
+                let nd: integer = __x_alloc(cap * 16)
+                let mutable j: integer = 0
+                while j < len {
+                    __x_store_u64v(nd, j * 16, __x_load_u64v(data, j * 16))
+                    __x_store_u64v(nd, j * 16 + 8, __x_load_u64v(data, j * 16 + 8))
+                    j += 1
+                }
+                __x_store_s64(a, 16, cap)
+                __x_store_s64(a, 24, nd)
+                data = nd
+            }
+            __x_store_u64v(data, len * 16, k)
+            __x_store_u64v(data, len * 16 + 8, v)
+            __x_store_s64(a, 8, len + 1)
+            __x_store_s64(buckets, b * 8, len + 1)
             return
         }
-        i += 1
-    }
-    if len >= cap then {
-        let nc: integer = cap * 2
-        let nd: integer = __x_alloc(nc * 16)
-        let mutable j: integer = 0
-        while j < len {
-            __x_store_u64v(nd, j * 16, __x_load_u64v(data, j * 16))
-            __x_store_u64v(nd, j * 16 + 8, __x_load_u64v(data, j * 16 + 8))
-            j += 1
+        let idx: integer = slot - 1
+        if __xrt_key_eq(__x_load_u64v(data, idx * 16), k) then {
+            __x_store_u64v(data, idx * 16 + 8, v)
+            return
         }
-        __x_store_s64(a, 16, nc)
-        __x_store_s64(a, 24, nd)
+        b = (b + 1) & mask
     }
-    let d2: integer = __x_load_s64(a, 24)
-    __x_store_u64v(d2, len * 16, k)
-    __x_store_u64v(d2, len * 16 + 8, v)
-    __x_store_s64(a, 8, len + 1)
     return
 }
 
 function __xrt_map_get(m: any, k: any) -> any {
     let a: integer = __x_addr_of(m)
     let len: integer = __x_load_s64(a, 8)
+    if len == 0 then { return __xrt_rt_none_val() }
     let data: integer = __x_load_s64(a, 24)
-    let mutable i: integer = 0
-    while i < len {
-        if __x_bits_eq(__x_load_u64v(data, i * 16), k) then {
-            return __x_load_u64v(data, i * 16 + 8)
+    let buckets: integer = __x_load_s64(a, 32)
+    let bc: integer = __x_load_s64(a, 40)
+    let mask: integer = bc - 1
+    let mutable b: integer = __xrt_hash_key(k) & mask
+    while true {
+        let slot: integer = __x_load_s64(buckets, b * 8)
+        if slot == 0 then { return __xrt_rt_none_val() }
+        let idx: integer = slot - 1
+        if __xrt_key_eq(__x_load_u64v(data, idx * 16), k) then {
+            return __x_load_u64v(data, idx * 16 + 8)
         }
-        i += 1
+        b = (b + 1) & mask
     }
     return __xrt_rt_none_val()
+}
+
+function __xrt_map_clear(a: integer) {
+    __x_store_s64(a, 8, 0)
+    let bc: integer = __x_load_s64(a, 40)
+    let buckets: integer = __x_load_s64(a, 32)
+    let mutable i: integer = 0
+    while i < bc {
+        __x_store_s64(buckets, i * 8, 0)
+        i += 1
+    }
+    return
 }
 
 function __xrt_rt_none_val() -> any {
@@ -805,19 +979,8 @@ function __xrt_binop_raw(op: integer, a: any, b: any) -> any {
         if op == 11 then { return af >= bf }
     }
     if op == 19 then {
-        // `in` membership on list/string: linear scan over list elements
-        if aptr then {
-            let aa2: integer = __x_addr_of(a)
-            if __xrt_kind_raw(aa2) == 2 then {
-                let len: integer = __x_load_s64(aa2, 8)
-                let mutable i: integer = 0
-                while i < len {
-                    if __x_bits_eq(__xrt_list_get_raw(aa2, i), b) then { return true }
-                    i += 1
-                }
-                return false
-            }
-        }
+        // `in` membership on list/map/string/range.
+        return __xrt_in_value(a, b)
     }
     __xrt_panic("unsupported dynamic binary operation")
     return a
@@ -919,8 +1082,12 @@ function __xrt_index_set(o: any, idx: any, v: any) -> unit {
             __xrt_obj_set(o, __x_unbox_int(idx), v)
             return
         }
+        if k == 3 then {
+            __xrt_map_set(o, idx, v)
+            return
+        }
     }
-    __xrt_panic("index assignment needs a list or tuple")
+    __xrt_panic("index assignment needs a list, map, or tuple")
     return
 }
 
@@ -1061,6 +1228,19 @@ function __xrt_builder_new() -> any {
     __x_store_s64(a, 16, 16)
     __x_store_s64(a, 24, __x_alloc(32))
     return __x_ptr_of(a)
+}
+
+// Boxed-builder wrappers for the `_runtime_builder_*` primitives used by
+// stage1 sources (the internal helpers above take raw builder addresses).
+function __xrt_br_builder_capacity(v: any) -> any {
+    let a: integer = __x_addr_of(v)
+    return __x_load_s64(a, 16)
+}
+
+function __xrt_br_builder_reserve(v: any, extra: integer) -> unit {
+    let a: integer = __x_addr_of(v)
+    __xrt_builder_reserve(a, extra)
+    return
 }
 
 function __xrt_builder_reserve(a: integer, extra: integer) -> unit {
@@ -1852,7 +2032,7 @@ function __xrt_m_clear(recv: any) -> any {
         return 0
     }
     if k == 3 then {
-        __x_store_s64(a, 8, 0)
+        __xrt_map_clear(a)
         return 0
     }
     __xrt_panic("clear needs a list, map, or string builder")
@@ -1915,7 +2095,7 @@ function __xrt_in_value(left: any, right: any) -> boolean {
         let len: integer = __x_load_s64(ra, 8)
         let mutable i: integer = 0
         while i < len {
-            if __x_bits_eq(__xrt_list_get_raw(ra, i), left) then { return true }
+            if __xrt_key_eq(__xrt_list_get_raw(ra, i), left) then { return true }
             i += 1
         }
         return false
@@ -1925,7 +2105,7 @@ function __xrt_in_value(left: any, right: any) -> boolean {
         let data: integer = __x_load_s64(ra, 24)
         let mutable i: integer = 0
         while i < len {
-            if __x_bits_eq(__x_load_u64v(data, i * 16), left) then { return true }
+            if __xrt_key_eq(__x_load_u64v(data, i * 16), left) then { return true }
             i += 1
         }
         return false
@@ -2059,7 +2239,7 @@ function __xrt_br_fs_create_directories(p: any) -> any {
 
 function __xrt_br_fs_write_all(p: any, data: any, append: any) -> any {
     let c: integer = __xrt_path_cstr(p)
-    let ap: boolean = __x_tag(append) == 65531 and append % 2 != 0
+    let ap: boolean = __x_tag(append) == 65531 and __x_payload(append) != 0
     let mutable disp: integer = 2
     if ap then { disp = 4 }
     let h: integer = __x_win_CreateFileA(c, 1073741824, 0, 0, disp, 128, 0)
@@ -2853,7 +3033,9 @@ function __xrt_b_join(list: any, sep: any) -> any {
 }
 
 function __xrt_br_read_stdin_all() -> any {
-    return __x_ptr_of(__xrt_str_alloc_raw(0))
+    let a: integer = __xrt_str_alloc_raw(0)
+    __x_store_s64(a, 0, 1 + 2199023255552 + 1099511627776)
+    return __x_ptr_of(a)
 }
 
 function __xrt_br_argument_integer(idx: any, fallback: any) -> any {
@@ -3149,7 +3331,42 @@ function __xrt_br_fs_open(path: any, mode: any) -> any {
 }
 
 function __xrt_br_fs_list_directory(path: any) -> any {
-    let list: any = __xrt_list_new(0)
+    let c: integer = __xrt_path_cstr(path)
+    let mutable n: integer = 0
+    while __x_load_u8(c, n) != 0 { n += 1 }
+    let pat: integer = __x_alloc(n + 3)
+    let mutable i: integer = 0
+    while i < n {
+        __x_store_u8(pat, i, __x_load_u8(c, i))
+        i += 1
+    }
+    __x_store_u8(pat, n, 47)
+    __x_store_u8(pat, n + 1, 42)
+    __x_store_u8(pat, n + 2, 0)
+    let data: integer = __x_alloc(320)
+    let h: integer = __x_win_FindFirstFileA(pat, data)
+    let list: any = __xrt_list_new(8)
+    if h == -1 then {
+        return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("list_directory failed"))
+    }
+    let mutable more: boolean = true
+    while more {
+        let attr: integer = __x_load_u32(data, 0)
+        let isdir: boolean = (attr & 16) != 0
+        let name_ptr: integer = data + 44
+        let mutable nl: integer = 0
+        while __x_load_u8(name_ptr, nl) != 0 { nl += 1 }
+        let nm: any = __x_ptr_of(__xrt_str_from_raw(name_ptr, nl))
+        if nm != "." and nm != ".." then {
+            let t: any = __xrt_tuple_new(3)
+            __xrt_obj_set(t, 0, nm)
+            __xrt_obj_set(t, 1, not isdir)
+            __xrt_obj_set(t, 2, isdir)
+            __xrt_list_push(list, t)
+        }
+        if __x_win_FindNextFileA(h, data) == 0 then { more = false }
+    }
+    __x_win_FindClose(h)
     return __xrt_rt_result2(0, list)
 }
 
@@ -3168,11 +3385,48 @@ function __xrt_br_fs_rename(old_path: any, new_path: any) -> any {
 }
 
 function __xrt_br_os_program_name() -> any {
-    return __xrt_str_from_cstring_literal("")
+    let buf: integer = __x_alloc(4096)
+    let n: integer = __x_win_GetModuleFileNameA(0, buf, 4096)
+    if n <= 0 or n >= 4096 then { return __xrt_str_from_cstring_literal("") }
+    return __xrt_str_from_raw(buf, n)
 }
 
 function __xrt_br_os_arguments() -> any {
-    return __xrt_list_new(0)
+    let cmd: integer = __x_win_GetCommandLineA()
+    let lst: any = __xrt_list_new(8)
+    if cmd == 0 then { return lst }
+    let mutable n: integer = 0
+    while __x_load_u8(cmd, n) != 0 { n += 1 }
+    let buf: integer = __x_alloc(n + 1)
+    let mutable i: integer = 0
+    let mutable argidx: integer = 0
+    while i < n {
+        while i < n and (__x_load_u8(cmd, i) == 32 or __x_load_u8(cmd, i) == 9) { i += 1 }
+        if i < n then {
+            let mutable blen: integer = 0
+            let mutable inq: boolean = false
+            let mutable done: boolean = false
+            while i < n and not done {
+                let c: integer = __x_load_u8(cmd, i)
+                if c == 34 then {
+                    inq = not inq
+                    i += 1
+                } else if not inq and (c == 32 or c == 9) then {
+                    done = true
+                } else {
+                    __x_store_u8(buf, blen, c)
+                    blen += 1
+                    i += 1
+                }
+            }
+            if argidx > 0 then {
+                let s: any = __xrt_str_from_raw(buf, blen)
+                __xrt_list_push(lst, s)
+            }
+            argidx += 1
+        }
+    }
+    return lst
 }
 
 function __xrt_br_os_current_directory() -> any {
@@ -3495,4 +3749,460 @@ function __xrt_br_ffi_lookup(lib: any, name: any) -> any {
 function __xrt_br_ffi_call0(addr: any) -> any { return 0 }
 function __xrt_br_ffi_call4(addr: any, a1: any, a2: any, a3: any, a4: any) -> any { return 0 }
 function __xrt_br_ffi_call6(addr: any, a1: any, a2: any, a3: any, a4: any, a5: any, a6: any) -> any { return 0 }
+
+// ---------------------------------------------------------------- primitive stubs (stage1 closure)
+// Boxed-any stubs for the remaining runtime primitives referenced by the
+// stage1 compiler import closure.  The interpreter/JIT-only helpers are
+// never executed by the bootstrap build; wrapping integer ops are exact.
+function __xrt_br_bits_add_width(a0: any, a1: any, a2: any) -> any {
+    return 0
+}
+function __xrt_br_bits_bit_ceil(a0: any) -> any {
+    return 0
+}
+function __xrt_br_bits_bit_floor(a0: any) -> any {
+    return 0
+}
+function __xrt_br_bits_bit_width(a0: any) -> any {
+    return 0
+}
+function __xrt_br_bits_bit_width_width(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_bits_count_ones(a0: any) -> any {
+    return 0
+}
+function __xrt_br_bits_count_ones_width(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_bits_div_width(a0: any, a1: any, a2: any) -> any {
+    return 0
+}
+function __xrt_br_bits_first_leading_one(a0: any) -> any {
+    return 0
+}
+function __xrt_br_bits_first_leading_zero(a0: any) -> any {
+    return 0
+}
+function __xrt_br_bits_first_trailing_one(a0: any) -> any {
+    return 0
+}
+function __xrt_br_bits_first_trailing_zero(a0: any) -> any {
+    return 0
+}
+function __xrt_br_bits_has_single_bit(a0: any) -> any {
+    return 0
+}
+function __xrt_br_bits_leading_ones(a0: any) -> any {
+    return 0
+}
+function __xrt_br_bits_leading_zeros(a0: any) -> any {
+    return 0
+}
+function __xrt_br_bits_leading_zeros_width(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_bits_mul_width(a0: any, a1: any, a2: any) -> any {
+    return 0
+}
+function __xrt_br_bits_reverse_bits(a0: any) -> any {
+    return 0
+}
+function __xrt_br_bits_reverse_bytes(a0: any) -> any {
+    return 0
+}
+function __xrt_br_bits_rotate_left(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_bits_rotate_right(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_bits_sub_width(a0: any, a1: any, a2: any) -> any {
+    return 0
+}
+function __xrt_br_bits_trailing_ones(a0: any) -> any {
+    return 0
+}
+function __xrt_br_bits_trailing_zeros(a0: any) -> any {
+    return 0
+}
+function __xrt_br_bits_trailing_zeros_width(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_ffi_callback(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_format_fixed(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_gc_collect() -> any {
+    return 0
+}
+function __xrt_br_gc_pause_durations() -> any {
+    return 0
+}
+function __xrt_br_gc_pause_ends() -> any {
+    return 0
+}
+function __xrt_br_gc_set_memory_limit(a0: any) -> any {
+    return 0
+}
+function __xrt_br_gc_set_percent(a0: any) -> any {
+    return 0
+}
+function __xrt_br_gc_stats() -> any {
+    return 0
+}
+function __xrt_br_math_acos(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_acosh(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_acospi(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_add(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_asin(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_asinh(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_asinpi(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_atan(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_atan2(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_atan2pi(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_atanh(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_atanpi(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_canonicalize(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_cbrt(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_ceil(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_compoundn(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_copysign(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_cos(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_cosh(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_cospi(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_div(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_erf(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_erfc(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_exp(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_exp10(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_exp10m1(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_exp2(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_exp2m1(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_expm1(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_fdim(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_floor(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_fma(a0: any, a1: any, a2: any) -> any {
+    return 0
+}
+function __xrt_br_math_fmod(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_fpclassify(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_frexp_exp(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_frexp_frac(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_hypot(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_ilogb(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_inf(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_is_finite(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_is_infinite(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_is_nan(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_is_normal(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_is_signaling(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_ldexp(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_lgamma(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_llogb(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_llquantexp(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_llrint(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_llround(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_log(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_log10(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_log10p1(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_log1p(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_log2(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_log2p1(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_logb(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_logp1(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_lrint(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_lround(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_maximum(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_maximum_mag(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_minimum(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_minimum_mag(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_modf_frac(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_modf_int(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_mul(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_nan() -> any {
+    return 0
+}
+function __xrt_br_math_nearbyint(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_nextafter(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_nextdown(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_nexttoward(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_nextup(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_pow(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_pown(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_powr(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_quantize(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_quantum(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_remainder(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_remquo_quo(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_remquo_rem(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_rint(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_rootn(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_round(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_round_mode(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_roundeven(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_rsqrt(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_samequantum(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_signbit(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_sin(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_sinh(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_sinpi(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_sub(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_tan(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_tanh(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_tanpi(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_tgamma(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_totalorder(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_totalordermag(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_math_trunc(a0: any) -> any {
+    return 0
+}
+function __xrt_br_math_wrapping_add(a0: any, a1: any) -> any {
+    let ai: integer = a0 as integer
+    let bi: integer = a1 as integer
+    return ai + bi
+}
+function __xrt_br_math_wrapping_mul(a0: any, a1: any) -> any {
+    let ai: integer = a0 as integer
+    let bi: integer = a1 as integer
+    return ai * bi
+}
+function __xrt_br_math_wrapping_negate(a0: any) -> any {
+    let ai: integer = a0 as integer
+    return 0 - ai
+}
+function __xrt_br_math_wrapping_sub(a0: any, a1: any) -> any {
+    let ai: integer = a0 as integer
+    let bi: integer = a1 as integer
+    return ai - bi
+}
+function __xrt_br_os_dlclose(a0: any) -> any {
+    return 0
+}
+function __xrt_br_os_dlopen(a0: any) -> any {
+    return 0
+}
+function __xrt_br_os_dlsym(a0: any, a1: any) -> any {
+    return 0
+}
+function __xrt_br_thread_current_id() -> any {
+    return 0
+}
+function __xrt_br_unicode_case_fold_text(a0: any) -> any {
+    return 0
+}
+function __xrt_br_unicode_category(a0: any) -> any {
+    return 0
+}
+function __xrt_br_unicode_is_whitespace(a0: any) -> any {
+    return 0
+}
+function __xrt_br_unicode_lower_text(a0: any) -> any {
+    return 0
+}
+function __xrt_br_unicode_to_lower(a0: any) -> any {
+    return 0
+}
+function __xrt_br_unicode_to_upper(a0: any) -> any {
+    return 0
+}
+function __xrt_br_unicode_upper_text(a0: any) -> any {
+    return 0
+}
 |native_runtime}

@@ -23,6 +23,7 @@
 //   compiler/stage1/src/stage1_mir_ssa.x
 //   compiler/stage1/src/stage1_mir_ssa_lower.x
 //   compiler/stage1/src/stage1_mir_ssa_opt.x
+//   compiler/stage1/src/stage1_parallel.x
 //   compiler/stage1/src/stage1_pipeline.x
 //   compiler/stage1/src/stage1_driver.x
 //   compiler/stage1/tests/driver_selftest_body.x
@@ -39,6 +40,7 @@ import bytes
 import errors
 import filesystem
 import floattext
+import hex
 import lists
 import maps
 import math
@@ -32097,6 +32099,14 @@ function stage1_interface_check_program(program: Stage1AstProgram) -> Result<uni
 //
 // Inline assembly (`asm`/`naked_asm`) and top-level `asm` declarations are
 // lowered like OCaml lower.ml's EInlineAsm / DGlobalAsm.
+//
+// Native `__x_*` intrinsics: the module carries a pure-X table of the Stage 0
+// `lower.ml` native intrinsics (68 entries plus `__x_linux_syscall`, total
+// 69 `(name, arity, return_type)` triples) and lowers calls to them as
+// internal `i_builtin` calls with the same name/arity, inferring integer /
+// boolean / unit result slot kinds from the table (matching Stage 0
+// `native_codegen.ml`'s intrinsic signatures).  The table is exposed through
+// `stage1_lower_native_intrinsic_lookup(name)`.
 
 
 
@@ -32852,6 +32862,86 @@ constant STAGE1_LOWER_RUNTIME_BUILTIN_ARITIES: [(string, integer)] = [
     ("_runtime_native_mem_write_u32", 2),
 ]
 
+// Native-backend intrinsics used by the pure-X native runtime
+// (`compiler/lib/native_runtime.x`).  Mirrors `native_intrinsics` in
+// `compiler/lib/lower.ml`: (name, arity, result type).  Result types are
+// "integer", "boolean", "unit", "float" or "any"; the type inference below
+// mirrors lower.ml (integer/boolean/unit set a static slot type, float/any
+// stay unknown).  `__x_win_*` names are Win32 ANSI APIs lowered by the native
+// backend to direct kernel32 imports; `__x_linux_syscall` takes
+// (nr, a1..a6) and returns the raw syscall result.
+constant STAGE1_LOWER_NATIVE_INTRINSICS: [(string, integer, string)] = [
+    ("__x_addr_of", 1, "integer"),
+    ("__x_ptr_of", 1, "any"),
+    ("__x_tag", 1, "integer"),
+    ("__x_payload", 1, "integer"),
+    ("__x_unbox_int", 1, "integer"),
+    ("__x_hi32", 1, "integer"),
+    ("__x_lo32", 1, "integer"),
+    ("__x_bits_to_float", 1, "float"),
+    ("__x_sqrt_raw", 1, "float"),
+    ("__x_float_abs", 1, "float"),
+    ("__x_i64_to_float", 1, "float"),
+    ("__x_i64_neg", 1, "integer"),
+    ("__x_i64_not", 1, "integer"),
+    ("__x_alloc", 1, "integer"),
+    ("__x_load_s64", 2, "integer"),
+    ("__x_store_s64", 3, "unit"),
+    ("__x_load_u64v", 2, "any"),
+    ("__x_store_u64v", 3, "unit"),
+    ("__x_load_u8", 2, "integer"),
+    ("__x_store_u8", 3, "unit"),
+    ("__x_load_u32", 2, "integer"),
+    ("__x_store_u32", 3, "unit"),
+    ("__x_write_stdout", 2, "unit"),
+    ("__x_write_stderr", 1, "unit"),
+    ("__x_exit", 1, "unit"),
+    ("__x_ctx_switch", 2, "unit"),
+    ("__x_trampoline_addr", 0, "integer"),
+    ("__x_invoke_closure_raw", 3, "any"),
+    ("__x_state_addr", 1, "integer"),
+    ("__x_bits_eq", 2, "boolean"),
+    ("__x_char_of_int", 1, "any"),
+    ("__x_i64_cmp", 2, "integer"),
+    ("__x_ft_hi", 1, "integer"),
+    ("__x_ft_lo", 1, "integer"),
+    ("__x_rt_none", 0, "any"),
+    ("__x_ft_to_ns", 1, "any"),
+    ("__x_win_GetStdHandle", 1, "integer"),
+    ("__x_win_WriteFile", 5, "integer"),
+    ("__x_win_ReadFile", 5, "integer"),
+    ("__x_win_CloseHandle", 1, "integer"),
+    ("__x_win_SetHandleInformation", 3, "integer"),
+    ("__x_win_GetLastError", 0, "integer"),
+    ("__x_win_CreateFileA", 7, "integer"),
+    ("__x_win_GetFileSize", 2, "integer"),
+    ("__x_win_SetFilePointer", 4, "integer"),
+    ("__x_win_SetEndOfFile", 1, "integer"),
+    ("__x_win_DeleteFileA", 1, "integer"),
+    ("__x_win_CreateDirectoryA", 2, "integer"),
+    ("__x_win_RemoveDirectoryA", 1, "integer"),
+    ("__x_win_GetFileAttributesA", 1, "integer"),
+    ("__x_win_GetFileAttributesExA", 3, "integer"),
+    ("__x_win_SetFileAttributesA", 2, "integer"),
+    ("__x_win_SetFileTime", 4, "integer"),
+    ("__x_win_GetFullPathNameA", 4, "integer"),
+    ("__x_win_GetTempPathA", 2, "integer"),
+    ("__x_win_CreateHardLinkA", 3, "integer"),
+    ("__x_win_GetCurrentProcessId", 0, "integer"),
+    ("__x_win_GetComputerNameA", 2, "integer"),
+    ("__x_win_GetSystemInfo", 1, "integer"),
+    ("__x_win_GetEnvironmentVariableA", 3, "integer"),
+    ("__x_win_SetEnvironmentVariableA", 2, "integer"),
+    ("__x_win_GetEnvironmentStringsA", 0, "integer"),
+    ("__x_win_FreeEnvironmentStringsA", 1, "integer"),
+    ("__x_win_CreateProcessA", 10, "integer"),
+    ("__x_win_CreatePipe", 4, "integer"),
+    ("__x_win_WaitForSingleObject", 2, "integer"),
+    ("__x_win_GetExitCodeProcess", 2, "integer"),
+    ("__x_win_TerminateProcess", 2, "integer"),
+    ("__x_linux_syscall", 7, "integer"),
+]
+
 // ---------------------------------------------------------------- error helpers
 
 function stage1_lower_fail(pos: Stage1AstPos, message: string) {
@@ -33330,12 +33420,28 @@ function stage1_lower_runtime_builtin_arity(name: string) -> Option<integer> {
     return Option.none
 }
 
+function stage1_lower_native_intrinsic_lookup(name: string) -> Option<(integer, string)> {
+    let mutable i = 0
+    while i < STAGE1_LOWER_NATIVE_INTRINSICS.length() {
+        let (bname, arity, ret) = STAGE1_LOWER_NATIVE_INTRINSICS[i]
+        if bname == name then {
+            return Option.some(value: (arity, ret))
+        }
+        i += 1
+    }
+    return Option.none
+}
+
 function stage1_lower_is_builtin_name(name: string) -> boolean {
     if stage1_lower_list_contains_string(STAGE1_LOWER_FIXED_BUILTIN_NAMES, name) then {
         return true
     }
     when stage1_lower_runtime_builtin_arity(name) is {
         Option.some(value: _arity) => { return true }
+        Option.none => { }
+    }
+    when stage1_lower_native_intrinsic_lookup(name) is {
+        Option.some(value: _info) => { return true }
         Option.none => { return false }
     }
     return false
@@ -34060,6 +34166,20 @@ function stage1_lower_infer_index_set(mutable ctx: Stage1LowerCtx, obj: integer,
 }
 
 function stage1_lower_infer_builtin(mutable ctx: Stage1LowerCtx, dst: integer, name: string, slots: [integer]) {
+    when stage1_lower_native_intrinsic_lookup(name) is {
+        Option.some(value: info) => {
+            let (_arity, ret) = info
+            if ret == "integer" then {
+                stage1_lower_set_slot_type(ctx, dst, stage1_lower_typ_basic("integer"))
+            } else if ret == "boolean" then {
+                stage1_lower_set_slot_type(ctx, dst, stage1_lower_typ_basic("boolean"))
+            } else if ret == "unit" then {
+                stage1_lower_set_slot_type(ctx, dst, stage1_lower_typ_basic("unit"))
+            }
+            return
+        }
+        Option.none => { }
+    }
     if name == "argument_integer" or name == "parse_integer" or name == "length" or name == "strings.length" then {
         stage1_lower_set_slot_type(ctx, dst, stage1_lower_typ_basic("integer"))
     } else if (name == "argument_string" or name == "format_fixed" or name == "strings.fixed"
@@ -35737,6 +35857,13 @@ function stage1_lower_lower_builtin(
     }
     when stage1_lower_runtime_builtin_arity(name) is {
         Option.some(value: arity) => {
+            return stage1_lower_lower_and_builtin(ctx, pos, name, name, arity, args)
+        }
+        Option.none => { }
+    }
+    when stage1_lower_native_intrinsic_lookup(name) is {
+        Option.some(value: info) => {
+            let (arity, _ret) = info
             return stage1_lower_lower_and_builtin(ctx, pos, name, name, arity, args)
         }
         Option.none => {
@@ -39422,6 +39549,22 @@ function stage1_lower_inferred_builtin_result(
     types: [Stage1LowerInferred],
     n: integer,
     slots: [integer]) -> Stage1LowerInferred {
+    when stage1_lower_native_intrinsic_lookup(name) is {
+        Option.some(value: info) => {
+            let (_arity, ret) = info
+            if ret == "integer" then {
+                return stage1_lower_inferred_basic("integer")
+            }
+            if ret == "boolean" then {
+                return stage1_lower_inferred_basic("boolean")
+            }
+            if ret == "unit" then {
+                return stage1_lower_inferred_basic("unit")
+            }
+            return Stage1LowerInferred.itop
+        }
+        Option.none => { }
+    }
     if name == "argument_integer" or name == "parse_integer" or name == "length" or name == "strings.length" then {
         return stage1_lower_inferred_basic("integer")
     }
@@ -44308,6 +44451,23 @@ function stage1_codegen_emit_program(prog: Stage1XirProgram) -> string {
 //   lookup_corrupt  metadata/content/size/hash/UTF-8 verification failed;
 //                   payload none; misses += 1 and corruptions += 1; the
 //                   corrupt `<root>/<kind>/<key>` directory is removed on a
+//                   later load/store; also raised when `input.meta` is
+//                   missing, unparsable or disagrees with the requested key
+//   lookup_invalidated  a recorded dependency hash no longer matches the
+//                   dependency file on disk; payload none; misses += 1 and
+//                   the stale entry directory is removed
+//
+// Persistent input metadata (`input.meta`, written beside `entry.meta` and
+// `content.bin` on every incremental store) records the serialized
+// `Stage1IncrementalInputMeta`: header `x-stage1-cache-input 1`, key, build
+// id, source hash, profile, target, flags, and dependency `(name, hash)`
+// pairs.  `incremental_store_*_with_deps` / `incremental_load_*_with_deps`
+// extend the key domain with the sorted dependency list (`stage1-incremental-
+// deps-v1`) and verify each dependency file hash on load;
+// `incremental_invalidate` removes one entry, `incremental_purge` removes all
+// key-shaped entries under `<root>/<kind>`, `incremental_has_entry` checks
+// entry.meta + content.bin + input.meta consistency without loading the
+// payload, and `incremental_read_input_meta` returns the persisted metadata.
 //                   best-effort basis so the next store starts clean.  This
 //                   treats corruption as a cache miss instead of a fatal
 //                   error and appends the cleanup outcome to the diagnostic.
@@ -45050,6 +45210,7 @@ choice Stage1IncrementalLookupStatus {
     lookup_hit,
     lookup_miss,
     lookup_corrupt,
+    lookup_invalidated,
 }
 
 // Inputs that fully determine an incremental compilation cache key.  `flags`
@@ -45105,6 +45266,28 @@ record Stage1IncrementalStoreResult {
     key: string,
     entry: Stage1CacheEntry,
     entry_path: string,
+}
+
+// One content dependency of an incremental cache entry.  `dep_name` is a
+// file path (or logical dependency name) and `dep_hash` is its 64-character
+// lowercase SHA-256 hex digest at store time.
+record Stage1IncrementalDependency {
+    dep_name: string,
+    dep_hash: string,
+}
+
+// Persisted metadata for an incremental entry (`input.meta`): the key inputs
+// that produced the entry key plus the dependency digests recorded at store
+// time.  Stored alongside `entry.meta` and `content.bin`; verified on every
+// load so stale or mismatched metadata is detected as corruption/invalidation.
+record Stage1IncrementalInputMeta {
+    im_key: string,
+    im_build_id: string,
+    im_source_hash: string,
+    im_profile: string,
+    im_target: string,
+    im_flags: [string],
+    im_deps: [Stage1IncrementalDependency],
 }
 
 // ---------------------------------------------------------------- incremental validation
@@ -45224,6 +45407,7 @@ function stage1_cache_incremental_status_text(status: Stage1IncrementalLookupSta
         Stage1IncrementalLookupStatus.lookup_hit => { return "hit" }
         Stage1IncrementalLookupStatus.lookup_miss => { return "miss" }
         Stage1IncrementalLookupStatus.lookup_corrupt => { return "corrupt" }
+        Stage1IncrementalLookupStatus.lookup_invalidated => { return "invalidated" }
     }
     return "unknown"
 }
@@ -45271,9 +45455,402 @@ function stage1_cache_incremental_entry_dir(cache: Stage1IncrementalCache, input
 
 // Stores raw bytes under the key derived from `input`.  Existing entries for
 // the same key are overwritten atomically-ish via the generic write helpers.
-function stage1_cache_incremental_store_bytes(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, data: Bytes) -> Result<Stage1IncrementalStoreResult, Stage1CacheError> {
+// ---------------------------------------------------------------- incremental metadata
+
+function stage1_cache_incremental_input_meta_path(dir: string) -> string {
+    return path.join([dir, "input.meta"])
+}
+
+function stage1_cache_incremental_hex_field(text: string) -> string {
+    return hex.encode(bytes.from_string(text))
+}
+
+function stage1_cache_incremental_unhex_field(text: string) -> Result<string, Stage1CacheError> {
+    when hex.decode(text) is {
+        Result.ok(value: data) => {
+            when bytes.to_string(data) is {
+                Result.ok(value: decoded) => { return Result.ok(value: decoded) }
+                Result.error(problem: e) => {
+                    return Result.error(problem: stage1_cache_error(
+                        kind: Stage1CacheErrorKind.cache_corrupt,
+                        message: "invalid cache input metadata: " + e.message))
+                }
+            }
+        }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_corrupt,
+                message: "invalid cache input metadata hex field: " + e.message))
+        }
+    }
+    return Result.error(problem: stage1_cache_error(
+        kind: Stage1CacheErrorKind.cache_corrupt,
+        message: "invalid cache input metadata"))
+}
+
+function stage1_cache_incremental_deps_validate(deps: [Stage1IncrementalDependency]) -> Result<unit, Stage1CacheError> {
+    let mutable i = 0
+    while i < deps.length() {
+        let dep = deps[i]
+        if dep.dep_name == "" then {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_invalid_argument,
+                message: "incremental cache dependency at index " + string(i) + " must have a non-empty name"))
+        }
+        when stage1_cache_validate_hash(dep.dep_hash) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: _) => {
+                return Result.error(problem: stage1_cache_error(
+                    kind: Stage1CacheErrorKind.cache_invalid_argument,
+                    message: "incremental cache dependency `" + dep.dep_name
+                        + "` hash must be " + string(STAGE1_CACHE_HASH_HEX_SIZE)
+                        + " lowercase hexadecimal characters"))
+            }
+        }
+        i += 1
+    }
+    return Result.ok(value: ())
+}
+
+// Key for an incremental entry with content dependencies.  With no
+// dependencies this is exactly `incremental_key_from(input)`; otherwise the
+// dependency list is folded into the length-prefixed key fields under the
+// domain `stage1-incremental-deps-v1`.
+function stage1_cache_incremental_key_with_deps(input: Stage1IncrementalKeyInput, deps: [Stage1IncrementalDependency]) -> string {
+    if deps.length() == 0 then {
+        return stage1_cache_incremental_key_from(input)
+    }
+    let mutable fields = stage1_cache_incremental_key_field_list(input)
+    fields.push("deps")
+    fields.push(string(deps.length()))
+    let mutable i = 0
+    while i < deps.length() {
+        fields.push(deps[i].dep_name)
+        fields.push(deps[i].dep_hash)
+        i += 1
+    }
+    return stage1_cache_key_from_fields("stage1-incremental-deps-v1", fields)
+}
+
+function stage1_cache_incremental_key_with_deps_checked(input: Stage1IncrementalKeyInput, deps: [Stage1IncrementalDependency]) -> Result<string, Stage1CacheError> {
+    when stage1_cache_incremental_input_validate(input) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    when stage1_cache_incremental_deps_validate(deps) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    return Result.ok(value: stage1_cache_incremental_key_with_deps(input, deps))
+}
+
+function stage1_cache_incremental_input_meta_from(input: Stage1IncrementalKeyInput, key: string, deps: [Stage1IncrementalDependency]) -> Stage1IncrementalInputMeta {
+    return Stage1IncrementalInputMeta(
+        im_key: key,
+        im_build_id: input.compiler_build_id,
+        im_source_hash: input.source_hash,
+        im_profile: input.profile,
+        im_target: input.target,
+        im_flags: input.flags,
+        im_deps: deps)
+}
+
+function stage1_cache_incremental_input_meta_serialize(meta: Stage1IncrementalInputMeta) -> Result<string, Stage1CacheError> {
+    when stage1_cache_validate_key(meta.im_key) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    when stage1_cache_validate_hash(meta.im_source_hash) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable out = new_string_builder()
+    out.append("x-stage1-cache-input 1\n")
+    out.append("key ")
+    out.append(meta.im_key)
+    out.append("\nbuild ")
+    out.append(stage1_cache_incremental_hex_field(meta.im_build_id))
+    out.append("\nsource ")
+    out.append(meta.im_source_hash)
+    out.append("\nprofile ")
+    out.append(stage1_cache_incremental_hex_field(meta.im_profile))
+    out.append("\ntarget ")
+    out.append(stage1_cache_incremental_hex_field(meta.im_target))
+    out.append("\nflags ")
+    out.append(string(meta.im_flags.length()))
+    out.append("\n")
+    let mutable i = 0
+    while i < meta.im_flags.length() {
+        out.append("flag ")
+        out.append(stage1_cache_incremental_hex_field(meta.im_flags[i]))
+        out.append("\n")
+        i += 1
+    }
+    out.append("deps ")
+    out.append(string(meta.im_deps.length()))
+    out.append("\n")
+    i = 0
+    while i < meta.im_deps.length() {
+        out.append("dep ")
+        out.append(stage1_cache_incremental_hex_field(meta.im_deps[i].dep_name))
+        out.append(" ")
+        out.append(meta.im_deps[i].dep_hash)
+        out.append("\n")
+        i += 1
+    }
+    return Result.ok(value: out.to_string())
+}
+
+function stage1_cache_incremental_input_meta_field(lines: [string], index: integer, prefix: string, field_name: string) -> Result<string, Stage1CacheError> {
+    if index < 0 or index >= lines.length() then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_corrupt,
+            message: "invalid cache input metadata: missing `" + field_name + "` field"))
+    }
+    when stage1_cache_line_value(lines[index], prefix) is {
+        Option.some(value: value) => { return Result.ok(value: value) }
+        Option.none => { }
+    }
+    return Result.error(problem: stage1_cache_error(
+        kind: Stage1CacheErrorKind.cache_corrupt,
+        message: "invalid cache input metadata: missing `" + field_name + "` field"))
+}
+
+function stage1_cache_incremental_input_meta_parse(text: string) -> Result<Stage1IncrementalInputMeta, Stage1CacheError> {
+    let lines = strings.lines(text)
+    if lines.length() < 8 then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_corrupt,
+            message: "invalid cache input metadata: expected at least 8 lines, got " + string(lines.length())))
+    }
+    let header_prefix = "x-stage1-cache-input "
+    if not strings.starts_with(lines[0], header_prefix) then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_corrupt,
+            message: "invalid cache input metadata: missing `x-stage1-cache-input` header"))
+    }
+    let version_text = lines[0][from header_prefix.length() until lines[0].length()]
+    if version_text != "1" then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_unsupported_format,
+            message: "unsupported cache input metadata version `" + version_text + "` (expected `1`)"))
+    }
     let mutable key = ""
-    when stage1_cache_incremental_key_checked(input) is {
+    when stage1_cache_incremental_input_meta_field(lines, 1, "key ", "key") is {
+        Result.ok(value: value) => { key = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable build_hex = ""
+    when stage1_cache_incremental_input_meta_field(lines, 2, "build ", "build") is {
+        Result.ok(value: value) => { build_hex = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable source_hash = ""
+    when stage1_cache_incremental_input_meta_field(lines, 3, "source ", "source") is {
+        Result.ok(value: value) => { source_hash = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable profile_hex = ""
+    when stage1_cache_incremental_input_meta_field(lines, 4, "profile ", "profile") is {
+        Result.ok(value: value) => { profile_hex = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable target_hex = ""
+    when stage1_cache_incremental_input_meta_field(lines, 5, "target ", "target") is {
+        Result.ok(value: value) => { target_hex = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable flags_text = ""
+    when stage1_cache_incremental_input_meta_field(lines, 6, "flags ", "flags") is {
+        Result.ok(value: value) => { flags_text = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable flag_count = 0
+    when stage1_cache_parse_size(flags_text) is {
+        Option.some(value: parsed) => { flag_count = parsed }
+        Option.none => {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_corrupt,
+                message: "invalid cache input metadata: invalid `flags` count `" + flags_text + "`"))
+        }
+    }
+    let deps_index = 7 + flag_count
+    if deps_index >= lines.length() then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_corrupt,
+            message: "invalid cache input metadata: truncated flag list"))
+    }
+    let mutable deps_text = ""
+    when stage1_cache_incremental_input_meta_field(lines, deps_index, "deps ", "deps") is {
+        Result.ok(value: value) => { deps_text = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable dep_count = 0
+    when stage1_cache_parse_size(deps_text) is {
+        Option.some(value: parsed) => { dep_count = parsed }
+        Option.none => {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_corrupt,
+                message: "invalid cache input metadata: invalid `deps` count `" + deps_text + "`"))
+        }
+    }
+    if lines.length() != deps_index + 1 + dep_count then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_corrupt,
+            message: "invalid cache input metadata: expected " + string(deps_index + 1 + dep_count)
+                + " lines, got " + string(lines.length())))
+    }
+    let mutable flags: [string] = []
+    let mutable fi = 0
+    while fi < flag_count {
+        let mutable flag_hex = ""
+        when stage1_cache_incremental_input_meta_field(lines, 7 + fi, "flag ", "flag") is {
+            Result.ok(value: value) => { flag_hex = value }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
+        when stage1_cache_incremental_unhex_field(flag_hex) is {
+            Result.ok(value: decoded) => { flags.push(decoded) }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
+        fi += 1
+    }
+    let mutable deps: [Stage1IncrementalDependency] = []
+    let mutable di = 0
+    while di < dep_count {
+        let line = lines[deps_index + 1 + di]
+        let parts = strings.split(line, " ")
+        if parts.length() != 3 or parts[0] != "dep" then {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_corrupt,
+                message: "invalid cache input metadata: malformed dependency line `" + line + "`"))
+        }
+        let mutable dep_name = ""
+        when stage1_cache_incremental_unhex_field(parts[1]) is {
+            Result.ok(value: decoded) => { dep_name = decoded }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
+        when stage1_cache_validate_hash(parts[2]) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: _) => {
+                return Result.error(problem: stage1_cache_error(
+                    kind: Stage1CacheErrorKind.cache_corrupt,
+                    message: "invalid cache input metadata: malformed dependency hash `" + parts[2] + "`"))
+            }
+        }
+        deps.push(Stage1IncrementalDependency(dep_name: dep_name, dep_hash: parts[2]))
+        di += 1
+    }
+    let mutable build_id = ""
+    when stage1_cache_incremental_unhex_field(build_hex) is {
+        Result.ok(value: decoded) => { build_id = decoded }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable profile = ""
+    when stage1_cache_incremental_unhex_field(profile_hex) is {
+        Result.ok(value: decoded) => { profile = decoded }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable target = ""
+    when stage1_cache_incremental_unhex_field(target_hex) is {
+        Result.ok(value: decoded) => { target = decoded }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    when stage1_cache_validate_key(key) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_corrupt,
+                message: "invalid cache input metadata: " + e.message))
+        }
+    }
+    when stage1_cache_validate_hash(source_hash) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_corrupt,
+                message: "invalid cache input metadata: " + e.message))
+        }
+    }
+    return Result.ok(value: Stage1IncrementalInputMeta(
+        im_key: key,
+        im_build_id: build_id,
+        im_source_hash: source_hash,
+        im_profile: profile,
+        im_target: target,
+        im_flags: flags,
+        im_deps: deps))
+}
+
+function stage1_cache_incremental_string_lists_equal(a: [string], b: [string]) -> boolean {
+    if a.length() != b.length() then {
+        return false
+    }
+    let mutable i = 0
+    while i < a.length() {
+        if a[i] != b[i] then {
+            return false
+        }
+        i += 1
+    }
+    return true
+}
+
+function stage1_cache_incremental_deps_equal(a: [Stage1IncrementalDependency], b: [Stage1IncrementalDependency]) -> boolean {
+    if a.length() != b.length() then {
+        return false
+    }
+    let mutable i = 0
+    while i < a.length() {
+        if a[i].dep_name != b[i].dep_name or a[i].dep_hash != b[i].dep_hash then {
+            return false
+        }
+        i += 1
+    }
+    return true
+}
+
+function stage1_cache_incremental_input_meta_matches(meta: Stage1IncrementalInputMeta, input: Stage1IncrementalKeyInput, key: string, deps: [Stage1IncrementalDependency]) -> boolean {
+    if meta.im_key != key then {
+        return false
+    }
+    if meta.im_build_id != input.compiler_build_id then {
+        return false
+    }
+    if meta.im_source_hash != input.source_hash then {
+        return false
+    }
+    if meta.im_profile != input.profile then {
+        return false
+    }
+    if meta.im_target != input.target then {
+        return false
+    }
+    if not stage1_cache_incremental_string_lists_equal(meta.im_flags, input.flags) then {
+        return false
+    }
+    return stage1_cache_incremental_deps_equal(meta.im_deps, deps)
+}
+
+function stage1_cache_incremental_write_input_meta(entry_dir: string, meta: Stage1IncrementalInputMeta) -> Result<unit, Stage1CacheError> {
+    let mutable meta_text = ""
+    when stage1_cache_incremental_input_meta_serialize(meta) is {
+        Result.ok(value: value) => { meta_text = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    return stage1_cache_write_file_atomic(
+        stage1_cache_incremental_input_meta_path(entry_dir),
+        bytes.from_string(meta_text),
+        "cache input metadata")
+}
+
+// ---------------------------------------------------------------- incremental store
+
+// Stores raw bytes under the key derived from `input` and `deps`, and
+// persists `input.meta` (key inputs + dependency digests) next to the entry
+// metadata and content.
+function stage1_cache_incremental_store_bytes_with_deps(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, deps: [Stage1IncrementalDependency], data: Bytes) -> Result<Stage1IncrementalStoreResult, Stage1CacheError> {
+    let mutable key = ""
+    when stage1_cache_incremental_key_with_deps_checked(input, deps) is {
         Result.ok(value: value) => { key = value }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
@@ -45284,6 +45861,11 @@ function stage1_cache_incremental_store_bytes(mutable cache: Stage1IncrementalCa
     }
     when stage1_cache_write_bytes(cache.root, cache.kind, key, data) is {
         Result.ok(value: written) => {
+            let meta = stage1_cache_incremental_input_meta_from(input, key, deps)
+            when stage1_cache_incremental_write_input_meta(entry_dir, meta) is {
+                Result.ok(value: _) => { }
+                Result.error(problem: e) => { return Result.error(problem: e) }
+            }
             cache.writes += 1
             return Result.ok(value: Stage1IncrementalStoreResult(
                 key: key,
@@ -45297,9 +45879,19 @@ function stage1_cache_incremental_store_bytes(mutable cache: Stage1IncrementalCa
         message: "incremental store bytes: unreachable"))
 }
 
+function stage1_cache_incremental_store_bytes(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, data: Bytes) -> Result<Stage1IncrementalStoreResult, Stage1CacheError> {
+    let mutable no_deps: [Stage1IncrementalDependency] = []
+    return stage1_cache_incremental_store_bytes_with_deps(cache, input, no_deps, data)
+}
+
 // Stores UTF-8 text byte-exactly (no BOM or newline translation).
+function stage1_cache_incremental_store_text_with_deps(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, deps: [Stage1IncrementalDependency], text: string) -> Result<Stage1IncrementalStoreResult, Stage1CacheError> {
+    return stage1_cache_incremental_store_bytes_with_deps(cache, input, deps, bytes.from_string(text))
+}
+
 function stage1_cache_incremental_store_text(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, text: string) -> Result<Stage1IncrementalStoreResult, Stage1CacheError> {
-    return stage1_cache_incremental_store_bytes(cache, input, bytes.from_string(text))
+    let mutable no_deps: [Stage1IncrementalDependency] = []
+    return stage1_cache_incremental_store_text_with_deps(cache, input, no_deps, text)
 }
 
 // ---------------------------------------------------------------- incremental load
@@ -45329,13 +45921,80 @@ function stage1_cache_incremental_corrupt_diagnostic(mutable cache: Stage1Increm
         message: message)
 }
 
-// Loads raw bytes and verifies metadata, size and SHA-256.  Missing and
-// corrupt entries are returned as `Result.ok` with `payload: Option.none` and
-// a diagnostic (`lookup_miss` / `lookup_corrupt`); corrupt entries are purged.
-// Invalid arguments and I/O failures return `Result.error`.
-function stage1_cache_incremental_load_bytes(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput) -> Result<Stage1IncrementalLookupBytes, Stage1CacheError> {
+// Verifies `input.meta` for an entry whose content already passed the
+// entry.meta/content SHA-256 checks, then checks dependency freshness.
+// Returns Ok(Some(diag)) when the entry must be treated as corrupt or
+// invalidated (the entry directory has already been removed and counters
+// updated), Ok(None) when the entry is valid, or Error for I/O failures.
+function stage1_cache_incremental_verify_entry(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, deps: [Stage1IncrementalDependency], key: string, entry_dir: string) -> Result<Option<Stage1IncrementalDiagnostic>, Stage1CacheError> {
+    let meta_path = stage1_cache_incremental_input_meta_path(entry_dir)
+    if not filesystem.exists(meta_path) then {
+        let diag = stage1_cache_incremental_corrupt_diagnostic(
+            cache, key, entry_dir, "missing cache input metadata `" + meta_path + "`")
+        return Result.ok(value: Option.some(value: diag))
+    }
+    let mutable text = ""
+    when filesystem.read_text(meta_path) is {
+        Result.ok(value: value) => { text = value }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_io_error(
+                "read cache input metadata `" + meta_path + "`", e))
+        }
+    }
+    let mutable meta = Stage1IncrementalInputMeta(
+        im_key: "", im_build_id: "", im_source_hash: "", im_profile: "",
+        im_target: "", im_flags: [], im_deps: [])
+    when stage1_cache_incremental_input_meta_parse(text) is {
+        Result.ok(value: parsed) => { meta = parsed }
+        Result.error(problem: e) => {
+            let diag = stage1_cache_incremental_corrupt_diagnostic(
+                cache, key, entry_dir, e.message + " in `" + meta_path + "`")
+            return Result.ok(value: Option.some(value: diag))
+        }
+    }
+    if not stage1_cache_incremental_input_meta_matches(meta, input, key, deps) then {
+        let diag = stage1_cache_incremental_corrupt_diagnostic(
+            cache, key, entry_dir, "cache input metadata mismatch in `" + meta_path + "`")
+        return Result.ok(value: Option.some(value: diag))
+    }
+    let mutable di = 0
+    while di < deps.length() {
+        let dep = deps[di]
+        if not stage1_cache_file_matches_hash(dep.dep_name, dep.dep_hash) then {
+            let mutable message = "dependency `" + dep.dep_name + "` changed (expected " + dep.dep_hash + ")"
+            if filesystem.exists(entry_dir) then {
+                when filesystem.remove_all(entry_dir) is {
+                    Result.ok(value: _) => {
+                        message = message + " (stale entry removed)"
+                    }
+                    Result.error(problem: cleanup) => {
+                        message = message + " (stale entry cleanup failed: " + cleanup.message + ")"
+                    }
+                }
+            }
+            cache.misses += 1
+            let diag = Stage1IncrementalDiagnostic(
+                status: Stage1IncrementalLookupStatus.lookup_invalidated,
+                kind: cache.kind,
+                key: key,
+                entry_path: entry_dir,
+                message: message)
+            return Result.ok(value: Option.some(value: diag))
+        }
+        di += 1
+    }
+    return Result.ok(value: Option.none)
+}
+
+// Loads raw bytes and verifies metadata, size, SHA-256, persisted input
+// metadata and dependency freshness.  Missing and corrupt entries are
+// returned as `Result.ok` with `payload: Option.none` and a diagnostic
+// (`lookup_miss` / `lookup_corrupt` / `lookup_invalidated`); corrupt and
+// stale entries are purged.  Invalid arguments and I/O failures return
+// `Result.error`.
+function stage1_cache_incremental_load_bytes_with_deps(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, deps: [Stage1IncrementalDependency]) -> Result<Stage1IncrementalLookupBytes, Stage1CacheError> {
     let mutable key = ""
-    when stage1_cache_incremental_key_checked(input) is {
+    when stage1_cache_incremental_key_with_deps_checked(input, deps) is {
         Result.ok(value: value) => { key = value }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
@@ -45346,6 +46005,19 @@ function stage1_cache_incremental_load_bytes(mutable cache: Stage1IncrementalCac
     }
     when stage1_cache_read_bytes(cache.root, cache.kind, key) is {
         Result.ok(value: data) => {
+            when stage1_cache_incremental_verify_entry(cache, input, deps, key, entry_dir) is {
+                Result.ok(value: maybe_diag) => {
+                    when maybe_diag is {
+                        Option.some(value: diag) => {
+                            return Result.ok(value: Stage1IncrementalLookupBytes(
+                                diagnostic: diag,
+                                payload: Option.none))
+                        }
+                        Option.none => { }
+                    }
+                }
+                Result.error(problem: e) => { return Result.error(problem: e) }
+            }
             cache.hits += 1
             let diag = Stage1IncrementalDiagnostic(
                 status: Stage1IncrementalLookupStatus.lookup_hit,
@@ -45394,11 +46066,16 @@ function stage1_cache_incremental_load_bytes(mutable cache: Stage1IncrementalCac
         message: "incremental load bytes: unreachable"))
 }
 
+function stage1_cache_incremental_load_bytes(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput) -> Result<Stage1IncrementalLookupBytes, Stage1CacheError> {
+    let mutable no_deps: [Stage1IncrementalDependency] = []
+    return stage1_cache_incremental_load_bytes_with_deps(cache, input, no_deps)
+}
+
 // Loads verified content as UTF-8 text.  Invalid UTF-8 stored in an otherwise
 // intact entry is treated and purged as a corrupt miss.
-function stage1_cache_incremental_load_text(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput) -> Result<Stage1IncrementalLookupText, Stage1CacheError> {
+function stage1_cache_incremental_load_text_with_deps(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput, deps: [Stage1IncrementalDependency]) -> Result<Stage1IncrementalLookupText, Stage1CacheError> {
     let mutable key = ""
-    when stage1_cache_incremental_key_checked(input) is {
+    when stage1_cache_incremental_key_with_deps_checked(input, deps) is {
         Result.ok(value: value) => { key = value }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
@@ -45409,6 +46086,19 @@ function stage1_cache_incremental_load_text(mutable cache: Stage1IncrementalCach
     }
     when stage1_cache_read_text(cache.root, cache.kind, key) is {
         Result.ok(value: text) => {
+            when stage1_cache_incremental_verify_entry(cache, input, deps, key, entry_dir) is {
+                Result.ok(value: maybe_diag) => {
+                    when maybe_diag is {
+                        Option.some(value: diag) => {
+                            return Result.ok(value: Stage1IncrementalLookupText(
+                                diagnostic: diag,
+                                payload: Option.none))
+                        }
+                        Option.none => { }
+                    }
+                }
+                Result.error(problem: e) => { return Result.error(problem: e) }
+            }
             cache.hits += 1
             let diag = Stage1IncrementalDiagnostic(
                 status: Stage1IncrementalLookupStatus.lookup_hit,
@@ -45455,6 +46145,152 @@ function stage1_cache_incremental_load_text(mutable cache: Stage1IncrementalCach
     return Result.error(problem: stage1_cache_error(
         kind: Stage1CacheErrorKind.cache_io_failure,
         message: "incremental load text: unreachable"))
+}
+
+function stage1_cache_incremental_load_text(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput) -> Result<Stage1IncrementalLookupText, Stage1CacheError> {
+    let mutable no_deps: [Stage1IncrementalDependency] = []
+    return stage1_cache_incremental_load_text_with_deps(cache, input, no_deps)
+}
+
+// ---------------------------------------------------------------- invalidation / purge
+
+// Removes the entry for `input` (no dependencies) if present.  Returns true
+// when an entry directory was removed, false when there was nothing to remove.
+function stage1_cache_incremental_invalidate(mutable cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput) -> Result<boolean, Stage1CacheError> {
+    let mutable key = ""
+    when stage1_cache_incremental_key_checked(input) is {
+        Result.ok(value: value) => { key = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable entry_dir = ""
+    when stage1_cache_dir(cache.root, cache.kind, key) is {
+        Result.ok(value: value) => { entry_dir = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    if not filesystem.exists(entry_dir) then {
+        return Result.ok(value: false)
+    }
+    when filesystem.remove_all(entry_dir) is {
+        Result.ok(value: _) => { return Result.ok(value: true) }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_io_error(
+                "remove cache entry `" + entry_dir + "`", e))
+        }
+    }
+    return Result.ok(value: false)
+}
+
+// Removes every key-shaped entry directory under `<root>/<kind>` and returns
+// the number of removed entries.
+function stage1_cache_incremental_purge(mutable cache: Stage1IncrementalCache) -> Result<integer, Stage1CacheError> {
+    if cache.root == "" then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_invalid_argument,
+            message: "incremental cache root must not be empty"))
+    }
+    when stage1_cache_validate_kind(cache.kind) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let kind_dir = path.join([cache.root, cache.kind])
+    if not filesystem.exists(kind_dir) then {
+        return Result.ok(value: 0)
+    }
+    let mutable entries: [DirEntry] = []
+    when filesystem.list_directory(kind_dir) is {
+        Result.ok(value: listed) => { entries = listed }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_io_error(
+                "list cache directory `" + kind_dir + "`", e))
+        }
+    }
+    let mutable removed = 0
+    let mutable i = 0
+    while i < entries.length() {
+        let entry = entries[i]
+        if entry.is_directory and stage1_cache_is_lower_hex(entry.name, STAGE1_CACHE_KEY_HEX_SIZE) then {
+            let entry_dir = path.join([kind_dir, entry.name])
+            when filesystem.remove_all(entry_dir) is {
+                Result.ok(value: _) => { removed += 1 }
+                Result.error(problem: e) => {
+                    return Result.error(problem: stage1_cache_io_error(
+                        "remove cache entry `" + entry_dir + "`", e))
+                }
+            }
+        }
+        i += 1
+    }
+    return Result.ok(value: removed)
+}
+
+// True when a complete, metadata-consistent entry exists for `input` (no
+// dependencies).  Corrupt or mismatched metadata reports false.
+function stage1_cache_incremental_has_entry(cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput) -> Result<boolean, Stage1CacheError> {
+    let mutable key = ""
+    when stage1_cache_incremental_key_checked(input) is {
+        Result.ok(value: value) => { key = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable entry_dir = ""
+    when stage1_cache_dir(cache.root, cache.kind, key) is {
+        Result.ok(value: value) => { entry_dir = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    if not filesystem.is_file(stage1_cache_metadata_path(entry_dir)) then {
+        return Result.ok(value: false)
+    }
+    if not filesystem.is_file(stage1_cache_data_path(entry_dir)) then {
+        return Result.ok(value: false)
+    }
+    let meta_path = stage1_cache_incremental_input_meta_path(entry_dir)
+    if not filesystem.is_file(meta_path) then {
+        return Result.ok(value: false)
+    }
+    let mutable text = ""
+    when filesystem.read_text(meta_path) is {
+        Result.ok(value: value) => { text = value }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_io_error(
+                "read cache input metadata `" + meta_path + "`", e))
+        }
+    }
+    when stage1_cache_incremental_input_meta_parse(text) is {
+        Result.ok(value: meta) => {
+            let mutable no_deps: [Stage1IncrementalDependency] = []
+            return Result.ok(value: stage1_cache_incremental_input_meta_matches(meta, input, key, no_deps))
+        }
+        Result.error(problem: _) => { return Result.ok(value: false) }
+    }
+    return Result.ok(value: false)
+}
+
+// Reads and parses the persisted `input.meta` for `input` (no dependencies).
+function stage1_cache_incremental_read_input_meta(cache: Stage1IncrementalCache, input: Stage1IncrementalKeyInput) -> Result<Stage1IncrementalInputMeta, Stage1CacheError> {
+    let mutable key = ""
+    when stage1_cache_incremental_key_checked(input) is {
+        Result.ok(value: value) => { key = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let mutable entry_dir = ""
+    when stage1_cache_dir(cache.root, cache.kind, key) is {
+        Result.ok(value: value) => { entry_dir = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let meta_path = stage1_cache_incremental_input_meta_path(entry_dir)
+    if not filesystem.exists(meta_path) then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_missing,
+            message: "cache input metadata not found: `" + meta_path + "`"))
+    }
+    let mutable text = ""
+    when filesystem.read_text(meta_path) is {
+        Result.ok(value: value) => { text = value }
+        Result.error(problem: e) => {
+            return Result.error(problem: stage1_cache_io_error(
+                "read cache input metadata `" + meta_path + "`", e))
+        }
+    }
+    return stage1_cache_incremental_input_meta_parse(text)
 }
 
 // ---- end bundled copy of src/stage1_cache.x ----
@@ -45745,8 +46581,33 @@ function stage1_cache_incremental_load_text(mutable cache: Stage1IncrementalCach
 //     length out of scalar byte loops (`while i < s.length()`).  The pass
 //     runs to a bounded fixed point (4 rounds) so chains of invariant
 //     instructions hoist together.
-//   - No SSA/MIR, SROA, inlining, strength reduction, boundary-check
-//     elimination or TCO here; those belong to later Phase 2 work.
+//   - Strength reduction (release only, `strength_reduce` pass): statically
+//     int `x / d` and `x % d` with a known block-local constant divisor
+//     d = +/-2^k (k in 1..62; -1 and INT64_MIN excluded) become non-trapping
+//     shift/mask/add/sub sequences with fresh int temporaries appended after
+//     the function's existing slots; `x * 2` becomes `x + x` (checked add
+//     traps exactly when checked mul by 2 overflows).  Checked `x * 2^k`
+//     for k > 1 is not rewritten to `<<` because `<<` wraps on overflow
+//     while checked `*` traps.  The divisor constant is tracked block-locally
+//     from `i_const_int` definitions and cross-block only for slots defined
+//     by exactly one `i_const_int` in the function.  Fresh temporaries carry
+//     no static kind metadata (`sk_unknown`), so codegen uses the generic
+//     boxed helpers whose checked semantics and panic messages match the
+//     fast paths.  Fresh slots are appended to `xnslots` (and init_slots for
+//     the global init body); existing slot numbering is unchanged.
+//   - Small-function inlining (release only, `inline` pass): calls
+//     `i_call(dst, name, args)` to straight-line callees of at most 6
+//     instructions with a single value-returning `i_return`, known scalar
+//     kinds for every instruction, no labels/control flow/throws/calls, and
+//     1..4 call sites in the program are cloned into the caller with fresh
+//     slots appended after the caller's slots (cloned slots inherit the
+//     callee's static scalar kinds); arguments are copied into cloned
+//     parameter slots, callee instructions are remapped by the slot offset,
+//     and the returned slot is copied into `dst`.  Trap behavior is
+//     preserved exactly (the same checked operations execute at the call
+//     site).  Non-scalar/boxed/effectful callees are not inlined.
+//   - No SSA/MIR, SROA, boundary-check elimination or TCO here; those belong
+//     to the MIR/SSA pipeline modules.
 
 
 
@@ -49097,6 +49958,678 @@ function stage1_opt_branch_body(body: [Stage1XirInstr], kinds: [Stage1XirScalarK
     return Stage1OptBodyResult(body: out, changed: changed)
 }
 
+// ---------------------------------------------------------------- strength reduction (int power-of-two div/rem, mul 2)
+
+// Stage1 strength reduction for statically typed int binary operations whose
+// divisor is a known power of two (|d| = 2^k, k in 1..62; d = -1 and
+// INT64_MIN are excluded).  Every replacement sequence preserves the checked
+// int64 semantics of the generic fast path (`div` / `rem` in
+// stage1_codegen.x): the divisor is non-zero and not -1, so neither division
+// by zero nor INT64_MIN / -1 can occur, and the bias formula
+//   bias = (x >> 63) & (|d| - 1)
+// makes `x + bias` overflow-free for every int64 x (x >= 0 adds 0, x < 0 adds
+// at most 2^62 - 1 and stays <= 2^62 - 2), so no replacement trap is
+// introduced.  For x / d: q = (x + bias) >> k, negated when d < 0; since
+// |q| <= 2^62 the negation cannot trap.  For x % d: r = ((x + bias) & (|d| -
+// 1)) - bias.  `x * 2` becomes `x + x` (checked add traps exactly when
+// checked mul by 2 overflows).  Checked `x * 2^k` for k > 1 is deliberately
+// NOT rewritten to `<<`: the `<<` fast path wraps on overflow while `*`
+// traps.
+//
+// The divisor constant is tracked block-locally (`i_const_int` definitions,
+// killed at labels and on any redefinition of the slot) and cross-block for
+// slots that are `i_const_int` in exactly one position of the function and
+// never otherwise defined.  Replacement uses fresh int temporaries appended
+// to the body; the caller extends `xslot_kinds`/`xnslots` when the pass
+// reports `fresh_slots`.  The pass is idempotent: rewritten operations never
+// match again (their operands are non-const ints and the op is `>>`, `&`, `+`,
+// `-`, `*`).
+
+record Stage1OptStrengthResult {
+    body: [Stage1XirInstr],
+    changed: boolean,
+    fresh_slots: integer,
+}
+
+function stage1_opt_sr_is_pow2(d: integer) -> boolean {
+    if d < 2 then {
+        return false
+    }
+    return (d & (d - 1)) == 0
+}
+
+function stage1_opt_sr_pow2_log2(d: integer) -> integer {
+    let mutable k = 0
+    let mutable v = d
+    while v > 1 {
+        v = v >> 1
+        k += 1
+    }
+    return k
+}
+
+function stage1_opt_sr_int64_min() -> integer {
+    return stage1_opt_int64_min()
+}
+
+function stage1_opt_sr_int_const_instr(dst: integer, value: integer) -> Stage1XirInstr {
+    return Stage1XirInstr.i_const_int(payload: Stage1XirConstInt(dst: dst, value: value))
+}
+
+function stage1_opt_sr_div_seq(mutable fresh: [integer], base: integer, dst: integer, x: integer, d: integer, k: integer, negative: boolean) -> [Stage1XirInstr] {
+    let mutable out: [Stage1XirInstr] = []
+    let c63 = base + fresh.length()
+    fresh.push(0)
+    let t_sign = base + fresh.length()
+    fresh.push(0)
+    let c_mask = base + fresh.length()
+    fresh.push(0)
+    let t_bias = base + fresh.length()
+    fresh.push(0)
+    let t_sum = base + fresh.length()
+    fresh.push(0)
+    let c_k = base + fresh.length()
+    fresh.push(0)
+    out.push(stage1_opt_sr_int_const_instr(c63, 63))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_sign, op: ">>", left: x, right: c63)))
+    out.push(stage1_opt_sr_int_const_instr(c_mask, d - 1))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_bias, op: "&", left: t_sign, right: c_mask)))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_sum, op: "+", left: x, right: t_bias)))
+    out.push(stage1_opt_sr_int_const_instr(c_k, k))
+    if negative then {
+        let t_q = base + fresh.length()
+        fresh.push(0)
+        out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_q, op: ">>", left: t_sum, right: c_k)))
+        out.push(Stage1XirInstr.i_unary(payload: Stage1XirUnary(dst: dst, op: "-", src: t_q)))
+    } else {
+        out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: dst, op: ">>", left: t_sum, right: c_k)))
+    }
+    return out
+}
+
+function stage1_opt_sr_rem_seq(mutable fresh: [integer], base: integer, dst: integer, x: integer, d: integer) -> [Stage1XirInstr] {
+    let mutable out: [Stage1XirInstr] = []
+    let c63 = base + fresh.length()
+    fresh.push(0)
+    let t_sign = base + fresh.length()
+    fresh.push(0)
+    let c_mask = base + fresh.length()
+    fresh.push(0)
+    let t_bias = base + fresh.length()
+    fresh.push(0)
+    let t_sum = base + fresh.length()
+    fresh.push(0)
+    let t_low = base + fresh.length()
+    fresh.push(0)
+    out.push(stage1_opt_sr_int_const_instr(c63, 63))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_sign, op: ">>", left: x, right: c63)))
+    out.push(stage1_opt_sr_int_const_instr(c_mask, d - 1))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_bias, op: "&", left: t_sign, right: c_mask)))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_sum, op: "+", left: x, right: t_bias)))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: t_low, op: "&", left: t_sum, right: c_mask)))
+    out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: dst, op: "-", left: t_low, right: t_bias)))
+    return out
+}
+
+// Count definitions per slot across the body; returns a list of definition
+// counts (slots >= list length count as 0 when looked up via helper).
+function stage1_opt_sr_append_defs(ud: Stage1OptUsesDefs, mutable defs: [integer]) -> [integer] {
+    let mutable di = 0
+    while di < ud.defs.length() {
+        let d = ud.defs[di]
+        if d >= 0 and d < defs.length() then {
+            defs[d] += 1
+        }
+        di += 1
+    }
+    return defs
+}
+
+function stage1_opt_strength_reduce_body(body: [Stage1XirInstr], kinds: [Stage1XirScalarKind]) -> Stage1OptStrengthResult {
+    let nslots = kinds.length()
+    let mutable def_counts: [integer] = []
+    let mutable i = 0
+    while i < nslots {
+        def_counts.push(0)
+        i += 1
+    }
+    i = 0
+    while i < body.length() {
+        let ud = stage1_opt_uses_defs(body[i])
+        def_counts = stage1_opt_sr_append_defs(ud, def_counts)
+        i += 1
+    }
+    // Single constant-int definitions that are never otherwise defined.
+    let mutable ghas: [boolean] = []
+    let mutable gval: [integer] = []
+    i = 0
+    while i < nslots {
+        ghas.push(false)
+        gval.push(0)
+        i += 1
+    }
+    i = 0
+    while i < body.length() {
+        when body[i] is {
+            Stage1XirInstr.i_const_int(payload: p) => {
+                if p.dst >= 0 and p.dst < nslots and def_counts[p.dst] == 1 then {
+                    ghas[p.dst] = true
+                    gval[p.dst] = p.value
+                }
+            }
+            _ => { }
+        }
+        i += 1
+    }
+    let mutable local_const: {integer: integer} = {}
+    let mutable out: [Stage1XirInstr] = []
+    let mutable fresh: [integer] = []
+    let mutable changed = false
+    i = 0
+    while i < body.length() {
+        let instr = body[i]
+        let mutable handled = false
+        when instr is {
+            Stage1XirInstr.i_label(label: _label) => {
+                maps.clear(local_const)
+            }
+            Stage1XirInstr.i_const_int(payload: p) => {
+                maps.set(local_const, p.dst, p.value)
+            }
+            Stage1XirInstr.i_binary(payload: p) => {
+                let kd = stage1_opt_kind_code(stage1_opt_kind_at(kinds, p.dst))
+                let kl = stage1_opt_kind_code(stage1_opt_kind_at(kinds, p.left))
+                let kr = stage1_opt_kind_code(stage1_opt_kind_at(kinds, p.right))
+                if kd == 1 and kl == 1 and kr == 1 then {
+                    let op = p.op
+                    if op == "/" or op == "%" or op == "*" then {
+                        let lknown = maps.contains_key(local_const, p.left) or ghas[p.left]
+                        let mutable rknown = false
+                        let mutable rv = 0
+                        when maps.get(local_const, p.right) is {
+                            Option.some(value: cv) => { rknown = true; rv = cv }
+                            Option.none => {
+                                if ghas[p.right] then {
+                                    rknown = true
+                                    rv = gval[p.right]
+                                }
+                            }
+                        }
+                        if rknown and not lknown then {
+                            if op == "*" and rv == 2 then {
+                                out.push(Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: p.dst, op: "+", left: p.left, right: p.left)))
+                                handled = true
+                                changed = true
+                            } else if op == "/" and rv >= 2 and stage1_opt_sr_is_pow2(rv) then {
+                                let seq = stage1_opt_sr_div_seq(fresh, nslots, p.dst, p.left, rv, stage1_opt_sr_pow2_log2(rv), false)
+                                let mutable si = 0
+                                while si < seq.length() {
+                                    out.push(seq[si])
+                                    si += 1
+                                }
+                                handled = true
+                                changed = true
+                            } else if op == "/" and rv <= -2 and rv != stage1_opt_sr_int64_min() then {
+                                let ad = -rv
+                                if stage1_opt_sr_is_pow2(ad) then {
+                                    let seq = stage1_opt_sr_div_seq(fresh, nslots, p.dst, p.left, ad, stage1_opt_sr_pow2_log2(ad), true)
+                                    let mutable si = 0
+                                    while si < seq.length() {
+                                        out.push(seq[si])
+                                        si += 1
+                                    }
+                                    handled = true
+                                    changed = true
+                                }
+                            } else if op == "%" and rv >= 2 and stage1_opt_sr_is_pow2(rv) then {
+                                let seq = stage1_opt_sr_rem_seq(fresh, nslots, p.dst, p.left, rv)
+                                let mutable si = 0
+                                while si < seq.length() {
+                                    out.push(seq[si])
+                                    si += 1
+                                }
+                                handled = true
+                                changed = true
+                            } else if op == "%" and rv <= -2 and rv != stage1_opt_sr_int64_min() then {
+                                let ad = -rv
+                                if stage1_opt_sr_is_pow2(ad) then {
+                                    let seq = stage1_opt_sr_rem_seq(fresh, nslots, p.dst, p.left, ad)
+                                    let mutable si = 0
+                                    while si < seq.length() {
+                                        out.push(seq[si])
+                                        si += 1
+                                    }
+                                    handled = true
+                                    changed = true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            _ => { }
+        }
+        if not handled then {
+            out.push(instr)
+        }
+        // Any definition (including the original instruction's dst) kills a
+        // tracked block-local constant unless the instruction itself is the
+        // const_int recorded above.
+        when instr is {
+            Stage1XirInstr.i_const_int(payload: _p) => { }
+            _ => {
+                let ud = stage1_opt_uses_defs(instr)
+                let mutable di = 0
+                while di < ud.defs.length() {
+                    maps.remove(local_const, ud.defs[di])
+                    di += 1
+                }
+            }
+        }
+        i += 1
+    }
+    return Stage1OptStrengthResult(body: out, changed: changed, fresh_slots: fresh.length())
+}
+
+// ---------------------------------------------------------------- small-function inlining (XIR)
+
+// Mirrors the MIR/SSA small-function inliner at the XIR level.  A call
+// `i_call(dst, name, args)` is replaced with a copy of the callee body when
+// the callee:
+//   - is a plain XIR function (not naked, no closure captures, no params that
+//     live in the slot kind table beyond the declared signature);
+//   - has at most `stage1_opt_inline_max_instrs()` (= 6) instructions;
+//   - has a single basic block: its body contains no labels and no control
+//     transfers/throws/fails/rethrows (only straight-line pure/scalar
+//     instructions followed by exactly one `i_return` with a value);
+//   - every instruction is one of the scalar fast-path operations whose
+//     semantics match checked int/bool/float arithmetic already handled by
+//     the optimizer: scalar constants, unary/binary ops, moves, conversions
+//     int<->float, comparisons.  Calls, builtins, method calls, allocations,
+//     loads/stores and other potentially effectful instructions exclude the
+//     callee (conservative, no interprocedural effect analysis).
+//   - the callee is called at 1..`stage1_opt_inline_max_call_sites()` (= 4)
+//     call sites in the whole program (keeps code size bounded).
+// The callee's body is cloned into the caller with fresh slots appended to
+// the caller's slot space (offset = old slot count); arguments are copied
+// into the cloned parameter slots, all other slots are remapped by the same
+// offset, and the callee's returned slot is copied to the call destination.
+// Inlining preserves trap behavior exactly: the generic fallback of each
+// checked operation traps with the same message as the call would, and no
+// trapping instruction is dropped or speculated.  Callees with unknown/boxed
+// slot kinds or non-scalar signatures are not inlined.  The caller's
+// `xslot_kinds` metadata is extended with the callee's per-slot kinds for the
+// cloned slots and `xnslots` grows by the callee's slot count; the callee's
+// existing slot numbers are not changed, only offset by the caller's old slot
+// count.  Cloned slots therefore keep the callee's static scalar kinds and
+// take the same checked fast paths (same panic messages) as the original
+// callee body.
+
+record Stage1OptInlineResult {
+    body: [Stage1XirInstr],
+    changed: boolean,
+    fresh_slots: integer,
+    inlined: integer,
+    fresh_kinds: [Stage1XirScalarKind],
+}
+
+function stage1_opt_inline_max_instrs() -> integer {
+    return 6
+}
+
+function stage1_opt_inline_max_call_sites() -> integer {
+    return 4
+}
+
+function stage1_opt_inline_find_func(prog: Stage1XirProgram, name: string) -> Option<Stage1XirFunc> {
+    let mutable i = 0
+    while i < prog.functions.length() {
+        if prog.functions[i].xname == name then {
+            return Option.some(value: prog.functions[i])
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+function stage1_opt_inline_call_counts(prog: Stage1XirProgram) -> {string: integer} {
+    let mutable counts: {string: integer} = {}
+    let mutable fi = 0
+    while fi < prog.functions.length() {
+        let body = prog.functions[fi].xbody
+        let mutable ii = 0
+        while ii < body.length() {
+            when body[ii] is {
+                Stage1XirInstr.i_call(payload: p) => {
+                    let mutable n = 0
+                    when maps.get(counts, p.name) is {
+                        Option.some(value: existing) => { n = existing }
+                        Option.none => { }
+                    }
+                    maps.set(counts, p.name, n + 1)
+                }
+                _ => { }
+            }
+            ii += 1
+        }
+        fi += 1
+    }
+    return counts
+}
+
+function stage1_opt_inline_count_of(counts: {string: integer}, name: string) -> integer {
+    when maps.get(counts, name) is {
+        Option.some(value: n) => { return n }
+        Option.none => { }
+    }
+    return 0
+}
+
+function stage1_opt_inline_kind_code(kinds: [Stage1XirScalarKind], slot: integer) -> integer {
+    return stage1_opt_kind_code(stage1_opt_kind_at(kinds, slot))
+}
+
+function stage1_opt_inline_instr_ok(instr: Stage1XirInstr, kinds: [Stage1XirScalarKind]) -> boolean {
+    when instr is {
+        Stage1XirInstr.i_const_int(payload: p) => {
+            return stage1_opt_inline_kind_code(kinds, p.dst) == 1
+        }
+        Stage1XirInstr.i_const_bool(payload: p) => {
+            return stage1_opt_inline_kind_code(kinds, p.dst) == 3
+        }
+        Stage1XirInstr.i_const_float_bits(payload: p) => {
+            return stage1_opt_inline_kind_code(kinds, p.dst) == 2
+        }
+        Stage1XirInstr.i_const_char(payload: p) => {
+            return stage1_opt_inline_kind_code(kinds, p.dst) == 4
+        }
+        Stage1XirInstr.i_move(payload: p) => {
+            let ks = stage1_opt_inline_kind_code(kinds, p.src)
+            let kd = stage1_opt_inline_kind_code(kinds, p.dst)
+            return ks != 0 and ks == kd
+        }
+        Stage1XirInstr.i_unary(payload: p) => {
+            let ks = stage1_opt_inline_kind_code(kinds, p.src)
+            let kd = stage1_opt_inline_kind_code(kinds, p.dst)
+            return ks != 0 and ks == kd
+        }
+        Stage1XirInstr.i_binary(payload: p) => {
+            let kl = stage1_opt_inline_kind_code(kinds, p.left)
+            let kr = stage1_opt_inline_kind_code(kinds, p.right)
+            let kd = stage1_opt_inline_kind_code(kinds, p.dst)
+            return kl != 0 and kl == kr and (kd == kl or (kl == 1 and kd == 3))
+        }
+        Stage1XirInstr.i_as_type(payload: p) => {
+            let ks = stage1_opt_inline_kind_code(kinds, p.src)
+            let kd = stage1_opt_inline_kind_code(kinds, p.dst)
+            return ks != 0 and kd != 0
+        }
+        _ => { return false }
+    }
+    return false
+}
+
+function stage1_opt_inline_callee_ok(callee: Stage1XirFunc, call_sites: integer) -> boolean {
+    if call_sites < 1 or call_sites > stage1_opt_inline_max_call_sites() then {
+        return false
+    }
+    if callee.xnaked or callee.xcapture_count != 0 then {
+        return false
+    }
+    let ret_code = stage1_opt_kind_code(callee.xret_kind)
+    if ret_code == 0 then {
+        return false
+    }
+    let body = callee.xbody
+    if body.length() < 1 then {
+        return false
+    }
+    let mutable i = 0
+    let mutable saw_return = false
+    let mutable real_instrs = 0
+    while i < body.length() and not saw_return {
+        when body[i] is {
+            Stage1XirInstr.i_label(label: _label) => { return false }
+            Stage1XirInstr.i_return(value: rv) => {
+                when rv is {
+                    Option.some(value: slot) => {
+                        if stage1_opt_inline_kind_code(callee.xslot_kinds, slot) != ret_code then {
+                            return false
+                        }
+                        saw_return = true
+                    }
+                    Option.none => { return false }
+                }
+            }
+            _ => {
+                if real_instrs >= stage1_opt_inline_max_instrs() then {
+                    return false
+                }
+                if not stage1_opt_inline_instr_ok(body[i], callee.xslot_kinds) then {
+                    return false
+                }
+                real_instrs += 1
+            }
+        }
+        i += 1
+    }
+    if not saw_return then {
+        return false
+    }
+    // Parameters must be distinct scalar slots with known kinds.
+    let mutable pi = 0
+    while pi < callee.xparams.length() {
+        let pslot = callee.xparams[pi]
+        if pslot < 0 or pslot >= callee.xnslots then {
+            return false
+        }
+        if stage1_opt_inline_kind_code(callee.xslot_kinds, pslot) == 0 then {
+            return false
+        }
+        pi += 1
+    }
+    return true
+}
+
+function stage1_opt_inline_remap_slot(slot: integer, base: integer) -> integer {
+    if slot < 0 then {
+        return slot
+    }
+    return base + slot
+}
+
+function stage1_opt_inline_remap_instr(instr: Stage1XirInstr, base: integer) -> Stage1XirInstr {
+    when instr is {
+        Stage1XirInstr.i_const_int(payload: p) => {
+            return Stage1XirInstr.i_const_int(payload: Stage1XirConstInt(dst: base + p.dst, value: p.value))
+        }
+        Stage1XirInstr.i_const_bool(payload: p) => {
+            return Stage1XirInstr.i_const_bool(payload: Stage1XirConstBool(dst: base + p.dst, value: p.value))
+        }
+        Stage1XirInstr.i_const_float_bits(payload: p) => {
+            return Stage1XirInstr.i_const_float_bits(payload: Stage1XirConstFloatBits(dst: base + p.dst, bits: p.bits))
+        }
+        Stage1XirInstr.i_const_char(payload: p) => {
+            return Stage1XirInstr.i_const_char(payload: Stage1XirConstChar(dst: base + p.dst, value: p.value))
+        }
+        Stage1XirInstr.i_move(payload: p) => {
+            return Stage1XirInstr.i_move(payload: Stage1XirMove(dst: base + p.dst, src: base + p.src))
+        }
+        Stage1XirInstr.i_unary(payload: p) => {
+            return Stage1XirInstr.i_unary(payload: Stage1XirUnary(dst: base + p.dst, op: p.op, src: base + p.src))
+        }
+        Stage1XirInstr.i_binary(payload: p) => {
+            return Stage1XirInstr.i_binary(payload: Stage1XirBinary(dst: base + p.dst, op: p.op, left: base + p.left, right: base + p.right))
+        }
+        Stage1XirInstr.i_as_type(payload: p) => {
+            return Stage1XirInstr.i_as_type(payload: Stage1XirAsType(dst: base + p.dst, src: base + p.src, ty: p.ty))
+        }
+        _ => { return instr }
+    }
+    return instr
+}
+
+function stage1_opt_inline_func(prog: Stage1XirProgram, f: Stage1XirFunc, counts: {string: integer}) -> Stage1OptInlineResult {
+    let mutable body = f.xbody
+    let mutable base = f.xnslots
+    let mutable inlined = 0
+    let mutable changed = false
+    let mutable fresh_kinds: [Stage1XirScalarKind] = []
+    let mutable out: [Stage1XirInstr] = []
+    let mutable i = 0
+    while i < body.length() {
+        let instr = body[i]
+        let mutable handled = false
+        when instr is {
+            Stage1XirInstr.i_call(payload: p) => {
+                // Self-recursion is never inlined.
+                if p.name != f.xname then {
+                    when stage1_opt_inline_find_func(prog, p.name) is {
+                        Option.some(value: callee) => {
+                            let cs = stage1_opt_inline_count_of(counts, p.name)
+                            if stage1_opt_inline_callee_ok(callee, cs) and p.args.length() == callee.xparams.length() then {
+                                // Verify destination kind compatibility for value-returning calls.
+                                let dst_code = stage1_opt_inline_kind_code(f.xslot_kinds, p.dst)
+                                let ret_code = stage1_opt_kind_code(callee.xret_kind)
+                                if dst_code == ret_code and ret_code != 0 then {
+                                    let mutable args_ok = true
+                                    let mutable ai = 0
+                                    while ai < p.args.length() {
+                                        let ac = stage1_opt_inline_kind_code(f.xslot_kinds, p.args[ai])
+                                        let pc = stage1_opt_inline_kind_code(callee.xslot_kinds, callee.xparams[ai])
+                                        if ac != pc then {
+                                            args_ok = false
+                                        }
+                                        ai += 1
+                                    }
+                                    if args_ok then {
+                                        // Copy arguments into the cloned parameter slots.
+                                        let mutable pi = 0
+                                        while pi < callee.xparams.length() {
+                                            out.push(Stage1XirInstr.i_move(payload: Stage1XirMove(
+                                                dst: base + callee.xparams[pi], src: p.args[pi])))
+                                            pi += 1
+                                        }
+                                        // Clone the callee instructions except the trailing return.
+                                        let cbody = callee.xbody
+                                        let mutable ci = 0
+                                        let mutable ret_slot = -1
+                                        while ci < cbody.length() and ret_slot < 0 {
+                                            when cbody[ci] is {
+                                                Stage1XirInstr.i_return(value: rv) => {
+                                                    when rv is {
+                                                        Option.some(value: slot) => { ret_slot = slot }
+                                                        Option.none => { }
+                                                    }
+                                                }
+                                                _ => {
+                                                    out.push(stage1_opt_inline_remap_instr(cbody[ci], base))
+                                                }
+                                            }
+                                            ci += 1
+                                        }
+                                        if ret_slot >= 0 then {
+                                            let callee_slots = callee.xnslots
+                                            let mutable cki = 0
+                                            while cki < callee_slots {
+                                                let sk = callee.xslot_kinds[cki]
+                                                fresh_kinds.push(sk)
+                                                cki += 1
+                                            }
+                                            out.push(Stage1XirInstr.i_move(payload: Stage1XirMove(
+                                                dst: p.dst, src: base + ret_slot)))
+                                            base = base + callee_slots
+                                            inlined += 1
+                                            changed = true
+                                            handled = true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Option.none => { }
+                    }
+                }
+            }
+            _ => { }
+        }
+        if not handled then {
+            out.push(instr)
+        }
+        i += 1
+    }
+    return Stage1OptInlineResult(body: out, changed: changed, fresh_slots: base - f.xnslots, inlined: inlined, fresh_kinds: fresh_kinds)
+}
+
+// Inline once across the whole program.  Returns the updated program, the
+// total number of inlined call sites, and the per-function changed bodies.
+record Stage1OptInlinePassResult {
+    program: Stage1XirProgram,
+    inlined: integer,
+    changed: boolean,
+}
+
+function stage1_opt_inline_program_once(prog: Stage1XirProgram) -> Stage1OptInlinePassResult {
+    let counts = stage1_opt_inline_call_counts(prog)
+    let mutable funcs: [Stage1XirFunc] = []
+    let mutable total = 0
+    let mutable did_inline = false
+    let mutable fi = 0
+    while fi < prog.functions.length() {
+        let f = prog.functions[fi]
+        let r = stage1_opt_inline_func(prog, f, counts)
+        if r.inlined > 0 then {
+            did_inline = true
+            total += r.inlined
+            let mutable kinds: [Stage1XirScalarKind] = []
+            let mutable ki = 0
+            while ki < f.xslot_kinds.length() {
+                kinds.push(f.xslot_kinds[ki])
+                ki += 1
+            }
+            // Cloned slots inherit the callee's static scalar kinds (a
+            // transpiler artifact, not slot renumbering of existing slots);
+            // the trailing return copy uses the caller's destination slot.
+            let mutable ci = 0
+            while ci < r.fresh_kinds.length() {
+                kinds.push(r.fresh_kinds[ci])
+                ci += 1
+            }
+            let new_total = f.xnslots + r.fresh_slots
+            while kinds.length() < new_total {
+                kinds.push(Stage1XirScalarKind.sk_unknown)
+            }
+            funcs.push(Stage1XirFunc(
+                xname: f.xname,
+                xparams: f.xparams,
+                xnslots: new_total,
+                xbody: r.body,
+                xpos: f.xpos,
+                xslot_kinds: kinds,
+                xret_kind: f.xret_kind,
+                xcapture_count: f.xcapture_count,
+                xparam_names: f.xparam_names,
+                xnaked: f.xnaked))
+        } else {
+            funcs.push(f)
+        }
+        fi += 1
+    }
+    return Stage1OptInlinePassResult(
+        program: Stage1XirProgram(
+            functions: funcs,
+            globals: prog.globals,
+            global_kinds: prog.global_kinds,
+            init_slots: prog.init_slots,
+            init_body: prog.init_body,
+            records: prog.records,
+            choices: prog.choices,
+            global_asm: prog.global_asm,
+            main_name: prog.main_name),
+        inlined: total,
+        changed: did_inline)
+}
+
 // ---------------------------------------------------------------- local CSE / value numbering
 
 function stage1_opt_cse_dst(instr: Stage1XirInstr) -> integer {
@@ -49566,6 +51099,8 @@ constant STAGE1_OPT_PASS_NAMES: [string] = [
     "simplify_branches",
     "cse",
     "licm",
+    "strength_reduce",
+    "inline",
     "nop_elim",
     "unreachable_elim",
     "dce",
@@ -49754,18 +51289,78 @@ function stage1_opt_optimize_body(body: [Stage1XirInstr], kinds: [Stage1XirScala
     return stage1_opt_optimize_body_selected(body, kinds, slots, allow_float, sel)
 }
 
+function stage1_opt_body_dump_equal(a: [Stage1XirInstr], b: [Stage1XirInstr]) -> boolean {
+    if a.length() != b.length() then {
+        return false
+    }
+    let mutable i = 0
+    while i < a.length() {
+        if stage1_xir_instr_text(a[i]) != stage1_xir_instr_text(b[i]) then {
+            return false
+        }
+        i += 1
+    }
+    return true
+}
+
 function stage1_opt_optimize_func_selected(f: Stage1XirFunc, allow_float: boolean, sel: {string: boolean}) -> Stage1XirFunc {
-    let result = stage1_opt_optimize_body_selected(f.xbody, f.xslot_kinds, f.xnslots, allow_float, sel)
-    if not result.changed then {
+    let mutable body = f.xbody
+    let mutable kinds: [Stage1XirScalarKind] = []
+    let mutable ki0 = 0
+    while ki0 < f.xslot_kinds.length() {
+        kinds.push(f.xslot_kinds[ki0])
+        ki0 += 1
+    }
+    let mutable slots = f.xnslots
+    let mutable did_work = false
+    let mutable rounds = 0
+    let mutable keep = true
+    let sr_on = stage1_opt_selected(sel, "strength_reduce")
+    while keep and rounds < 8 {
+        rounds += 1
+        let before = body
+        let result = stage1_opt_optimize_body_selected(body, kinds, slots, allow_float, sel)
+        body = result.body
+        if result.changed then {
+            did_work = true
+        }
+        if sr_on then {
+            let sr = stage1_opt_strength_reduce_body(body, kinds)
+            if sr.changed then {
+                body = sr.body
+                did_work = true
+            }
+            // Fresh int temporaries are appended to the slot kind table as
+            // sk_int so the checked int fast paths (with the same panic
+            // messages as the generic helpers) apply to the expanded ops.
+            if sr.fresh_slots > 0 then {
+                while kinds.length() < slots {
+                    kinds.push(Stage1XirScalarKind.sk_unknown)
+                }
+                let mutable fi = 0
+                while fi < sr.fresh_slots {
+                    kinds.push(Stage1XirScalarKind.sk_int)
+                    fi += 1
+                }
+                slots = slots + sr.fresh_slots
+            }
+        }
+        // The fixed point compares the instruction list, not slot metadata:
+        // fresh temporaries are only allocated when a rewrite happened.
+        if stage1_opt_body_dump_equal(before, body) then {
+            keep = false
+        }
+    }
+    if not did_work then {
         return f
     }
     return Stage1XirFunc(
         xname: f.xname,
         xparams: f.xparams,
-        xnslots: f.xnslots,
-        xbody: result.body,
+        xnslots: slots,
+        xbody: body,
         xpos: f.xpos,
-        xslot_kinds: f.xslot_kinds,
+        xslot_kinds: kinds,
         xret_kind: f.xret_kind,
         xcapture_count: f.xcapture_count,
         xparam_names: f.xparam_names,
@@ -49793,24 +51388,49 @@ function stage1_opt_optimize_program_selected(prog: Stage1XirProgram, profile: s
     }
     let sel = stage1_opt_pass_selection(passes)
     let allow_float = not stage1_opt_program_touches_fp_env(prog)
+    let inline_on = stage1_opt_selected(sel, "inline")
+    let mutable current_prog = prog
+    let mutable inline_rounds = 0
+    let mutable keep_inlining = inline_on
+    while keep_inlining and inline_rounds < 8 {
+        inline_rounds += 1
+        let r = stage1_opt_inline_program_once(current_prog)
+        if r.changed then {
+            current_prog = r.program
+        } else {
+            keep_inlining = false
+        }
+    }
     let mutable functions: [Stage1XirFunc] = []
     let mutable i = 0
-    while i < prog.functions.length() {
-        functions.push(stage1_opt_optimize_func_selected(prog.functions[i], allow_float, sel))
+    while i < current_prog.functions.length() {
+        functions.push(stage1_opt_optimize_func_selected(current_prog.functions[i], allow_float, sel))
         i += 1
     }
+    let prog_after_inline = current_prog
     let init_kinds: [Stage1XirScalarKind] = []
-    let init_result = stage1_opt_optimize_body_selected(prog.init_body, init_kinds, prog.init_slots, allow_float, sel)
+    let init_result = stage1_opt_optimize_body_selected(prog_after_inline.init_body, init_kinds, prog_after_inline.init_slots, allow_float, sel)
+    let mutable init_body = init_result.body
+    let mutable init_slots = prog_after_inline.init_slots
+    if stage1_opt_selected(sel, "strength_reduce") then {
+        let sr = stage1_opt_strength_reduce_body(init_body, init_kinds)
+        if sr.changed then {
+            init_body = sr.body
+        }
+        if sr.fresh_slots > 0 then {
+            init_slots = init_slots + sr.fresh_slots
+        }
+    }
     return Stage1XirProgram(
         functions: functions,
-        globals: prog.globals,
-        global_kinds: prog.global_kinds,
-        init_slots: prog.init_slots,
-        init_body: init_result.body,
-        records: prog.records,
-        choices: prog.choices,
-        global_asm: prog.global_asm,
-        main_name: prog.main_name)
+        globals: prog_after_inline.globals,
+        global_kinds: prog_after_inline.global_kinds,
+        init_slots: init_slots,
+        init_body: init_body,
+        records: prog_after_inline.records,
+        choices: prog_after_inline.choices,
+        global_asm: prog_after_inline.global_asm,
+        main_name: prog_after_inline.main_name)
 }
 
 function stage1_opt_optimize_program(prog: Stage1XirProgram, profile: string) -> Stage1XirProgram {
@@ -61630,7 +63250,7 @@ function stage1_mir_lower_to_lir(program: Stage1MirProgram) -> Result<Stage1LirP
 //     operations evaluate both operands before the instruction, so there is no
 //     short-circuit difference).  Safe absorbing/right-neutral/idempotence
 //     identities are applied as listed in pass 1b; constant-left neutral
-//     forms, strength reduction and reassociation are not.
+//     forms and reassociation are not (strength reduction is pass 8).
 //   - Float constants (wave 6) are tracked structurally (block-local and
 //     single-definition global) and used only for exact, bit-preserving folds:
 //     unary neg/pos, ordered comparisons, int->float (round-to-nearest-even)
@@ -61651,9 +63271,35 @@ function stage1_mir_lower_to_lir(program: Stage1MirProgram) -> Result<Stage1LirP
 //     destination value, which is killed like any other definition.
 //
 // Safety / conservative limitations (prototype scope):
-//   - No interprocedural optimization, no inlining, no constant return
-//     propagation; call sites are never removed, added, retargeted or changed
-//     in arity/argument kinds.
+//   - Strength reduction (pass 8): non-constant int `x / d` and `x % d` with
+//     constant d = +/-2^k (k in 1..62; -1 and INT64_MIN excluded) become
+//     non-trapping shift/mask/add/sub sequences with fresh int temporaries
+//     appended to the value table; non-constant int `x * 2` becomes `x + x`
+//     (checked add traps exactly when checked mul by 2 overflows).  Checked
+//     `x * 2^k` for k > 1 is not rewritten to `shl` because `shl` wraps on
+//     overflow while checked `mul` traps.
+//   - LICM (pass 9): natural loops are found from dominance back edges;
+//     reducible loops whose header has exactly one outside predecessor
+//     (preheader) that dominates the header are considered.  Pure,
+//     provably non-trapping instructions (DCE predicate; copies and calls are
+//     never hoisted) whose destination has exactly one definition in the
+//     whole function (and is not a parameter) and whose operands are either
+//     loop-invariant or already hoisted are moved to the end of the preheader
+//     block.  Speculative execution on paths that skip the loop is safe
+//     because hoisted instructions cannot trap or have side effects.  The
+//     pass runs in bounded rounds (8) so hoisting chains converge.
+//   - Small-function inlining (pass 10): `mi_call(dst, callee, args)` is
+//     inlined when the callee is a single-block, value-returning function of
+//     at most 6 instructions with no calls, at 1..4 call sites in the program.
+//     The callee value table is cloned with fresh value ids appended to the
+//     caller's table; arguments are copied into the cloned parameter values,
+//     instructions are remapped by the value-id offset, and the callee return
+//     value is copied into the call destination.  Trap and exception behavior
+//     are preserved because the instruction sequence is executed unchanged at
+//     the call site.  Recursive/multi-block/unit-returning callees are not
+//     inlined.
+//   - No constant return propagation; call sites are never retargeted or
+//     changed in arity/argument kinds (except removal by inlining).
 //   - No SSA/phi construction, no value renumbering, no liveness beyond
 //     "destination used anywhere in the function" for DCE.  Unreachable blocks
 //     are dropped; otherwise block labels and the relative order of kept
@@ -63232,6 +64878,953 @@ function stage1_mir_opt_merge_blocks(blocks: [Stage1MirBlock]) -> [Stage1MirBloc
     return cur
 }
 
+// ---------------------------------------------------------------- strength reduction
+
+function stage1_mir_opt_is_pow2(d: integer) -> boolean {
+    if d < 2 then {
+        return false
+    }
+    return (d & (d - 1)) == 0
+}
+
+function stage1_mir_opt_pow2_log2(d: integer) -> integer {
+    let mutable k = 0
+    let mutable v = d
+    while v > 1 {
+        v = v >> 1
+        k += 1
+    }
+    return k
+}
+
+function stage1_mir_opt_new_int_value(mutable values: [Stage1MirValue]) -> integer {
+    let id = values.length()
+    values.push(Stage1MirValue(mv_id: id, mv_kind: Stage1MirKind.mk_int))
+    return id
+}
+
+// x / d with d = 2^k (k in 1..62) as arithmetic shifts.  bias = (x >> 63) &
+// (d - 1) rounds negative non-multiples toward zero; x + bias cannot overflow
+// (x >= 0 adds 0, x < 0 adds at most 2^62 - 1 and stays <= 2^62 - 2), so the
+// checked add never traps.  Negative divisors compute q = x / d and negate
+// (|q| <= 2^62, so the neg cannot trap).
+function stage1_mir_opt_expand_div_pow2(mutable values: [Stage1MirValue], dst: integer, x: integer, d: integer, k: integer, negative: boolean) -> [Stage1MirInstr] {
+    let mutable out: [Stage1MirInstr] = []
+    let c63 = stage1_mir_opt_new_int_value(values)
+    let t_sign = stage1_mir_opt_new_int_value(values)
+    let c_mask = stage1_mir_opt_new_int_value(values)
+    let t_bias = stage1_mir_opt_new_int_value(values)
+    let t_sum = stage1_mir_opt_new_int_value(values)
+    let c_k = stage1_mir_opt_new_int_value(values)
+    out.push(Stage1MirInstr.mi_const_int(dst: c63, value: 63))
+    out.push(Stage1MirInstr.mi_binary(dst: t_sign, op: Stage1MirBinaryOp.mb_shr, left: x, right: c63))
+    out.push(Stage1MirInstr.mi_const_int(dst: c_mask, value: d - 1))
+    out.push(Stage1MirInstr.mi_binary(dst: t_bias, op: Stage1MirBinaryOp.mb_bitand, left: t_sign, right: c_mask))
+    out.push(Stage1MirInstr.mi_binary(dst: t_sum, op: Stage1MirBinaryOp.mb_add, left: x, right: t_bias))
+    out.push(Stage1MirInstr.mi_const_int(dst: c_k, value: k))
+    if negative then {
+        let t_q = stage1_mir_opt_new_int_value(values)
+        out.push(Stage1MirInstr.mi_binary(dst: t_q, op: Stage1MirBinaryOp.mb_shr, left: t_sum, right: c_k))
+        out.push(Stage1MirInstr.mi_unary(dst: dst, op: Stage1MirUnaryOp.mu_neg, src: t_q))
+    } else {
+        out.push(Stage1MirInstr.mi_binary(dst: dst, op: Stage1MirBinaryOp.mb_shr, left: t_sum, right: c_k))
+    }
+    return out
+}
+
+// x % d with |d| = 2^k: bias = (x >> 63) & (d - 1);
+// r = ((x + bias) & (d - 1)) - bias.  Both the checked add and the checked
+// sub are provably overflow-free for all int64 x.
+function stage1_mir_opt_expand_rem_pow2(mutable values: [Stage1MirValue], dst: integer, x: integer, d: integer) -> [Stage1MirInstr] {
+    let mutable out: [Stage1MirInstr] = []
+    let c63 = stage1_mir_opt_new_int_value(values)
+    let t_sign = stage1_mir_opt_new_int_value(values)
+    let c_mask = stage1_mir_opt_new_int_value(values)
+    let t_bias = stage1_mir_opt_new_int_value(values)
+    let t_sum = stage1_mir_opt_new_int_value(values)
+    let t_low = stage1_mir_opt_new_int_value(values)
+    out.push(Stage1MirInstr.mi_const_int(dst: c63, value: 63))
+    out.push(Stage1MirInstr.mi_binary(dst: t_sign, op: Stage1MirBinaryOp.mb_shr, left: x, right: c63))
+    out.push(Stage1MirInstr.mi_const_int(dst: c_mask, value: d - 1))
+    out.push(Stage1MirInstr.mi_binary(dst: t_bias, op: Stage1MirBinaryOp.mb_bitand, left: t_sign, right: c_mask))
+    out.push(Stage1MirInstr.mi_binary(dst: t_sum, op: Stage1MirBinaryOp.mb_add, left: x, right: t_bias))
+    out.push(Stage1MirInstr.mi_binary(dst: t_low, op: Stage1MirBinaryOp.mb_bitand, left: t_sum, right: c_mask))
+    out.push(Stage1MirInstr.mi_binary(dst: dst, op: Stage1MirBinaryOp.mb_sub, left: t_low, right: t_bias))
+    return out
+}
+
+// Strength reduction pass over a MIR function:
+//   - non-constant int `x / d` and `x % d` for d = +/-2^k (k in 1..62;
+//     -1 and INT64_MIN excluded) become non-trapping shift/mask/add/sub
+//     sequences with fresh int temporaries appended to the value table;
+//   - non-constant int `x * 2` becomes `x + x` (checked add traps exactly when
+//     checked mul by 2 overflows, so trap behavior is preserved).
+// Checked `x * 2^k` for k > 1 is deliberately NOT rewritten to `shl`: shl
+// wraps on overflow while checked mul traps.
+function stage1_mir_opt_strength_reduce_func(func: Stage1MirFunc) -> Stage1MirFunc {
+    let nvals = func.mf_values.length()
+    let mutable values = stage1_mir_opt_copy_values(func.mf_values)
+    let kinds = stage1_mir_opt_kinds_of(values)
+    let mutable is_param = stage1_mir_opt_bool_list(nvals, false)
+    let mutable def_counts = stage1_mir_opt_int_list(nvals, 0)
+    let mutable pi = 0
+    while pi < func.mf_params.length() {
+        let pv = func.mf_params[pi].mp_value
+        if pv >= 0 and pv < nvals then {
+            is_param[pv] = true
+            def_counts[pv] += 1
+        }
+        pi += 1
+    }
+    let mutable bi = 0
+    while bi < func.mf_blocks.length() {
+        let blk = func.mf_blocks[bi]
+        let mutable ii = 0
+        while ii < blk.mb_instrs.length() {
+            when stage1_mir_instr_def(blk.mb_instrs[ii]) is {
+                Option.some(value: d) => {
+                    if d >= 0 and d < nvals then {
+                        def_counts[d] += 1
+                    }
+                }
+                Option.none => { }
+            }
+            ii += 1
+        }
+        bi += 1
+    }
+    let mutable ghas = stage1_mir_opt_bool_list(nvals, false)
+    let mutable gconst = stage1_mir_opt_int_list(nvals, 0)
+    bi = 0
+    while bi < func.mf_blocks.length() {
+        let blk = func.mf_blocks[bi]
+        let mutable ii = 0
+        while ii < blk.mb_instrs.length() {
+            when blk.mb_instrs[ii] is {
+                Stage1MirInstr.mi_const_int(dst: d, value: v) => {
+                    if d >= 0 and d < nvals and def_counts[d] == 1 then {
+                        ghas[d] = true
+                        gconst[d] = v
+                    }
+                }
+                _ => { }
+            }
+            ii += 1
+        }
+        bi += 1
+    }
+    let mutable changed = false
+    let mutable new_blocks: [Stage1MirBlock] = []
+    bi = 0
+    while bi < func.mf_blocks.length() {
+        let blk = func.mf_blocks[bi]
+        let mutable local_const: {integer: integer} = {}
+        let mutable out: [Stage1MirInstr] = []
+        let mutable ii = 0
+        while ii < blk.mb_instrs.length() {
+            let instr = blk.mb_instrs[ii]
+            let mutable handled = false
+            let mutable is_const = false
+            when instr is {
+                Stage1MirInstr.mi_const_int(dst: d, value: v) => {
+                    maps.set(local_const, d, v)
+                    is_const = true
+                }
+                _ => { }
+            }
+            if not is_const then {
+                when instr is {
+                    Stage1MirInstr.mi_binary(dst: d, op: op, left: l, right: r) => {
+                        let kd = stage1_mir_kind_code(kinds[d])
+                        let kl = stage1_mir_kind_code(kinds[l])
+                        let kr = stage1_mir_kind_code(kinds[r])
+                        if kd == 1 and kl == 1 and kr == 1 then {
+                            let lknown = maps.contains_key(local_const, l) or ghas[l]
+                            let mutable rknown = false
+                            let mutable rv = 0
+                            when maps.get(local_const, r) is {
+                                Option.some(value: cv) => { rknown = true; rv = cv }
+                                Option.none => {
+                                    if ghas[r] then {
+                                        rknown = true
+                                        rv = gconst[r]
+                                    }
+                                }
+                            }
+                            if not lknown and rknown then {
+                                when op is {
+                                    Stage1MirBinaryOp.mb_div => {
+                                        if rv >= 2 and stage1_mir_opt_is_pow2(rv) then {
+                                            let k = stage1_mir_opt_pow2_log2(rv)
+                                            let seq = stage1_mir_opt_expand_div_pow2(values, d, l, rv, k, false)
+                                            let mutable si = 0
+                                            while si < seq.length() {
+                                                out.push(seq[si])
+                                                si += 1
+                                            }
+                                            handled = true
+                                            changed = true
+                                        } else if rv <= -2 then {
+                                            if rv != stage1_mir_opt_int64_min() then {
+                                                let ad = -rv
+                                                if stage1_mir_opt_is_pow2(ad) then {
+                                                    let k = stage1_mir_opt_pow2_log2(ad)
+                                                    let seq = stage1_mir_opt_expand_div_pow2(values, d, l, ad, k, true)
+                                                    let mutable si = 0
+                                                    while si < seq.length() {
+                                                        out.push(seq[si])
+                                                        si += 1
+                                                    }
+                                                    handled = true
+                                                    changed = true
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Stage1MirBinaryOp.mb_rem => {
+                                        if rv >= 2 and stage1_mir_opt_is_pow2(rv) then {
+                                            let seq = stage1_mir_opt_expand_rem_pow2(values, d, l, rv)
+                                            let mutable si = 0
+                                            while si < seq.length() {
+                                                out.push(seq[si])
+                                                si += 1
+                                            }
+                                            handled = true
+                                            changed = true
+                                        } else if rv <= -2 then {
+                                            if rv != stage1_mir_opt_int64_min() then {
+                                                let ad = -rv
+                                                if stage1_mir_opt_is_pow2(ad) then {
+                                                    let seq = stage1_mir_opt_expand_rem_pow2(values, d, l, ad)
+                                                    let mutable si = 0
+                                                    while si < seq.length() {
+                                                        out.push(seq[si])
+                                                        si += 1
+                                                    }
+                                                    handled = true
+                                                    changed = true
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Stage1MirBinaryOp.mb_mul => {
+                                        if rv == 2 then {
+                                            out.push(Stage1MirInstr.mi_binary(dst: d, op: Stage1MirBinaryOp.mb_add, left: l, right: l))
+                                            handled = true
+                                            changed = true
+                                        }
+                                    }
+                                    _ => { }
+                                }
+                            }
+                        }
+                    }
+                    _ => { }
+                }
+                if not handled then {
+                    out.push(instr)
+                }
+                when stage1_mir_instr_def(instr) is {
+                    Option.some(value: d) => { maps.remove(local_const, d) }
+                    Option.none => { }
+                }
+            } else {
+                out.push(instr)
+            }
+            ii += 1
+        }
+        new_blocks.push(Stage1MirBlock(mb_label: blk.mb_label, mb_instrs: out, mb_term: blk.mb_term))
+        bi += 1
+    }
+    if not changed then {
+        return func
+    }
+    return Stage1MirFunc(
+        mf_name: func.mf_name,
+        mf_params: func.mf_params,
+        mf_values: values,
+        mf_blocks: new_blocks,
+        mf_ret_kind: func.mf_ret_kind)
+}
+
+// ---------------------------------------------------------------- loop-invariant code motion
+
+record Stage1MirOptLoop {
+    ml_header: integer,
+    ml_blocks: [boolean],
+    ml_size: integer,
+}
+
+function stage1_mir_opt_licm_dominators(preds: [[integer]]) -> [[boolean]] {
+    let n = preds.length()
+    let mutable dom: [[boolean]] = []
+    let mutable b = 0
+    while b < n {
+        if b == 0 then {
+            let mutable row = stage1_mir_opt_bool_list(n, false)
+            row[0] = true
+            dom.push(row)
+        } else {
+            dom.push(stage1_mir_opt_bool_list(n, true))
+        }
+        b += 1
+    }
+    let mutable changed = true
+    let mutable iter = 0
+    let max_iter = n * n + n + 32
+    while changed and iter < max_iter {
+        changed = false
+        b = 1
+        while b < n {
+            let mutable row = stage1_mir_opt_bool_list(n, true)
+            let p_list = preds[b]
+            if p_list.length() == 0 then {
+                row = stage1_mir_opt_bool_list(n, false)
+            } else {
+                let first_row = dom[p_list[0]]
+                let mutable j = 0
+                while j < n {
+                    row[j] = first_row[j]
+                    j += 1
+                }
+                let mutable pi = 1
+                while pi < p_list.length() {
+                    let prow = dom[p_list[pi]]
+                    j = 0
+                    while j < n {
+                        row[j] = row[j] and prow[j]
+                        j += 1
+                    }
+                    pi += 1
+                }
+                row[b] = true
+            }
+            let old_row = dom[b]
+            let mutable same = true
+            let mutable j2 = 0
+            while j2 < n {
+                if row[j2] != old_row[j2] then {
+                    same = false
+                }
+                j2 += 1
+            }
+            if not same then {
+                dom[b] = row
+                changed = true
+            }
+            b += 1
+        }
+        iter += 1
+    }
+    return dom
+}
+
+// Hoists pure, provably non-trapping instructions (DCE predicate; never
+// copies or calls) whose destination has exactly one definition in the whole
+// function (and is not a parameter), whose operands are either loop-invariant
+// (no definition in the loop) or defined by instructions already hoisted in
+// this pass, into the unique outside predecessor (preheader) of the loop
+// header.  Requires the loop to be reducible (every loop block dominated by
+// the header) and the header to have exactly one outside predecessor that
+// dominates it.  Speculative execution on paths through the preheader that
+// skip the loop is safe because hoisted instructions cannot trap or have side
+// effects.  The MIR must-defined rule guarantees every use of a single-def
+// value is dominated by that definition, so hoisting the definition to the
+// preheader (which dominates the header and every loop block) keeps every use
+// valid.  Runs to a bounded fixed point (8 rounds).
+function stage1_mir_opt_licm_func(func: Stage1MirFunc) -> Stage1MirFunc {
+    let n = func.mf_blocks.length()
+    if n < 2 then {
+        return func
+    }
+    let nvals = func.mf_values.length()
+    let kinds = stage1_mir_opt_kinds_of(func.mf_values)
+    let mutable label_index: {integer: integer} = {}
+    let mutable bi = 0
+    while bi < n {
+        maps.set(label_index, func.mf_blocks[bi].mb_label, bi)
+        bi += 1
+    }
+    let mutable succs: [[integer]] = []
+    let mutable preds: [[integer]] = []
+    bi = 0
+    while bi < n {
+        succs.push([])
+        preds.push([])
+        bi += 1
+    }
+    bi = 0
+    while bi < n {
+        when func.mf_blocks[bi].mb_term is {
+            Option.some(value: term) => {
+                let targets = stage1_mir_term_targets(term)
+                let mutable ti = 0
+                while ti < targets.length() {
+                    when maps.get(label_index, targets[ti]) is {
+                        Option.some(value: t) => {
+                            let mutable srow = succs[bi]
+                            if not stage1_mir_opt_int_list_has(srow, t) then {
+                                srow.push(t)
+                                succs[bi] = srow
+                                let mutable prow = preds[t]
+                                prow.push(bi)
+                                preds[t] = prow
+                            }
+                        }
+                        Option.none => { }
+                    }
+                    ti += 1
+                }
+            }
+            Option.none => { }
+        }
+        bi += 1
+    }
+    let dom = stage1_mir_opt_licm_dominators(preds)
+    let mutable loops: [Stage1MirOptLoop] = []
+    let mutable u = 0
+    while u < n {
+        let srow = succs[u]
+        let mutable si = 0
+        while si < srow.length() {
+            let h = srow[si]
+            if dom[u][h] then {
+                let mutable in_loop = stage1_mir_opt_bool_list(n, false)
+                in_loop[h] = true
+                let mutable stack: [integer] = []
+                if not in_loop[u] then {
+                    in_loop[u] = true
+                    stack.push(u)
+                }
+                while stack.length() > 0 {
+                    let b = stack[stack.length() - 1]
+                    stack.pop()
+                    let prow = preds[b]
+                    let mutable pi = 0
+                    while pi < prow.length() {
+                        let p = prow[pi]
+                        if not in_loop[p] then {
+                            in_loop[p] = true
+                            stack.push(p)
+                        }
+                        pi += 1
+                    }
+                }
+                let mutable found = -1
+                let mutable li = 0
+                while li < loops.length() {
+                    if loops[li].ml_header == h then {
+                        found = li
+                    }
+                    li += 1
+                }
+                if found >= 0 then {
+                    let old = loops[found].ml_blocks
+                    let mutable merged = stage1_mir_opt_bool_list(n, false)
+                    let mutable size = 0
+                    let mutable k = 0
+                    while k < n {
+                        if old[k] or in_loop[k] then {
+                            merged[k] = true
+                            size += 1
+                        }
+                        k += 1
+                    }
+                    loops[found] = Stage1MirOptLoop(ml_header: h, ml_blocks: merged, ml_size: size)
+                } else {
+                    let mutable size = 0
+                    let mutable k = 0
+                    while k < n {
+                        if in_loop[k] then {
+                            size += 1
+                        }
+                        k += 1
+                    }
+                    loops.push(Stage1MirOptLoop(ml_header: h, ml_blocks: in_loop, ml_size: size))
+                }
+            }
+            si += 1
+        }
+        u += 1
+    }
+    if loops.length() == 0 then {
+        return func
+    }
+    let mutable a = 1
+    while a < loops.length() {
+        let cur = loops[a]
+        let mutable b = a - 1
+        while b >= 0 and (loops[b].ml_size > cur.ml_size or (loops[b].ml_size == cur.ml_size and loops[b].ml_header > cur.ml_header)) {
+            loops[b + 1] = loops[b]
+            b -= 1
+        }
+        loops[b + 1] = cur
+        a += 1
+    }
+    let mutable is_param = stage1_mir_opt_bool_list(nvals, false)
+    let mutable total_defs = stage1_mir_opt_int_list(nvals, 0)
+    let mutable pi = 0
+    while pi < func.mf_params.length() {
+        let pv = func.mf_params[pi].mp_value
+        if pv >= 0 and pv < nvals then {
+            is_param[pv] = true
+            total_defs[pv] += 1
+        }
+        pi += 1
+    }
+    bi = 0
+    while bi < n {
+        let blk = func.mf_blocks[bi]
+        let mutable ii = 0
+        while ii < blk.mb_instrs.length() {
+            when stage1_mir_instr_def(blk.mb_instrs[ii]) is {
+                Option.some(value: d) => {
+                    if d >= 0 and d < nvals then {
+                        total_defs[d] += 1
+                    }
+                }
+                Option.none => { }
+            }
+            ii += 1
+        }
+        bi += 1
+    }
+    let mutable blocks: [Stage1MirBlock] = []
+    bi = 0
+    while bi < n {
+        blocks.push(func.mf_blocks[bi])
+        bi += 1
+    }
+    let mutable any_changed = false
+    let mutable round = 0
+    let mutable keep = true
+    while keep and round < 8 {
+        round += 1
+        let mutable changed_this = false
+        let mutable li = 0
+        while li < loops.length() {
+            let lp = loops[li]
+            let h = lp.ml_header
+            let mutable reducible = true
+            let mutable k = 0
+            while k < n {
+                if lp.ml_blocks[k] and not dom[k][h] then {
+                    reducible = false
+                }
+                k += 1
+            }
+            let mutable outside_count = 0
+            let mutable preheader = -1
+            let prow = preds[h]
+            let mutable pi2 = 0
+            while pi2 < prow.length() {
+                let p = prow[pi2]
+                if not lp.ml_blocks[p] then {
+                    outside_count += 1
+                    preheader = p
+                }
+                pi2 += 1
+            }
+            if reducible and outside_count == 1 and preheader >= 0 and dom[h][preheader] then {
+                let mutable loop_defs = stage1_mir_opt_int_list(nvals, 0)
+                k = 0
+                while k < n {
+                    if lp.ml_blocks[k] then {
+                        let blk = blocks[k]
+                        let mutable ii = 0
+                        while ii < blk.mb_instrs.length() {
+                            when stage1_mir_instr_def(blk.mb_instrs[ii]) is {
+                                Option.some(value: d) => {
+                                    if d >= 0 and d < nvals then {
+                                        loop_defs[d] += 1
+                                    }
+                                }
+                                Option.none => { }
+                            }
+                            ii += 1
+                        }
+                    }
+                    k += 1
+                }
+                let mutable hoisted: [Stage1MirInstr] = []
+                let mutable hoisted_vals = stage1_mir_opt_bool_list(nvals, false)
+                k = 0
+                while k < n {
+                    if lp.ml_blocks[k] then {
+                        let blk = blocks[k]
+                        let mutable kept: [Stage1MirInstr] = []
+                        let mutable ii = 0
+                        while ii < blk.mb_instrs.length() {
+                            let instr = blk.mb_instrs[ii]
+                            let mutable ok = false
+                            when instr is {
+                                Stage1MirInstr.mi_copy(dst: _d, src: _s) => { ok = false }
+                                Stage1MirInstr.mi_call(dst: _dst, callee: _c, args: _a) => { ok = false }
+                                _ => {
+                                    if stage1_mir_opt_can_remove_when_dead(instr, kinds) then {
+                                        ok = true
+                                    }
+                                }
+                            }
+                            if ok then {
+                                when stage1_mir_instr_def(instr) is {
+                                    Option.some(value: d) => {
+                                        if d < 0 or d >= nvals or is_param[d] or total_defs[d] != 1 or loop_defs[d] != 1 then {
+                                            ok = false
+                                        } else {
+                                            let uses = stage1_mir_instr_uses(instr)
+                                            let mutable ui = 0
+                                            while ui < uses.length() {
+                                                let uval = uses[ui]
+                                                if uval < 0 or uval >= nvals then {
+                                                    ok = false
+                                                } else if loop_defs[uval] > 0 and not hoisted_vals[uval] then {
+                                                    ok = false
+                                                }
+                                                ui += 1
+                                            }
+                                        }
+                                    }
+                                    Option.none => { ok = false }
+                                }
+                            }
+                            if ok then {
+                                when stage1_mir_instr_def(instr) is {
+                                    Option.some(value: d) => {
+                                        hoisted_vals[d] = true
+                                        loop_defs[d] = 0
+                                    }
+                                    Option.none => { }
+                                }
+                                hoisted.push(instr)
+                                changed_this = true
+                            } else {
+                                kept.push(instr)
+                            }
+                            ii += 1
+                        }
+                        blocks[k] = Stage1MirBlock(mb_label: blk.mb_label, mb_instrs: kept, mb_term: blk.mb_term)
+                    }
+                    k += 1
+                }
+                if hoisted.length() > 0 then {
+                    let pblk = blocks[preheader]
+                    let mutable p_instrs: [Stage1MirInstr] = []
+                    let mutable pi3 = 0
+                    while pi3 < pblk.mb_instrs.length() {
+                        p_instrs.push(pblk.mb_instrs[pi3])
+                        pi3 += 1
+                    }
+                    let mutable hi = 0
+                    while hi < hoisted.length() {
+                        p_instrs.push(hoisted[hi])
+                        hi += 1
+                    }
+                    blocks[preheader] = Stage1MirBlock(mb_label: pblk.mb_label, mb_instrs: p_instrs, mb_term: pblk.mb_term)
+                    any_changed = true
+                }
+            }
+            li += 1
+        }
+        if not changed_this then {
+            keep = false
+        }
+    }
+    if not any_changed then {
+        return func
+    }
+    return Stage1MirFunc(
+        mf_name: func.mf_name,
+        mf_params: func.mf_params,
+        mf_values: func.mf_values,
+        mf_blocks: blocks,
+        mf_ret_kind: func.mf_ret_kind)
+}
+
+// ---------------------------------------------------------------- small-function inlining
+
+record Stage1MirOptInlineFunc {
+    ifn_func: Stage1MirFunc,
+    ifn_inlined: integer,
+}
+
+record Stage1MirOptInlinePass {
+    ip_program: Stage1MirProgram,
+    ip_inlined: integer,
+}
+
+function stage1_mir_opt_inline_max_instrs() -> integer {
+    return 6
+}
+
+function stage1_mir_opt_inline_max_call_sites() -> integer {
+    return 4
+}
+
+function stage1_mir_opt_total_call_sites(prog: Stage1MirProgram) -> integer {
+    let mutable count = 0
+    let mutable fi = 0
+    while fi < prog.mir_functions.length() {
+        let f = prog.mir_functions[fi]
+        let mutable bi = 0
+        while bi < f.mf_blocks.length() {
+            let blk = f.mf_blocks[bi]
+            let mutable ii = 0
+            while ii < blk.mb_instrs.length() {
+                when blk.mb_instrs[ii] is {
+                    Stage1MirInstr.mi_call(dst: _d, callee: _c, args: _a) => { count += 1 }
+                    _ => { }
+                }
+                ii += 1
+            }
+            bi += 1
+        }
+        fi += 1
+    }
+    return count
+}
+
+function stage1_mir_opt_call_site_counts(prog: Stage1MirProgram) -> {string: integer} {
+    let mutable counts: {string: integer} = {}
+    let mutable fi = 0
+    while fi < prog.mir_functions.length() {
+        let f = prog.mir_functions[fi]
+        let mutable bi = 0
+        while bi < f.mf_blocks.length() {
+            let blk = f.mf_blocks[bi]
+            let mutable ii = 0
+            while ii < blk.mb_instrs.length() {
+                when blk.mb_instrs[ii] is {
+                    Stage1MirInstr.mi_call(dst: _d, callee: c, args: _a) => {
+                        let mutable n = 0
+                        when maps.get(counts, c) is {
+                            Option.some(value: existing) => { n = existing }
+                            Option.none => { }
+                        }
+                        maps.set(counts, c, n + 1)
+                    }
+                    _ => { }
+                }
+                ii += 1
+            }
+            bi += 1
+        }
+        fi += 1
+    }
+    return counts
+}
+
+function stage1_mir_opt_call_count(counts: {string: integer}, name: string) -> integer {
+    when maps.get(counts, name) is {
+        Option.some(value: n) => { return n }
+        Option.none => { }
+    }
+    return 0
+}
+
+function stage1_mir_opt_callee_eligible(callee: Stage1MirFunc, call_sites: integer) -> boolean {
+    if call_sites < 1 or call_sites > stage1_mir_opt_inline_max_call_sites() then {
+        return false
+    }
+    if callee.mf_blocks.length() != 1 then {
+        return false
+    }
+    if not stage1_mir_kind_is_value(callee.mf_ret_kind) then {
+        return false
+    }
+    let blk = callee.mf_blocks[0]
+    if blk.mb_instrs.length() > stage1_mir_opt_inline_max_instrs() then {
+        return false
+    }
+    let mutable ret_ok = false
+    when blk.mb_term is {
+        Option.some(value: term) => {
+            when term is {
+                Stage1MirTerminator.mt_return(value: rv) => {
+                    when rv is {
+                        Option.some(value: _v) => { ret_ok = true }
+                        Option.none => { }
+                    }
+                }
+                _ => { }
+            }
+        }
+        Option.none => { }
+    }
+    if not ret_ok then {
+        return false
+    }
+    let mutable ii = 0
+    while ii < blk.mb_instrs.length() {
+        when blk.mb_instrs[ii] is {
+            Stage1MirInstr.mi_call(dst: _d, callee: _c, args: _a) => { return false }
+            _ => { }
+        }
+        ii += 1
+    }
+    return true
+}
+
+function stage1_mir_opt_map_instr(instr: Stage1MirInstr, base: integer) -> Stage1MirInstr {
+    when instr is {
+        Stage1MirInstr.mi_const_int(dst: d, value: v) => {
+            return Stage1MirInstr.mi_const_int(dst: base + d, value: v)
+        }
+        Stage1MirInstr.mi_const_bool(dst: d, value: v) => {
+            return Stage1MirInstr.mi_const_bool(dst: base + d, value: v)
+        }
+        Stage1MirInstr.mi_const_float_bits(dst: d, bits: b) => {
+            return Stage1MirInstr.mi_const_float_bits(dst: base + d, bits: b)
+        }
+        Stage1MirInstr.mi_copy(dst: d, src: s) => {
+            return Stage1MirInstr.mi_copy(dst: base + d, src: base + s)
+        }
+        Stage1MirInstr.mi_unary(dst: d, op: op, src: s) => {
+            return Stage1MirInstr.mi_unary(dst: base + d, op: op, src: base + s)
+        }
+        Stage1MirInstr.mi_binary(dst: d, op: op, left: l, right: r) => {
+            return Stage1MirInstr.mi_binary(dst: base + d, op: op, left: base + l, right: base + r)
+        }
+        Stage1MirInstr.mi_convert(dst: d, src: s, op: op) => {
+            return Stage1MirInstr.mi_convert(dst: base + d, src: base + s, op: op)
+        }
+        Stage1MirInstr.mi_call(dst: _dst, callee: _c, args: _a) => {
+            return instr
+        }
+    }
+    return instr
+}
+
+function stage1_mir_opt_find_callee(callees: [Stage1MirFunc], name: string) -> Option<Stage1MirFunc> {
+    let mutable i = 0
+    while i < callees.length() {
+        if callees[i].mf_name == name then {
+            return Option.some(value: callees[i])
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+function stage1_mir_opt_inline_func(func: Stage1MirFunc, callees: [Stage1MirFunc], counts: {string: integer}) -> Stage1MirOptInlineFunc {
+    let mutable values = stage1_mir_opt_copy_values(func.mf_values)
+    let mutable inlined = 0
+    let mutable new_blocks: [Stage1MirBlock] = []
+    let mutable bi = 0
+    while bi < func.mf_blocks.length() {
+        let blk = func.mf_blocks[bi]
+        let mutable new_instrs: [Stage1MirInstr] = []
+        let mutable ii = 0
+        while ii < blk.mb_instrs.length() {
+            let instr = blk.mb_instrs[ii]
+            let mutable handled = false
+            when instr is {
+                Stage1MirInstr.mi_call(dst: dst, callee: callee_name, args: args) => {
+                    let mutable dst_ok = false
+                    let mutable dst_id = 0
+                    when dst is {
+                        Option.some(value: d) => { dst_ok = true; dst_id = d }
+                        Option.none => { }
+                    }
+                    if dst_ok then {
+                        when stage1_mir_opt_find_callee(callees, callee_name) is {
+                            Option.some(value: callee) => {
+                                let cs = stage1_mir_opt_call_count(counts, callee_name)
+                                if stage1_mir_opt_callee_eligible(callee, cs) and args.length() == callee.mf_params.length() then {
+                                    let callee_nvals = callee.mf_values.length()
+                                    let base = values.length()
+                                    let mutable callee_kinds: [Stage1MirKind] = []
+                                    let mutable ki = 0
+                                    while ki < callee_nvals {
+                                        callee_kinds.push(Stage1MirKind.mk_unknown)
+                                        ki += 1
+                                    }
+                                    ki = 0
+                                    while ki < callee_nvals {
+                                        let v = callee.mf_values[ki]
+                                        if v.mv_id >= 0 and v.mv_id < callee_nvals then {
+                                            callee_kinds[v.mv_id] = v.mv_kind
+                                        }
+                                        ki += 1
+                                    }
+                                    ki = 0
+                                    while ki < callee_nvals {
+                                        values.push(Stage1MirValue(mv_id: base + ki, mv_kind: callee_kinds[ki]))
+                                        ki += 1
+                                    }
+                                    let mutable pi = 0
+                                    while pi < callee.mf_params.length() {
+                                        let pv = callee.mf_params[pi].mp_value
+                                        new_instrs.push(Stage1MirInstr.mi_copy(dst: base + pv, src: args[pi]))
+                                        pi += 1
+                                    }
+                                    let cblk = callee.mf_blocks[0]
+                                    let mutable ci = 0
+                                    while ci < cblk.mb_instrs.length() {
+                                        new_instrs.push(stage1_mir_opt_map_instr(cblk.mb_instrs[ci], base))
+                                        ci += 1
+                                    }
+                                    let mutable ret_val = -1
+                                    when cblk.mb_term is {
+                                        Option.some(value: term) => {
+                                            when term is {
+                                                Stage1MirTerminator.mt_return(value: rv) => {
+                                                    when rv is {
+                                                        Option.some(value: v) => { ret_val = v }
+                                                        Option.none => { }
+                                                    }
+                                                }
+                                                _ => { }
+                                            }
+                                        }
+                                        Option.none => { }
+                                    }
+                                    if ret_val >= 0 then {
+                                        new_instrs.push(Stage1MirInstr.mi_copy(dst: dst_id, src: base + ret_val))
+                                        inlined += 1
+                                        handled = true
+                                    }
+                                }
+                            }
+                            Option.none => { }
+                        }
+                    }
+                }
+                _ => { }
+            }
+            if not handled then {
+                new_instrs.push(instr)
+            }
+            ii += 1
+        }
+        new_blocks.push(Stage1MirBlock(mb_label: blk.mb_label, mb_instrs: new_instrs, mb_term: blk.mb_term))
+        bi += 1
+    }
+    let out = Stage1MirFunc(
+        mf_name: func.mf_name,
+        mf_params: func.mf_params,
+        mf_values: values,
+        mf_blocks: new_blocks,
+        mf_ret_kind: func.mf_ret_kind)
+    return Stage1MirOptInlineFunc(ifn_func: out, ifn_inlined: inlined)
+}
+
+function stage1_mir_opt_inline_program_once(prog: Stage1MirProgram) -> Stage1MirOptInlinePass {
+    let counts = stage1_mir_opt_call_site_counts(prog)
+    let mutable new_funcs: [Stage1MirFunc] = []
+    let mutable total = 0
+    let mutable fi = 0
+    while fi < prog.mir_functions.length() {
+        let r = stage1_mir_opt_inline_func(prog.mir_functions[fi], prog.mir_functions, counts)
+        new_funcs.push(r.ifn_func)
+        total += r.ifn_inlined
+        fi += 1
+    }
+    return Stage1MirOptInlinePass(
+        ip_program: Stage1MirProgram(mir_functions: new_funcs, mir_main: prog.mir_main),
+        ip_inlined: total)
+}
+
 // ---------------------------------------------------------------- program optimization
 
 function stage1_mir_opt_round_limit(func: Stage1MirFunc) -> integer {
@@ -63389,17 +65982,19 @@ function stage1_mir_opt_function_round(func: Stage1MirFunc) -> Stage1MirFunc {
 }
 
 function stage1_mir_opt_function(func: Stage1MirFunc) -> Stage1MirFunc {
-    let max_rounds = stage1_mir_opt_round_limit(func)
-    let mutable cur = func
+    let reduced = stage1_mir_opt_strength_reduce_func(func)
+    let max_rounds = stage1_mir_opt_round_limit(reduced)
+    let mutable cur = reduced
     let mutable rounds = 0
     let mutable done = false
     while not done and rounds < max_rounds {
-        let next = stage1_mir_opt_function_round(cur)
+        let r1 = stage1_mir_opt_function_round(cur)
+        let r2 = stage1_mir_opt_licm_func(r1)
         rounds += 1
-        if stage1_mir_dump_function(next) == stage1_mir_dump_function(cur) then {
+        if stage1_mir_dump_function(r2) == stage1_mir_dump_function(cur) then {
             done = true
         }
-        cur = next
+        cur = r2
     }
     return cur
 }
@@ -63411,16 +66006,33 @@ function stage1_mir_opt_optimize_program(program: Stage1MirProgram) -> Result<St
             return Result.error(problem: e)
         }
     }
-    let mutable funcs: [Stage1MirFunc] = []
-    let mutable i = 0
-    while i < program.mir_functions.length() {
-        funcs.push(stage1_mir_opt_function(program.mir_functions[i]))
-        i += 1
+    let max_iters = stage1_mir_opt_total_call_sites(program) + 4
+    let mutable cur = program
+    let mutable it = 0
+    let mutable done = false
+    while not done and it < max_iters {
+        it += 1
+        let pass = stage1_mir_opt_inline_program_once(cur)
+        let mutable funcs: [Stage1MirFunc] = []
+        let mutable changed_opt = false
+        let mutable i = 0
+        while i < pass.ip_program.mir_functions.length() {
+            let f = pass.ip_program.mir_functions[i]
+            let nf = stage1_mir_opt_function(f)
+            if stage1_mir_dump_function(nf) != stage1_mir_dump_function(f) then {
+                changed_opt = true
+            }
+            funcs.push(nf)
+            i += 1
+        }
+        cur = Stage1MirProgram(mir_functions: funcs, mir_main: pass.ip_program.mir_main)
+        if pass.ip_inlined == 0 and not changed_opt then {
+            done = true
+        }
     }
-    let out = Stage1MirProgram(mir_functions: funcs, mir_main: program.mir_main)
-    when stage1_mir_verify_program(out) is {
+    when stage1_mir_verify_program(cur) is {
         Result.ok(value: _) => {
-            return Result.ok(value: out)
+            return Result.ok(value: cur)
         }
         Result.error(problem: e) => {
             return Result.error(problem: e)
@@ -63510,7 +66122,17 @@ function stage1_mir_opt_optimize_program(program: Stage1MirProgram) -> Result<St
 //     distinct CFG predecessor label (no duplicates, unknowns or omissions);
 //   - dominance: every instruction/terminator use is dominated by its
 //     definition (or appears later in the same block); every phi incoming
-//     value is defined by a block dominating the incoming predecessor edge.
+//     value is defined by a block dominating the incoming predecessor edge;
+//   - dominator tree validation: the computed dominance matrix must be
+//     reflexive, entry-dominated, antisymmetric and transitive, satisfy the
+//     CFG fixed-point equation dom[b][a] == (a == b or every predecessor p
+//     of b dominates a), and agree exactly with the ancestor-or-self closure
+//     of the unique immediate-dominator tree rooted at the entry block
+//     (`verify_dom_tree`, called from `verify_func_body`);
+//   - phi validation: every phi destination has a scalar value kind and a
+//     non-empty incoming list, one entry per distinct CFG predecessor (no
+//     duplicates, unknowns or omissions), matching incoming kinds, and every
+//     incoming value is defined and dominates the predecessor edge.
 //
 // Evaluators (test/equivalence helpers):
 //   The module contains two small deterministic interpreters:
@@ -64590,6 +67212,140 @@ function stage1_mir_ssa_check_use(func: Stage1MirSsaFunc, block_index: integer, 
     }
 }
 
+// Validates the dominator relation matrix computed over the CFG:
+//   - reflexivity (every block dominates itself), entry dominance (block 0
+//     dominates every reachable block, and only block 0 dominates block 0),
+//     antisymmetry and transitivity of the strict dominance order;
+//   - the dominator fixed-point equation: for b > 0, dom[b][a] holds iff a == b
+//     or every CFG predecessor p of b satisfies dom[p][a];
+//   - immediate-dominator existence/uniqueness through the dominator tree:
+//     every non-root block has exactly one parent, parents strictly dominate
+//     children, the tree rooted at 0 covers every block, and dom[b][a] equals
+//     "a is an ancestor of b (or a == b)" in the tree.
+// Throws ssa_construction_failed with a "dominance verification" message on
+// any violation.  Called from verify_func_body after computing `dom`.
+function stage1_mir_ssa_verify_dom_tree(dom: [[boolean]], preds: [[integer]], labels: [integer], func_name: string) {
+    let n = dom.length()
+    let mutable b = 0
+    while b < n {
+        if dom[b].length() != n then {
+            throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: dom row " + string(b) + " has wrong width")
+        }
+        if not dom[b][b] then {
+            throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: block L" + string(labels[b]) + " does not dominate itself")
+        }
+        if not dom[b][0] then {
+            throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: entry does not dominate block L" + string(labels[b]))
+        }
+        if b == 0 then {
+            let mutable a = 0
+            while a < n {
+                if a != 0 and dom[0][a] then {
+                    throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: block L" + string(labels[a]) + " dominates the entry")
+                }
+                a += 1
+            }
+        } else {
+            let mutable a = 0
+            while a < n {
+                let expected = (a == b) or (preds[b].length() > 0 and stage1_mir_ssa_dom_all_preds(dom, preds[b], a))
+                if dom[b][a] != expected then {
+                    throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: dom[" + string(labels[b]) + "][" + string(labels[a]) + "] violates the fixed-point equation")
+                }
+                a += 1
+            }
+        }
+        b += 1
+    }
+    // Antisymmetry and transitivity of the strict dominance order.
+    b = 0
+    while b < n {
+        let mutable a = 0
+        while a < n {
+            if a != b and dom[b][a] and dom[a][b] then {
+                throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: blocks L" + string(labels[a]) + " and L" + string(labels[b]) + " dominate each other")
+            }
+            if dom[b][a] then {
+                let mutable c = 0
+                while c < n {
+                    if dom[a][c] and not dom[b][c] then {
+                        throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: dominance is not transitive at L" + string(labels[b]) + "/L" + string(labels[a]) + "/L" + string(labels[c]))
+                    }
+                    c += 1
+                }
+            }
+            a += 1
+        }
+        b += 1
+    }
+    // Immediate dominator tree: unique parent per non-root block.
+    let children = stage1_mir_ssa_build_dom_children(dom, func_name)
+    let mutable parent: [integer] = stage1_mir_ssa_int_list(n, -1)
+    let mutable total_children = 0
+    b = 0
+    while b < n {
+        let kids = children[b]
+        let mutable ki = 0
+        while ki < kids.length() {
+            let c = kids[ki]
+            if c < 0 or c >= n or c == b then {
+                throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: malformed dominator-tree child " + string(c) + " of block L" + string(labels[b]))
+            }
+            if parent[c] != -1 then {
+                throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: block L" + string(labels[c]) + " has multiple immediate dominators")
+            }
+            parent[c] = b
+            total_children += 1
+            ki += 1
+        }
+        b += 1
+    }
+    if total_children != n - 1 then {
+        throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: dominator tree has " + string(total_children) + " edges, expected " + string(n - 1))
+    }
+    b = 1
+    while b < n {
+        if parent[b] < 0 then {
+            throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: block L" + string(labels[b]) + " has no immediate dominator")
+        }
+        b += 1
+    }
+    // The dom matrix must equal the ancestor-or-self closure of the tree.
+    b = 0
+    while b < n {
+        let mutable anc: [boolean] = stage1_mir_ssa_bool_list(n, false)
+        let mutable cur = b
+        let mutable hops = 0
+        while cur != -1 and hops <= n {
+            anc[cur] = true
+            cur = parent[cur]
+            hops += 1
+        }
+        if cur != -1 then {
+            throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: cycle in dominator tree at block L" + string(labels[b]))
+        }
+        let mutable a = 0
+        while a < n {
+            if dom[b][a] != anc[a] then {
+                throw Stage1MirSsaError.ssa_construction_failed(func: func_name, message: "dominance verification: dom[" + string(labels[b]) + "][" + string(labels[a]) + "] disagrees with the dominator tree")
+            }
+            a += 1
+        }
+        b += 1
+    }
+}
+
+function stage1_mir_ssa_dom_all_preds(dom: [[boolean]], p_list: [integer], a: integer) -> boolean {
+    let mutable pi = 0
+    while pi < p_list.length() {
+        if not dom[p_list[pi]][a] then {
+            return false
+        }
+        pi += 1
+    }
+    return true
+}
+
 function stage1_mir_ssa_verify_func_body(prog: Stage1MirSsaProgram, func: Stage1MirSsaFunc) {
     let fname = func.sf_name
     let nb = func.sf_blocks.length()
@@ -64667,6 +67423,12 @@ function stage1_mir_ssa_verify_func_body(prog: Stage1MirSsaProgram, func: Stage1
                 throw Stage1MirSsaError.ssa_invalid_value(func: fname, value: phi.sp_dst)
             }
             let dst_kind = kinds[phi.sp_dst]
+            if not stage1_mir_kind_is_value(dst_kind) then {
+                throw Stage1MirSsaError.ssa_kind_mismatch(func: fname, block: blabel, what: "phi destination", expected: "scalar value kind", actual: stage1_mir_kind_text(dst_kind))
+            }
+            if phi.sp_incoming.length() == 0 then {
+                throw Stage1MirSsaError.ssa_construction_failed(func: fname, message: "dominance verification: phi v" + string(phi.sp_dst) + " in block L" + string(blabel) + " has no incoming entries")
+            }
             stage1_mir_ssa_note_def(fname, phi.sp_dst, i, -1, nvals, defined, def_block, def_pos)
             let mutable ai = 0
             while ai < phi.sp_incoming.length() {
@@ -64820,6 +67582,7 @@ function stage1_mir_ssa_verify_func_body(prog: Stage1MirSsaProgram, func: Stage1
 
     // Dominance.
     let dom = stage1_mir_ssa_dominators(preds)
+    stage1_mir_ssa_verify_dom_tree(dom, preds, labels, fname)
 
     // Second pass: instruction/terminator uses dominated by definitions.
     i = 0
@@ -64867,6 +67630,9 @@ function stage1_mir_ssa_verify_func_body(prog: Stage1MirSsaProgram, func: Stage1
                 }
                 let db = def_block[arg.spa_value]
                 if not dom[pred_bi][db] then {
+                    throw Stage1MirSsaError.ssa_phi_use_not_dominated(func: fname, block: blabel, pred: arg.spa_pred, value: arg.spa_value)
+                }
+                if arg.spa_value == phi.sp_dst and pred_bi != i and not dom[pred_bi][i] then {
                     throw Stage1MirSsaError.ssa_phi_use_not_dominated(func: fname, block: blabel, pred: arg.spa_pred, value: arg.spa_value)
                 }
                 ai += 1
@@ -72324,6 +75090,667 @@ function stage1_mir_ssa_opt_optimize_program(prog: Stage1MirSsaProgram) -> Resul
 
 // ---- end bundled copy of src/stage1_mir_ssa_opt.x ----
 
+// ---- begin bundled copy of src/stage1_parallel.x ----
+// X stage1 self-hosting compiler: pure-X parallel compilation scheduling
+// framework (module stage1_parallel)
+//
+// Mirrors the Stage 0 OCaml scheduler in `compiler/lib/driver/xparallel.ml`
+// (work-aware, largest-first scheduling policy) and adds a pure-X dependency
+// graph planner for multi-task compilation units.
+//
+// Stage 0 uses OCaml 5 domains; the pure-X runtime executes X code under a
+// global interpreter lock, so this module is a deterministic *planner* plus
+// an ordered executor: it computes the same schedule fields as Stage 0
+// (`workers`, `total_work`, `largest_first_order`, `parallel`,
+// `parallel_quantum`, `thread_cutoff`, `small_program_work`), runs tasks in
+// largest-first order and returns results in the original input order.
+//
+// Public API (module-qualified calls use the `stage1_parallel.` prefix):
+//   stage1_parallel_default_policy() -> Stage1ParallelPolicy
+//       parallel_quantum=128, thread_cutoff=4, small_program_work=2048,
+//       max_workers = positive X_JOBS env value, else
+//       os.available_parallelism() (at least 1).
+//   stage1_parallel_default_policy_with_workers(n) -> Stage1ParallelPolicy
+//       default policy with max_workers = max(1, n).
+//   stage1_parallel_plan(policy, work) -> Stage1ParallelSchedule
+//       `work` is a list of non-negative work estimates (one per item).
+//       total_work = sum(max(0, w)); largest_first_order sorts item indices
+//       by descending work, ties by ascending index; workers is 1 when
+//       n <= 1, max_workers <= 1, total_work < small_program_work,
+//       n < thread_cutoff or total_work < parallel_quantum, otherwise
+//       max(1, min(max_workers, min(n, max(1, total_work / parallel_quantum)))).
+//   stage1_parallel_map_ordered<T, U>(policy, work, f, items)
+//       -> ([U], Stage1ParallelSchedule)
+//       Applies `f` to every item in largest-first order and returns results
+//       in the original item order together with the schedule.
+//   stage1_parallel_plan_dag(policy, tasks)
+//       -> Result<Stage1ParallelDagPlan, string>
+//       Plans a dependency graph of `Stage1ParallelTask(name, work, deps)`:
+//       validates unique names and known dependencies, computes a
+//       deterministic largest-first topological order (ready task with the
+//       largest work, ties by original index), levels/waves, weighted
+//       critical path, and a greedy list-schedule assigning each task to the
+//       worker that can start it earliest (ties by lowest worker id).
+//       Cycles and invalid graphs return Result.error with a message.
+//   stage1_parallel_schedule_text(schedule) -> string
+//   stage1_parallel_dag_plan_text(plan) -> string
+//
+// The planner is deterministic and side-effect free; the only environment
+// read is `X_JOBS` in `default_policy`.
+
+
+
+record Stage1ParallelPolicy {
+    parallel_quantum: integer,
+    thread_cutoff: integer,
+    small_program_work: integer,
+    max_workers: integer,
+}
+
+record Stage1ParallelSchedule {
+    workers: integer,
+    total_work: integer,
+    largest_first_order: [integer],
+    parallel: boolean,
+    parallel_quantum: integer,
+    thread_cutoff: integer,
+    small_program_work: integer,
+}
+
+record Stage1ParallelTask {
+    pt_name: string,
+    pt_work: integer,
+    pt_deps: [string],
+}
+
+record Stage1ParallelDagPlan {
+    dp_schedule: Stage1ParallelSchedule,
+    dp_order: [string],
+    dp_waves: [[string]],
+    dp_levels: {string: integer},
+    dp_workers: {string: integer},
+    dp_finish: {string: integer},
+    dp_critical_path: integer,
+    dp_makespan: integer,
+    dp_parallel: boolean,
+}
+
+// ---------------------------------------------------------------- policy
+
+function stage1_parallel_parse_positive_int(raw: string) -> Option<integer> {
+    let text = strings.trim(raw)
+    let length = text.length()
+    if length == 0 then {
+        return Option.none
+    }
+    let mutable value = 0
+    let mutable i = 0
+    while i < length {
+        let code = text[i] as integer
+        if code < 48 or code > 57 then {
+            return Option.none
+        }
+        let digit = code - 48
+        if value > (9223372036854775807 - digit) / 10 then {
+            return Option.none
+        }
+        value = value * 10 + digit
+        i += 1
+    }
+    if value <= 0 then {
+        return Option.none
+    }
+    return Option.some(value: value)
+}
+
+function stage1_parallel_default_policy() -> Stage1ParallelPolicy {
+    let mutable max_workers = os.available_parallelism()
+    if max_workers < 1 then {
+        max_workers = 1
+    }
+    when os.environment("X_JOBS") is {
+        Option.some(value: raw) => {
+            when stage1_parallel_parse_positive_int(raw) is {
+                Option.some(value: n) => { max_workers = n }
+                Option.none => { }
+            }
+        }
+        Option.none => { }
+    }
+    return Stage1ParallelPolicy(
+        parallel_quantum: 128,
+        thread_cutoff: 4,
+        small_program_work: 2048,
+        max_workers: max_workers)
+}
+
+function stage1_parallel_default_policy_with_workers(n: integer) -> Stage1ParallelPolicy {
+    let base = stage1_parallel_default_policy()
+    let mutable workers = n
+    if workers < 1 then {
+        workers = 1
+    }
+    return Stage1ParallelPolicy(
+        parallel_quantum: base.parallel_quantum,
+        thread_cutoff: base.thread_cutoff,
+        small_program_work: base.small_program_work,
+        max_workers: workers)
+}
+
+// ---------------------------------------------------------------- work-aware plan
+
+// Stable descending sort of item indices by work (ties keep ascending index).
+function stage1_parallel_largest_first(work: [integer]) -> [integer] {
+    let n = work.length()
+    let mutable order: [integer] = []
+    let mutable i = 0
+    while i < n {
+        order.push(i)
+        i += 1
+    }
+    // Selection sort: deterministic, O(n^2), fine for per-function counts.
+    let mutable a = 0
+    while a < n {
+        let mutable best = a
+        let mutable b = a + 1
+        while b < n {
+            let wb = work[order[b]]
+            let wbest = work[order[best]]
+            if wb > wbest or (wb == wbest and order[b] < order[best]) then {
+                best = b
+            }
+            b += 1
+        }
+        if best != a then {
+            let tmp = order[a]
+            order[a] = order[best]
+            order[best] = tmp
+        }
+        a += 1
+    }
+    return order
+}
+
+function stage1_parallel_plan(policy: Stage1ParallelPolicy, work: [integer]) -> Stage1ParallelSchedule {
+    let n = work.length()
+    let mutable total_work = 0
+    let mutable i = 0
+    while i < n {
+        if work[i] > 0 then {
+            total_work += work[i]
+        }
+        i += 1
+    }
+    let order = stage1_parallel_largest_first(work)
+    let mutable workers = 1
+    if (n > 1 and policy.max_workers > 1 and total_work >= policy.small_program_work
+        and n >= policy.thread_cutoff and total_work >= policy.parallel_quantum) then {
+        let mutable cap = total_work / policy.parallel_quantum
+        if cap < 1 then {
+            cap = 1
+        }
+        let mutable w = policy.max_workers
+        if n < w then {
+            w = n
+        }
+        if cap < w then {
+            w = cap
+        }
+        if w < 1 then {
+            w = 1
+        }
+        workers = w
+    }
+    return Stage1ParallelSchedule(
+        workers: workers,
+        total_work: total_work,
+        largest_first_order: order,
+        parallel: workers > 1,
+        parallel_quantum: policy.parallel_quantum,
+        thread_cutoff: policy.thread_cutoff,
+        small_program_work: policy.small_program_work)
+}
+
+// Ordered map: run `f` in largest-first order, return results in input order.
+function stage1_parallel_map_ordered<T, U>(
+    policy: Stage1ParallelPolicy,
+    work: [integer],
+    f: function(T) -> U,
+    items: [T]) -> ([U], Stage1ParallelSchedule) {
+    let n = items.length()
+    let mutable effective_work: [integer] = []
+    let mutable i = 0
+    while i < n {
+        if i < work.length() then {
+            effective_work.push(work[i])
+        } else {
+            effective_work.push(0)
+        }
+        i += 1
+    }
+    let schedule = stage1_parallel_plan(policy, effective_work)
+    let mutable pairs: [(integer, U)] = []
+    let mutable k = 0
+    while k < schedule.largest_first_order.length() {
+        let idx = schedule.largest_first_order[k]
+        if idx >= 0 and idx < n then {
+            pairs.push((idx, f(items[idx])))
+        }
+        k += 1
+    }
+    // Sort results back into original item order (selection sort by index).
+    let m = pairs.length()
+    let mutable a = 0
+    while a < m {
+        let mutable best = a
+        let mutable b = a + 1
+        while b < m {
+            let (ib, _vb) = pairs[b]
+            let (ibest, _vbest) = pairs[best]
+            if ib < ibest then {
+                best = b
+            }
+            b += 1
+        }
+        if best != a then {
+            let tmp = pairs[a]
+            pairs[a] = pairs[best]
+            pairs[best] = tmp
+        }
+        a += 1
+    }
+    let mutable results: [U] = []
+    let mutable r = 0
+    while r < m {
+        let (_idx, value) = pairs[r]
+        results.push(value)
+        r += 1
+    }
+    return (results, schedule)
+}
+
+// ---------------------------------------------------------------- dependency graph
+
+function stage1_parallel_task_index(tasks: [Stage1ParallelTask], name: string) -> integer {
+    let mutable i = 0
+    while i < tasks.length() {
+        if tasks[i].pt_name == name then {
+            return i
+        }
+        i += 1
+    }
+    return -1
+}
+
+function stage1_parallel_dep_contains(deps: [string], name: string) -> boolean {
+    let mutable i = 0
+    while i < deps.length() {
+        if deps[i] == name then {
+            return true
+        }
+        i += 1
+    }
+    return false
+}
+
+// Validates unique task names and known dependencies.  Returns an error
+// message or "".
+function stage1_parallel_validate_tasks(tasks: [Stage1ParallelTask]) -> string {
+    let n = tasks.length()
+    let mutable i = 0
+    while i < n {
+        let name = tasks[i].pt_name
+        if name == "" then {
+            return "task at index " + string(i) + " has an empty name"
+        }
+        let mutable j = 0
+        while j < i {
+            if tasks[j].pt_name == name then {
+                return "duplicate task `" + name + "`"
+            }
+            j += 1
+        }
+        let deps = tasks[i].pt_deps
+        let mutable di = 0
+        while di < deps.length() {
+            let dep = deps[di]
+            if stage1_parallel_task_index(tasks, dep) < 0 then {
+                return "task `" + name + "` depends on unknown task `" + dep + "`"
+            }
+            di += 1
+        }
+        i += 1
+    }
+    return ""
+}
+
+// Deterministic largest-first topological order.  Returns (order, cycle_flag).
+// When a cycle exists, `order` contains the acyclic prefix and `cycle_flag`
+// is true.
+function stage1_parallel_topological_order(tasks: [Stage1ParallelTask]) -> ([string], boolean) {
+    let n = tasks.length()
+    let mutable indegree: [integer] = []
+    let mutable i = 0
+    while i < n {
+        indegree.push(0)
+        i += 1
+    }
+    // Count distinct dependencies per task.
+    i = 0
+    while i < n {
+        let deps = tasks[i].pt_deps
+        let mutable seen: [string] = []
+        let mutable di = 0
+        while di < deps.length() {
+            let dep = deps[di]
+            if not stage1_parallel_dep_contains(seen, dep) then {
+                seen.push(dep)
+                indegree[i] += 1
+            }
+            di += 1
+        }
+        i += 1
+    }
+    let mutable done: [boolean] = []
+    i = 0
+    while i < n {
+        done.push(false)
+        i += 1
+    }
+    let mutable order: [string] = []
+    let mutable remaining = n
+    while remaining > 0 {
+        // Pick the ready task (indegree 0, not done) with the largest work,
+        // ties by original index.
+        let mutable best = -1
+        let mutable bi = 0
+        while bi < n {
+            if not done[bi] and indegree[bi] == 0 then {
+                if best < 0 then {
+                    best = bi
+                } else if tasks[bi].pt_work > tasks[best].pt_work then {
+                    best = bi
+                }
+            }
+            bi += 1
+        }
+        if best < 0 then {
+            return (order, true)
+        }
+        done[best] = true
+        remaining -= 1
+        order.push(tasks[best].pt_name)
+        // Release dependents of `best`.
+        let bname = tasks[best].pt_name
+        let mutable ti = 0
+        while ti < n {
+            if not done[ti] and stage1_parallel_dep_contains(tasks[ti].pt_deps, bname) then {
+                indegree[ti] -= 1
+            }
+            ti += 1
+        }
+    }
+    return (order, false)
+}
+
+function stage1_parallel_plan_dag(policy: Stage1ParallelPolicy, tasks: [Stage1ParallelTask]) -> Result<Stage1ParallelDagPlan, string> {
+    let invalid = stage1_parallel_validate_tasks(tasks)
+    if invalid != "" then {
+        return Result.error(problem: invalid)
+    }
+    let n = tasks.length()
+    let (order, has_cycle) = stage1_parallel_topological_order(tasks)
+    if has_cycle then {
+        let mutable stuck: [string] = []
+        let mutable i = 0
+        while i < n {
+            if not stage1_parallel_dep_contains(order, tasks[i].pt_name) then {
+                stuck.push(tasks[i].pt_name)
+            }
+            i += 1
+        }
+        return Result.error(problem: "dependency cycle detected among tasks: " + strings.join(stuck, ", "))
+    }
+    // Levels and weighted critical path (longest path ending at each task).
+    let mutable levels: {string: integer} = {}
+    let mutable critical: {string: integer} = {}
+    let mutable max_level = 0
+    let mutable max_critical = 0
+    let mutable oi = 0
+    while oi < order.length() {
+        let name = order[oi]
+        let idx = stage1_parallel_task_index(tasks, name)
+        let task = tasks[idx]
+        let mutable level = 0
+        let mutable best_dep_critical = 0
+        let mutable di = 0
+        while di < task.pt_deps.length() {
+            let dep = task.pt_deps[di]
+            when maps.get(levels, dep) is {
+                Option.some(value: dl) => {
+                    if dl + 1 > level then {
+                        level = dl + 1
+                    }
+                }
+                Option.none => { }
+            }
+            when maps.get(critical, dep) is {
+                Option.some(value: dc) => {
+                    if dc > best_dep_critical then {
+                        best_dep_critical = dc
+                    }
+                }
+                Option.none => { }
+            }
+            di += 1
+        }
+        let work = task.pt_work
+        let mutable w = work
+        if w < 0 then {
+            w = 0
+        }
+        maps.set(levels, name, level)
+        maps.set(critical, name, best_dep_critical + w)
+        if level > max_level then {
+            max_level = level
+        }
+        if best_dep_critical + w > max_critical then {
+            max_critical = best_dep_critical + w
+        }
+        oi += 1
+    }
+    // Waves: tasks grouped by level, each wave sorted largest-first (ties by
+    // original task index).
+    let mutable waves: [[string]] = []
+    let mutable lv = 0
+    while lv <= max_level {
+        let mutable wave: [string] = []
+        let mutable ti = 0
+        while ti < n {
+            when maps.get(levels, tasks[ti].pt_name) is {
+                Option.some(value: tl) => {
+                    if tl == lv then {
+                        wave.push(tasks[ti].pt_name)
+                    }
+                }
+                Option.none => { }
+            }
+            ti += 1
+        }
+        // Sort wave by descending work, ties by original index.
+        let wn = wave.length()
+        let mutable a = 0
+        while a < wn {
+            let mutable best = a
+            let mutable b = a + 1
+            while b < wn {
+                let ia = stage1_parallel_task_index(tasks, wave[b])
+                let ib = stage1_parallel_task_index(tasks, wave[best])
+                let wa = tasks[ia].pt_work
+                let wb = tasks[ib].pt_work
+                if wa > wb or (wa == wb and ia < ib) then {
+                    best = b
+                }
+                b += 1
+            }
+            if best != a then {
+                let tmp = wave[a]
+                wave[a] = wave[best]
+                wave[best] = tmp
+            }
+            a += 1
+        }
+        if wave.length() > 0 then {
+            waves.push(wave)
+        }
+        lv += 1
+    }
+    // Work list in original task order for the work-aware schedule.
+    let mutable work: [integer] = []
+    let mutable wi = 0
+    while wi < n {
+        work.push(tasks[wi].pt_work)
+        wi += 1
+    }
+    let schedule = stage1_parallel_plan(policy, work)
+    let workers = schedule.workers
+    let mutable worker_free: [integer] = []
+    let mutable w = 0
+    while w < workers {
+        worker_free.push(0)
+        w += 1
+    }
+    let mutable worker_of: {string: integer} = {}
+    let mutable finish_of: {string: integer} = {}
+    let mutable makespan = 0
+    oi = 0
+    while oi < order.length() {
+        let name = order[oi]
+        let idx = stage1_parallel_task_index(tasks, name)
+        let task = tasks[idx]
+        let mutable earliest = 0
+        let mutable di = 0
+        while di < task.pt_deps.length() {
+            when maps.get(finish_of, task.pt_deps[di]) is {
+                Option.some(value: df) => {
+                    if df > earliest then {
+                        earliest = df
+                    }
+                }
+                Option.none => { }
+            }
+            di += 1
+        }
+        // Choose the worker that can start earliest (ties: lowest worker id).
+        let mutable chosen = 0
+        let mutable best_start = 0
+        let mutable first = true
+        let mutable k = 0
+        while k < workers {
+            let mutable start = worker_free[k]
+            if earliest > start then {
+                start = earliest
+            }
+            if first or start < best_start then {
+                first = false
+                best_start = start
+                chosen = k
+            }
+            k += 1
+        }
+        let mutable wwork = task.pt_work
+        if wwork < 0 then {
+            wwork = 0
+        }
+        let finish = best_start + wwork
+        worker_free[chosen] = finish
+        maps.set(worker_of, name, chosen)
+        maps.set(finish_of, name, finish)
+        if finish > makespan then {
+            makespan = finish
+        }
+        oi += 1
+    }
+    return Result.ok(value: Stage1ParallelDagPlan(
+        dp_schedule: schedule,
+        dp_order: order,
+        dp_waves: waves,
+        dp_levels: levels,
+        dp_workers: worker_of,
+        dp_finish: finish_of,
+        dp_critical_path: max_critical,
+        dp_makespan: makespan,
+        dp_parallel: schedule.parallel))
+}
+
+// ---------------------------------------------------------------- text helpers
+
+function stage1_parallel_int_list_text(items: [integer]) -> string {
+    let mutable out = new_string_builder()
+    out.append("[")
+    let mutable i = 0
+    while i < items.length() {
+        if i > 0 then {
+            out.append(", ")
+        }
+        out.append(string(items[i]))
+        i += 1
+    }
+    out.append("]")
+    return out.to_string()
+}
+
+function stage1_parallel_string_list_text(items: [string]) -> string {
+    let mutable out = new_string_builder()
+    out.append("[")
+    let mutable i = 0
+    while i < items.length() {
+        if i > 0 then {
+            out.append(", ")
+        }
+        out.append(items[i])
+        i += 1
+    }
+    out.append("]")
+    return out.to_string()
+}
+
+function stage1_parallel_schedule_text(schedule: Stage1ParallelSchedule) -> string {
+    let mutable out = new_string_builder()
+    out.append("workers=")
+    out.append(string(schedule.workers))
+    out.append(" total_work=")
+    out.append(string(schedule.total_work))
+    out.append(" parallel=")
+    if schedule.parallel then {
+        out.append("true")
+    } else {
+        out.append("false")
+    }
+    out.append(" largest_first_order=")
+    out.append(stage1_parallel_int_list_text(schedule.largest_first_order))
+    return out.to_string()
+}
+
+function stage1_parallel_dag_plan_text(plan: Stage1ParallelDagPlan) -> string {
+    let mutable out = new_string_builder()
+    out.append("order=")
+    out.append(stage1_parallel_string_list_text(plan.dp_order))
+    out.append(" critical_path=")
+    out.append(string(plan.dp_critical_path))
+    out.append(" makespan=")
+    out.append(string(plan.dp_makespan))
+    out.append(" parallel=")
+    if plan.dp_parallel then {
+        out.append("true")
+    } else {
+        out.append("false")
+    }
+    return out.to_string()
+}
+
+// ---- end bundled copy of src/stage1_parallel.x ----
+
 // ---- begin bundled copy of src/stage1_pipeline.x ----
 // X stage1 self-hosting compiler: layered IR pipeline facade (module stage1_pipeline)
 //
@@ -72645,6 +76072,901 @@ function stage1_pipeline_xir_roundtrip_mir(program: Stage1XirProgram, optimize: 
     return stage1_pipeline_mir_to_lir_to_xir(optimized)
 }
 
+// ---------------------------------------------------------------- facts JSON (x-stage0-facts-v1)
+//
+// Pure-X renderer for the Stage 0 facts document schema (`x-stage0-facts-v1`,
+// see compiler/lib/ir/xir_facts.ml).  Every field emitted by the Stage 0
+// renderer is present with the same name and JSON type, so the selfhost
+// suite's `--facts` checks and downstream consumers accept Stage 1 output
+// without schema translation.  The renderer is pure: callers pass the input
+// and output XIR programs, the pipeline name and pass list, and the scheduler
+// plan (see `stage1_pipeline_facts_schedule` / `stage1_parallel`).
+//
+// Public API:
+//   stage1_pipeline_facts_schema() -> string
+//       "x-stage0-facts-v1".
+//   stage1_pipeline_facts_schedule(input: Stage1XirProgram)
+//       -> Stage1ParallelSchedule
+//       Work-aware plan over `input.functions` with work = body length + 1
+//       (same work estimate as Stage 0 `Xir_pipeline.run_program`).
+//   stage1_pipeline_facts_json(source_label, version, build_id,
+//       pipeline_name, pass_names, input, output, schedule) -> string
+//       Renders the full facts JSON document.
+//   stage1_pipeline_facts_json_auto(source_label, version, build_id,
+//       pipeline_name, pass_names, input, output) -> string
+//       Convenience wrapper computing the schedule with the default policy.
+//   stage1_pipeline_features_of_func(f) -> [string]
+//       Stage 0 `Xir_analysis.features_of_func` feature vocabulary (sorted,
+//       unique).
+//   stage1_pipeline_program_effects(prog) -> {string: Stage1PipelineEffects}
+//       Coarse interprocedural may_throw / allocates / syscall facts.
+
+record Stage1PipelineEffects {
+    eff_may_throw: boolean,
+    eff_allocates: boolean,
+    eff_syscall: boolean,
+}
+
+function stage1_pipeline_effects_zero() -> Stage1PipelineEffects {
+    return Stage1PipelineEffects(eff_may_throw: false, eff_allocates: false, eff_syscall: false)
+}
+
+function stage1_pipeline_effects_merge(a: Stage1PipelineEffects, b: Stage1PipelineEffects) -> Stage1PipelineEffects {
+    return Stage1PipelineEffects(
+        eff_may_throw: a.eff_may_throw or b.eff_may_throw,
+        eff_allocates: a.eff_allocates or b.eff_allocates,
+        eff_syscall: a.eff_syscall or b.eff_syscall)
+}
+
+function stage1_pipeline_effects_equal(a: Stage1PipelineEffects, b: Stage1PipelineEffects) -> boolean {
+    return a.eff_may_throw == b.eff_may_throw and a.eff_allocates == b.eff_allocates and a.eff_syscall == b.eff_syscall
+}
+
+function stage1_pipeline_effects_all() -> Stage1PipelineEffects {
+    return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: true)
+}
+
+// ---------------------------------------------------------------- JSON helpers
+
+function stage1_pipeline_hex_digit(value: integer) -> character {
+    if value < 10 then {
+        return (48 + value) as character
+    }
+    return (87 + value) as character
+}
+
+function stage1_pipeline_json_escape(text: string) -> string {
+    let mutable out = new_string_builder()
+    let mutable i = 0
+    while i < text.length() {
+        let ch = text[i]
+        let code = ch as integer
+        if code == 34 then {
+            out.append("\\\"")
+        } else if code == 92 then {
+            out.append("\\\\")
+        } else if code == 10 then {
+            out.append("\\n")
+        } else if code == 13 then {
+            out.append("\\r")
+        } else if code == 9 then {
+            out.append("\\t")
+        } else if code == 8 then {
+            out.append("\\b")
+        } else if code == 12 then {
+            out.append("\\f")
+        } else if code < 32 then {
+            out.append("\\u00")
+            out.append_char(stage1_pipeline_hex_digit((code >> 4) & 15))
+            out.append_char(stage1_pipeline_hex_digit(code & 15))
+        } else {
+            out.append_char(ch)
+        }
+        i += 1
+    }
+    return out.to_string()
+}
+
+function stage1_pipeline_json_string(text: string) -> string {
+    return "\"" + stage1_pipeline_json_escape(text) + "\""
+}
+
+function stage1_pipeline_json_bool(value: boolean) -> string {
+    if value then {
+        return "true"
+    }
+    return "false"
+}
+
+function stage1_pipeline_json_string_list(items: [string]) -> string {
+    let mutable out = new_string_builder()
+    out.append("[")
+    let mutable i = 0
+    while i < items.length() {
+        if i > 0 then {
+            out.append(", ")
+        }
+        out.append(stage1_pipeline_json_string(items[i]))
+        i += 1
+    }
+    out.append("]")
+    return out.to_string()
+}
+
+function stage1_pipeline_string_byte_length(text: string) -> integer {
+    return bytes.length(bytes.from_string(text))
+}
+
+function stage1_pipeline_join_ints(items: [integer]) -> string {
+    let mutable out = new_string_builder()
+    let mutable i = 0
+    while i < items.length() {
+        if i > 0 then {
+            out.append(",")
+        }
+        out.append(string(items[i]))
+        i += 1
+    }
+    return out.to_string()
+}
+
+function stage1_pipeline_join_strings(items: [string]) -> string {
+    let mutable out = new_string_builder()
+    let mutable i = 0
+    while i < items.length() {
+        if i > 0 then {
+            out.append(",")
+        }
+        out.append(items[i])
+        i += 1
+    }
+    return out.to_string()
+}
+
+// ---------------------------------------------------------------- features (Stage 0 vocabulary)
+
+function stage1_pipeline_kind_code(kind: Stage1XirScalarKind) -> integer {
+    when kind is {
+        Stage1XirScalarKind.sk_unknown => { return 0 }
+        Stage1XirScalarKind.sk_int => { return 1 }
+        Stage1XirScalarKind.sk_float => { return 2 }
+        Stage1XirScalarKind.sk_bool => { return 3 }
+        Stage1XirScalarKind.sk_char => { return 4 }
+    }
+    return 0
+}
+
+function stage1_pipeline_kind_at_code(kinds: [Stage1XirScalarKind], slot: integer) -> integer {
+    if slot >= 0 and slot < kinds.length() then {
+        return stage1_pipeline_kind_code(kinds[slot])
+    }
+    return 0
+}
+
+function stage1_pipeline_kind_char(kind: Stage1XirScalarKind) -> character {
+    when kind is {
+        Stage1XirScalarKind.sk_int => { return 'i' }
+        Stage1XirScalarKind.sk_float => { return 'f' }
+        Stage1XirScalarKind.sk_bool => { return 'b' }
+        Stage1XirScalarKind.sk_char => { return 'c' }
+        Stage1XirScalarKind.sk_unknown => { return 'u' }
+    }
+    return 'u'
+}
+
+function stage1_pipeline_is_cmp_op(op: string) -> boolean {
+    return op == "==" or op == "!=" or op == "<" or op == "<=" or op == ">" or op == ">="
+}
+
+function stage1_pipeline_is_int_arith_op(op: string) -> boolean {
+    return op == "+" or op == "-" or op == "*" or op == "/" or op == "%" or op == "&" or op == "|" or op == "^" or op == "<<" or op == ">>"
+}
+
+function stage1_pipeline_is_cse_op(op: string) -> boolean {
+    return (op == "+" or op == "-" or op == "*" or op == "&" or op == "|" or op == "^" or op == "<<" or op == ">>"
+        or op == "==" or op == "!=" or op == "<" or op == "<=" or op == ">" or op == ">=" or op == "and" or op == "or")
+}
+
+function stage1_pipeline_is_terminator(instr: Stage1XirInstr) -> boolean {
+    when instr is {
+        Stage1XirInstr.i_jump(label: _l) => { return true }
+        Stage1XirInstr.i_return(value: _v) => { return true }
+        Stage1XirInstr.i_throw(src: _s) => { return true }
+        Stage1XirInstr.i_rethrow => { return true }
+        Stage1XirInstr.i_fail(message: _m) => { return true }
+        _ => { return false }
+    }
+    return false
+}
+
+function stage1_pipeline_sorted_unique(items: [string]) -> [string] {
+    let mutable out: [string] = []
+    let mutable i = 0
+    while i < items.length() {
+        out.push(items[i])
+        i += 1
+    }
+    let n = out.length()
+    let mutable a = 1
+    while a < n {
+        let cur = out[a]
+        let mutable b = a - 1
+        while b >= 0 and out[b] > cur {
+            out[b + 1] = out[b]
+            b -= 1
+        }
+        out[b + 1] = cur
+        a += 1
+    }
+    let mutable unique: [string] = []
+    i = 0
+    while i < n {
+        if unique.length() == 0 or unique[unique.length() - 1] != out[i] then {
+            unique.push(out[i])
+        }
+        i += 1
+    }
+    return unique
+}
+
+function stage1_pipeline_features_of_func(f: Stage1XirFunc) -> [string] {
+    let body = f.xbody
+    let kinds = f.xslot_kinds
+    let mutable has_int_arith = false
+    let mutable has_float_ops = false
+    let mutable has_bool_ops = false
+    let mutable has_scalar_const = false
+    let mutable has_closures = false
+    let mutable has_strings = false
+    let mutable has_globals = false
+    let mutable has_asm = false
+    let mutable has_throws = false
+    let mutable has_calls = false
+    let mutable has_allocations = false
+    let mutable has_control_flow = false
+    let mutable has_nop = false
+    let mutable has_cond_jump = false
+    let mutable has_pure_defs = false
+    let mutable has_copy_move = false
+    let mutable has_cse_candidate = false
+    let mutable has_fallthrough_jump = false
+    let mutable has_dead_after_terminator = false
+    let mutable i = 0
+    while i < body.length() {
+        let instr = body[i]
+        when instr is {
+            Stage1XirInstr.i_const_int(payload: _p) => { has_scalar_const = true; has_pure_defs = true }
+            Stage1XirInstr.i_const_float_bits(payload: _p) => { has_scalar_const = true; has_pure_defs = true }
+            Stage1XirInstr.i_const_bool(payload: _p) => { has_scalar_const = true; has_pure_defs = true }
+            Stage1XirInstr.i_const_char(payload: _p) => { has_scalar_const = true; has_pure_defs = true }
+            Stage1XirInstr.i_const_unit(dst: _d) => { has_pure_defs = true }
+            Stage1XirInstr.i_const_none(dst: _d) => { has_pure_defs = true }
+            Stage1XirInstr.i_const_string(payload: _p) => { has_strings = true }
+            Stage1XirInstr.i_concat_string(payload: _p) => { has_strings = true }
+            Stage1XirInstr.i_to_string_value(payload: _p) => { has_strings = true }
+            Stage1XirInstr.i_typed_string_get(payload: _p) => { has_strings = true }
+            Stage1XirInstr.i_typed_builder_append_char(payload: _p) => { has_strings = true }
+            Stage1XirInstr.i_typed_builder_to_string(payload: _p) => { has_strings = true }
+            Stage1XirInstr.i_typed_builder_clear(payload: _p) => { has_strings = true }
+            Stage1XirInstr.i_get_global(payload: _p) => { has_globals = true }
+            Stage1XirInstr.i_set_global(payload: _p) => { has_globals = true }
+            Stage1XirInstr.i_inline_asm(payload: _p) => { has_asm = true }
+            Stage1XirInstr.i_call(payload: _p) => { has_calls = true }
+            Stage1XirInstr.i_builtin(payload: _p) => { has_calls = true }
+            Stage1XirInstr.i_call_closure(payload: _p) => { has_closures = true }
+            Stage1XirInstr.i_make_closure(payload: _p) => { has_closures = true }
+            Stage1XirInstr.i_box_new(payload: _p) => { has_closures = true }
+            Stage1XirInstr.i_box_get(payload: _p) => { has_closures = true }
+            Stage1XirInstr.i_box_set(payload: _p) => { has_closures = true }
+            Stage1XirInstr.i_method_call(payload: _p) => { has_calls = true }
+            Stage1XirInstr.i_throw(src: _s) => { has_throws = true }
+            Stage1XirInstr.i_set_throw(src: _s) => { has_throws = true }
+            Stage1XirInstr.i_clear_throw => { has_throws = true }
+            Stage1XirInstr.i_get_thrown(dst: _d) => { has_throws = true }
+            Stage1XirInstr.i_jump_if_throw(label: _l) => { has_throws = true; has_control_flow = true }
+            Stage1XirInstr.i_rethrow => { has_throws = true }
+            Stage1XirInstr.i_fail(message: _m) => { has_throws = true }
+            Stage1XirInstr.i_make_list(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_make_map(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_make_tuple(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_record_new(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_choice_new(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_make_range(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_iter_new(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_channel_new(dst: _d) => { has_allocations = true }
+            Stage1XirInstr.i_slice_get(payload: _p) => { has_allocations = true }
+            Stage1XirInstr.i_label(label: _l) => { has_control_flow = true }
+            Stage1XirInstr.i_jump(label: _l) => { has_control_flow = true }
+            Stage1XirInstr.i_jump_if_false(payload: _p) => { has_control_flow = true; has_cond_jump = true }
+            Stage1XirInstr.i_jump_if_true(payload: _p) => { has_control_flow = true; has_cond_jump = true }
+            Stage1XirInstr.i_return(value: _v) => { has_control_flow = true }
+            Stage1XirInstr.i_nop => { has_nop = true }
+            Stage1XirInstr.i_move(payload: p) => {
+                has_pure_defs = true
+                let kd = stage1_pipeline_kind_at_code(kinds, p.dst)
+                let ks = stage1_pipeline_kind_at_code(kinds, p.src)
+                if p.dst == p.src or (kd >= 1 and kd <= 4 and kd == ks and p.dst != p.src) then {
+                    has_copy_move = true
+                }
+            }
+            _ => { }
+        }
+        when instr is {
+            Stage1XirInstr.i_unary(payload: p) => {
+                let kd = stage1_pipeline_kind_at_code(kinds, p.dst)
+                let ka = stage1_pipeline_kind_at_code(kinds, p.src)
+                if kd == 1 or ka == 1 then {
+                    has_int_arith = true
+                } else if kd == 2 or ka == 2 then {
+                    has_float_ops = true
+                } else if kd == 3 or ka == 3 then {
+                    has_bool_ops = true
+                }
+                if stage1_pipeline_is_cse_op(p.op) and (kd == 1 or kd == 3) and (ka == 1 or ka == 3) then {
+                    has_cse_candidate = true
+                }
+            }
+            Stage1XirInstr.i_binary(payload: p) => {
+                let kd = stage1_pipeline_kind_at_code(kinds, p.dst)
+                let ka = stage1_pipeline_kind_at_code(kinds, p.left)
+                let kb = stage1_pipeline_kind_at_code(kinds, p.right)
+                if kd == 2 or ka == 2 or kb == 2 then {
+                    has_float_ops = true
+                }
+                if kd == 3 or ka == 3 or kb == 3 then {
+                    has_bool_ops = true
+                }
+                if p.op == "and" or p.op == "or" or stage1_pipeline_is_cmp_op(p.op) then {
+                    has_bool_ops = true
+                }
+                if stage1_pipeline_is_int_arith_op(p.op) and (kd == 1 or ka == 1 or kb == 1) then {
+                    has_int_arith = true
+                }
+                if stage1_pipeline_is_cse_op(p.op) and (kd == 1 or kd == 3) and (ka == 1 or ka == 3) and (kb == 1 or kb == 3) then {
+                    has_cse_candidate = true
+                }
+            }
+            _ => { }
+        }
+        i += 1
+    }
+    // has_fallthrough_jump: Jump a immediately followed by Label b with a == b.
+    i = 0
+    while i + 1 < body.length() {
+        when body[i] is {
+            Stage1XirInstr.i_jump(label: a) => {
+                when body[i + 1] is {
+                    Stage1XirInstr.i_label(label: b) => {
+                        if a == b then {
+                            has_fallthrough_jump = true
+                        }
+                    }
+                    _ => { }
+                }
+            }
+            _ => { }
+        }
+        i += 1
+    }
+    // has_dead_after_terminator: instruction after a terminator before a label.
+    let mutable reachable = true
+    i = 0
+    while i < body.length() {
+        let instr = body[i]
+        when instr is {
+            Stage1XirInstr.i_label(label: _l) => { reachable = true }
+            _ => {
+                if not reachable then {
+                    has_dead_after_terminator = true
+                } else if stage1_pipeline_is_terminator(instr) then {
+                    reachable = false
+                }
+            }
+        }
+        i += 1
+    }
+    // has_loop: a jump/branch whose target label appears at or before it.
+    let mutable labels: {integer: integer} = {}
+    i = 0
+    while i < body.length() {
+        when body[i] is {
+            Stage1XirInstr.i_label(label: l) => { maps.set(labels, l, i) }
+            _ => { }
+        }
+        i += 1
+    }
+    let mutable has_loop = false
+    i = 0
+    while i < body.length() {
+        let mutable target = 0
+        let mutable is_jump = false
+        when body[i] is {
+            Stage1XirInstr.i_jump(label: l) => { target = l; is_jump = true }
+            Stage1XirInstr.i_jump_if_false(payload: p) => { target = p.label; is_jump = true }
+            Stage1XirInstr.i_jump_if_true(payload: p) => { target = p.label; is_jump = true }
+            _ => { }
+        }
+        if is_jump then {
+            when maps.get(labels, target) is {
+                Option.some(value: h) => {
+                    if h <= i then {
+                        has_loop = true
+                    }
+                }
+                Option.none => { }
+            }
+        }
+        i += 1
+    }
+    let mutable out: [string] = []
+    if has_nop then { out.push("has_nop") }
+    if has_dead_after_terminator then { out.push("has_dead_after_terminator") }
+    if has_fallthrough_jump then { out.push("has_fallthrough_jump") }
+    if has_cond_jump then { out.push("has_cond_jump") }
+    if has_pure_defs then { out.push("has_pure_defs") }
+    if has_scalar_const then { out.push("has_scalar_const") }
+    if has_int_arith then { out.push("has_int_arith") }
+    if has_float_ops then { out.push("has_float_ops") }
+    if has_bool_ops then { out.push("has_bool_ops") }
+    if has_closures then { out.push("has_closures") }
+    if has_strings then { out.push("has_strings") }
+    if has_globals then { out.push("has_globals") }
+    if has_asm then { out.push("has_asm") }
+    if has_throws then { out.push("has_throws") }
+    if has_calls then { out.push("has_calls") }
+    if has_allocations then { out.push("has_allocations") }
+    if has_control_flow then { out.push("has_control_flow") }
+    if has_copy_move then { out.push("has_copy_move") }
+    if has_cse_candidate then { out.push("has_cse_candidate") }
+    if has_loop then { out.push("has_loop") }
+    return stage1_pipeline_sorted_unique(out)
+}
+
+// ---------------------------------------------------------------- effects (Stage 0 rules)
+
+function stage1_pipeline_has_prefix(text: string, prefix: string) -> boolean {
+    if text.length() < prefix.length() then {
+        return false
+    }
+    return text[from 0 until prefix.length()] == prefix
+}
+
+function stage1_pipeline_is_syscall_builtin(name: string) -> boolean {
+    return (stage1_pipeline_has_prefix(name, "_runtime_fs_")
+        or stage1_pipeline_has_prefix(name, "_runtime_io_")
+        or stage1_pipeline_has_prefix(name, "_runtime_os_")
+        or stage1_pipeline_has_prefix(name, "_runtime_process_")
+        or stage1_pipeline_has_prefix(name, "_runtime_time_")
+        or stage1_pipeline_has_prefix(name, "_runtime_thread_")
+        or stage1_pipeline_has_prefix(name, "_runtime_sync_")
+        or stage1_pipeline_has_prefix(name, "_runtime_net_")
+        or stage1_pipeline_has_prefix(name, "_runtime_socket_")
+        or stage1_pipeline_has_prefix(name, "_runtime_linux_")
+        or stage1_pipeline_has_prefix(name, "_runtime_posix_")
+        or stage1_pipeline_has_prefix(name, "_runtime_win_")
+        or stage1_pipeline_has_prefix(name, "_runtime_ffi_")
+        or stage1_pipeline_has_prefix(name, "_runtime_x86_")
+        or stage1_pipeline_has_prefix(name, "_runtime_cpu_")
+        or stage1_pipeline_has_prefix(name, "_runtime_crypto_")
+        or stage1_pipeline_has_prefix(name, "_runtime_pty_")
+        or stage1_pipeline_has_prefix(name, "_runtime_filelock_")
+        or stage1_pipeline_has_prefix(name, "_runtime_signal_"))
+}
+
+function stage1_pipeline_is_alloc_builtin(name: string) -> boolean {
+    return (name == "new_string_builder" or name == "read_stdin_all"
+        or name == "argument_string" or name == "clock_seconds")
+}
+
+function stage1_pipeline_direct_effects(instr: Stage1XirInstr) -> Stage1PipelineEffects {
+    when instr is {
+        Stage1XirInstr.i_throw(src: _s) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_set_throw(src: _s) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_rethrow => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_fail(message: _m) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_call(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: true) }
+        Stage1XirInstr.i_call_closure(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: true) }
+        Stage1XirInstr.i_method_call(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: true) }
+        Stage1XirInstr.i_builtin(payload: p) => {
+            return Stage1PipelineEffects(
+                eff_may_throw: true,
+                eff_allocates: stage1_pipeline_is_alloc_builtin(p.name),
+                eff_syscall: stage1_pipeline_is_syscall_builtin(p.name))
+        }
+        Stage1XirInstr.i_inline_asm(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: true) }
+        Stage1XirInstr.i_unary(payload: p) => {
+            if p.op == "-" then {
+                return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false)
+            }
+            return stage1_pipeline_effects_zero()
+        }
+        Stage1XirInstr.i_binary(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_const_string(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_concat_string(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_to_string_value(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_make_list(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_make_map(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_make_tuple(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_record_new(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_choice_new(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_make_closure(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_box_new(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_channel_new(dst: _d) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_iter_new(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_make_range(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_slice_get(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_typed_builder_append_char(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_typed_builder_to_string(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: true, eff_syscall: false) }
+        Stage1XirInstr.i_index_get(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_index_set(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_typed_index_get(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_typed_index_set(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_typed_string_get(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_field_get(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_field_set(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_typed_field_get(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_typed_field_set(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_member_get(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_member_set(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_choice_test(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_tuple_get(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_box_get(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_box_set(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_channel_send(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_channel_receive(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_iter_step(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_as_type(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_typed_list_length(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        Stage1XirInstr.i_typed_builder_clear(payload: _p) => { return Stage1PipelineEffects(eff_may_throw: true, eff_allocates: false, eff_syscall: false) }
+        _ => { return stage1_pipeline_effects_zero() }
+    }
+    return stage1_pipeline_effects_zero()
+}
+
+function stage1_pipeline_direct_effects_body(body: [Stage1XirInstr]) -> Stage1PipelineEffects {
+    let mutable acc = stage1_pipeline_effects_zero()
+    let mutable i = 0
+    while i < body.length() {
+        acc = stage1_pipeline_effects_merge(acc, stage1_pipeline_direct_effects(body[i]))
+        i += 1
+    }
+    return acc
+}
+
+function stage1_pipeline_program_effects(prog: Stage1XirProgram) -> {string: Stage1PipelineEffects} {
+    let mutable effects: {string: Stage1PipelineEffects} = {}
+    let mutable fi = 0
+    while fi < prog.functions.length() {
+        let f = prog.functions[fi]
+        maps.set(effects, f.xname, stage1_pipeline_direct_effects_body(f.xbody))
+        fi += 1
+    }
+    let mutable changed = true
+    let mutable guard = 0
+    while changed and guard < 100 {
+        changed = false
+        guard += 1
+        fi = 0
+        while fi < prog.functions.length() {
+            let f = prog.functions[fi]
+            let mutable cur = stage1_pipeline_effects_zero()
+            when maps.get(effects, f.xname) is {
+                Option.some(value: e) => { cur = e }
+                Option.none => { }
+            }
+            let mutable merged = cur
+            let mutable ii = 0
+            while ii < f.xbody.length() {
+                when f.xbody[ii] is {
+                    Stage1XirInstr.i_call(payload: p) => {
+                        let mutable ext = stage1_pipeline_effects_all()
+                        when maps.get(effects, p.name) is {
+                            Option.some(value: e) => { ext = e }
+                            Option.none => { }
+                        }
+                        merged = stage1_pipeline_effects_merge(merged, ext)
+                    }
+                    _ => { }
+                }
+                ii += 1
+            }
+            if not stage1_pipeline_effects_equal(merged, cur) then {
+                maps.set(effects, f.xname, merged)
+                changed = true
+            }
+            fi += 1
+        }
+    }
+    return effects
+}
+
+function stage1_pipeline_effects_of_body(effects: {string: Stage1PipelineEffects}, body: [Stage1XirInstr]) -> Stage1PipelineEffects {
+    let mutable acc = stage1_pipeline_effects_zero()
+    let mutable i = 0
+    while i < body.length() {
+        let instr = body[i]
+        acc = stage1_pipeline_effects_merge(acc, stage1_pipeline_direct_effects(instr))
+        when instr is {
+            Stage1XirInstr.i_call(payload: p) => {
+                let mutable ext = stage1_pipeline_effects_all()
+                when maps.get(effects, p.name) is {
+                    Option.some(value: e) => { ext = e }
+                    Option.none => { }
+                }
+                acc = stage1_pipeline_effects_merge(acc, ext)
+            }
+            _ => { }
+        }
+        i += 1
+    }
+    return acc
+}
+
+// ---------------------------------------------------------------- facts rendering
+
+function stage1_pipeline_facts_schema() -> string {
+    return "x-stage0-facts-v1"
+}
+
+function stage1_pipeline_facts_schedule(input: Stage1XirProgram) -> Stage1ParallelSchedule {
+    let mutable work: [integer] = []
+    let mutable i = 0
+    while i < input.functions.length() {
+        work.push(input.functions[i].xbody.length() + 1)
+        i += 1
+    }
+    let policy = stage1_parallel_default_policy()
+    return stage1_parallel_plan(policy, work)
+}
+
+function stage1_pipeline_find_func(prog: Stage1XirProgram, name: string) -> Option<Stage1XirFunc> {
+    let mutable i = 0
+    while i < prog.functions.length() {
+        if prog.functions[i].xname == name then {
+            return Option.some(value: prog.functions[i])
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+// Mirrors Stage 0 `Xir_pipeline.func_signature`: SHA-256 of the function dump
+// followed by the slot-kind signature line.
+function stage1_pipeline_func_signature(f: Stage1XirFunc) -> string {
+    let mutable kinds_text = new_string_builder()
+    let mutable i = 0
+    while i < f.xslot_kinds.length() {
+        kinds_text.append_char(stage1_pipeline_kind_char(f.xslot_kinds[i]))
+        i += 1
+    }
+    kinds_text.append("|")
+    kinds_text.append_char(stage1_pipeline_kind_char(f.xret_kind))
+    kinds_text.append("|cap=")
+    kinds_text.append(string(f.xcapture_count))
+    kinds_text.append("|naked=")
+    if f.xnaked then {
+        kinds_text.append("true")
+    } else {
+        kinds_text.append("false")
+    }
+    kinds_text.append("|params=")
+    kinds_text.append(stage1_pipeline_join_ints(f.xparams))
+    kinds_text.append("|names=")
+    kinds_text.append(stage1_pipeline_join_strings(f.xparam_names))
+    kinds_text.append("\n")
+    let dump = stage1_xir_dump_function(f)
+    return sha256.hex(bytes.from_string(dump + kinds_text.to_string()))
+}
+
+function stage1_pipeline_facts_pass_json(name: string, before_hash: string, after_hash: string, instructions_before: integer, instructions_after: integer) -> string {
+    let changed = before_hash != after_hash
+    let mutable out = new_string_builder()
+    out.append("{{\"name\":")
+    out.append(stage1_pipeline_json_string(name))
+    out.append(",\"status\":\"ran\",\"reason\":null,\"changed\":")
+    out.append(stage1_pipeline_json_bool(changed))
+    out.append(",\"required_change\":false,\"verified\":true,\"gates\":[],\"active_gates\":[],\"before_sha256\":")
+    out.append(stage1_pipeline_json_string(before_hash))
+    out.append(",\"after_sha256\":")
+    out.append(stage1_pipeline_json_string(after_hash))
+    out.append(",\"instructions_before\":")
+    out.append(string(instructions_before))
+    out.append(",\"instructions_after\":")
+    out.append(string(instructions_after))
+    out.append("}}")
+    return out.to_string()
+}
+
+function stage1_pipeline_facts_function_json(source_label: string, before: Stage1XirFunc, after: Stage1XirFunc, pass_names: [string], effects: {string: Stage1PipelineEffects}) -> string {
+    let before_hash = stage1_pipeline_func_signature(before)
+    let after_hash = stage1_pipeline_func_signature(after)
+    let features_before = stage1_pipeline_features_of_func(before)
+    let features_after = stage1_pipeline_features_of_func(after)
+    let before_bytes = stage1_pipeline_string_byte_length(stage1_xir_dump_function(before))
+    let after_bytes = stage1_pipeline_string_byte_length(stage1_xir_dump_function(after))
+    let mutable eff = stage1_pipeline_effects_all()
+    when maps.get(effects, after.xname) is {
+        Option.some(value: e) => { eff = e }
+        Option.none => { }
+    }
+    let mutable out = new_string_builder()
+    out.append("    {{\n")
+    out.append("      \"name\": ")
+    out.append(stage1_pipeline_json_string(after.xname))
+    out.append(",\n      \"at\": ")
+    out.append(stage1_pipeline_json_string(source_label + ":" + string(after.xpos.line)))
+    out.append(",\n      \"line\": ")
+    out.append(string(after.xpos.line))
+    out.append(",\n      \"column\": ")
+    out.append(string(after.xpos.column))
+    out.append(",\n      \"params\": ")
+    out.append(string(after.xparams.length()))
+    out.append(",\n      \"slots\": ")
+    out.append(string(after.xnslots))
+    out.append(",\n      \"features_before\": ")
+    out.append(stage1_pipeline_json_string_list(features_before))
+    out.append(",\n      \"features_after\": ")
+    out.append(stage1_pipeline_json_string_list(features_after))
+    out.append(",\n      \"ir_before\": ")
+    out.append(string(before.xbody.length()))
+    out.append(",\n      \"ir_after\": ")
+    out.append(string(after.xbody.length()))
+    out.append(",\n      \"ir_instructions_before\": ")
+    out.append(string(before.xbody.length()))
+    out.append(",\n      \"ir_instructions_after\": ")
+    out.append(string(after.xbody.length()))
+    out.append(",\n      \"ir_bytes_before\": ")
+    out.append(string(before_bytes))
+    out.append(",\n      \"ir_bytes_after\": ")
+    out.append(string(after_bytes))
+    out.append(",\n      \"code_bytes\": null,\n      \"may_throw\": ")
+    out.append(stage1_pipeline_json_bool(eff.eff_may_throw))
+    out.append(",\n      \"allocates\": ")
+    out.append(stage1_pipeline_json_bool(eff.eff_allocates))
+    out.append(",\n      \"syscall\": ")
+    out.append(stage1_pipeline_json_bool(eff.eff_syscall))
+    out.append(",\n      \"passes\": [\n")
+    let mutable pi = 0
+    while pi < pass_names.length() {
+        if pi > 0 then {
+            out.append(",\n")
+        }
+        out.append("        ")
+        out.append(stage1_pipeline_facts_pass_json(
+            pass_names[pi], before_hash, after_hash,
+            before.xbody.length(), after.xbody.length()))
+        pi += 1
+    }
+    if pass_names.length() > 0 then {
+        out.append("\n")
+    }
+    out.append("      ]\n    }}")
+    return out.to_string()
+}
+
+function stage1_pipeline_facts_json(
+    source_label: string,
+    version: string,
+    build_id: string,
+    pipeline_name: string,
+    pass_names: [string],
+    input: Stage1XirProgram,
+    output: Stage1XirProgram,
+    schedule: Stage1ParallelSchedule) -> string {
+    let effects = stage1_pipeline_program_effects(output)
+    let init_eff = stage1_pipeline_effects_of_body(effects, output.init_body)
+    let mutable before_total = input.init_body.length()
+    let mutable i = 0
+    while i < input.functions.length() {
+        before_total += input.functions[i].xbody.length()
+        i += 1
+    }
+    let mutable after_total = output.init_body.length()
+    i = 0
+    while i < output.functions.length() {
+        after_total += output.functions[i].xbody.length()
+        i += 1
+    }
+    let mutable order_names: [string] = []
+    i = 0
+    while i < schedule.largest_first_order.length() {
+        let idx = schedule.largest_first_order[i]
+        if idx >= 0 and idx < input.functions.length() then {
+            order_names.push(input.functions[idx].xname)
+        }
+        i += 1
+    }
+    let mutable out = new_string_builder()
+    out.append("{{\n")
+    out.append("  \"x_stage0_facts\": 1,\n")
+    out.append("  \"schema\": \"x-stage0-facts-v1\",\n")
+    out.append("  \"compiler\": {{\"name\": \"x\", \"version\": ")
+    out.append(stage1_pipeline_json_string(version))
+    out.append(", \"stage\": 1, \"build_id\": ")
+    out.append(stage1_pipeline_json_string(build_id))
+    out.append("}},\n")
+    out.append("  \"source\": ")
+    out.append(stage1_pipeline_json_string(source_label))
+    out.append(",\n")
+    out.append("  \"pipeline\": {{\"name\": ")
+    out.append(stage1_pipeline_json_string(pipeline_name))
+    out.append(", \"passes\": ")
+    out.append(stage1_pipeline_json_string_list(pass_names))
+    out.append("}},\n")
+    out.append("  \"scheduler\": {{\n")
+    out.append("    \"workers\": ")
+    out.append(string(schedule.workers))
+    out.append(",\n    \"total_work\": ")
+    out.append(string(schedule.total_work))
+    out.append(",\n    \"parallel\": ")
+    out.append(stage1_pipeline_json_bool(schedule.parallel))
+    out.append(",\n    \"parallel_quantum\": ")
+    out.append(string(schedule.parallel_quantum))
+    out.append(",\n    \"thread_cutoff\": ")
+    out.append(string(schedule.thread_cutoff))
+    out.append(",\n    \"small_program_work\": ")
+    out.append(string(schedule.small_program_work))
+    out.append(",\n    \"largest_first_order\": ")
+    out.append(stage1_pipeline_json_string_list(order_names))
+    out.append("\n  }},\n")
+    out.append("  \"program\": {{\n")
+    out.append("    \"functions\": ")
+    out.append(string(input.functions.length()))
+    out.append(",\n    \"instructions_before\": ")
+    out.append(string(before_total))
+    out.append(",\n    \"instructions_after\": ")
+    out.append(string(after_total))
+    out.append(",\n    \"global_init_instructions_before\": ")
+    out.append(string(input.init_body.length()))
+    out.append(",\n    \"global_init_instructions_after\": ")
+    out.append(string(output.init_body.length()))
+    out.append("\n  }},\n")
+    out.append("  \"functions\": [\n")
+    i = 0
+    while i < output.functions.length() {
+        let after = output.functions[i]
+        let mutable before = after
+        when stage1_pipeline_find_func(input, after.xname) is {
+            Option.some(value: b) => { before = b }
+            Option.none => { }
+        }
+        if i > 0 then {
+            out.append(",\n")
+        }
+        out.append(stage1_pipeline_facts_function_json(source_label, before, after, pass_names, effects))
+        i += 1
+    }
+    if output.functions.length() > 0 then {
+        out.append("\n")
+    }
+    out.append("  ],\n")
+    out.append("  \"global_init\": {{\n")
+    out.append("    \"ir_instructions_before\": ")
+    out.append(string(input.init_body.length()))
+    out.append(",\n    \"ir_instructions_after\": ")
+    out.append(string(output.init_body.length()))
+    out.append(",\n    \"may_throw\": ")
+    out.append(stage1_pipeline_json_bool(init_eff.eff_may_throw))
+    out.append(",\n    \"allocates\": ")
+    out.append(stage1_pipeline_json_bool(init_eff.eff_allocates))
+    out.append(",\n    \"syscall\": ")
+    out.append(stage1_pipeline_json_bool(init_eff.eff_syscall))
+    out.append(",\n    \"passes\": []\n  }}\n}}\n")
+    return out.to_string()
+}
+
+function stage1_pipeline_facts_json_auto(
+    source_label: string,
+    version: string,
+    build_id: string,
+    pipeline_name: string,
+    pass_names: [string],
+    input: Stage1XirProgram,
+    output: Stage1XirProgram) -> string {
+    let schedule = stage1_pipeline_facts_schedule(input)
+    return stage1_pipeline_facts_json(source_label, version, build_id, pipeline_name, pass_names, input, output, schedule)
+}
+
 // ---- end bundled copy of src/stage1_pipeline.x ----
 
 // ---- begin bundled copy of src/stage1_driver.x ----
@@ -72885,7 +77207,8 @@ function stage1_driver_codegen(xir: Stage1XirProgram) -> Result<string, Stage1Dr
 //       Same pipeline followed by C23 codegen.
 //   stage1_driver_facts_json(source, source_label, extra_dirs, pipeline,
 //       profile) -> Result<string, Stage1DriverError>
-//       Per-function pipeline facts JSON (`x-stage1-facts-v1` schema).
+//       Per-function pipeline facts JSON (`x-stage0-facts-v1` schema, rendered by
+//       stage1_pipeline_facts_json_auto for stage0 parity).
 //   stage1_driver_cache_compile(source, extra_dirs, pipeline, profile,
 //       cache_root, cache_kind, use_cache)
 //       -> Result<Stage1DriverCacheCompileResult, Stage1DriverError>
@@ -73512,56 +77835,9 @@ function stage1_driver_facts_json(source: string, source_label: string, extra_di
         Result.ok(value: r) => { result = r }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let source_hash = stage1_cache_hash_string(source)
-    let before_total = stage1_driver_count_instructions(input_xir)
-    let after_total = stage1_driver_count_instructions(result.xir)
-    let mutable out = new_string_builder()
-    out.append("{{\n")
-    out.append("  \"x_stage1_facts\": 1,\n")
-    out.append("  \"schema\": \"x-stage1-facts-v1\",\n")
-    out.append("  \"compiler\": {{\"name\": \"x\", \"version\": \"0.1.0\", \"stage\": 1, \"build_id\": \"stage1\"}},\n")
-    out.append("  \"source\": \"" + stage1_driver_json_escape(source_label) + "\",\n")
-    out.append("  \"source_sha256\": \"" + source_hash + "\",\n")
-    out.append("  \"pipeline\": {{\"name\": \"" + stage1_driver_json_escape(result.pipeline_name)
-        + "\", \"profile\": \"" + stage1_driver_json_escape(result.profile)
-        + "\", \"passes\": " + stage1_driver_json_string_list(result.passes)
-        + ", \"optimized\": " + stage1_driver_bool_text(result.optimized)
-        + ", \"notes\": " + stage1_driver_json_string_list(result.notes) + "}},\n")
-    out.append("  \"program\": {{\"functions\": " + string(result.xir.functions.length())
-        + ", \"instructions_before\": " + string(before_total)
-        + ", \"instructions_after\": " + string(after_total)
-        + ", \"init_instructions_before\": " + string(input_xir.init_body.length())
-        + ", \"init_instructions_after\": " + string(result.xir.init_body.length()) + "}},\n")
-    out.append("  \"functions\": [\n")
-    let mutable fi = 0
-    while fi < result.xir.functions.length() {
-        let after = result.xir.functions[fi]
-        let mutable before_count = 0
-        let mutable before_features: [string] = []
-        when stage1_driver_find_xir_func(input_xir, after.xname) is {
-            Option.some(value: before) => {
-                before_count = before.xbody.length()
-                before_features = stage1_driver_func_features(before)
-            }
-            Option.none => { }
-        }
-        let after_features = stage1_driver_func_features(after)
-        let changed = before_count != after.xbody.length()
-        out.append("    {{\"name\": \"" + stage1_driver_json_escape(after.xname)
-            + "\", \"instructions_before\": " + string(before_count)
-            + ", \"instructions_after\": " + string(after.xbody.length())
-            + ", \"features_before\": " + stage1_driver_json_string_list(before_features)
-            + ", \"features_after\": " + stage1_driver_json_string_list(after_features)
-            + ", \"changed\": " + stage1_driver_bool_text(changed) + "}}")
-        if fi + 1 < result.xir.functions.length() then {
-            out.append(",")
-        }
-        out.append("\n")
-        fi += 1
-    }
-    out.append("  ]\n")
-    out.append("}}\n")
-    return Result.ok(value: out.to_string())
+    return Result.ok(value: stage1_pipeline_facts_json_auto(
+        source_label, "0.1.0", "stage1", result.pipeline_name, result.passes,
+        input_xir, result.xir))
 }
 
 function stage1_driver_bool_text(value: boolean) -> string {

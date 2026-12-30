@@ -1,9 +1,9 @@
 (* Backend and GC selection hooks for the x CLI (Round 4 contract).
 
-   The default backend is the C23 backend (the legacy oracle) so every
-   existing build/test path stays stable.  Non-C backends are reachable only
-   through explicit options (--native on build/run, --emit-llvm <file>, --jit,
-   --interp) and dispatch through the replaceable callbacks below.  The pure-X
+   Phase 2B: the default backend is Native x86-64 for debug builds and LLVM IR
+   for release builds (zero C); the legacy C backend is selected explicitly
+   with --legacy-c.  Backend hooks dispatch through the replaceable callbacks
+   below; stage0 wires emit_llvm to Emit_llvm and jit_run to Jit.  The pure-X
    mirror lives in compiler/stage1/src/stage1_cli_hooks.x; both expose the same
    names and defaults.  In the stage1 pure-X compiler the LLVM / native / JIT
    hooks are wired to stage1_backend_api.x; the stage0 OCaml compiler keeps
@@ -17,13 +17,11 @@ type backend = Backend_c | Backend_native | Backend_llvm | Backend_jit | Backend
 
 type gc = Gc_lxr | Gc_zgc | Gc_greentea | Gc_datas
 
-(* Phase 2B switch point: flip [phase2b_native_llvm_default] to true (and
-   rebuild stage1's mirror in stage1_cli_hooks.x) once the backend-r4 and
-   wangjian branches are merged, making Native x86-64 the debug default and
-   LLVM the release default.  Until then the legacy C backend stays the
-   default so existing tests and the C-based bootstrap fixed point remain
-   stable. *)
-let phase2b_native_llvm_default = false
+(* Phase 2B switch point: [phase2b_native_llvm_default] is now true, making
+   Native x86-64 the debug default and LLVM the release default (mirrored by
+   stage1_cli_hooks.x).  The legacy C backend is an explicit compatibility
+   switch (--legacy-c). *)
+let phase2b_native_llvm_default = true
 
 let default_backend_for ~release =
   if phase2b_native_llvm_default then
@@ -73,8 +71,8 @@ let current_gc = ref default_gc
 
 let default_hooks () =
   {
-    emit_llvm = (fun _ -> None);
-    jit_run = (fun _ _ -> None);
+    emit_llvm = (fun p -> Emit_llvm.emit_program_opt p);
+    jit_run = (fun p args -> Jit.run_program p args);
     interp_run = (fun _ _ -> None);
     gc_select = (fun g -> current_gc := g);
   }
@@ -89,7 +87,7 @@ let gc () = !current_gc
 
 let unavailable_message ~backend ~stage =
   Printf.sprintf
-    "%s backend is not wired in %s (not supported yet; available: C23 backend via \
-     --legacy-c or default; native via --native); Round 4 wires the stage1 %s \
-     backend in the pure-X compiler"
+    "%s backend is not wired in %s (not supported yet; available: native \
+     debug default, LLVM IR release default, C23 backend via --legacy-c); \
+     the stage1 pure-X compiler wires the %s backend"
     backend stage backend

@@ -660,6 +660,11 @@ let native_intrinsics =
     ("__x_win_GetTempPathA", 2, "integer");
     ("__x_win_CreateHardLinkA", 3, "integer");
     ("__x_win_GetCurrentProcessId", 0, "integer");
+    ("__x_win_GetCommandLineA", 0, "integer");
+    ("__x_win_GetModuleFileNameA", 3, "integer");
+    ("__x_win_FindFirstFileA", 2, "integer");
+    ("__x_win_FindNextFileA", 2, "integer");
+    ("__x_win_FindClose", 1, "integer");
     ("__x_win_GetComputerNameA", 2, "integer");
     ("__x_win_GetSystemInfo", 1, "integer");
     ("__x_win_GetEnvironmentVariableA", 3, "integer");

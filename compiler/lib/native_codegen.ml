@@ -1204,7 +1204,7 @@ let emit_instr st (instr : instr) =
       (match tt, ka, kd with
        | TTFloat, SKFloat, SKFloat -> load_slot st 0 s; store_slot st 0 d
        | TTFloat, SKInt, SKFloat ->
-           emit_load_untag st 0 s;
+           emit_decode_i64_to_rax st s;
            cvtsi2sd_rax b;
            movq_rax_xmm b 0;
            store_slot st 0 d
@@ -1597,6 +1597,21 @@ let finish_state st =
     fc_datatags = List.rev st.datatags;
   }
 
+(* Windows commits stack pages lazily behind a single guard page; a frame
+   larger than one page must touch each page in order (like __chkstk) or
+   the first store below the guard faults.  Uses rax (volatile, never an
+   argument register) and touches [rbp - 4096], [rbp - 8192], ..., [rbp - frame]. *)
+let probe_stack b frame =
+  if frame > 4096 then begin
+    u8 b 0x31; u8 b 0xC0; (* xor eax, eax *)
+    let d = ref 4096 in
+    while !d < frame do
+      mov_rbp_store b 0 (- !d);
+      d := !d + 4096
+    done;
+    mov_rbp_store b 0 (-frame)
+  end
+
 let compile_function ~strtab ~globtab ~target (f : func) : fcode =
   let nslots = f.xnslots in
   let kinds = Array.make (nslots + 12) SKUnknown in
@@ -1607,6 +1622,7 @@ let compile_function ~strtab ~globtab ~target (f : func) : fcode =
   u8 b 0x55;
   u8 b 0x48; u8 b 0x89; u8 b 0xE5;
   if frame > 0 then sub_rsp b frame;
+  probe_stack b frame;
   let regs, stack_base =
     match target with
     | TWin64 -> ([| 1; 2; 8; 9 |], 48)
@@ -1638,6 +1654,7 @@ let compile_wrapper ~strtab ~globtab ~target ~(target_f : func) ~wrapper_name ()
   u8 b 0x55;
   u8 b 0x48; u8 b 0x89; u8 b 0xE5;
   if frame > 0 then sub_rsp b frame;
+  probe_stack b frame;
   store_slot st 1 s_cl;
   store_slot st 2 s_args;
   let mutable_i = ref 0 in
@@ -1688,7 +1705,7 @@ let build_alloc_helper target =
   (match target with
    | TWin64 ->
        mov_imm64 b 1 0L;
-       mov_imm64 b 2 134217728L;
+       mov_imm64 b 2 8589934592L;
        mov_imm64 b 8 0x3000L;
        mov_imm64 b 9 4L;
        let off = call_rip b in
@@ -1700,7 +1717,7 @@ let build_alloc_helper target =
        ; bind_label st l_ok0;
        data_imm ();
        mov_rr b 2 0;
-       mov_imm64 b 8 134217728L;
+       mov_imm64 b 8 8589934592L;
        mov_rr b 1 0;
        alu_rr b 0x01 1 8;
        store_imm_disp b 11 512 0;
@@ -1708,7 +1725,7 @@ let build_alloc_helper target =
    | TLinux64 ->
        mov_imm64 b 0 9L;
        mov_imm64 b 7 0L;
-       mov_imm64 b 6 134217728L;
+       mov_imm64 b 6 8589934592L;
        mov_imm64 b 2 3L;
        mov_imm64 b 10 0x22L;
        mov_imm64 b 8 0xFFFFFFFFFFFFFFFFL;
@@ -1721,7 +1738,7 @@ let build_alloc_helper target =
        ; bind_label st l_ok0;
        data_imm ();
        mov_rr b 2 0;
-       mov_imm64 b 8 134217728L;
+       mov_imm64 b 8 8589934592L;
        mov_rr b 1 0;
        alu_rr b 0x01 1 8;
        store_imm_disp b 11 512 0;
@@ -2187,8 +2204,8 @@ let build_pe ~entry_rva ~sections ~imports ~image_base =
   p32 0x98 0;
   p16 0x9C 3;                 (* console subsystem *)
   p16 0x9E 0x8100;
-  p64 0xA0 0x100000L;
-  p64 0xA8 0x1000L;
+  p64 0xA0 0x4000000L;        (* stack reserve: 64 MiB for deep/large frames *)
+  p64 0xA8 0x100000L;         (* stack commit: 1 MiB *)
   p64 0xB0 0x100000L;
   p64 0xB8 0x1000L;
   p32 0xC0 0;
@@ -2448,7 +2465,9 @@ let compile_program_target (target : target) (prog : program) : bytes * int =
     if not (Hashtbl.mem strtab s) then begin
       while rdata.len mod 8 <> 0 do u8 rdata 0 done;
       let off = rdata.len in
-      u64 rdata 1L;
+      let ascii = ref true in
+      String.iter (fun c -> if Char.code c >= 128 then ascii := false) s;
+      u64 rdata (if !ascii then Int64.logor 1L (Int64.shift_left 1L 40) else 1L);
       u64 rdata (Int64.of_int (String.length s));
       raw rdata s;
       u8 rdata 0;

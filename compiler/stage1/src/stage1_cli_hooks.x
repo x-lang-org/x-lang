@@ -17,8 +17,9 @@
 //       collectors (default lxr, switchable via --gc / X_GC).
 //
 // Defaults (mirrored by compiler/lib/xcli_hooks.ml):
-//   * backend: C23 (legacy oracle) — `--native`, `--emit-llvm`, `--jit`,
-//     `--interp` are explicit opt-ins;
+//   * backend: Native x86-64 for debug builds, LLVM IR for release builds
+//     (`--backend native|llvm|c|jit|interp`, `--native`, `--legacy-c`,
+//     `--jit`, `--interp`, `--emit-llvm` override);
 //   * GC: lxr (`--gc=lxr|zgc|greentea|datas`, default lxr).
 
 module stage1_cli_hooks
@@ -50,6 +51,7 @@ choice Stage1CliGc {
 
 record Stage1CliHooksOpts {
     backend: Stage1CliBackend,
+    backend_explicit: boolean,
     gc: Stage1CliGc,
     gc_name: string,
     pipeline: string,
@@ -120,6 +122,26 @@ function stage1_cli_hooks_backend_name(b: Stage1CliBackend) -> string {
     return "c"
 }
 
+function stage1_cli_hooks_parse_backend(raw: string) -> Option<Stage1CliBackend> {
+    let lower = strings.to_ascii_lower(strings.trim(raw))
+    if lower == "native" or lower == "x86-64" or lower == "x86_64" then {
+        return Option.some(value: Stage1CliBackend.cb_native)
+    }
+    if lower == "llvm" or lower == "llvm-ir" or lower == "llvm_ir" then {
+        return Option.some(value: Stage1CliBackend.cb_llvm)
+    }
+    if lower == "c" or lower == "legacy-c" or lower == "legacy_c" then {
+        return Option.some(value: Stage1CliBackend.cb_c)
+    }
+    if lower == "jit" then {
+        return Option.some(value: Stage1CliBackend.cb_jit)
+    }
+    if lower == "interp" or lower == "interpreter" then {
+        return Option.some(value: Stage1CliBackend.cb_interp)
+    }
+    return Option.none
+}
+
 // Phase 2B switch point: flip to true (together with
 // xcli_hooks.phase2b_native_llvm_default in compiler/lib/xcli_hooks.ml) once
 // legion/backend-r4 and legion/wangjian are merged, making Native x86-64 the
@@ -127,7 +149,7 @@ function stage1_cli_hooks_backend_name(b: Stage1CliBackend) -> string {
 // stays the default so existing tests and the C-based bootstrap fixed point
 // remain stable.
 function stage1_cli_hooks_phase2b_native_llvm_default() -> boolean {
-    return false
+    return true
 }
 
 function stage1_cli_hooks_default_backend_for(release: boolean) -> Stage1CliBackend {
@@ -144,10 +166,21 @@ function stage1_cli_hooks_default_backend() -> Stage1CliBackend {
     return stage1_cli_hooks_default_backend_for(false)
 }
 
+// Effective backend for build/run after parsing --release/--debug: an
+// explicit backend option always wins; otherwise Native(debug) / LLVM(release)
+// when the Phase 2B switch is enabled (legacy C if disabled).
+function stage1_cli_hooks_resolve_backend_name(hooks: Stage1CliHooksOpts, is_release: boolean) -> string {
+    if hooks.backend_explicit then {
+        return stage1_cli_hooks_backend_name(hooks.backend)
+    }
+    return stage1_cli_hooks_backend_name(stage1_cli_hooks_default_backend_for(is_release))
+}
+
 // ---------------------------------------------------------------- option parsing
 
 function stage1_cli_hooks_parse_args(args: [string]) -> Stage1CliHooksOpts {
     let mutable backend = Stage1CliBackend.cb_c
+    let mutable backend_explicit = false
     let mutable gc = Stage1CliGc.gc_lxr
     let mutable gc_explicit = false
     let mutable pipeline = "legacy"
@@ -185,21 +218,63 @@ function stage1_cli_hooks_parse_args(args: [string]) -> Stage1CliHooksOpts {
             i = args.length()
         } else if a == "--native" then {
             native = true
+            legacy_c = false
             backend = Stage1CliBackend.cb_native
+            backend_explicit = true
             i += 1
         } else if a == "--legacy-c" then {
             legacy_c = true
             native = false
             backend = Stage1CliBackend.cb_c
+            backend_explicit = true
             i += 1
         } else if a == "--jit" then {
             jit = true
             backend = Stage1CliBackend.cb_jit
+            backend_explicit = true
             i += 1
         } else if a == "--interp" then {
             interp = true
             backend = Stage1CliBackend.cb_interp
+            backend_explicit = true
             i += 1
+        } else if a == "--backend" then {
+            if i + 1 >= args.length() then {
+                error = "option `--backend` requires a value"
+            } else {
+                when stage1_cli_hooks_parse_backend(args[i + 1]) is {
+                    Option.some(value: b) => {
+                        backend = b
+                        backend_explicit = true
+                        let bname = stage1_cli_hooks_backend_name(b)
+                        native = bname == "native"
+                        legacy_c = bname == "c"
+                        jit = bname == "jit"
+                        interp = bname == "interp"
+                        i += 2
+                    }
+                    Option.none => {
+                        error = "invalid --backend value `" + args[i + 1] + "` (expected native, llvm, c, jit, or interp)"
+                    }
+                }
+            }
+        } else if strings.starts_with(a, "--backend=") then {
+            let v = a[from 10 until a.length()]
+            when stage1_cli_hooks_parse_backend(v) is {
+                Option.some(value: b) => {
+                    backend = b
+                    backend_explicit = true
+                    let bname = stage1_cli_hooks_backend_name(b)
+                    native = bname == "native"
+                    legacy_c = bname == "c"
+                    jit = bname == "jit"
+                    interp = bname == "interp"
+                    i += 1
+                }
+                Option.none => {
+                    error = "invalid --backend value `" + v + "` (expected native, llvm, c, jit, or interp)"
+                }
+            }
         } else if a == "--emit-llvm" then {
             if i + 1 >= args.length() then {
                 error = "option `--emit-llvm` requires a value"
@@ -297,6 +372,7 @@ function stage1_cli_hooks_parse_args(args: [string]) -> Stage1CliHooksOpts {
     }
     return Stage1CliHooksOpts(
         backend: backend,
+        backend_explicit: backend_explicit,
         gc: gc,
         gc_name: stage1_cli_hooks_gc_name(gc),
         pipeline: pipeline,

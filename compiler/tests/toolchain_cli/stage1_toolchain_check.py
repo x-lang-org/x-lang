@@ -720,6 +720,44 @@ def check_native_hooks(exe, work, env):
     rn_run = run(exe, ["run", str(HELLO), "--native"], cwd=work, env=env)
     expect_eq(rn_run.returncode, 0, f"stage1 run --native exit ({rn_run.stderr[:200]!r})")
     expect_eq(rn_run.stdout, "hello, X!\n", "stage1 run --native output")
+    # Phase 2B-2 defaults: debug -> pure-X Native x86-64; release -> pure-X
+    # LLVM IR compiled with clang -x ir -O3; both are zero-C.
+    no_cc_env = dict(env)
+    no_cc_env["X_CC"] = "no-such-c-compiler-should-not-be-invoked"
+    default_exe = work / "hello_default_debug"
+    rd = run(exe, ["build", str(HELLO), "-o", str(default_exe)], cwd=work, env=no_cc_env)
+    expect_eq(rd.returncode, 0, f"stage1 default debug build exit ({rd.stderr[:200]!r})")
+    real_default = default_exe.with_suffix(".exe") if os.name == "nt" else default_exe
+    expect(real_default.is_file(), "stage1 default debug output missing")
+    pd = subprocess.run([str(real_default)], cwd=str(work), stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", timeout=120)
+    expect_eq(pd.returncode, 0, "stage1 default debug exe exit")
+    expect_eq(pd.stdout, "hello, X!\n", "stage1 default debug exe output")
+    release_exe = work / "hello_release"
+    rrel = run(exe, ["build", str(HELLO), "--release", "-o", str(release_exe)], cwd=work, env=no_cc_env)
+    expect_eq(rrel.returncode, 0, f"stage1 default release LLVM build exit ({rrel.stderr[:200]!r})")
+    real_release = release_exe.with_suffix(".exe") if os.name == "nt" else release_exe
+    expect(real_release.is_file(), "stage1 default release output missing")
+    pr = subprocess.run([str(real_release)], cwd=str(work), stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", timeout=120)
+    expect_eq(pr.returncode, 0, "stage1 default release exe exit")
+    expect_eq(pr.stdout, "hello, X!\n", "stage1 default release exe output")
+    rrel_run = run(exe, ["run", str(HELLO), "--release"], cwd=work, env=no_cc_env)
+    expect_eq(rrel_run.returncode, 0, f"stage1 run --release exit ({rrel_run.stderr[:200]!r})")
+    expect_eq(rrel_run.stdout, "hello, X!\n", "stage1 run --release output")
+    llvm_dbg = work / "hello_llvm_debug"
+    rld = run(exe, ["build", str(HELLO), "--backend", "llvm", "--debug", "-o", str(llvm_dbg)],
+              cwd=work, env=no_cc_env)
+    expect_eq(rld.returncode, 0, f"stage1 --backend llvm --debug build exit ({rld.stderr[:200]!r})")
+    real_lld = llvm_dbg.with_suffix(".exe") if os.name == "nt" else llvm_dbg
+    expect(real_lld.is_file(), "stage1 --backend llvm --debug output missing")
+    pld = subprocess.run([str(real_lld)], cwd=str(work), stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", timeout=120)
+    expect_eq(pld.returncode, 0, "stage1 --backend llvm --debug exe exit")
+    expect_eq(pld.stdout, "hello, X!\n", "stage1 --backend llvm --debug exe output")
+    rld_run = run(exe, ["run", str(HELLO), "--backend", "llvm", "--debug"], cwd=work, env=no_cc_env)
+    expect_eq(rld_run.returncode, 0, f"stage1 run --backend llvm --debug exit ({rld_run.stderr[:200]!r})")
+    expect_eq(rld_run.stdout, "hello, X!\n", "stage1 run --backend llvm --debug output")
     # JIT hook (--jit): executes the scalar subset and returns its exit code.
     scalar = work / "scalar.x"
     scalar.write_text("function main() -> integer { return 40 + 2 }\n", encoding="utf-8", newline="\n")
@@ -913,7 +951,7 @@ def build_stage1(stage0, out_path, env):
     build_env = dict(env)
     build_env["X_STDLIB"] = str(STAGE1_SRC)
     r = subprocess.run(
-        [str(stage0), "build", "--legacy-c", str(MAIN_SRC), "-o", str(out_path)],
+        [str(stage0), "build", "--legacy-c", "-O", "0", str(MAIN_SRC), "-o", str(out_path)],
         cwd=str(ROOT),
         env=build_env,
         stdout=subprocess.PIPE,

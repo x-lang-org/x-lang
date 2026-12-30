@@ -638,6 +638,7 @@ def check_emit_xir_build(
         compiler,
         [
             "build",
+            "--legacy-c",
             str(source),
             "--emit-xir",
             str(out_xir),
@@ -725,7 +726,7 @@ def check_positive(
         if needle not in xir_out:
             raise TestFailure(f"XIR missing {safe(needle)!r}")
 
-    run_result = invoke(compiler, ["run", str(source)], work, env, timeout=300)
+    run_result = invoke(compiler, ["run", "--legacy-c", str(source)], work, env, timeout=300)
     out = decode_bytes(run_result.stdout)
     err = decode_bytes(run_result.stderr)
     if run_result.returncode != 0:

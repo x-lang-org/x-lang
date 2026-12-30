@@ -412,6 +412,23 @@ class Suite:
             print(f"PASS {name}")
 
     def x(self, args, *, cwd=ROOT, env=None, timeout=120):
+        args = list(args)
+        if args and args[0] in ("build", "run"):
+            skip = len(args) > 1 and args[1] in ("--help", "-h")
+            for flag in ("--legacy-c", "--native", "--emit-llvm", "--jit",
+                         "--interp", "--backend"):
+                if flag in args or any(a.startswith("--backend=") for a in args):
+                    skip = True
+            if not skip:
+                insert_at = 1
+                if "-C" in args:
+                    ci = args.index("-C")
+                    if ci + 2 <= len(args):
+                        insert_at = ci + 2
+                args = args[:insert_at] + ["--legacy-c"] + args[insert_at:]
+        return run_x(self.compiler, args, cwd=cwd, env=env, timeout=timeout)
+
+    def x_raw(self, args, *, cwd=ROOT, env=None, timeout=120):
         return run_x(self.compiler, args, cwd=cwd, env=env, timeout=timeout)
 
     @staticmethod
@@ -5405,18 +5422,28 @@ function main() {
 
     # ---- Wave 10: backend/GC hooks, diff-opt, pure-X toolchain drivers -----
     def check_backend_hooks(self, tmp: pathlib.Path) -> None:
-        # Default backend is C23: a plain build invokes the C compiler probe.
+        # Default backend is zero-C Native x86-64 for debug builds: the C
+        # compiler probe must not be invoked.
         log = tmp / "log_hook_default.json"
-        res = self.x(
+        res = self.x_raw(
             ["build", str(HELLO), "--cc", probe_cc(log), "-o", str(tmp / "hook_default")],
             cwd=tmp, env=self.base_env,
         )
-        expect_eq(res.returncode, 0, f"default backend build exit: {res.stderr[:300]!r}")
-        probe_log_args(log)
+        expect_eq(res.returncode, 0, f"default native build exit: {res.stderr[:300]!r}")
+        require(not log.exists(), "default native build must not invoke the C compiler")
+        default_exe = tmp / ("hook_default.exe" if os.name == "nt" else "hook_default")
+        require(default_exe.exists(), "default native output missing")
+        run_default = subprocess.run(
+            [str(default_exe)], cwd=str(tmp), stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
+            timeout=120,
+        )
+        expect_eq(run_default.returncode, 0, "default native exe exit")
+        expect_eq(run_default.stdout, "hello, X!\n", "default native exe output")
 
-        # --legacy-c selects the C23 backend explicitly.
+        # --legacy-c selects the C23 backend explicitly and invokes the probe.
         log2 = tmp / "log_hook_legacy.json"
-        res2 = self.x(
+        res2 = self.x_raw(
             ["build", str(HELLO), "--legacy-c", "--cc", probe_cc(log2),
              "-o", str(tmp / "hook_legacy")],
             cwd=tmp, env=self.base_env,
@@ -5424,47 +5451,64 @@ function main() {
         expect_eq(res2.returncode, 0, f"--legacy-c build exit: {res2.stderr[:300]!r}")
         probe_log_args(log2)
 
-        # --emit-llvm / --jit / --interp dispatch through the hooks; in Round 3
-        # the backends are not wired yet and report a clear diagnostic (exit 1).
-        for extra in (["--emit-llvm", str(tmp / "out.ll")], ["--jit"], ["--interp"]):
-            r = self.x(["build", str(HELLO), *extra], cwd=tmp, env=self.base_env)
-            expect_eq(r.returncode, 1, f"build {extra!r} exit")
-            require("not wired" in r.stderr, f"build {extra!r} stderr: {r.stderr[:200]!r}")
-        rj = self.x(["build", str(HELLO), "--emit-llvm", str(tmp / "out.ll"), "--json"],
-                    cwd=tmp, env=self.base_env)
-        expect_eq(rj.returncode, 1, "build --emit-llvm --json exit")
-        parsed = json.loads(rj.stdout)
-        expect_eq(parsed["ok"], False, "emit-llvm json ok")
-        require("not wired" in parsed["diagnostics"][0]["message"],
-                f"emit-llvm json message: {parsed['diagnostics'][0]['message']!r}")
+        # --emit-llvm is wired in stage0 and writes LLVM IR text.
+        out_ll = tmp / "out.ll"
+        r = self.x_raw(["build", str(HELLO), "--emit-llvm", str(out_ll)],
+                       cwd=tmp, env=self.base_env)
+        expect_eq(r.returncode, 0, f"build --emit-llvm exit: {r.stderr[:300]!r}")
+        require(out_ll.is_file(), "build --emit-llvm output missing")
+        ll_text = out_ll.read_text(encoding="utf-8", errors="replace")
+        require("define " in ll_text and "@" in ll_text,
+                f"build --emit-llvm content: {ll_text[:120]!r}")
+        out_ll_rel = tmp / "out_release.ll"
+        rrel = self.x_raw(["build", str(HELLO), "--emit-llvm", str(out_ll_rel), "--release"],
+                          cwd=tmp, env=self.base_env)
+        expect_eq(rrel.returncode, 0, f"build --emit-llvm --release exit: {rrel.stderr[:300]!r}")
+        require(out_ll_rel.is_file(), "build --emit-llvm --release output missing")
+
+        # --jit is wired in stage0 and executes the program.
+        rj_build = self.x_raw(["build", str(HELLO), "--jit"], cwd=tmp, env=self.base_env)
+        expect_eq(rj_build.returncode, 0, f"build --jit exit: {rj_build.stderr[:300]!r}")
+        expect_eq(rj_build.stdout, "hello, X!\n", "build --jit output")
+        rj_run = self.x_raw(["run", str(HELLO), "--jit"], cwd=tmp, env=self.base_env)
+        expect_eq(rj_run.returncode, 0, f"run --jit exit: {rj_run.stderr[:300]!r}")
+        expect_eq(rj_run.stdout, "hello, X!\n", "run --jit output")
+
+        # --interp remains unwired in stage0 (stage1 wires the pure-X interpreter).
+        ri = self.x_raw(["build", str(HELLO), "--interp"], cwd=tmp, env=self.base_env)
+        expect_eq(ri.returncode, 1, "build --interp exit")
+        require("not wired" in ri.stderr, f"build --interp stderr: {ri.stderr[:200]!r}")
 
         # --gc accepts lxr (default), zgc, greentea, datas; invalid values exit 2.
         for gc in ("lxr", "zgc", "greentea", "datas"):
             logg = tmp / f"log_gc_{gc}.json"
-            rg = self.x(
-                ["build", str(HELLO), f"--gc={gc}", "--cc", probe_cc(logg),
+            rg = self.x_raw(
+                ["build", str(HELLO), f"--gc={gc}", "--legacy-c", "--cc", probe_cc(logg),
                  "-o", str(tmp / f"gc_{gc}")],
                 cwd=tmp, env=self.base_env,
             )
             expect_eq(rg.returncode, 0, f"--gc={gc} build exit: {rg.stderr[:300]!r}")
             probe_log_args(logg)
-        bad_gc = self.x(["build", str(HELLO), "--gc=bogus"], cwd=tmp, env=self.base_env)
+        rg_native = self.x_raw(["build", str(HELLO), "--gc=zgc", "-o", str(tmp / "gc_native")],
+                               cwd=tmp, env=self.base_env)
+        expect_eq(rg_native.returncode, 0, f"native --gc=zgc build exit: {rg_native.stderr[:300]!r}")
+        bad_gc = self.x_raw(["build", str(HELLO), "--gc=bogus"], cwd=tmp, env=self.base_env)
         expect_eq(bad_gc.returncode, 2, "invalid --gc exit")
         require("invalid --gc value `bogus`" in bad_gc.stderr,
                 f"invalid --gc stderr: {bad_gc.stderr[:200]!r}")
-        missing_gc = self.x(["build", str(HELLO), "--gc"], cwd=tmp, env=self.base_env)
+        missing_gc = self.x_raw(["build", str(HELLO), "--gc"], cwd=tmp, env=self.base_env)
         expect_eq(missing_gc.returncode, 2, "--gc without value exit")
 
         # --pipeline validates pass names; --facts writes a JSON facts document.
-        bad_pipe = self.x(["build", str(HELLO), "--pipeline", "bogus"], cwd=tmp,
-                          env=self.base_env)
+        bad_pipe = self.x_raw(["build", str(HELLO), "--pipeline", "bogus"], cwd=tmp,
+                              env=self.base_env)
         expect_eq(bad_pipe.returncode, 2, "invalid --pipeline exit")
         require("unknown pipeline pass `bogus`" in bad_pipe.stderr,
                 f"invalid --pipeline stderr: {bad_pipe.stderr[:200]!r}")
         facts = tmp / "facts.json"
         logf = tmp / "log_facts.json"
-        rf = self.x(
-            ["build", str(HELLO), "--pipeline", "xir-opt", "--facts", str(facts),
+        rf = self.x_raw(
+            ["build", str(HELLO), "--legacy-c", "--pipeline", "xir-opt", "--facts", str(facts),
              "--cc", probe_cc(logf), "-o", str(tmp / "facts_out")],
             cwd=tmp, env=self.base_env,
         )
@@ -5478,27 +5522,27 @@ function main() {
 
         # --cache / --no-cache accepted on build.
         logc = tmp / "log_cache.json"
-        rc = self.x(
-            ["build", str(HELLO), "--cache", "--no-cache", "--cc", probe_cc(logc),
+        rc = self.x_raw(
+            ["build", str(HELLO), "--legacy-c", "--cache", "--no-cache", "--cc", probe_cc(logc),
              "-o", str(tmp / "cache_out")],
             cwd=tmp, env=self.base_env,
         )
         expect_eq(rc.returncode, 0, f"--cache/--no-cache build exit: {rc.stderr[:300]!r}")
         probe_log_args(logc)
 
-        # run: --gc / --jit / --interp accepted; --jit reports not wired.
-        rr = self.x(["run", str(HELLO), "--gc=lxr"], cwd=tmp, env=self.base_env,
-                    timeout=300)
+        # run: --gc / --jit accepted; --jit executes; --interp still unwired.
+        rr = self.x_raw(["run", str(HELLO), "--gc=lxr"], cwd=tmp, env=self.base_env,
+                        timeout=300)
         expect_eq(rr.returncode, 0, f"run --gc=lxr exit: {rr.stderr[:300]!r}")
         expect_eq(rr.stdout, "hello, X!\n", "run --gc=lxr output")
-        rj2 = self.x(["run", str(HELLO), "--jit"], cwd=tmp, env=self.base_env)
-        expect_eq(rj2.returncode, 1, "run --jit exit")
-        require("not wired" in rj2.stderr, f"run --jit stderr: {rj2.stderr[:200]!r}")
-        bad_run_gc = self.x(["run", str(HELLO), "--gc=nope"], cwd=tmp, env=self.base_env)
+        rj2 = self.x_raw(["run", str(HELLO), "--jit"], cwd=tmp, env=self.base_env)
+        expect_eq(rj2.returncode, 0, "run --jit exit")
+        expect_eq(rj2.stdout, "hello, X!\n", "run --jit output")
+        bad_run_gc = self.x_raw(["run", str(HELLO), "--gc=nope"], cwd=tmp, env=self.base_env)
         expect_eq(bad_run_gc.returncode, 2, "run invalid --gc exit")
 
         # help mentions the new options.
-        help_res = self.x(["build", "--help"], env=self.base_env)
+        help_res = self.x_raw(["build", "--help"], env=self.base_env)
         for needle in ("--emit-llvm", "--jit", "--interp", "--gc", "--pipeline",
                        "--facts", "--cache", "--native", "--legacy-c"):
             require(needle in help_res.stdout, f"build --help missing {needle!r}")
