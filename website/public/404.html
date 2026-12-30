@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 — 页面未找到 · X 语言</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/assets/style.css?v=20261229g">
+  <script src="/assets/app.js?v=20261229g"></script>
+</head>
+<body data-title-zh="404 — 页面未找到 · X 语言" data-title-en="404 — Page Not Found · X Language">
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="/">
+        <img src="/favicon.svg" alt="X Logo" width="28" height="28">
+        <span>X Language</span>
+        <span class="brand-badge">v0.1.0</span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a class="nav-link" href="/"><span class="lang-zh">首页</span><span class="lang-en">Home</span></a>
+        <a class="nav-link" href="/tour/"><span class="lang-zh">语言导览</span><span class="lang-en">Tour</span></a>
+        <a class="nav-link" href="/docs/"><span class="lang-zh">文档中心</span><span class="lang-en">Docs</span></a>
+        <a class="nav-link" href="/api/"><span class="lang-zh">API 文档</span><span class="lang-en">API</span></a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="lang-toggle" type="button" aria-label="Switch to English">EN</button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme">
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container notfound-wrap">
+    <div class="notfound-code gradient-text">404</div>
+    <h1><span class="lang-zh">找不到请求的页面</span><span class="lang-en">Page not found</span></h1>
+    <p>
+      <span class="lang-zh">你访问的地址不存在或已移动。可以返回首页、浏览语言导览或查阅文档中心。</span>
+      <span class="lang-en">The page you requested does not exist or has moved. Return home, explore the tour, or browse the docs.</span>
+    </p>
+    <div class="hero-actions" style="justify-content:center">
+      <a class="btn btn-primary" href="/"><span class="lang-zh">返回首页</span><span class="lang-en">Go Home</span></a>
+      <a class="btn btn-secondary" href="/tour/"><span class="lang-zh">语言导览</span><span class="lang-en">Language Tour</span></a>
+      <a class="btn btn-secondary" href="/docs/"><span class="lang-zh">文档中心</span><span class="lang-en">Docs Hub</span></a>
+      <a class="btn btn-secondary" href="/api/"><span class="lang-zh">API 文档</span><span class="lang-en">API Reference</span></a>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API 文档 — X 语言标准库与内建函数</title>
+  <meta name="description" content="X 语言完整在线 API 文档：覆盖内建函数与全部 455 个标准库模块，支持全局符号搜索、分层筛选、签名高亮与源码行号直达。">
+  <link rel="canonical" href="https://xlang.loc.cc/api/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/assets/style.css?v=20261229g">
+  <script src="/assets/app.js?v=20261229g"></script>
+</head>
+<body data-title-zh="API 文档 — X 语言标准库与内建函数" data-title-en="API Reference — X Language Builtins &amp; Stdlib">
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="/">
+        <img src="/favicon.svg" alt="X Logo" width="28" height="28">
+        <span>X Language</span>
+        <span class="brand-badge">v0.1.0</span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a class="nav-link" href="/"><span class="lang-zh">首页</span><span class="lang-en">Home</span></a>
+        <a class="nav-link" href="/tour/"><span class="lang-zh">语言导览</span><span class="lang-en">Tour</span></a>
+        <a class="nav-link" href="/docs/"><span class="lang-zh">文档中心</span><span class="lang-en">Docs</span></a>
+        <a class="nav-link active" href="/api/"><span class="lang-zh">API 文档</span><span class="lang-en">API</span></a>
+        <a class="nav-link" href="https://github.com/x-lang-org/x-lang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="nav-link" href="https://github.com/x-lang-org/go2x" target="_blank" rel="noopener noreferrer">go2x ↗</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="api-sidebar-toggle" type="button" aria-label="Toggle module sidebar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h16"/></svg>
+          <span class="lang-zh">模块</span><span class="lang-en">Modules</span>
+        </button>
+        <button class="icon-btn" id="lang-toggle" type="button" aria-label="Switch to English">EN</button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme">
+          <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        </button>
+        <button class="icon-btn mobile-toggle" id="mobile-toggle" type="button" aria-expanded="false" aria-label="Toggle navigation">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="api-shell">
+    <aside class="api-sidebar" id="api-sidebar" aria-label="Module directory">
+      <div class="api-sidebar-top">
+        <div class="api-global-search-wrap">
+          <svg class="api-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="api-search-input" class="api-search-input" type="search" autocomplete="off" spellcheck="false" placeholder="搜索模块或符号 (/)">
+          <kbd class="api-kbd">/</kbd>
+        </div>
+        <div class="api-layer-tabs" id="api-layer-tabs">
+          <button class="api-layer-btn active" type="button" data-layer="all"><span class="lang-zh">全部</span><span class="lang-en">All</span></button>
+          <button class="api-layer-btn" type="button" data-layer="builtin"><span class="lang-zh">内建</span><span class="lang-en">Builtins</span></button>
+          <button class="api-layer-btn" type="button" data-layer="core">core</button>
+          <button class="api-layer-btn" type="button" data-layer="platform">platform</button>
+          <button class="api-layer-btn" type="button" data-layer="ext">ext</button>
+        </div>
+      </div>
+      <div class="api-sidebar-tree" id="api-sidebar-tree">
+        <div class="api-loading"><span class="lang-zh">正在加载模块索引…</span><span class="lang-en">Loading module index…</span></div>
+      </div>
+    </aside>
+
+    <div class="api-backdrop" id="api-backdrop"></div>
+
+    <main class="api-main" id="api-main">
+      <div class="api-content" id="api-content">
+        <div class="api-loading"><span class="lang-zh">正在加载 API 文档…</span><span class="lang-en">Loading API documentation…</span></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/assets/api.js?v=20261229g"></script>
+</body>
+</html>

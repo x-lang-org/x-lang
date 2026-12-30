@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文档中心 — X 语言</title>
+  <meta name="description" content="X 语言编译器构建指南、19 个 x CLI 子命令、三层 455 个标准库模块总览、Stage1 自举验证与 Lean 4 形式化证明文档。">
+  <link rel="canonical" href="https://xlang.loc.cc/docs/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/assets/style.css?v=20261229g">
+  <script src="/assets/app.js?v=20261229g"></script>
+</head>
+<body data-title-zh="文档中心 — X 语言" data-title-en="Documentation Hub — X Language">
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="/">
+        <img src="/favicon.svg" alt="X Logo" width="28" height="28">
+        <span>X Language</span>
+        <span class="brand-badge">v0.1.0</span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a class="nav-link" href="/"><span class="lang-zh">首页</span><span class="lang-en">Home</span></a>
+        <a class="nav-link" href="/tour/"><span class="lang-zh">语言导览</span><span class="lang-en">Tour</span></a>
+        <a class="nav-link active" href="/docs/"><span class="lang-zh">文档中心</span><span class="lang-en">Docs</span></a>
+        <a class="nav-link" href="/api/"><span class="lang-zh">API 文档</span><span class="lang-en">API</span></a>
+        <a class="nav-link" href="https://github.com/x-lang-org/x-lang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="nav-link" href="https://github.com/x-lang-org/go2x" target="_blank" rel="noopener noreferrer">go2x ↗</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="lang-toggle" type="button" aria-label="Switch to English">EN</button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme">
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        </button>
+        <button class="icon-btn mobile-toggle" id="mobile-toggle" type="button" aria-expanded="false" aria-label="Toggle navigation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <span class="section-eyebrow">Documentation</span>
+        <h1>
+          <span class="lang-zh">文档与工具链中心</span>
+          <span class="lang-en">Documentation &amp; Toolchain Hub</span>
+        </h1>
+        <p>
+          <span class="lang-zh">覆盖 Stage0 / Stage1 编译器构建、19 个 CLI 子命令、分层标准库 455 个模块、自举校验以及 Lean 4 形式化证明的完整入口。</span>
+          <span class="lang-en">Complete guide to building Stage0/Stage1, all 19 CLI commands, the 455-module 3-tier stdlib, bootstrap verification, and Lean 4 formal proofs.</span>
+        </p>
+        <div class="subnav-pills">
+          <a href="#quickstart"><span class="lang-zh">快速构建</span><span class="lang-en">Quick Start</span></a>
+          <a href="#cli"><span class="lang-zh">工具链 CLI</span><span class="lang-en">Toolchain CLI</span></a>
+          <a href="#stdlib"><span class="lang-zh">标准库分层</span><span class="lang-en">Stdlib Layers</span></a>
+          <a href="#formal"><span class="lang-zh">形式化与测试</span><span class="lang-en">Formal &amp; Tests</span></a>
+          <a href="#references"><span class="lang-zh">仓库文档索引</span><span class="lang-en">Doc Index</span></a>
+          <a href="/api/"><span class="lang-zh">在线 API 文档 &rarr;</span><span class="lang-en">Online API Docs &rarr;</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section class="section" id="quickstart">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">01 · Build</span>
+          <h2><span class="lang-zh">从源码构建 Stage0 编译器</span><span class="lang-en">Build the Stage0 compiler from source</span></h2>
+          <p>
+            <span class="lang-zh">依赖 OCaml 5.5.2 与 dune（Windows 默认使用 <code class="inline-code">zig cc</code> 作为 C23 后端编译器，Unix 默认使用 <code class="inline-code">cc</code>）。</span>
+            <span class="lang-en">Requires OCaml 5.5.2 and dune (defaults to <code class="inline-code">zig cc</code> on Windows and <code class="inline-code">cc</code> on Unix; override with <code class="inline-code">X_CC</code> or <code class="inline-code">--cc</code>).</span>
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="code-window">
+            <div class="code-header">
+              <div class="code-dots"><span></span><span></span><span></span></div>
+              <span class="code-title">build &amp; run</span>
+              <button class="copy-btn" type="button" data-copy-target="#docs-code-1"><span class="lang-zh">复制</span><span class="lang-en">Copy</span></button>
+            </div>
+            <pre id="docs-code-1"><code><span class="cmt"># Clone and build Stage0 compiler</span>
+git clone https://github.com/x-lang-org/x-lang.git
+cd x-lang/compiler
+dune build
+
+<span class="cmt"># Print compiler version</span>
+./_build/default/bin/x.exe version
+<span class="cmt"># =&gt; x 0.1.0 (frontend OCaml 5.5.2)</span>
+
+<span class="cmt"># Initialize a hello project and run it</span>
+./_build/default/bin/x.exe new hello
+./_build/default/bin/x.exe run hello/main.x</code></pre>
+          </div>
+
+          <div class="code-window">
+            <div class="code-header">
+              <div class="code-dots"><span></span><span></span><span></span></div>
+              <span class="code-title">verify &amp; formal proofs</span>
+              <button class="copy-btn" type="button" data-copy-target="#docs-code-2"><span class="lang-zh">复制</span><span class="lang-en">Copy</span></button>
+            </div>
+            <pre id="docs-code-2"><code><span class="cmt"># Run compiler &amp; language test suites</span>
+python -I compiler/tests/run_all.py
+python -I test/language/run.py
+python -I test/stdlib/run.py
+
+<span class="cmt"># Verify Lean 4.37.1 formal proofs</span>
+cd formal
+lake build
+
+<span class="cmt"># Run CLBG output validation</span>
+python benchmarks/clbg/run.py --validate-only</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLI Commands -->
+    <section class="section section-alt" id="cli">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">02 · Toolchain</span>
+          <h2><span class="lang-zh">19 个 <code class="inline-code">x</code> CLI 子命令</span><span class="lang-en">19 <code class="inline-code">x</code> CLI commands</span></h2>
+          <p>
+            <span class="lang-zh">Stage0 / Stage1 完整镜像；全部命令支持 <code class="inline-code">-v/--verbose</code>、<code class="inline-code">-q/--quiet</code>、<code class="inline-code">--color=auto|always|never</code> 与 <code class="inline-code">x help [command]</code>。</span>
+            <span class="lang-en">Mirrored across Stage0 and Stage1; all commands accept global <code class="inline-code">-v/--verbose</code>, <code class="inline-code">-q/--quiet</code>, <code class="inline-code">--color=auto|always|never</code>, and per-command help via <code class="inline-code">x help [command]</code>.</span>
+          </p>
+        </div>
+
+        <div class="cli-grid">
+          <div class="cli-item"><code>x version [--short]</code><span><span class="lang-zh">打印编译器版本</span><span class="lang-en">Print compiler version</span></span></div>
+          <div class="cli-item"><code>x help [command]</code><span><span class="lang-zh">通用或指定子命令帮助</span><span class="lang-en">General or command help</span></span></div>
+          <div class="cli-item"><code>x env [NAME...] [--json]</code><span><span class="lang-zh">打印工具链环境变量</span><span class="lang-en">Print toolchain environment</span></span></div>
+          <div class="cli-item"><code>x check &lt;file.x&gt; [--json]</code><span><span class="lang-zh">仅前端检查，不调用 C 编译器</span><span class="lang-en">Frontend-only type &amp; syntax check</span></span></div>
+          <div class="cli-item"><code>x build &lt;file.x|./...&gt;</code><span><span class="lang-zh">构建可执行文件 / -c / -S / --emit</span><span class="lang-en">Compile to executable, .o, .s, C23 or XIR</span></span></div>
+          <div class="cli-item"><code>x run &lt;file.x&gt; [-- args]</code><span><span class="lang-zh">编译到临时目录并运行</span><span class="lang-en">Compile and run with arguments</span></span></div>
+          <div class="cli-item"><code>x test [paths...]</code><span><span class="lang-zh">发现并并发运行 *_test.x</span><span class="lang-en">Discover &amp; run *_test.x (-parallel, -vet)</span></span></div>
+          <div class="cli-item"><code>x fmt [-w|-l|--check|-d]</code><span><span class="lang-zh">规范风格格式化，保留注释</span><span class="lang-en">Canonical formatter preserving comments</span></span></div>
+          <div class="cli-item"><code>x vet [-C dir] [--json]</code><span><span class="lang-zh">保守 AST 静态检查</span><span class="lang-en">Conservative parse-only static checks</span></span></div>
+          <div class="cli-item"><code>x doc &lt;file.x&gt; [--all]</code><span><span class="lang-zh">从文档注释生成 Markdown API</span><span class="lang-en">Generate Markdown API docs</span></span></div>
+          <div class="cli-item"><code>x xir &lt;file.x&gt;</code><span><span class="lang-zh">输出 XIR 中间表示文本</span><span class="lang-en">Dump linear XIR representation</span></span></div>
+          <div class="cli-item"><code>x list [path] [-m]</code><span><span class="lang-zh">列出 stdlib 模块或包信息</span><span class="lang-en">List stdlib modules or x.mod info</span></span></div>
+          <div class="cli-item"><code>x clean [-n|--dry-run]</code><span><span class="lang-zh">安全清理 XCACHE 缓存目录</span><span class="lang-en">Safely clear resolved XCACHE dir</span></span></div>
+          <div class="cli-item"><code>x init [dir] [--force]</code><span><span class="lang-zh">在当前/指定目录初始化工程</span><span class="lang-en">Initialize main.x and x.mod</span></span></div>
+          <div class="cli-item"><code>x new &lt;dir&gt; [--force]</code><span><span class="lang-zh">新建目录并生成 hello 工程</span><span class="lang-en">Create a new directory and project</span></span></div>
+          <div class="cli-item"><code>x mod init | tidy</code><span><span class="lang-zh">管理 x.mod 清单（零网络）</span><span class="lang-en">Create or verify x.mod (offline)</span></span></div>
+          <div class="cli-item"><code>x work init | use</code><span><span class="lang-zh">管理 x.work 多模块工作区</span><span class="lang-en">Manage x.work multi-module workspace</span></span></div>
+          <div class="cli-item"><code>x bench &lt;file.x&gt; [-n N]</code><span><span class="lang-zh">整程序墙钟多次测量统计</span><span class="lang-en">Repeated wall-clock timing stats</span></span></div>
+          <div class="cli-item"><code>x profile &lt;file.x&gt;</code><span><span class="lang-zh">拆解 lower/codegen/cc/run 耗时</span><span class="lang-en">Break down compile/run stage timings</span></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stdlib Layers -->
+    <section class="section" id="stdlib">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">03 · Standard Library</span>
+          <h2><span class="lang-zh">三层标准库架构（455 个模块）</span><span class="lang-en">3-tier standard library (455 modules)</span></h2>
+          <p>
+            <span class="lang-zh">全部模块位于 <code class="inline-code">stdlib/</code> 下并由 X 语言本身编写，零第三方依赖；<code class="inline-code">test/stdlib/</code> 包含 434 个测试文件且全部通过。</span>
+            <span class="lang-en">All modules live under <code class="inline-code">stdlib/</code>, written in X with zero external dependencies; <code class="inline-code">test/stdlib/</code> runs 434 test suites passing 434/434.</span>
+          </p>
+        </div>
+
+        <div class="filter-bar" id="stdlib-filter">
+          <button class="tab-btn active" type="button" data-layer="all"><span class="lang-zh">全部 (455)</span><span class="lang-en">All (455)</span></button>
+          <button class="tab-btn" type="button" data-layer="core">core (90)</button>
+          <button class="tab-btn" type="button" data-layer="platform">platform (54)</button>
+          <button class="tab-btn" type="button" data-layer="ext">ext (311)</button>
+          <a class="btn btn-primary btn-sm" href="/api/" style="margin-left:auto"><span class="lang-zh">浏览全部 456 个模块 API &rarr;</span><span class="lang-en">Browse Full API Reference &rarr;</span></a>
+        </div>
+
+        <div class="table-wrap">
+          <table id="stdlib-table">
+            <thead>
+              <tr>
+                <th><span class="lang-zh">目录</span><span class="lang-en">Directory</span></th>
+                <th class="num-cell"><span class="lang-zh">模块数</span><span class="lang-en">Modules</span></th>
+                <th><span class="lang-zh">层级</span><span class="lang-en">Layer</span></th>
+                <th><span class="lang-zh">主要内容</span><span class="lang-en">Highlights</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-layer="core"><td><code>core/algorithms</code></td><td class="num-cell">5</td><td><span class="badge badge-info">core</span></td><td><code>heapx</code>, <code>simdx</code>, <code>sort</code>, <code>sortx</code>, <code>suffixarray</code></td></tr>
+              <tr data-layer="core"><td><code>core/data</code></td><td class="num-cell">26</td><td><span class="badge badge-info">core</span></td><td><code>bytes</code>, <code>collections</code>, <code>lists</code>, <code>maps</code>, <code>json</code>, <code>xml</code>, <code>csv</code>, <code>crc32/64</code>, <code>fnv</code></td></tr>
+              <tr data-layer="core"><td><code>core/encoding</code></td><td class="num-cell">8</td><td><span class="badge badge-info">core</span></td><td><code>base32</code>, <code>base64</code>, <code>ascii85</code>, <code>binary</code>, <code>hex</code>, <code>pem</code></td></tr>
+              <tr data-layer="core"><td><code>core/lang</code></td><td class="num-cell">16</td><td><span class="badge badge-info">core</span></td><td><code>errors</code>, <code>limits</code>, <code>parse</code>, <code>ptrx</code>, <code>testing</code>, <code>intrinsics</code></td></tr>
+              <tr data-layer="core"><td><code>core/math</code></td><td class="num-cell">11</td><td><span class="badge badge-info">core</span></td><td><code>bigint</code>, <code>bigfloat</code>, <code>bigrat</code>, <code>bits</code>, <code>complex</code>, <code>math</code>, <code>random</code></td></tr>
+              <tr data-layer="core"><td><code>core/text</code></td><td class="num-cell">24</td><td><span class="badge badge-info">core</span></td><td><code>strings</code>, <code>regex</code>, <code>unicode</code>, <code>unicode_data16</code>, <code>utf8</code>, <code>floattext</code></td></tr>
+
+              <tr data-layer="platform"><td><code>platform/fs</code></td><td class="num-cell">6</td><td><span class="badge badge-ok">platform</span></td><td><code>filesystem</code>, <code>filelock</code>, <code>path</code>, <code>osstr</code>, <code>fstest</code></td></tr>
+              <tr data-layer="platform"><td><code>platform/io</code></td><td class="num-cell">6</td><td><span class="badge badge-ok">platform</span></td><td><code>io</code>, <code>bufio</code>, <code>ioext</code>, <code>iofs</code>, <code>iotest</code></td></tr>
+              <tr data-layer="platform"><td><code>platform/net</code></td><td class="num-cell">13</td><td><span class="badge badge-ok">platform</span></td><td><code>net</code>, <code>netconn</code>, <code>netdns</code>, <code>netip</code>, <code>netunix</code>, <code>neturl</code></td></tr>
+              <tr data-layer="platform"><td><code>platform/os</code></td><td class="num-cell">12</td><td><span class="badge badge-ok">platform</span></td><td><code>os</code>, <code>command_line</code>, <code>logging</code>, <code>slog</code>, <code>syscall</code>, <code>winffi</code></td></tr>
+              <tr data-layer="platform"><td><code>platform/process</code></td><td class="num-cell">4</td><td><span class="badge badge-ok">platform</span></td><td><code>process</code>, <code>exec_ext</code>, <code>pty</code>, <code>signal</code></td></tr>
+              <tr data-layer="platform"><td><code>platform/sync</code></td><td class="num-cell">8</td><td><span class="badge badge-ok">platform</span></td><td><code>sync</code>, <code>channel</code>, <code>context</code>, <code>atomic_ext</code>, <code>thread</code></td></tr>
+              <tr data-layer="platform"><td><code>platform/time</code></td><td class="num-cell">5</td><td><span class="badge badge-ok">platform</span></td><td><code>time</code>, <code>time_ext</code>, <code>ctime</code>, <code>timeepoch</code>, <code>timex</code></td></tr>
+
+              <tr data-layer="ext"><td><code>ext/arch</code></td><td class="num-cell">18</td><td><span class="badge badge-warn">ext</span></td><td><code>aarch64</code>, <code>armv</code>, <code>riscv32/64</code>, <code>loongv</code>, <code>x86half</code>, <code>archfeatures</code></td></tr>
+              <tr data-layer="ext"><td><code>ext/compat-c</code></td><td class="num-cell">19</td><td><span class="badge badge-warn">ext</span></td><td><span class="lang-zh">C23 头文件兼容模块（<code>cstdio</code>, <code>cstdlib</code>, <code>cstring</code>, <code>cthreads</code>, <code>fenv</code> 等）</span><span class="lang-en">C23 header compat (<code>cstdio</code>, <code>cstdlib</code>, <code>cstring</code>, <code>cthreads</code>, <code>fenv</code>…)</span></td></tr>
+              <tr data-layer="ext"><td><code>ext/compat-go</code></td><td class="num-cell">40</td><td><span class="badge badge-warn">ext</span></td><td><span class="lang-zh">Go 1.27 标准包兼容（<code>goast</code>, <code>gotypes</code>, <code>goreflect</code>, <code>gotmpl</code> 等）</span><span class="lang-en">Go 1.27 package compat (<code>goast</code>, <code>gotypes</code>, <code>goreflect</code>, <code>gotmpl</code>…)</span></td></tr>
+              <tr data-layer="ext"><td><code>ext/compat-rust</code></td><td class="num-cell">35</td><td><span class="badge badge-warn">ext</span></td><td><span class="lang-zh">Rust 1.99 core/std 兼容（<code>f16x</code>, <code>f128x</code>, <code>int128</code>, <code>simd</code>, <code>iterators</code> 等）</span><span class="lang-en">Rust 1.99 core/std compat (<code>f16x</code>, <code>f128x</code>, <code>int128</code>, <code>simd</code>, <code>iterators</code>…)</span></td></tr>
+              <tr data-layer="ext"><td><code>ext/compat-zig</code></td><td class="num-cell">105</td><td><span class="badge badge-warn">ext</span></td><td><span class="lang-zh">Zig 0.17 标准库兼容（<code>zigllvm</code>, <code>zigbuild</code>, <code>zigast</code>, <code>ziglinux</code> 等）</span><span class="lang-en">Zig 0.17 stdlib compat (<code>zigllvm</code>, <code>zigbuild</code>, <code>zigast</code>, <code>ziglinux</code>…)</span></td></tr>
+              <tr data-layer="ext"><td><code>ext/*</code> <span style="color:var(--text-muted);font-size:12px;">(other)</span></td><td class="num-cell">94</td><td><span class="badge badge-warn">ext</span></td><td><span class="lang-zh"><code>crypto</code>, <code>tls</code>, <code>http</code>, <code>compression</code>, <code>debug</code>, <code>image</code>, <code>database</code>, <code>system</code></span><span class="lang-en"><code>crypto</code>, <code>tls</code>, <code>http</code>, <code>compression</code>, <code>debug</code>, <code>image</code>, <code>database</code>, <code>system</code></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Formal & Testing -->
+    <section class="section section-alt" id="formal">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">04 · Verification</span>
+          <h2><span class="lang-zh">自举、测试套件与 Lean 4 证明</span><span class="lang-en">Bootstrap, tests, and Lean 4 proofs</span></h2>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <h3><span class="lang-zh">编译器回归套件</span><span class="lang-en">Compiler Test Suites</span></h3>
+            <p>
+              <span class="lang-zh">包含 6 个套件：<code class="inline-code">lexer_parser</code> (65)、<code class="inline-code">lower_codegen</code> (40)、<code class="inline-code">interface</code> (17)、<code class="inline-code">export_visibility</code> (13)、<code class="inline-code">toolchain_cli</code> (79) 与 <code class="inline-code">xfmt</code> (32)。</span>
+              <span class="lang-en">6 suites under <code class="inline-code">compiler/tests/</code>: <code class="inline-code">lexer_parser</code> (65), <code class="inline-code">lower_codegen</code> (40), <code class="inline-code">interface</code> (17), <code class="inline-code">export_visibility</code> (13), <code class="inline-code">toolchain_cli</code> (79), and <code class="inline-code">xfmt</code> (32).</span>
+            </p>
+          </article>
+          <article class="card">
+            <h3><span class="lang-zh">语言与标准库测试</span><span class="lang-en">Language &amp; Stdlib Tests</span></h3>
+            <p>
+              <span class="lang-zh"><code class="inline-code">test/language/run.py</code>（8/8 通过）覆盖闭包、异常、并发、控制流与方向类型负例；<code class="inline-code">test/stdlib/run.py</code>（434/434 通过）。</span>
+              <span class="lang-en"><code class="inline-code">test/language/run.py</code> (8/8 pass) tests closures, exceptions, concurrency, control flow, and negative cases; <code class="inline-code">test/stdlib/run.py</code> passes 434/434.</span>
+            </p>
+          </article>
+          <article class="card">
+            <h3><span class="lang-zh">Lean 4.37.1 证明工程</span><span class="lang-en">Lean 4.37.1 Proof Suite</span></h3>
+            <p>
+              <span class="lang-zh">143 个汇总导入的 <code class="inline-code">Lang*</code> / <code class="inline-code">Stdlib*</code> 模块加 <code class="inline-code">Core</code> / <code class="inline-code">TM</code> / <code class="inline-code">Turing</code> / <code class="inline-code">Feasibility</code> / <code class="inline-code">Stage1XIR</code>，共 26,733 个定理声明，301 Lake 构建任务通过。</span>
+              <span class="lang-en">143 <code class="inline-code">Lang*</code> / <code class="inline-code">Stdlib*</code> modules plus <code class="inline-code">Core</code>, <code class="inline-code">TM</code>, <code class="inline-code">Turing</code>, <code class="inline-code">Feasibility</code>, and <code class="inline-code">Stage1XIR</code> — 26,733 theorems, 301 Lake jobs.</span>
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Repository Document Links -->
+    <section class="section" id="references">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">05 · Index</span>
+          <h2><span class="lang-zh">仓库核心文档直达</span><span class="lang-en">Repository documentation index</span></h2>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-zh">文档</span><span class="lang-en">Document</span></th>
+                <th><span class="lang-zh">内容摘要</span><span class="lang-en">Summary</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><a href="https://github.com/x-lang-org/x-lang/blob/research/doc/x-language-from-scratch-design.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent)"><code>doc/x-language-from-scratch-design.md</code></a></td>
+                <td><span class="lang-zh">X 语言词法、语法、布局与诊断规范（草案 0.1）</span><span class="lang-en">Lexical, grammar, layout, and diagnostics specification</span></td>
+              </tr>
+              <tr>
+                <td><a href="https://github.com/x-lang-org/x-lang/blob/research/doc/x-language-from-scratch.ebnf" target="_blank" rel="noopener noreferrer" style="color:var(--accent)"><code>doc/x-language-from-scratch.ebnf</code></a></td>
+                <td><span class="lang-zh">完整 135 产生式 EBNF 文法（纯 ASCII）</span><span class="lang-en">Complete 135-production ASCII EBNF grammar</span></td>
+              </tr>
+              <tr>
+                <td><a href="https://github.com/x-lang-org/x-lang/blob/research/compiler/README.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent)"><code>compiler/README.md</code></a></td>
+                <td><span class="lang-zh">OCaml 前端 &rarr; XIR &rarr; C23 后端架构、GC 优化与 CLI 说明</span><span class="lang-en">Stage0 compiler architecture, GC, optimizations &amp; CLI</span></td>
+              </tr>
+              <tr>
+                <td><a href="https://github.com/x-lang-org/x-lang/blob/research/compiler/stage1/README.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent)"><code>compiler/stage1/README.md</code></a></td>
+                <td><span class="lang-zh">Stage1 X 自举编译器模块地图与 fixed-point 状态</span><span class="lang-en">Stage1 self-hosting compiler map &amp; fixed-point status</span></td>
+              </tr>
+              <tr>
+                <td><a href="https://github.com/x-lang-org/x-lang/blob/research/stdlib/README.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent)"><code>stdlib/README.md</code></a></td>
+                <td><span class="lang-zh">455 个标准库模块完整清单与导入约定</span><span class="lang-en">Full catalog of all 455 stdlib modules</span></td>
+              </tr>
+              <tr>
+                <td><a href="https://github.com/x-lang-org/x-lang/blob/research/doc/api-coverage/README.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent)"><code>doc/api-coverage/README.md</code></a></td>
+                <td><span class="lang-zh">C23 / Go 1.27.5 / Zig 0.17.1 / Rust 1.99.1 逐项 API 对应表</span><span class="lang-en">Item-by-item API coverage tables across 4 languages</span></td>
+              </tr>
+              <tr>
+                <td><a href="https://github.com/x-lang-org/x-lang/blob/research/doc/x-toolchain-coverage.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent)"><code>doc/x-toolchain-coverage.md</code></a></td>
+                <td><span class="lang-zh">工具链能力覆盖矩阵与非目标边界说明</span><span class="lang-en">Toolchain capability matrix and explicit non-goals</span></td>
+              </tr>
+              <tr>
+                <td><a href="https://github.com/x-lang-org/x-lang/blob/research/formal/README.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent)"><code>formal/README.md</code></a></td>
+                <td><span class="lang-zh">Lean 4.37.1 形式化证明文件结构、主要定理与范围边界</span><span class="lang-en">Lean 4.37.1 proofs structure, theorems &amp; scope boundaries</span></td>
+              </tr>
+              <tr>
+                <td><a href="https://github.com/x-lang-org/x-lang/blob/research/benchmarks/clbg/README.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent)"><code>benchmarks/clbg/README.md</code></a></td>
+                <td><span class="lang-zh">10 项 CLBG 单线程基准对照方法与复现命令</span><span class="lang-en">10 single-threaded CLBG benchmarks methodology &amp; runner</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom" style="margin-top:0;padding-top:0;border-top:none">
+        <span>&copy; 2026 x-lang-org · <a href="https://xlang.loc.cc/">xlang.loc.cc</a></span>
+        <span>
+          <a href="https://github.com/x-lang-org/x-lang" target="_blank" rel="noopener noreferrer">x-lang-org/x-lang ↗</a>
+          &nbsp;&middot;&nbsp;
+          <a href="https://github.com/x-lang-org/go2x" target="_blank" rel="noopener noreferrer">x-lang-org/go2x ↗</a>
+        </span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

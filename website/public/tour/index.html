@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>语言导览与 45 关键字参考 — X 语言</title>
+  <meta name="description" content="X 语言完整语法导览、与旧设计的关键差异、45 个英文关键字分类参考及排版布局规则。">
+  <link rel="canonical" href="https://xlang.loc.cc/tour/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/assets/style.css?v=20261229g">
+  <script src="/assets/app.js?v=20261229g"></script>
+</head>
+<body data-title-zh="语言导览与 45 关键字参考 — X 语言" data-title-en="Language Tour &amp; 45-Keyword Reference — X Language">
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="/">
+        <img src="/favicon.svg" alt="X Logo" width="28" height="28">
+        <span>X Language</span>
+        <span class="brand-badge">v0.1.0</span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a class="nav-link" href="/"><span class="lang-zh">首页</span><span class="lang-en">Home</span></a>
+        <a class="nav-link active" href="/tour/"><span class="lang-zh">语言导览</span><span class="lang-en">Tour</span></a>
+        <a class="nav-link" href="/docs/"><span class="lang-zh">文档中心</span><span class="lang-en">Docs</span></a>
+        <a class="nav-link" href="/api/"><span class="lang-zh">API 文档</span><span class="lang-en">API</span></a>
+        <a class="nav-link" href="https://github.com/x-lang-org/x-lang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="nav-link" href="https://github.com/x-lang-org/go2x" target="_blank" rel="noopener noreferrer">go2x ↗</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="lang-toggle" type="button" aria-label="Switch to English">EN</button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme">
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        </button>
+        <button class="icon-btn mobile-toggle" id="mobile-toggle" type="button" aria-expanded="false" aria-label="Toggle navigation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <span class="section-eyebrow">Language Tour</span>
+        <h1>
+          <span class="lang-zh">语言导览与 45 个关键字</span>
+          <span class="lang-en">Language Tour &amp; 45 Keywords</span>
+        </h1>
+        <p>
+          <span class="lang-zh">从零重定词法与语法：135 个 EBNF 产生式、纯 ASCII 运算符、可预测换行规则，以及每个词只承担一个主要职责的 45 个英文关键字。</span>
+          <span class="lang-en">Designed from scratch with 135 EBNF productions, ASCII-only operators, predictable newline layout rules, and 45 English keywords with single, clear responsibilities.</span>
+        </p>
+        <div class="subnav-pills">
+          <a href="#syntax"><span class="lang-zh">核心语法</span><span class="lang-en">Core Syntax</span></a>
+          <a href="#keywords"><span class="lang-zh">45 关键字</span><span class="lang-en">45 Keywords</span></a>
+          <a href="#decisions"><span class="lang-zh">关键设计取舍</span><span class="lang-en">Design Decisions</span></a>
+          <a href="#layout"><span class="lang-zh">布局与换行</span><span class="lang-en">Layout Rules</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Syntax -->
+    <section class="section" id="syntax">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">01 · Syntax</span>
+          <h2><span class="lang-zh">核心语法速览</span><span class="lang-en">Core syntax at a glance</span></h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="code-window">
+            <div class="code-header">
+              <div class="code-dots"><span></span><span></span><span></span></div>
+              <span class="code-title">ranges_and_strings.x</span>
+              <button class="copy-btn" type="button" data-copy-target="#tour-code-1"><span class="lang-zh">复制</span><span class="lang-en">Copy</span></button>
+            </div>
+            <pre id="tour-code-1"><code><span class="cmt">// until: exclusive upper bound; through: inclusive</span>
+<span class="kw">for</span> i <span class="kw">in</span> <span class="num">0</span> <span class="kw">until</span> <span class="num">5</span> {
+    <span class="fn">print</span>(i)    <span class="cmt">// 0, 1, 2, 3, 4</span>
+}
+<span class="kw">for</span> j <span class="kw">in</span> <span class="num">1</span> <span class="kw">through</span> <span class="num">3</span> {
+    <span class="fn">print</span>(j)    <span class="cmt">// 1, 2, 3</span>
+}
+
+<span class="cmt">// String interpolation &amp; escaped braces</span>
+<span class="kw">let</span> name = <span class="str">"X"</span>
+<span class="kw">let</span> msg = <span class="str">"Hello, <span class="interp">{name}</span>! Literal braces: {{ok}}"</span>
+<span class="kw">let</span> raw = <span class="str">`raw string: \n and {no interpolation}`</span></code></pre>
+          </div>
+
+          <div class="code-window">
+            <div class="code-header">
+              <div class="code-dots"><span></span><span></span><span></span></div>
+              <span class="code-title">types_and_mutability.x</span>
+              <button class="copy-btn" type="button" data-copy-target="#tour-code-2"><span class="lang-zh">复制</span><span class="lang-en">Copy</span></button>
+            </div>
+            <pre id="tour-code-2"><code><span class="kw">export record</span> <span class="ty">Point</span> {
+    x: <span class="ty">integer</span>,
+    y: <span class="ty">integer</span>,
+}
+
+<span class="kw">export function</span> <span class="fn">move_point</span>(
+    p: <span class="ty">Point</span>,
+    dx: <span class="ty">integer</span>,
+    dy: <span class="ty">integer</span>,
+) <span class="op">-&gt;</span> <span class="ty">Point</span> {
+    <span class="kw">let</span> next_x = p.x + dx
+    <span class="kw">let mutable</span> next_y = p.y
+    next_y += dy
+    <span class="kw">return</span> <span class="ty">Point</span>(x: next_x, y: next_y)
+}
+
+<span class="cmt">// Call-site named arguments read like English</span>
+<span class="kw">let</span> moved = <span class="fn">move_point</span>(p: <span class="ty">Point</span>(x: <span class="num">1</span>, y: <span class="num">2</span>), dx: <span class="num">10</span>, dy: <span class="num">20</span>)</code></pre>
+          </div>
+
+          <div class="code-window">
+            <div class="code-header">
+              <div class="code-dots"><span></span><span></span><span></span></div>
+              <span class="code-title">operators_and_loops.x</span>
+              <button class="copy-btn" type="button" data-copy-target="#tour-code-3"><span class="lang-zh">复制</span><span class="lang-en">Copy</span></button>
+            </div>
+            <pre id="tour-code-3"><code><span class="cmt">// Word operators only: and / or / not (no &amp;&amp; / || / !)</span>
+<span class="kw">let</span> ok = (found <span class="kw">and</span> <span class="kw">not</span> stopped) <span class="kw">or</span> fallback
+
+<span class="cmt">// Labeled loops without single-quote ambiguity</span>
+outer: <span class="kw">loop</span> {
+    <span class="kw">for</span> item <span class="kw">in</span> items {
+        <span class="kw">if</span> item == target <span class="kw">then</span> {
+            <span class="kw">break</span> outer
+        }
+    }
+    <span class="kw">break</span>
+}</code></pre>
+          </div>
+
+          <div class="code-window">
+            <div class="code-header">
+              <div class="code-dots"><span></span><span></span><span></span></div>
+              <span class="code-title">slices_and_line_breaks.x</span>
+              <button class="copy-btn" type="button" data-copy-target="#tour-code-4"><span class="lang-zh">复制</span><span class="lang-en">Copy</span></button>
+            </div>
+            <pre id="tour-code-4"><code><span class="cmt">// Slices always read explicitly with from / until / through</span>
+<span class="kw">let</span> middle = items[<span class="kw">from</span> <span class="num">1</span> <span class="kw">until</span> <span class="num">3</span>]
+<span class="kw">let</span> inclusive = items[<span class="kw">from</span> <span class="num">1</span> <span class="kw">through</span> <span class="num">3</span>]
+<span class="kw">let</span> tail = items[<span class="kw">from</span> <span class="num">2</span>]
+
+<span class="cmt">// Recommended multi-line expression wrapping</span>
+<span class="kw">let</span> total = (price * quantity
+             + tax)</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 45 Keywords -->
+    <section class="section section-alt" id="keywords">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">02 · Keywords</span>
+          <h2><span class="lang-zh">全部 45 个关键字</span><span class="lang-en">All 45 reserved keywords</span></h2>
+          <p>
+            <span class="lang-zh">源自 <code class="inline-code">doc/x-language-from-scratch-design.md</code> §4.4；允许在 <code class="inline-code">.</code> 之后作为成员名，或作为命名参数标签与记录字段名。</span>
+            <span class="lang-en">From <code class="inline-code">doc/x-language-from-scratch-design.md</code> §4.4. Keywords remain allowed after <code class="inline-code">.</code> as member names, named argument labels, and record fields.</span>
+          </p>
+        </div>
+
+        <div class="kw-group">
+          <div class="kw-group-title">
+            <span><span class="lang-zh">模块与声明</span><span class="lang-en">Modules &amp; Declarations</span></span>
+            <span class="badge badge-info">10</span>
+          </div>
+          <div class="kw-list">
+            <span class="kw-chip">module</span><span class="kw-chip">import</span><span class="kw-chip">export</span><span class="kw-chip">function</span><span class="kw-chip">record</span>
+            <span class="kw-chip">choice</span><span class="kw-chip">interface</span><span class="kw-chip">newtype</span><span class="kw-chip">alias</span><span class="kw-chip">constant</span>
+          </div>
+        </div>
+
+        <div class="kw-group">
+          <div class="kw-group-title">
+            <span><span class="lang-zh">绑定与接收者</span><span class="lang-en">Bindings &amp; Receiver</span></span>
+            <span class="badge badge-info">3</span>
+          </div>
+          <div class="kw-list">
+            <span class="kw-chip">let</span><span class="kw-chip">mutable</span><span class="kw-chip">self</span>
+          </div>
+        </div>
+
+        <div class="kw-group">
+          <div class="kw-group-title">
+            <span><span class="lang-zh">控制流</span><span class="lang-en">Control Flow</span></span>
+            <span class="badge badge-info">11</span>
+          </div>
+          <div class="kw-list">
+            <span class="kw-chip">if</span><span class="kw-chip">then</span><span class="kw-chip">else</span><span class="kw-chip">when</span><span class="kw-chip">while</span>
+            <span class="kw-chip">loop</span><span class="kw-chip">for</span><span class="kw-chip">in</span><span class="kw-chip">break</span><span class="kw-chip">continue</span><span class="kw-chip">return</span>
+          </div>
+        </div>
+
+        <div class="kw-group">
+          <div class="kw-group-title">
+            <span><span class="lang-zh">类型、模式与约束</span><span class="lang-en">Types, Patterns &amp; Constraints</span></span>
+            <span class="badge badge-info">5</span>
+          </div>
+          <div class="kw-list">
+            <span class="kw-chip">type</span><span class="kw-chip">named</span><span class="kw-chip">is</span><span class="kw-chip">as</span><span class="kw-chip">where</span>
+          </div>
+        </div>
+
+        <div class="kw-group">
+          <div class="kw-group-title">
+            <span><span class="lang-zh">逻辑与字面量</span><span class="lang-en">Logic &amp; Literals</span></span>
+            <span class="badge badge-info">6</span>
+          </div>
+          <div class="kw-list">
+            <span class="kw-chip">and</span><span class="kw-chip">or</span><span class="kw-chip">not</span>
+            <span class="kw-chip">true</span><span class="kw-chip">false</span><span class="kw-chip">none</span>
+          </div>
+        </div>
+
+        <div class="kw-group">
+          <div class="kw-group-title">
+            <span><span class="lang-zh">范围与切片</span><span class="lang-en">Ranges &amp; Slices</span></span>
+            <span class="badge badge-info">3</span>
+          </div>
+          <div class="kw-list">
+            <span class="kw-chip">until</span><span class="kw-chip">through</span><span class="kw-chip">from</span>
+          </div>
+        </div>
+
+        <div class="kw-group">
+          <div class="kw-group-title">
+            <span><span class="lang-zh">并发</span><span class="lang-en">Concurrency</span></span>
+            <span class="badge badge-info">3</span>
+          </div>
+          <div class="kw-list">
+            <span class="kw-chip">concurrently</span><span class="kw-chip">wait</span><span class="kw-chip">any</span>
+          </div>
+        </div>
+
+        <div class="kw-group" style="margin-bottom:0">
+          <div class="kw-group-title">
+            <span><span class="lang-zh">错误处理</span><span class="lang-en">Error Handling</span></span>
+            <span class="badge badge-info">4</span>
+          </div>
+          <div class="kw-list">
+            <span class="kw-chip">try</span><span class="kw-chip">catch</span><span class="kw-chip">finally</span><span class="kw-chip">throw</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Design Decisions Table -->
+    <section class="section" id="decisions">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">03 · Decisions</span>
+          <h2><span class="lang-zh">关键语法取舍</span><span class="lang-en">Key syntax decisions</span></h2>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-zh">主题</span><span class="lang-en">Topic</span></th>
+                <th><span class="lang-zh">旧设计或常见语言的痛点</span><span class="lang-en">Common pitfall</span></th>
+                <th><span class="lang-zh">X 的规范做法</span><span class="lang-en">X design</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><span class="lang-zh">范围与切片</span><span class="lang-en">Ranges &amp; slices</span></strong></td>
+                <td><span class="lang-zh"><code class="inline-code">..</code> / <code class="inline-code">..&lt;</code> / <code class="inline-code">..=</code> 端点容易混淆</span><span class="lang-en">Easy to confuse inclusive/exclusive endpoints in <code class="inline-code">..</code> / <code class="inline-code">..&lt;</code></span></td>
+                <td><span class="lang-zh"><code class="inline-code">until</code>（不含上界）、<code class="inline-code">through</code>（含上界）、<code class="inline-code">from ... until/through ...</code></span><span class="lang-en"><code class="inline-code">until</code> (exclusive), <code class="inline-code">through</code> (inclusive), <code class="inline-code">from ... until/through ...</code></span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="lang-zh">模式匹配</span><span class="lang-en">Pattern matching</span></strong></td>
+                <td><span class="lang-zh">依赖大小写命名启发式判断值与类型模式</span><span class="lang-en">Case-based heuristics distinguishing values vs types</span></td>
+                <td><span class="lang-zh">类型模式显式写 <code class="inline-code">type T named n</code>；值模式用逗号分隔</span><span class="lang-en">Explicit <code class="inline-code">type T named n</code>; comma-separated value patterns</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="lang-zh">成员访问</span><span class="lang-en">Member access</span></strong></td>
+                <td><span class="lang-zh"><code class="inline-code">::</code> 与 <code class="inline-code">.</code> 分裂</span><span class="lang-en">Split between <code class="inline-code">::</code> and <code class="inline-code">.</code></span></td>
+                <td><span class="lang-zh">统一使用 <code class="inline-code">.</code></span><span class="lang-en">Unified <code class="inline-code">.</code> everywhere</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="lang-zh">类型声明</span><span class="lang-en">Type declarations</span></strong></td>
+                <td><span class="lang-zh"><code class="inline-code">type</code> 混淆新类型与别名</span><span class="lang-en">Overloaded <code class="inline-code">type</code> keyword for structs, aliases, and newtypes</span></td>
+                <td><span class="lang-zh"><code class="inline-code">record</code>、<code class="inline-code">choice</code>、<code class="inline-code">interface</code>、<code class="inline-code">newtype</code>、<code class="inline-code">alias</code> 各司其职</span><span class="lang-en">Distinct <code class="inline-code">record</code>, <code class="inline-code">choice</code>, <code class="inline-code">interface</code>, <code class="inline-code">newtype</code>, <code class="inline-code">alias</code></span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="lang-zh">字符与标签</span><span class="lang-en">Chars &amp; labels</span></strong></td>
+                <td><span class="lang-zh">单引号兼作字符和循环标签</span><span class="lang-en">Single quotes overloaded for both chars and labels</span></td>
+                <td><span class="lang-zh">单引号仅用于字符；标签写 <code class="inline-code">outer: loop { ... }</code></span><span class="lang-en">Single quotes are strictly chars; labels use <code class="inline-code">outer: loop { ... }</code></span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="lang-zh">角色分离</span><span class="lang-en">Single-role words</span></strong></td>
+                <td><span class="lang-zh"><code class="inline-code">as</code> / <code class="inline-code">is</code> 承担过多语义</span><span class="lang-en">Overloaded <code class="inline-code">as</code> / <code class="inline-code">is</code> keywords</span></td>
+                <td><span class="lang-zh"><code class="inline-code">as</code> 仅做转换与导入别名；<code class="inline-code">is</code> 仅做类型判断；绑定用 <code class="inline-code">named</code></span><span class="lang-en"><code class="inline-code">as</code> casts/aliases imports; <code class="inline-code">is</code> tests types; <code class="inline-code">named</code> binds</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="lang-zh">可见性</span><span class="lang-en">Visibility</span></strong></td>
+                <td><span class="lang-zh"><code class="inline-code">export</code> / <code class="inline-code">public</code> / <code class="inline-code">private</code> 混用</span><span class="lang-en">Mixing <code class="inline-code">export</code>, <code class="inline-code">public</code>, and <code class="inline-code">private</code></span></td>
+                <td><span class="lang-zh">统一只用 <code class="inline-code">export</code></span><span class="lang-en">Only <code class="inline-code">export</code></span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="lang-zh">自增与数学符号</span><span class="lang-en">Operators</span></strong></td>
+                <td><span class="lang-zh"><code class="inline-code">++</code>、<code class="inline-code">--</code>、Unicode 运算符</span><span class="lang-en"><code class="inline-code">++</code>, <code class="inline-code">--</code>, Unicode math operators</span></td>
+                <td><span class="lang-zh">用 <code class="inline-code">x += 1</code> / <code class="inline-code">x -= 1</code>；仅限 ASCII 运算符，报错附平实迁移提示</span><span class="lang-en">Use <code class="inline-code">x += 1</code> / <code class="inline-code">x -= 1</code>; ASCII operators only with clear diagnostics</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Layout Rules -->
+    <section class="section section-alt" id="layout">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">04 · Layout</span>
+          <h2><span class="lang-zh">可预测的换行布局规则</span><span class="lang-en">Predictable newline layout rules</span></h2>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <h3><span class="lang-zh">可以结束语句</span><span class="lang-en">Ends a statement</span></h3>
+            <p>
+              <span class="lang-zh">标识符、字面量、<code class="inline-code">true</code> / <code class="inline-code">false</code> / <code class="inline-code">none</code> / <code class="inline-code">self</code>、<code class="inline-code">)</code> / <code class="inline-code">]</code> / <code class="inline-code">}</code>、<code class="inline-code">return</code> / <code class="inline-code">break</code> / <code class="inline-code">continue</code> 以及紧跟 <code class="inline-code">.</code> 的成员关键字。</span>
+              <span class="lang-en">Identifiers, literals, <code class="inline-code">true</code> / <code class="inline-code">false</code> / <code class="inline-code">none</code> / <code class="inline-code">self</code>, closing <code class="inline-code">)</code> / <code class="inline-code">]</code> / <code class="inline-code">}</code>, <code class="inline-code">return</code> / <code class="inline-code">break</code> / <code class="inline-code">continue</code>, and member keywords after <code class="inline-code">.</code>.</span>
+            </p>
+          </article>
+          <article class="card">
+            <h3><span class="lang-zh">不会意外截断语句</span><span class="lang-en">Continues a statement</span></h3>
+            <p>
+              <span class="lang-zh"><code class="inline-code">not</code>、<code class="inline-code">and</code>、<code class="inline-code">or</code>、<code class="inline-code">in</code>、<code class="inline-code">is</code>、<code class="inline-code">as</code>、<code class="inline-code">until</code>、<code class="inline-code">through</code>、<code class="inline-code">where</code>、<code class="inline-code">named</code>、各类运算符与引导词在行尾时自动续行。</span>
+              <span class="lang-en"><code class="inline-code">not</code>, <code class="inline-code">and</code>, <code class="inline-code">or</code>, <code class="inline-code">in</code>, <code class="inline-code">is</code>, <code class="inline-code">as</code>, <code class="inline-code">until</code>, <code class="inline-code">through</code>, <code class="inline-code">where</code>, <code class="inline-code">named</code>, operators, and leading keywords never trigger a premature semicolon.</span>
+            </p>
+          </article>
+          <article class="card">
+            <h3><span class="lang-zh">显式前瞻例外</span><span class="lang-en">Explicit lookahead</span></h3>
+            <p>
+              <span class="lang-zh">唯一的前瞻规则：<code class="inline-code">}</code> 换行后若紧跟 <code class="inline-code">else</code>、<code class="inline-code">catch</code> 或 <code class="inline-code">finally</code>，仍视为同一语句的延续。</span>
+              <span class="lang-en">The sole lookahead exception: a newline after <code class="inline-code">}</code> followed by <code class="inline-code">else</code>, <code class="inline-code">catch</code>, or <code class="inline-code">finally</code> continues the same statement.</span>
+            </p>
+          </article>
+        </div>
+
+        <div class="mt-24">
+          <a class="btn btn-primary" href="/docs/"><span class="lang-zh">前往文档中心 &rarr;</span><span class="lang-en">Go to Docs Hub &rarr;</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom" style="margin-top:0;padding-top:0;border-top:none">
+        <span>&copy; 2026 x-lang-org · <a href="https://xlang.loc.cc/">xlang.loc.cc</a></span>
+        <span>
+          <a href="https://github.com/x-lang-org/x-lang/blob/research/doc/x-language-from-scratch-design.md" target="_blank" rel="noopener noreferrer"><span class="lang-zh">完整设计规范 ↗</span><span class="lang-en">Full Design Spec ↗</span></a>
+          &nbsp;&middot;&nbsp;
+          <a href="https://github.com/x-lang-org/x-lang/blob/research/doc/x-language-from-scratch.ebnf" target="_blank" rel="noopener noreferrer">EBNF ↗</a>
+        </span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

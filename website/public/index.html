@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>X 语言 — 自然语言第一、形式化验证、自举的编程语言</title>
+  <meta name="description" content="X 是一门以自然语言第一、ASCII 数学记法第二为设计原则的现代编程语言，具备 45 个英文关键字、455 个零依赖标准库模块、Lean 4 形式化证明与自举编译器。">
+  <link rel="canonical" href="https://xlang.loc.cc/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="X Programming Language — xlang.loc.cc">
+  <meta property="og:description" content="Natural language first, ASCII math second. Self-hosting compiler, 455 stdlib modules, Lean 4 formal proofs.">
+  <meta property="og:url" content="https://xlang.loc.cc/">
+  <link rel="stylesheet" href="/assets/style.css?v=20261229g">
+  <script src="/assets/app.js?v=20261229g"></script>
+</head>
+<body data-title-zh="X 语言 — 自然语言第一、形式化验证、自举的编程语言" data-title-en="X Programming Language — Readable, Verified, Self-Hosting">
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="/">
+        <img src="/favicon.svg" alt="X Logo" width="28" height="28">
+        <span>X Language</span>
+        <span class="brand-badge">v0.1.0</span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a class="nav-link active" href="/"><span class="lang-zh">首页</span><span class="lang-en">Home</span></a>
+        <a class="nav-link" href="/tour/"><span class="lang-zh">语言导览</span><span class="lang-en">Tour</span></a>
+        <a class="nav-link" href="/docs/"><span class="lang-zh">文档中心</span><span class="lang-en">Docs</span></a>
+        <a class="nav-link" href="/api/"><span class="lang-zh">API 文档</span><span class="lang-en">API</span></a>
+        <a class="nav-link" href="https://github.com/x-lang-org/x-lang" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="nav-link" href="https://github.com/x-lang-org/go2x" target="_blank" rel="noopener noreferrer">go2x ↗</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="lang-toggle" type="button" aria-label="Switch to English">EN</button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme">
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        </button>
+        <button class="icon-btn mobile-toggle" id="mobile-toggle" type="button" aria-expanded="false" aria-label="Toggle navigation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="pill">
+            <span class="pill-dot"></span>
+            <span class="lang-zh">Stage1 自举已达成 emit-c 定点 · x 0.1.0</span>
+            <span class="lang-en">Stage1 self-hosting fixed-point achieved · x 0.1.0</span>
+          </div>
+          <h1>
+            <span class="lang-zh">为人类与 AI 设计的<br><span class="gradient-text">清晰、可验证</span>语言</span>
+            <span class="lang-en">Built to be <span class="gradient-text">read clearly</span>,<br>verified formally</span>
+          </h1>
+          <p class="hero-lead">
+            <span class="lang-zh">X 坚持<strong>自然语言第一，ASCII 数学记法第二</strong>。用 45 个职责单一的英文关键字消除隐藏规则，经 XIR 编译到原生 C23，配套 455 个零依赖标准库模块与 Lean 4 机器检查证明。</span>
+            <span class="lang-en">X puts <strong>natural language first and ASCII math second</strong>. With 45 single-purpose English keywords, zero hidden rules, a self-hosting XIR &rarr; C23 compiler, 455 zero-dependency stdlib modules, and Lean 4 machine-checked proofs.</span>
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="/tour/">
+              <span class="lang-zh">开始语言导览</span>
+              <span class="lang-en">Language Tour</span>
+            </a>
+            <a class="btn btn-secondary" href="/api/">
+              <span class="lang-zh">API 文档</span>
+              <span class="lang-en">API Reference</span>
+            </a>
+            <a class="btn btn-secondary" href="/docs/">
+              <span class="lang-zh">文档中心</span>
+              <span class="lang-en">Docs</span>
+            </a>
+          </div>
+          <div class="hero-meta">
+            <span>OCaml 5.5.2 &rarr; XIR &rarr; C23</span>
+            <span>Lean 4.37.1</span>
+            <span>455 Stdlib Modules</span>
+          </div>
+        </div>
+
+        <div class="code-window">
+          <div class="code-header">
+            <div class="code-dots"><span></span><span></span><span></span></div>
+            <span class="code-title">greeting.x</span>
+            <button class="copy-btn" type="button" data-copy-target="#hero-code">
+              <span class="lang-zh">复制</span><span class="lang-en">Copy</span>
+            </button>
+          </div>
+          <pre id="hero-code"><code><span class="kw">module</span> greeting
+
+<span class="kw">import</span> strings
+
+<span class="kw">export record</span> <span class="ty">Person</span> {
+    name: <span class="ty">string</span>,
+    age: <span class="ty">integer</span>,
+}
+
+<span class="kw">export function</span> <span class="fn">greet</span>(person: <span class="ty">Person</span>) <span class="op">-&gt;</span> <span class="ty">string</span> {
+    <span class="kw">return</span> <span class="str">"Hello, <span class="interp">{person.name}</span>!"</span>
+}
+
+<span class="kw">export function</span> <span class="fn">main</span>() {
+    <span class="kw">let</span> people = [
+        <span class="ty">Person</span>(name: <span class="str">"Ada"</span>, age: <span class="num">36</span>),
+        <span class="ty">Person</span>(name: <span class="str">"Alan"</span>, age: <span class="num">41</span>),
+    ]
+
+    <span class="kw">for</span> index, person <span class="kw">in</span> people {
+        <span class="fn">print</span>(index, <span class="fn">greet</span>(person))
+    }
+
+    <span class="kw">for</span> i <span class="kw">in</span> <span class="num">0</span> <span class="kw">until</span> people.<span class="fn">length</span>() {
+        <span class="fn">print</span>(i)
+    }
+}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats Strip -->
+    <section class="stats-strip">
+      <div class="container stats-grid">
+        <div class="stat-card">
+          <div class="stat-value">45</div>
+          <div class="stat-label"><span class="lang-zh">英文关键字</span><span class="lang-en">English Keywords</span></div>
+          <div class="stat-sub"><span class="lang-zh">纯 ASCII 运算符 · 无隐藏启发式</span><span class="lang-en">ASCII-only operators · zero hidden heuristics</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">455</div>
+          <div class="stat-label"><span class="lang-zh">标准库模块</span><span class="lang-en">Stdlib Modules</span></div>
+          <div class="stat-sub"><span class="lang-zh">core 90 · platform 54 · ext 311 · 434/434 测试</span><span class="lang-en">core 90 · platform 54 · ext 311 · 434/434 tests</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">26,733</div>
+          <div class="stat-label"><span class="lang-zh">Lean 4 定理声明</span><span class="lang-en">Lean 4 Theorems</span></div>
+          <div class="stat-sub"><span class="lang-zh">无 Mathlib · 无 sorry · 无 admit</span><span class="lang-en">No Mathlib · no sorry · no admit</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">100%</div>
+          <div class="stat-label"><span class="lang-zh">四语言 API 对应审计</span><span class="lang-en">4-Lang API Mapping</span></div>
+          <div class="stat-sub"><span class="lang-zh">C23 · Go 1.27 · Zig 0.17 · Rust 1.99</span><span class="lang-en">C23 · Go 1.27 · Zig 0.17 · Rust 1.99</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Pillars -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow"><span class="lang-zh">核心设计</span><span class="lang-en">Core Philosophy</span></span>
+          <h2>
+            <span class="lang-zh">像英语句子一样易读，像系统语言一样扎实</span>
+            <span class="lang-en">Readable as prose, engineered for systems</span>
+          </h2>
+          <p>
+            <span class="lang-zh">每个语法决定都以可读性和确定性为硬标准，杜绝依赖大小写、上下文猜测或符号重载的歧义。</span>
+            <span class="lang-en">Every syntax decision prioritizes clarity and determinism — no case-sensitive semantics, no overloaded punctuation, and no surprising line-break rules.</span>
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-icon">Aa</div>
+            <h3><span class="lang-zh">自然语言第一</span><span class="lang-en">Natural Language First</span></h3>
+            <p>
+              <span class="lang-zh">使用完整英文单词（<code class="inline-code">function</code>、<code class="inline-code">record</code>、<code class="inline-code">choice</code>、<code class="inline-code">until</code>、<code class="inline-code">through</code>），范围端点一目了然，拒绝 <code class="inline-code">..</code> / <code class="inline-code">..&lt;</code> / <code class="inline-code">::</code> 等含混记号。</span>
+              <span class="lang-en">Full English words (<code class="inline-code">function</code>, <code class="inline-code">record</code>, <code class="inline-code">choice</code>, <code class="inline-code">until</code>, <code class="inline-code">through</code>) make range bounds and intent unmistakable — no <code class="inline-code">..</code>, <code class="inline-code">..&lt;</code>, or <code class="inline-code">::</code> ambiguity.</span>
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">!=</div>
+            <h3><span class="lang-zh">纯 ASCII 数学记法</span><span class="lang-en">ASCII Math Only</span></h3>
+            <p>
+              <span class="lang-zh">仅吸收广泛熟悉的 ASCII 记法（<code class="inline-code">&lt;=</code>、<code class="inline-code">!=</code>、<code class="inline-code">-&gt;</code>、<code class="inline-code">x: T</code>），逻辑运算写 <code class="inline-code">and</code> / <code class="inline-code">or</code> / <code class="inline-code">not</code>，词法分析器拒绝非 ASCII 数学符号。</span>
+              <span class="lang-en">Only familiar ASCII notation (<code class="inline-code">&lt;=</code>, <code class="inline-code">!=</code>, <code class="inline-code">-&gt;</code>, <code class="inline-code">x: T</code>) and word operators <code class="inline-code">and</code> / <code class="inline-code">or</code> / <code class="inline-code">not</code>. Non-ASCII math symbols are explicitly rejected by the lexer.</span>
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">mut</div>
+            <h3><span class="lang-zh">显式语义与可变性</span><span class="lang-en">Explicit Mutability &amp; Types</span></h3>
+            <p>
+              <span class="lang-zh"><code class="inline-code">let</code> 不可变、<code class="inline-code">let mutable</code> 可变；类型模式显式写 <code class="inline-code">type T named n</code>；可见性统一 <code class="inline-code">export</code>，成员访问统一 <code class="inline-code">.</code>。</span>
+              <span class="lang-en"><code class="inline-code">let</code> is immutable, <code class="inline-code">let mutable</code> is mutable. Type patterns write <code class="inline-code">type T named n</code>, visibility uses <code class="inline-code">export</code>, and member access is always <code class="inline-code">.</code>.</span>
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">XIR</div>
+            <h3><span class="lang-zh">编译到原生 C23</span><span class="lang-en">Native C23 Codegen</span></h3>
+            <p>
+              <span class="lang-zh">三阶段管线经 XIR 生成自包含 C23 代码，配合未装箱标量槽位、活跃性分析、紧凑 16 字节对象头与精确标记-清除 GC，链接零第三方依赖。</span>
+              <span class="lang-en">Lowers through XIR into self-contained C23 with unboxed scalar slots, CFG liveness root clearing, compact 16-byte object headers, and exact mark-sweep GC.</span>
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">455</div>
+            <h3><span class="lang-zh">零依赖分层标准库</span><span class="lang-en">Zero-Dependency Stdlib</span></h3>
+            <p>
+              <span class="lang-zh">按 <code class="inline-code">core</code> / <code class="inline-code">platform</code> / <code class="inline-code">ext</code> 三层组织，用 X 语言本身编写，涵盖正则、大整数、TLS/HTTP、压缩归档、OS/网络及 C/Go/Zig/Rust 兼容层。</span>
+              <span class="lang-en">Organized into <code class="inline-code">core</code>, <code class="inline-code">platform</code>, and <code class="inline-code">ext</code> layers written in X — covering regex, bigint, TLS/HTTP, compression, OS/net, and C/Go/Zig/Rust compat layers.</span>
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">QED</div>
+            <h3><span class="lang-zh">Lean 4 机器检查证明</span><span class="lang-en">Lean 4 Formal Proofs</span></h3>
+            <p>
+              <span class="lang-zh">证明核心片段的类型安全、可判定性、确定性与图灵完备性，并对表层语义、Stage1 XIR 及 138 个标准库纯算法与契约模块建立 26,733 条定理。</span>
+              <span class="lang-en">Machine-checked type soundness, decidability, determinism, and Turing completeness for the core fragment, plus surface semantics, Stage1 XIR, and 138 stdlib contract modules.</span>
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compiler Pipeline -->
+    <section class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow"><span class="lang-zh">架构与自举</span><span class="lang-en">Architecture &amp; Bootstrap</span></span>
+          <h2>
+            <span class="lang-zh">简洁透明的编译管线与 Stage1 自举定点</span>
+            <span class="lang-en">A transparent pipeline with self-hosting fixed-point</span>
+          </h2>
+          <p>
+            <span class="lang-zh">Stage0 由 OCaml 5.5.2 实现，Stage1 用 X 语言本身完整重写全部编译器模块与 CLI 命令。</span>
+            <span class="lang-en">Stage0 is implemented in OCaml 5.5.2; Stage1 rewrites the full compiler pipeline and CLI commands in X itself.</span>
+          </p>
+        </div>
+
+        <div class="pipeline-box">
+          <div class="pipeline-steps">
+            <div class="pipe-step">
+              <span class="pipe-tag">01 · Frontend</span>
+              <span class="pipe-title"><span class="lang-zh">词法与解析</span><span class="lang-en">Lexer &amp; Parser</span></span>
+              <span class="pipe-desc"><span class="lang-zh">Unicode 标识符、字符串插值、基于 token 边界的确定性换行布局。</span><span class="lang-en">Unicode identifiers, string interpolation, predictable newline layout.</span></span>
+            </div>
+            <div class="pipe-step">
+              <span class="pipe-tag">02 · Check</span>
+              <span class="pipe-title"><span class="lang-zh">加载与接口检查</span><span class="lang-en">Loader &amp; Interfaces</span></span>
+              <span class="pipe-desc"><span class="lang-zh">递归载入分层 stdlib、校验 export 可见性与 interface 签名一致性。</span><span class="lang-en">Hierarchical stdlib resolution, export visibility, and interface checks.</span></span>
+            </div>
+            <div class="pipe-step highlight">
+              <span class="pipe-tag">03 · Middle-end</span>
+              <span class="pipe-title"><span class="lang-zh">降级为 XIR</span><span class="lang-en">Lower to XIR</span></span>
+              <span class="pipe-desc"><span class="lang-zh">可变性检查、模式匹配、闭包装箱、异常显式传播与 67 种线性指令。</span><span class="lang-en">Mutability checks, pattern matching, closure boxing, and 67 linear ops.</span></span>
+            </div>
+            <div class="pipe-step">
+              <span class="pipe-tag">04 · Backend</span>
+              <span class="pipe-title"><span class="lang-zh">生成 C23 源码</span><span class="lang-en">C23 Codegen</span></span>
+              <span class="pipe-desc"><span class="lang-zh">未装箱标量槽位、活跃性根清理、内嵌运行时与 Unicode 16.0.0 数据表。</span><span class="lang-en">Unboxed scalar slots, liveness root clearing, embedded runtime &amp; Unicode 16.</span></span>
+            </div>
+            <div class="pipe-step">
+              <span class="pipe-tag">05 · Native</span>
+              <span class="pipe-title"><span class="lang-zh">可执行产物</span><span class="lang-en">Native Binary</span></span>
+              <span class="pipe-desc"><span class="lang-zh">调用系统 cc 或 zig cc (-std=c23 -O3) 编译链接，支持 Windows 与 POSIX。</span><span class="lang-en">Compiled via cc or zig cc (-std=c23 -O3) for Windows, Linux, and macOS.</span></span>
+            </div>
+          </div>
+
+          <div class="pipe-banner">
+            <strong><span class="lang-zh">FIXED-POINT 验证：</span><span class="lang-en">FIXED-POINT VERIFIED:</span></strong>
+            <span>
+              <span class="lang-zh"><code class="inline-code">stage0 &rarr; stage1 &rarr; stage1'</code> 对同一输入产生字节完全一致的 <code class="inline-code">--emit-c</code> 输出（由 <code class="inline-code">compiler/stage1/tools/bootstrap_check.py</code> 实测验证）。</span>
+              <span class="lang-en"><code class="inline-code">stage0 &rarr; stage1 &rarr; stage1'</code> produces byte-identical <code class="inline-code">--emit-c</code> output, verified by <code class="inline-code">compiler/stage1/tools/bootstrap_check.py</code>.</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Code Showcase -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow"><span class="lang-zh">代码一览</span><span class="lang-en">Code Examples</span></span>
+          <h2>
+            <span class="lang-zh">感受 X 的表达方式</span>
+            <span class="lang-en">See how X reads in practice</span>
+          </h2>
+          <p>
+            <span class="lang-zh">以下示例均直接取自仓库设计规范、标准库文档与 CLBG 基准实现。</span>
+            <span class="lang-en">All snippets are adapted directly from the repository specification, stdlib docs, and CLBG benchmarks.</span>
+          </p>
+        </div>
+
+        <div data-tabs>
+          <div class="tabs" role="tablist">
+            <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab-target="choice">
+              <span class="lang-zh">代数类型与模式匹配</span><span class="lang-en">Choice &amp; Pattern Matching</span>
+            </button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab-target="stdlib">
+              <span class="lang-zh">标准库导入</span><span class="lang-en">Stdlib Imports</span>
+            </button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab-target="concurrency">
+              <span class="lang-zh">并发与通道</span><span class="lang-en">Concurrency &amp; Channels</span>
+            </button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab-target="errors">
+              <span class="lang-zh">异常处理</span><span class="lang-en">Exceptions</span>
+            </button>
+          </div>
+
+          <!-- Tab 1 -->
+          <div class="tab-panel active" data-tab-panel="choice">
+            <div class="tab-split">
+              <div class="code-window">
+                <div class="code-header">
+                  <div class="code-dots"><span></span><span></span><span></span></div>
+                  <span class="code-title">benchmarks/clbg/X/binarytrees.x</span>
+                  <button class="copy-btn" type="button" data-copy-target="#tab-code-1"><span class="lang-zh">复制</span><span class="lang-en">Copy</span></button>
+                </div>
+                <pre id="tab-code-1"><code><span class="kw">choice</span> <span class="ty">Tree</span> {
+    empty,
+    node(left: <span class="ty">Tree</span>, right: <span class="ty">Tree</span>),
+}
+
+<span class="kw">function</span> <span class="fn">make_tree</span>(depth: <span class="ty">integer</span>) <span class="op">-&gt;</span> <span class="ty">Tree</span> {
+    <span class="kw">if</span> depth == <span class="num">0</span> <span class="kw">then</span> {
+        <span class="kw">return</span> <span class="ty">Tree</span>.node(left: <span class="ty">Tree</span>.empty, right: <span class="ty">Tree</span>.empty)
+    }
+    <span class="kw">return</span> <span class="ty">Tree</span>.node(left: <span class="fn">make_tree</span>(depth - <span class="num">1</span>), right: <span class="fn">make_tree</span>(depth - <span class="num">1</span>))
+}
+
+<span class="kw">function</span> <span class="fn">check_tree</span>(t: <span class="ty">Tree</span>) <span class="op">-&gt;</span> <span class="ty">integer</span> {
+    <span class="kw">when</span> t <span class="kw">is</span> {
+        <span class="ty">Tree</span>.empty <span class="op">=&gt;</span> { <span class="kw">return</span> <span class="num">0</span> }
+        <span class="ty">Tree</span>.node(left: l, right: r) <span class="op">=&gt;</span> {
+            <span class="kw">return</span> <span class="num">1</span> + <span class="fn">check_tree</span>(l) + <span class="fn">check_tree</span>(r)
+        }
+    }
+}</code></pre>
+              </div>
+              <div class="tab-notes">
+                <h4><span class="lang-zh">要点说明</span><span class="lang-en">Highlights</span></h4>
+                <ul>
+                  <li><span class="lang-zh">用 <code class="inline-code">choice</code> 显式定义和类型，变体字段支持命名构造。</span><span class="lang-en"><code class="inline-code">choice</code> declares sum types cleanly with named constructor fields.</span></li>
+                  <li><span class="lang-zh"><code class="inline-code">when t is { ... }</code> 统一使用 <code class="inline-code">.</code> 访问变体，无需 <code class="inline-code">::</code>。</span><span class="lang-en"><code class="inline-code">when t is { ... }</code> uses unified <code class="inline-code">.</code> access instead of <code class="inline-code">::</code>.</span></li>
+                  <li><span class="lang-zh">不依赖大小写或启发式规则判定模式种类。</span><span class="lang-en">Pattern meaning never depends on casing or heuristics.</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2 -->
+          <div class="tab-panel" data-tab-panel="stdlib">
+            <div class="tab-split">
+              <div class="code-window">
+                <div class="code-header">
+                  <div class="code-dots"><span></span><span></span><span></span></div>
+                  <span class="code-title">stdlib_demo.x</span>
+                  <button class="copy-btn" type="button" data-copy-target="#tab-code-2"><span class="lang-zh">复制</span><span class="lang-en">Copy</span></button>
+                </div>
+                <pre id="tab-code-2"><code><span class="kw">import</span> regex
+<span class="kw">import</span> bigint
+
+<span class="kw">function</span> <span class="fn">main</span>() {
+    <span class="kw">let</span> text = <span class="str">"abc"</span>
+    <span class="kw">let</span> count = regex.<span class="fn">count</span>(<span class="str">"a|bc"</span>, text)
+    <span class="kw">let</span> zero = bigint.<span class="fn">from_integer</span>(<span class="num">0</span>)
+    <span class="kw">if</span> count == <span class="num">2</span> <span class="kw">and</span> bigint.<span class="fn">is_zero</span>(zero) <span class="kw">then</span> {
+        <span class="fn">write_string</span>(<span class="str">"ok\n"</span>)
+    }
+}</code></pre>
+              </div>
+              <div class="tab-notes">
+                <h4><span class="lang-zh">要点说明</span><span class="lang-en">Highlights</span></h4>
+                <ul>
+                  <li><span class="lang-zh">编译器自动在 <code class="inline-code">core/</code>、<code class="inline-code">platform/</code>、<code class="inline-code">ext/</code> 三层按唯一模块名递归解析。</span><span class="lang-en">Resolves uniquely named modules across <code class="inline-code">core/</code>, <code class="inline-code">platform/</code>, and <code class="inline-code">ext/</code>.</span></li>
+                  <li><span class="lang-zh">也支持限定路径导入，例如 <code class="inline-code">core.math</code> 或 <code class="inline-code">"ext/net/http"</code>。</span><span class="lang-en">Qualified paths like <code class="inline-code">core.math</code> or <code class="inline-code">"ext/net/http"</code> are also supported.</span></li>
+                  <li><span class="lang-zh"><code class="inline-code">regex</code> 与 <code class="inline-code">bigint</code> 均为纯 X 源码实现，零第三方依赖。</span><span class="lang-en">Both <code class="inline-code">regex</code> and <code class="inline-code">bigint</code> are pure X with zero external dependencies.</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3 -->
+          <div class="tab-panel" data-tab-panel="concurrency">
+            <div class="tab-split">
+              <div class="code-window">
+                <div class="code-header">
+                  <div class="code-dots"><span></span><span></span><span></span></div>
+                  <span class="code-title">concurrency_demo.x</span>
+                  <button class="copy-btn" type="button" data-copy-target="#tab-code-3"><span class="lang-zh">复制</span><span class="lang-en">Copy</span></button>
+                </div>
+                <pre id="tab-code-3"><code><span class="kw">function</span> <span class="fn">worker</span>(out: <span class="ty">Channel</span>&lt;send: <span class="ty">integer</span>&gt;, value: <span class="ty">integer</span>) {
+    out.<span class="fn">send</span>(value)
+}
+
+<span class="kw">function</span> <span class="fn">main</span>() {
+    <span class="kw">let</span> a = <span class="ty">Channel</span>&lt;<span class="ty">integer</span>&gt;()
+    <span class="kw">let</span> b = <span class="ty">Channel</span>&lt;<span class="ty">integer</span>&gt;()
+
+    <span class="kw">concurrently</span> { <span class="fn">worker</span>(a, <span class="num">10</span>) }
+    <span class="kw">concurrently</span> { <span class="fn">worker</span>(b, <span class="num">20</span>) }
+
+    <span class="kw">wait for any</span> {
+        <span class="kw">let</span> x = a.<span class="fn">receive</span>() <span class="op">=&gt;</span> { <span class="fn">print</span>(<span class="str">"from a: <span class="interp">{x}</span>"</span>) }
+        <span class="kw">let</span> y = b.<span class="fn">receive</span>() <span class="op">=&gt;</span> { <span class="fn">print</span>(<span class="str">"from b: <span class="interp">{y}</span>"</span>) }
+    }
+}</code></pre>
+              </div>
+              <div class="tab-notes">
+                <h4><span class="lang-zh">要点说明</span><span class="lang-en">Highlights</span></h4>
+                <ul>
+                  <li><span class="lang-zh">方向类型 <code class="inline-code">Channel&lt;send: T&gt;</code> 与 <code class="inline-code">Channel&lt;receive: T&gt;</code> 在类型检查期限制收发权限。</span><span class="lang-en">Directional channel types enforce send/receive permissions during type checking.</span></li>
+                  <li><span class="lang-zh">每个函数维护自己的任务组，在返回或异常退出前自动汇合全部 <code class="inline-code">concurrently</code> 任务。</span><span class="lang-en">Structured task groups automatically join all <code class="inline-code">concurrently</code> tasks before leaving the function.</span></li>
+                  <li><span class="lang-zh">说明：当前运行时使用可重入全局运行时锁（GIL），阻塞 I/O 与通道等待会释放锁，但暂不提供多核 CPU 并行。</span><span class="lang-en">Note: Current runtime uses a reentrant GIL; blocking I/O and channel waits release the lock, without multi-core CPU parallelism yet.</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4 -->
+          <div class="tab-panel" data-tab-panel="errors">
+            <div class="tab-split">
+              <div class="code-window">
+                <div class="code-header">
+                  <div class="code-dots"><span></span><span></span><span></span></div>
+                  <span class="code-title">exceptions_demo.x</span>
+                  <button class="copy-btn" type="button" data-copy-target="#tab-code-4"><span class="lang-zh">复制</span><span class="lang-en">Copy</span></button>
+                </div>
+                <pre id="tab-code-4"><code><span class="kw">record</span> <span class="ty">ParseError</span> {
+    message: <span class="ty">string</span>,
+}
+
+<span class="kw">function</span> <span class="fn">load</span>(raw: <span class="ty">string</span>) <span class="op">-&gt;</span> <span class="ty">string</span> {
+    <span class="kw">try</span> {
+        <span class="kw">if</span> raw == <span class="str">""</span> <span class="kw">then</span> {
+            <span class="kw">throw</span> <span class="ty">ParseError</span>(message: <span class="str">"empty input"</span>)
+        }
+        <span class="kw">return</span> raw
+    } <span class="kw">catch</span> err: <span class="ty">ParseError</span> {
+        <span class="fn">print</span>(<span class="str">"caught: <span class="interp">{err.message}</span>"</span>)
+        <span class="kw">return</span> <span class="str">"fallback"</span>
+    } <span class="kw">finally</span> {
+        <span class="fn">print</span>(<span class="str">"cleanup"</span>)
+    }
+}</code></pre>
+              </div>
+              <div class="tab-notes">
+                <h4><span class="lang-zh">要点说明</span><span class="lang-en">Highlights</span></h4>
+                <ul>
+                  <li><span class="lang-zh">异常采用显式传播，不使用 <code class="inline-code">setjmp</code> / <code class="inline-code">longjmp</code>。</span><span class="lang-en">Explicit propagation in XIR/C23 — no <code class="inline-code">setjmp</code> / <code class="inline-code">longjmp</code>.</span></li>
+                  <li><span class="lang-zh"><code class="inline-code">finally</code> 在正常返回、提前 <code class="inline-code">return</code>、<code class="inline-code">throw</code>、<code class="inline-code">break</code>、<code class="inline-code">continue</code> 路径均会执行。</span><span class="lang-en"><code class="inline-code">finally</code> executes across normal exit, <code class="inline-code">return</code>, <code class="inline-code">throw</code>, <code class="inline-code">break</code>, and <code class="inline-code">continue</code>.</span></li>
+                  <li><span class="lang-zh">返回值在运行 <code class="inline-code">finally</code> 之前求值并快照。</span><span class="lang-en">Return values are evaluated and snapshotted before running <code class="inline-code">finally</code>.</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- API Coverage & Formal Verification Summary -->
+    <section class="section section-alt">
+      <div class="container grid-2">
+        <div>
+          <span class="section-eyebrow"><span class="lang-zh">标准库覆盖审计</span><span class="lang-en">Stdlib API Coverage</span></span>
+          <h2 style="margin:0 0 12px;font-size:clamp(1.45rem,2.4vw,1.9rem);letter-spacing:-0.025em;">
+            <span class="lang-zh">逐项核对四大主流语言标准库</span>
+            <span class="lang-en">Audited item-by-item against 4 baselines</span>
+          </h2>
+          <p style="margin:0 0 20px;color:var(--text-secondary);font-size:14.5px;">
+            <span class="lang-zh">仓库 <code class="inline-code">doc/api-coverage/</code> 保留了每一条来源 API 行并给出对应的 X 模块/符号；平台差异或降级适配均如实说明。</span>
+            <span class="lang-en">Complete mapping tables in <code class="inline-code">doc/api-coverage/</code> list every source API item and its corresponding X module/symbol, documenting platform adaptations honestly.</span>
+          </p>
+          <div class="table-wrap">
+            <table style="min-width:0">
+              <thead>
+                <tr>
+                  <th><span class="lang-zh">来源基线</span><span class="lang-en">Baseline</span></th>
+                  <th class="num-cell"><span class="lang-zh">API 总数</span><span class="lang-en">Total APIs</span></th>
+                  <th class="num-cell"><span class="lang-zh">已对应</span><span class="lang-en">Mapped</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>C23</strong> <span style="color:var(--text-muted);font-size:12px;">(31 headers)</span></td><td class="num-cell">1,612</td><td class="num-cell"><span class="badge badge-ok">100.00%</span></td></tr>
+                <tr><td><strong>Go 1.27.5</strong> <span style="color:var(--text-muted);font-size:12px;">(179 pkgs)</span></td><td class="num-cell">13,321</td><td class="num-cell"><span class="badge badge-ok">100.00%</span></td></tr>
+                <tr><td><strong>Zig 0.17.1</strong> <span style="color:var(--text-muted);font-size:12px;">(lib/std)</span></td><td class="num-cell">18,570</td><td class="num-cell"><span class="badge badge-ok">100.00%</span></td></tr>
+                <tr><td><strong>Rust 1.99.1</strong> <span style="color:var(--text-muted);font-size:12px;">(std/core/alloc)</span></td><td class="num-cell">46,192</td><td class="num-cell"><span class="badge badge-ok">100.00%</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <span class="section-eyebrow"><span class="lang-zh">形式化验证</span><span class="lang-en">Formal Verification</span></span>
+          <h2 style="margin:0 0 12px;font-size:clamp(1.45rem,2.4vw,1.9rem);letter-spacing:-0.025em;">
+            <span class="lang-zh">Lean 4.37.1 机器检查的可行性与安全性</span>
+            <span class="lang-en">Machine-checked proofs in Lean 4.37.1</span>
+          </h2>
+          <p style="margin:0 0 16px;color:var(--text-secondary);font-size:14.5px;">
+            <span class="lang-zh">工程位于 <code class="inline-code">formal/</code>，仅依赖 Lean 标准库（无 Mathlib），完整构建无 <code class="inline-code">sorry</code>、无 <code class="inline-code">admit</code>、无自定义公理。</span>
+            <span class="lang-en">Located in <code class="inline-code">formal/</code> using only Lean's standard library (zero Mathlib) — builds cleanly with zero <code class="inline-code">sorry</code>, <code class="inline-code">admit</code>, or custom axioms.</span>
+          </p>
+          <div class="table-wrap">
+            <table style="min-width:0">
+              <thead>
+                <tr>
+                  <th><span class="lang-zh">定理</span><span class="lang-en">Theorem</span></th>
+                  <th><span class="lang-zh">结论</span><span class="lang-en">Property</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code class="inline-code">turing_complete</code></td><td><span class="lang-zh">任意停机图灵机可编译为良类型 X 核心程序</span><span class="lang-en">Any halting TM compiles to well-typed core X</span></td></tr>
+                <tr><td><code class="inline-code">checkStmt_sound / complete</code></td><td><span class="lang-zh">语句类型检查可判定、可靠且完备</span><span class="lang-en">Decidable, sound &amp; complete type checking</span></td></tr>
+                <tr><td><code class="inline-code">exec_preserves_types</code></td><td><span class="lang-zh">大步骤求值保持类型不变性</span><span class="lang-en">Big-step execution preserves types</span></td></tr>
+                <tr><td><code class="inline-code">exec_deterministic</code></td><td><span class="lang-zh">确定性语义（零公理依赖）</span><span class="lang-en">Deterministic semantics (zero axioms)</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout callout-warn mt-16">
+            <strong><span class="lang-zh">验证边界说明：</span><span class="lang-en">Scope boundary:</span></strong>
+            <span class="lang-zh">26,733 条定理覆盖核心片段语义、表层语义模型、Stage1 XIR 良构性与 138 个标准库纯算法/契约模块；OS/FFI/网络 I/O、并发调度及完整运行时实现一致性尚未全部形式化。</span>
+            <span class="lang-en">The 26,733 theorems cover the core fragment, surface semantics, Stage1 XIR well-formedness, and 138 modeled pure-algorithm/contract stdlib modules; OS/FFI/network I/O, scheduling, and full runtime implementation parity remain outside the Lean model.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLBG Benchmark Suite -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow"><span class="lang-zh">基准测试</span><span class="lang-en">Benchmarks</span></span>
+          <h2>
+            <span class="lang-zh">10 项 CLBG 单线程基准对照</span>
+            <span class="lang-en">10 single-threaded CLBG benchmarks</span>
+          </h2>
+          <p>
+            <span class="lang-zh"><code class="inline-code">benchmarks/clbg/</code> 提供 X 与 C23、Go 1.27.5、Zig 0.17.1、Rust 1.99.1 的公平单线程对照，零外部依赖，内置标准 FASTA 输入与 SHA-256 校验。</span>
+            <span class="lang-en"><code class="inline-code">benchmarks/clbg/</code> provides zero-dependency single-threaded comparisons of X against C23, Go 1.27.5, Zig 0.17.1, and Rust 1.99.1 with SHA-256 output validation.</span>
+          </p>
+        </div>
+
+        <div class="bench-grid">
+          <div class="bench-chip"><code>binarytrees</code><span>N = 21</span></div>
+          <div class="bench-chip"><code>fannkuchredux</code><span>N = 12</span></div>
+          <div class="bench-chip"><code>fasta</code><span>N = 25,000,000</span></div>
+          <div class="bench-chip"><code>mandelbrot</code><span>N = 16,000</span></div>
+          <div class="bench-chip"><code>nbody</code><span>N = 50,000,000</span></div>
+          <div class="bench-chip"><code>spectralnorm</code><span>N = 5,500</span></div>
+          <div class="bench-chip"><code>knucleotide</code><span>N = 25,000,000</span></div>
+          <div class="bench-chip"><code>pidigits</code><span>N = 10,000</span></div>
+          <div class="bench-chip"><code>regexredux</code><span>N = 5,000,000</span></div>
+          <div class="bench-chip"><code>revcomp</code><span>N = 100,000,001</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section class="section" style="padding-top:16px">
+      <div class="container">
+        <div class="cta-card">
+          <div>
+            <h2>
+              <span class="lang-zh">从构建编译器或阅读规范开始</span>
+              <span class="lang-en">Start building or reading the spec</span>
+            </h2>
+            <p>
+              <span class="lang-zh">浏览 45 个关键字参考、Stage0/Stage1 双端工具链命令与 Lean 4 证明工程。</span>
+              <span class="lang-en">Browse the 45-keyword reference, Stage0/Stage1 CLI toolchain docs, and Lean 4 formal proof suite.</span>
+            </p>
+          </div>
+          <div class="cta-actions">
+            <a class="btn btn-primary" href="/tour/"><span class="lang-zh">语言导览</span><span class="lang-en">Language Tour</span></a>
+            <a class="btn btn-secondary" href="/docs/"><span class="lang-zh">文档中心</span><span class="lang-en">Docs Hub</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/">
+            <img src="/favicon.svg" alt="X Logo" width="24" height="24">
+            <span>X Language</span>
+          </a>
+          <p>
+            <span class="lang-zh">自然语言第一、ASCII 数学第二。自包含、可验证、面向未来的编程语言设计。</span>
+            <span class="lang-en">Natural language first, ASCII math second. A readable, self-hosting, formally verified programming language.</span>
+          </p>
+        </div>
+        <div class="footer-cols">
+          <div class="footer-col">
+            <h4><span class="lang-zh">站点导航</span><span class="lang-en">Site</span></h4>
+            <ul>
+              <li><a href="/"><span class="lang-zh">首页</span><span class="lang-en">Home</span></a></li>
+              <li><a href="/tour/"><span class="lang-zh">语言导览</span><span class="lang-en">Tour</span></a></li>
+              <li><a href="/docs/"><span class="lang-zh">文档中心</span><span class="lang-en">Docs</span></a></li>
+              <li><a href="/api/"><span class="lang-zh">API 文档</span><span class="lang-en">API Reference</span></a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4><span class="lang-zh">仓库文档</span><span class="lang-en">Spec &amp; Source</span></h4>
+            <ul>
+              <li><a href="https://github.com/x-lang-org/x-lang" target="_blank" rel="noopener noreferrer">x-lang-org/x-lang</a></li>
+              <li><a href="https://github.com/x-lang-org/go2x" target="_blank" rel="noopener noreferrer">x-lang-org/go2x</a></li>
+              <li><a href="https://github.com/x-lang-org/x-lang/blob/research/doc/x-language-from-scratch-design.md" target="_blank" rel="noopener noreferrer"><span class="lang-zh">语言设计规范</span><span class="lang-en">Design Spec</span></a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4><span class="lang-zh">验证与标准库</span><span class="lang-en">Verification</span></h4>
+            <ul>
+              <li><a href="https://github.com/x-lang-org/x-lang/blob/research/formal/README.md" target="_blank" rel="noopener noreferrer">Lean 4 Proofs</a></li>
+              <li><a href="https://github.com/x-lang-org/x-lang/blob/research/stdlib/README.md" target="_blank" rel="noopener noreferrer"><span class="lang-zh">标准库清单</span><span class="lang-en">Stdlib Index</span></a></li>
+              <li><a href="https://github.com/x-lang-org/x-lang/blob/research/doc/api-coverage/README.md" target="_blank" rel="noopener noreferrer"><span class="lang-zh">API 对应表</span><span class="lang-en">API Coverage</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 x-lang-org · xlang.loc.cc</span>
+        <span><span class="lang-zh">部署于 Cloudflare Workers Static Assets</span><span class="lang-en">Deployed on Cloudflare Workers Static Assets</span></span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
