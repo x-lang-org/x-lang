@@ -15,6 +15,7 @@ import filesystem
 import maps
 import os
 import path
+import strings
 import stage1_xir
 
 constant XVAL_UNIT_DEC = "-1125899906842624"
@@ -28,21 +29,62 @@ function xval_try_read(path_text: string) -> string {
     return ""
 }
 
+function xval_push_runtime_candidates(mutable candidates: [string], dir: string) {
+    if dir.length() == 0 then { return }
+    candidates.push(path.join([dir, "stage1_llvm_runtime_ir.ll"]))
+    candidates.push(path.join([dir, "src", "stage1_llvm_runtime_ir.ll"]))
+    candidates.push(path.join([dir, "compiler", "stage1", "src", "stage1_llvm_runtime_ir.ll"]))
+}
+
+function xval_push_runtime_ancestors(mutable candidates: [string], start_dir: string) {
+    if start_dir.length() == 0 then { return }
+    let mutable current = start_dir
+    let mutable remaining = 16
+    let mutable running = true
+    while running and remaining >= 0 {
+        xval_push_runtime_candidates(candidates, current)
+        if current.length() <= 3 then {
+            running = false
+        } else {
+            let parent = path.directory_name(current)
+            if parent == current or parent == "." or parent == "" then {
+                running = false
+            } else {
+                current = parent
+                remaining -= 1
+            }
+        }
+    }
+}
+
 function xval_runtime_ir_path() -> string {
-    when os.environment("X_STDLIB") is {
-        Option.some(value: dir) => {
-            let p = path.join([dir, "stage1_llvm_runtime_ir.ll"])
-            if filesystem.exists(p) then { return p }
+    let mutable candidates: [string] = []
+    when os.environment("X_LLVM_RUNTIME_IR") is {
+        Option.some(value: raw) => {
+            if raw.length() > 0 then { candidates.push(raw) }
         }
         Option.none => { }
     }
-    let mutable candidates: [string] = []
-    candidates.push("compiler/stage1/src/stage1_llvm_runtime_ir.ll")
+    when os.environment("X_STDLIB") is {
+        Option.some(value: dir) => {
+            xval_push_runtime_candidates(candidates, dir)
+            xval_push_runtime_ancestors(candidates, dir)
+        }
+        Option.none => { }
+    }
+    xval_push_runtime_ancestors(candidates, "compiler/stage1/src")
+    when os.current_directory() is {
+        Result.ok(value: dir) => {
+            xval_push_runtime_candidates(candidates, dir)
+            xval_push_runtime_ancestors(candidates, dir)
+        }
+        Result.error(problem: _e) => { }
+    }
     when os.executable_path() is {
         Result.ok(value: exe) => {
             let dir = path.directory_name(exe)
-            candidates.push(path.join([dir, "stage1_llvm_runtime_ir.ll"]))
-            candidates.push(path.join([dir, "compiler/stage1/src/stage1_llvm_runtime_ir.ll"]))
+            xval_push_runtime_candidates(candidates, dir)
+            xval_push_runtime_ancestors(candidates, dir)
         }
         Result.error(problem: _e) => { }
     }
@@ -51,7 +93,7 @@ function xval_runtime_ir_path() -> string {
         if filesystem.exists(candidates[i]) then { return candidates[i] }
         i += 1
     }
-    return "compiler/stage1/src/stage1_llvm_runtime_ir.ll"
+    return ""
 }
 
 record Stage1EmitLlvmXvalState {
@@ -64,6 +106,7 @@ record Stage1EmitLlvmXvalState {
     next_temp: integer,
     next_block: integer,
     need_label: boolean,
+    need_frames: boolean,
 }
 
 function xval_new_state(
@@ -79,7 +122,30 @@ function xval_new_state(
         closure_targets: closure_targets,
         next_temp: 0,
         next_block: 0,
-        need_label: false)
+        need_label: false,
+        need_frames: false)
+}
+
+function xval_program_needs_frames(prog: Stage1XirProgram) -> boolean {
+    let mutable fi = 0
+    while fi <= prog.functions.length() {
+        let mutable body: [Stage1XirInstr] = prog.init_body
+        if fi < prog.functions.length() then { body = prog.functions[fi].xbody }
+        let mutable ii = 0
+        while ii < body.length() {
+            when body[ii] is {
+                Stage1XirInstr.i_builtin(payload: p) => {
+                    if strings.starts_with(p.name, "_runtime_backtrace_") or strings.starts_with(p.name, "_runtime_profile_") then {
+                        return true
+                    }
+                }
+                _ => { }
+            }
+            ii += 1
+        }
+        fi += 1
+    }
+    return false
 }
 
 function xval_fresh_temp(mutable st: Stage1EmitLlvmXvalState) -> string {
@@ -1148,7 +1214,11 @@ function xval_emit_function(
         out.append(string(j))
         j += 1
     }
-    out.append(") {{\nentry:\n")
+    if st.need_frames then {
+        out.append(") noinline uwtable {{\nentry:\n")
+    } else {
+        out.append(") {{\nentry:\n")
+    }
     out.append("  %slots = alloca [")
     out.append(string(n))
     out.append(" x i64], align 8\n")
@@ -1201,7 +1271,11 @@ function xval_emit_init_function(
     let mutable n = prog.init_slots
     if n < 1 then { n = 1 }
     let maxs = xval_body_max_scratch(prog.init_body)
-    out.append("define internal void @x_init_program() {{\nentry:\n")
+    if st.need_frames then {
+        out.append("define internal void @x_init_program() noinline uwtable {{\nentry:\n")
+    } else {
+        out.append("define internal void @x_init_program() {{\nentry:\n")
+    }
     out.append("  %slots = alloca [")
     out.append(string(n))
     out.append(" x i64], align 8\n")
@@ -1247,7 +1321,11 @@ function xval_emit_closure_wrappers(
             if nuser < 0 then { nuser = 0 }
             out.append("define internal i64 @x_wrap_")
             out.append(string(fi))
-            out.append("(ptr %xcap, i32 %nargs, ptr %xargs) {{\nentry:\n")
+            if st.need_frames then {
+                out.append("(ptr %xcap, i32 %nargs, ptr %xargs) noinline uwtable {{\nentry:\n")
+            } else {
+                out.append("(ptr %xcap, i32 %nargs, ptr %xargs) {{\nentry:\n")
+            }
             let mutable args: [string] = []
             let mutable j = 0
             while j < f.xparams.length() {
@@ -1566,6 +1644,105 @@ function xval_collect_closure_targets(
     return targets
 }
 
+function xval_emit_symbol_table(mutable out: StringBuilder, prog: Stage1XirProgram) {
+    let nfunc = prog.functions.length()
+    let total = nfunc + 1
+    let mutable fi = 0
+    while fi < nfunc {
+        let nm = "x_fn_" + string(fi)
+        out.append("@x_sym_name_")
+        out.append(string(fi))
+        out.append(" = private unnamed_addr constant [")
+        out.append(string(nm.length() + 1))
+        out.append(" x i8] c\"")
+        out.append(xval_escape_c(bytes.from_string(nm)))
+        out.append("\\00\", align 1\n")
+        fi += 1
+    }
+    out.append("@x_sym_name_main = private unnamed_addr constant [5 x i8] c\"main\\00\", align 1\n")
+    out.append("@x_sym_ptrs = internal global [")
+    out.append(string(total))
+    out.append(" x ptr] [")
+    fi = 0
+    while fi < nfunc {
+        if fi > 0 then { out.append(", ") }
+        out.append("ptr @x_fn_")
+        out.append(string(fi))
+        fi += 1
+    }
+    if nfunc > 0 then { out.append(", ") }
+    out.append("ptr @main], align 8\n")
+    out.append("@x_sym_names = internal global [")
+    out.append(string(total))
+    out.append(" x ptr] [")
+    fi = 0
+    while fi < nfunc {
+        if fi > 0 then { out.append(", ") }
+        out.append("ptr @x_sym_name_")
+        out.append(string(fi))
+        fi += 1
+    }
+    if nfunc > 0 then { out.append(", ") }
+    out.append("ptr @x_sym_name_main], align 8\n")
+    out.append("@x_sym_lines = internal global [")
+    out.append(string(total))
+    out.append(" x i32] [")
+    fi = 0
+    while fi < nfunc {
+        if fi > 0 then { out.append(", ") }
+        let ln = prog.functions[fi].xpos.line
+        if ln < 1 then { out.append("i32 1") } else { out.append("i32 " + string(ln)) }
+        fi += 1
+    }
+    if nfunc > 0 then { out.append(", ") }
+    out.append("i32 1], align 4\n")
+    out.append("@x_sym_count = internal global i32 ")
+    out.append(string(total))
+    out.append(", align 4\n")
+    out.append("@x_sym_fmt = private unnamed_addr constant [19 x i8] c\"%s+0x%llx (x.x:%d)\\00\", align 1\n")
+    out.append("define internal i32 @x_user_symbolize(i64 %addr, ptr %out, i64 %cap) {{\n")
+    out.append("entry:\n")
+    out.append("  %cnt = load i32, ptr @x_sym_count, align 4\n")
+    out.append("  %n64 = sext i32 %cnt to i64\n")
+    out.append("  br label %loop\n")
+    out.append("loop:\n")
+    out.append("  %i = phi i64 [ 0, %entry ], [ %inext, %next ]\n")
+    out.append("  %best = phi i64 [ 0, %entry ], [ %best2, %next ]\n")
+    out.append("  %bestaddr = phi i64 [ 0, %entry ], [ %bestaddr2, %next ]\n")
+    out.append("  %done = icmp sge i64 %i, %n64\n")
+    out.append("  br i1 %done, label %finish, label %body\n")
+    out.append("body:\n")
+    out.append("  %pp = getelementptr ptr, ptr @x_sym_ptrs, i64 %i\n")
+    out.append("  %fp = load ptr, ptr %pp, align 8\n")
+    out.append("  %a = ptrtoint ptr %fp to i64\n")
+    out.append("  %le = icmp ule i64 %a, %addr\n")
+    out.append("  %diff = sub i64 %addr, %a\n")
+    out.append("  %within = icmp ult i64 %diff, 16777216\n")
+    out.append("  %ok = and i1 %le, %within\n")
+    out.append("  %better = icmp ugt i64 %a, %bestaddr\n")
+    out.append("  %take = and i1 %ok, %better\n")
+    out.append("  %best2 = select i1 %take, i64 %i, i64 %best\n")
+    out.append("  %bestaddr2 = select i1 %take, i64 %a, i64 %bestaddr\n")
+    out.append("  %inext = add i64 %i, 1\n")
+    out.append("  br label %next\n")
+    out.append("next:\n")
+    out.append("  br label %loop\n")
+    out.append("finish:\n")
+    out.append("  %found = icmp sgt i64 %bestaddr, 0\n")
+    out.append("  br i1 %found, label %emit, label %no\n")
+    out.append("no:\n")
+    out.append("  ret i32 0\n")
+    out.append("emit:\n")
+    out.append("  %np = getelementptr ptr, ptr @x_sym_names, i64 %best\n")
+    out.append("  %name = load ptr, ptr %np, align 8\n")
+    out.append("  %lp = getelementptr i32, ptr @x_sym_lines, i64 %best\n")
+    out.append("  %line = load i32, ptr %lp, align 4\n")
+    out.append("  %off = sub i64 %addr, %bestaddr\n")
+    out.append("  %w = call i32 (ptr, i64, ptr, ...) @snprintf(ptr %out, i64 %cap, ptr @x_sym_fmt, ptr %name, i64 %off, i32 %line)\n")
+    out.append("  ret i32 1\n")
+    out.append("}}\n\n")
+}
+
 function xval_emit_main_wrapper(
     mutable out: StringBuilder,
     st: Stage1EmitLlvmXvalState,
@@ -1578,7 +1755,11 @@ function xval_emit_main_wrapper(
         }
     }
     let ng = prog.globals.length()
-    out.append("define i32 @main(i32 %argc, ptr %argv) {{\nentry:\n")
+    if st.need_frames then {
+        out.append("define i32 @main(i32 %argc, ptr %argv) noinline uwtable {{\nentry:\n")
+    } else {
+        out.append("define i32 @main(i32 %argc, ptr %argv) {{\nentry:\n")
+    }
     out.append("  call i32 @_setmode(i32 1, i32 32768)\n")
     out.append("  call i32 @_setmode(i32 0, i32 32768)\n")
     out.append("  call void @x_set_args(i32 %argc, ptr %argv)\n")
@@ -1631,7 +1812,7 @@ function xval_emit_main_wrapper(
     out.append("  ret i32 0\n}}\n")
 }
 
-function stage1_emit_llvm_xval_emit_program(prog: Stage1XirProgram, is_release: boolean) -> string {
+function stage1_emit_llvm_xval_emit_program_result(prog: Stage1XirProgram, is_release: boolean) -> Result<string, string> {
     let mutable func_map: {string: integer} = {}
     let mutable fi = 0
     while fi < prog.functions.length() {
@@ -1646,6 +1827,7 @@ function stage1_emit_llvm_xval_emit_program(prog: Stage1XirProgram, is_release: 
     }
     let targets = xval_collect_closure_targets(prog, func_map)
     let mutable st = xval_new_state(func_map, global_map, targets)
+    st.need_frames = xval_program_needs_frames(prog)
     let mutable fn_buf = new_string_builder()
     let mutable decl_buf = new_string_builder()
     // emit user functions first so all strings are interned before globals
@@ -1657,6 +1839,11 @@ function stage1_emit_llvm_xval_emit_program(prog: Stage1XirProgram, is_release: 
     xval_emit_init_function(fn_buf, st, prog)
     xval_emit_closure_wrappers(fn_buf, decl_buf, st, prog)
     xval_emit_metadata(decl_buf, st, prog)
+    if st.need_frames then {
+        xval_emit_symbol_table(decl_buf, prog)
+    } else {
+        decl_buf.append("define internal i32 @x_user_symbolize(i64 %addr, ptr %out, i64 %cap) {{\nentry:\n  ret i32 0\n}}\n\n")
+    }
     let ng = prog.globals.length()
     let nalloc = ng
     let mutable gsz = nalloc
@@ -1678,12 +1865,26 @@ function stage1_emit_llvm_xval_emit_program(prog: Stage1XirProgram, is_release: 
     let mutable out = new_string_builder()
     out.append("; stage1_emit_llvm: uniform XVal full-program backend\n")
     let rt_path = xval_runtime_ir_path()
+    if rt_path.length() == 0 then {
+        return Result.error(problem: "cannot locate stage1_llvm_runtime_ir.ll (set X_LLVM_RUNTIME_IR or X_STDLIB to the X source/stdlib tree)")
+    }
     let rt_text = xval_try_read(rt_path)
+    if rt_text.length() == 0 then {
+        return Result.error(problem: "cannot read runtime IR file: " + rt_path)
+    }
     out.append(rt_text)
     out.append("\n")
     xval_emit_string_globals(out, st)
     out.append(decl_buf.to_string())
     out.append("\n")
     out.append(fn_buf.to_string())
-    return out.to_string()
+    return Result.ok(value: out.to_string())
+}
+
+function stage1_emit_llvm_xval_emit_program(prog: Stage1XirProgram, is_release: boolean) -> string {
+    when stage1_emit_llvm_xval_emit_program_result(prog, is_release) is {
+        Result.ok(value: text) => { return text }
+        Result.error(problem: _e) => { return "" }
+    }
+    return ""
 }

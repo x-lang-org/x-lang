@@ -51060,6 +51060,9 @@ define internal i64 @x_builtin_fenv_raise(i64 noundef %0) #0 {
   %4 = call i64 @x_int_arg(i64 noundef %3, ptr noundef @"??_C@_0BE@FNKKNHKF@_runtime_fenv_raise?$AA@")
   %5 = trunc i64 %4 to i32
   %6 = call i32 @feraiseexcept(i32 noundef %5)
+  %fenv_notreq = xor i32 %5, -1
+  %fenv_clear_extra = and i32 %fenv_notreq, 31
+  %fenv_clear_res = call i32 @feclearexcept(i32 noundef %fenv_clear_extra)
   %7 = call i64 @x_rt_result2(i32 noundef 0, i64 noundef -1125899906842624)
   ret i64 %7
 }
@@ -51261,7 +51264,13 @@ define internal i64 @x_builtin_fenv_updateenv(i64 noundef %0) #0 {
   %21 = load i64, ptr %4, align 8
   %22 = sub nsw i64 %21, 1
   %23 = getelementptr inbounds [64 x %struct.fenv_t], ptr @x_fenv_envs, i64 0, i64 %22
+  %fenv_upd_before = call i32 @fetestexcept(i32 noundef 31)
   %24 = call i32 @feupdateenv(ptr noundef %23)
+  %fenv_upd_after = call i32 @fetestexcept(i32 noundef 31)
+  %fenv_upd_notbefore = xor i32 %fenv_upd_before, -1
+  %fenv_upd_extra0 = and i32 %fenv_upd_after, %fenv_upd_notbefore
+  %fenv_upd_extra = and i32 %fenv_upd_extra0, 1
+  %fenv_upd_clear = call i32 @feclearexcept(i32 noundef %fenv_upd_extra)
   %25 = call i64 @x_rt_result2(i32 noundef 0, i64 noundef -1125899906842624)
   store i64 %25, ptr %2, align 8
   br label %26
@@ -83091,6 +83100,13 @@ declare dllimport i16 @RtlCaptureStackBackTrace(i32 noundef, i32 noundef, ptr no
 
 ; Function Attrs: noinline nounwind optnone uwtable
 define internal i32 @x_stack_symbolize_addr(i64 noundef %0, ptr noundef %1, i64 noundef %2) #0 {
+entry:
+  %xsym_hook = call i32 @x_user_symbolize(i64 %0, ptr %1, i64 %2)
+  %xsym_hook_ok = icmp ne i32 %xsym_hook, 0
+  br i1 %xsym_hook_ok, label %xsym_ret, label %xsym_cont
+xsym_ret:
+  ret i32 1
+xsym_cont:
   %4 = alloca i32, align 4
   %5 = alloca i64, align 8
   %6 = alloca ptr, align 8
@@ -110332,3 +110348,169 @@ attributes #34 = { memory(none) }
 !2526 = distinct !{!2526, !10}
 !2527 = distinct !{!2527, !10}
 !9000 = !{!"/STACK:67108864,1048576"}
+
+; Native-backend runtime builtin aliases (generated for stage1 LLVM runtime).
+define internal i64 @x_builtin_native_ffi_load(i64 noundef %0) #0 {
+  %r = call i64 @x_builtin_ffi_load(i64 %0)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_lookup(i64 noundef %0, i64 noundef %1) #0 {
+  %r = call i64 @x_builtin_ffi_lookup(i64 %0, i64 %1)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_lookup_ordinal(i64 noundef %0, i64 noundef %1) #0 {
+  %r = call i64 @x_builtin_ffi_lookup_ordinal(i64 %0, i64 %1)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_close(i64 noundef %0) #0 {
+  %r = call i64 @x_builtin_ffi_close(i64 %0)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_call0(i64 noundef %0) #0 {
+  %r = call i64 @x_builtin_ffi_call0(i64 %0)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_call1(i64 noundef %0, i64 noundef %1) #0 {
+  %r = call i64 @x_builtin_ffi_call1(i64 %0, i64 %1)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_call2(i64 noundef %0, i64 noundef %1, i64 noundef %2) #0 {
+  %r = call i64 @x_builtin_ffi_call2(i64 %0, i64 %1, i64 %2)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_call3(i64 noundef %0, i64 noundef %1, i64 noundef %2, i64 noundef %3) #0 {
+  %r = call i64 @x_builtin_ffi_call3(i64 %0, i64 %1, i64 %2, i64 %3)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_call4(i64 noundef %0, i64 noundef %1, i64 noundef %2, i64 noundef %3, i64 noundef %4) #0 {
+  %r = call i64 @x_builtin_ffi_call4(i64 %0, i64 %1, i64 %2, i64 %3, i64 %4)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_call5(i64 noundef %0, i64 noundef %1, i64 noundef %2, i64 noundef %3, i64 noundef %4, i64 noundef %5) #0 {
+  %r = call i64 @x_builtin_ffi_call5(i64 %0, i64 %1, i64 %2, i64 %3, i64 %4, i64 %5)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_call6(i64 noundef %0, i64 noundef %1, i64 noundef %2, i64 noundef %3, i64 noundef %4, i64 noundef %5, i64 noundef %6) #0 {
+  %r = call i64 @x_builtin_ffi_call6(i64 %0, i64 %1, i64 %2, i64 %3, i64 %4, i64 %5, i64 %6)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_call7(i64 noundef %0, i64 noundef %1, i64 noundef %2, i64 noundef %3, i64 noundef %4, i64 noundef %5, i64 noundef %6, i64 noundef %7) #0 {
+  %r = call i64 @x_builtin_ffi_call7(i64 %0, i64 %1, i64 %2, i64 %3, i64 %4, i64 %5, i64 %6, i64 %7)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_call8(i64 noundef %0, i64 noundef %1, i64 noundef %2, i64 noundef %3, i64 noundef %4, i64 noundef %5, i64 noundef %6, i64 noundef %7, i64 noundef %8) #0 {
+  %r = call i64 @x_builtin_ffi_call8(i64 %0, i64 %1, i64 %2, i64 %3, i64 %4, i64 %5, i64 %6, i64 %7, i64 %8)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_call9(i64 noundef %0, i64 noundef %1, i64 noundef %2, i64 noundef %3, i64 noundef %4, i64 noundef %5, i64 noundef %6, i64 noundef %7, i64 noundef %8, i64 noundef %9) #0 {
+  %r = call i64 @x_builtin_ffi_call9(i64 %0, i64 %1, i64 %2, i64 %3, i64 %4, i64 %5, i64 %6, i64 %7, i64 %8, i64 %9)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_call10(i64 noundef %0, i64 noundef %1, i64 noundef %2, i64 noundef %3, i64 noundef %4, i64 noundef %5, i64 noundef %6, i64 noundef %7, i64 noundef %8, i64 noundef %9, i64 noundef %10) #0 {
+  %r = call i64 @x_builtin_ffi_call10(i64 %0, i64 %1, i64 %2, i64 %3, i64 %4, i64 %5, i64 %6, i64 %7, i64 %8, i64 %9, i64 %10)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_call12(i64 noundef %0, i64 noundef %1, i64 noundef %2, i64 noundef %3, i64 noundef %4, i64 noundef %5, i64 noundef %6, i64 noundef %7, i64 noundef %8, i64 noundef %9, i64 noundef %10, i64 noundef %11, i64 noundef %12) #0 {
+  %r = call i64 @x_builtin_ffi_call12(i64 %0, i64 %1, i64 %2, i64 %3, i64 %4, i64 %5, i64 %6, i64 %7, i64 %8, i64 %9, i64 %10, i64 %11, i64 %12)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_call15(i64 noundef %0, i64 noundef %1, i64 noundef %2, i64 noundef %3, i64 noundef %4, i64 noundef %5, i64 noundef %6, i64 noundef %7, i64 noundef %8, i64 noundef %9, i64 noundef %10, i64 noundef %11, i64 noundef %12, i64 noundef %13, i64 noundef %14, i64 noundef %15) #0 {
+  %r = call i64 @x_builtin_ffi_call15(i64 %0, i64 %1, i64 %2, i64 %3, i64 %4, i64 %5, i64 %6, i64 %7, i64 %8, i64 %9, i64 %10, i64 %11, i64 %12, i64 %13, i64 %14, i64 %15)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_call18(i64 noundef %0, i64 noundef %1, i64 noundef %2, i64 noundef %3, i64 noundef %4, i64 noundef %5, i64 noundef %6, i64 noundef %7, i64 noundef %8, i64 noundef %9, i64 noundef %10, i64 noundef %11, i64 noundef %12, i64 noundef %13, i64 noundef %14, i64 noundef %15, i64 noundef %16, i64 noundef %17, i64 noundef %18) #0 {
+  %r = call i64 @x_builtin_ffi_call18(i64 %0, i64 %1, i64 %2, i64 %3, i64 %4, i64 %5, i64 %6, i64 %7, i64 %8, i64 %9, i64 %10, i64 %11, i64 %12, i64 %13, i64 %14, i64 %15, i64 %16, i64 %17, i64 %18)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_alloc(i64 noundef %0) #0 {
+  %r = call i64 @x_builtin_ffi_alloc(i64 %0)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_free(i64 noundef %0) #0 {
+  %r = call i64 @x_builtin_ffi_free(i64 %0)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_read(i64 noundef %0, i64 noundef %1) #0 {
+  %r = call i64 @x_builtin_ffi_read(i64 %0, i64 %1)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_write(i64 noundef %0, i64 noundef %1) #0 {
+  %r = call i64 @x_builtin_ffi_write(i64 %0, i64 %1)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_alloc_utf8(i64 noundef %0) #0 {
+  %r = call i64 @x_builtin_ffi_alloc_utf8(i64 %0)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_alloc_wide(i64 noundef %0) #0 {
+  %r = call i64 @x_builtin_ffi_alloc_wide(i64 %0)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_read_utf8(i64 noundef %0, i64 noundef %1) #0 {
+  %r = call i64 @x_builtin_ffi_read_utf8(i64 %0, i64 %1)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_read_wide(i64 noundef %0, i64 noundef %1) #0 {
+  %r = call i64 @x_builtin_ffi_read_wide(i64 %0, i64 %1)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_callback(i64 noundef %0, i64 noundef %1) #0 {
+  %r = call i64 @x_builtin_ffi_callback(i64 %0, i64 %1)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_callback_release(i64 noundef %0) #0 {
+  %r = call i64 @x_builtin_ffi_callback_release(i64 %0)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_ffi_last_r2() #0 {
+  %r = call i64 @x_builtin_ffi_last_r2()
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_mem_alloc(i64 noundef %0) #0 {
+  %r = call i64 @x_builtin_mem_alloc(i64 %0)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_mem_free(i64 noundef %0) #0 {
+  %r = call i64 @x_builtin_mem_free(i64 %0)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_mem_read(i64 noundef %0, i64 noundef %1) #0 {
+  %r = call i64 @x_builtin_mem_read(i64 %0, i64 %1)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_mem_write(i64 noundef %0, i64 noundef %1) #0 {
+  %r = call i64 @x_builtin_mem_write(i64 %0, i64 %1)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_mem_read_cstr(i64 noundef %0) #0 {
+  %r = call i64 @x_builtin_mem_read_cstr(i64 %0)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_mem_read_wstr(i64 noundef %0) #0 {
+  %r = call i64 @x_builtin_mem_read_wstr(i64 %0)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_mem_write_cstr(i64 noundef %0, i64 noundef %1) #0 {
+  %r = call i64 @x_builtin_mem_write_cstr(i64 %0, i64 %1)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_mem_write_wstr(i64 noundef %0, i64 noundef %1) #0 {
+  %r = call i64 @x_builtin_mem_write_wstr(i64 %0, i64 %1)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_mem_alloc_wstr(i64 noundef %0) #0 {
+  %r = call i64 @x_builtin_mem_alloc_wstr(i64 %0)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_mem_alloc_cstr(i64 noundef %0) #0 {
+  %r = call i64 @x_builtin_mem_alloc_cstr(i64 %0)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_mem_write_u32(i64 noundef %0, i64 noundef %1) #0 {
+  %r = call i64 @x_builtin_mem_write_u32(i64 %0, i64 %1)
+  ret i64 %r
+}
+define internal i64 @x_builtin_native_bytes_get(i64 noundef %0, i64 noundef %1) #0 {
+  %r = call i64 @x_builtin_bytes_get(i64 %0, i64 %1)
+  ret i64 %r
+}
