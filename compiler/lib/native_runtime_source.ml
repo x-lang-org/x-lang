@@ -88,6 +88,14 @@ function __xrt_variant_raw(a: integer) -> integer {
     return (h / 16777216) % 65536
 }
 
+// Win32 32-bit DWORD/HANDLE failure sentinels (INVALID_FILE_ATTRIBUTES,
+// INVALID_SET_FILE_POINTER, INVALID_HANDLE_VALUE) are returned in eax and
+// zero-extended to 0xFFFFFFFF (4294967295) on x64 rather than -1.  Treat both
+// spellings as failure when checking kernel32 return values.
+function __xrt_win_fail(v: integer) -> boolean {
+    return v == -1 or v == 4294967295
+}
+
 // ---------------------------------------------------------------- tuples
 
 function __xrt_tuple_new(n: integer) -> any {
@@ -578,6 +586,11 @@ function __xrt_to_string_raw(v: any) -> integer {
         if k == 4 then { return __xrt_str_from_raw_cstring_literal("<record>") }
         if k == 5 then { return __xrt_str_from_raw_cstring_literal("<choice>") }
         if k == 6 then { return __xrt_str_from_raw_cstring_literal("<tuple>") }
+        if k == 7 then {
+            let blen: integer = __x_load_s64(a, 8)
+            let bdata: integer = __x_load_s64(a, 24)
+            return __xrt_str_from_raw(bdata, blen)
+        }
         if k == 15 then {
             let lo: integer = __x_load_u32(a, 8)
             let hi: integer = __x_load_u32(a, 12)
@@ -2234,7 +2247,33 @@ function __xrt_br_fs_create_directory(p: any) -> any {
 }
 
 function __xrt_br_fs_create_directories(p: any) -> any {
-    return __xrt_br_fs_create_directory(p)
+    // Create every path prefix (like the C runtime), so nested scaffold/test
+    // directories such as `a/b/c` work instead of failing on the missing
+    // parent.  Existing prefixes are skipped.
+    let buf: integer = __xrt_path_cstr(p)
+    let mutable len: integer = 0
+    while __x_load_u8(buf, len) != 0 { len += 1 }
+    let mutable i: integer = 1
+    while i <= len {
+        let ch: integer = __x_load_u8(buf, i)
+        if i == len or ch == 47 or ch == 92 then {
+            let mutable skip: boolean = false
+            if i == 1 and (ch == 47 or ch == 92) then { skip = true }
+            if i == 2 and __x_load_u8(buf, 1) == 58 then { skip = true }
+            if not skip and i > 0 then {
+                __x_store_u8(buf, i, 0)
+                if __xrt_win_fail(__x_win_GetFileAttributesA(buf)) then {
+                    let ok: integer = __x_win_CreateDirectoryA(buf, 0)
+                    if ok == 0 and __xrt_win_fail(__x_win_GetFileAttributesA(buf)) then {
+                        return __xrt_rt_result2(10, "create_directories failed")
+                    }
+                }
+                __x_store_u8(buf, i, ch)
+            }
+        }
+        i += 1
+    }
+    return __xrt_rt_result2(0, 0)
 }
 
 function __xrt_br_fs_write_all(p: any, data: any, append: any) -> any {
@@ -2243,7 +2282,7 @@ function __xrt_br_fs_write_all(p: any, data: any, append: any) -> any {
     let mutable disp: integer = 2
     if ap then { disp = 4 }
     let h: integer = __x_win_CreateFileA(c, 1073741824, 0, 0, disp, 128, 0)
-    if h == -1 then { return __xrt_rt_result2(10, "write_all open failed") }
+    if __xrt_win_fail(h) then { return __xrt_rt_result2(10, "write_all open failed") }
     if ap then {
         __x_win_SetFilePointer(h, 0, 0, 2)
     }
@@ -2260,8 +2299,12 @@ function __xrt_br_fs_write_all(p: any, data: any, append: any) -> any {
 function __xrt_br_fs_read_all(p: any) -> any {
     let c: integer = __xrt_path_cstr(p)
     let h: integer = __x_win_CreateFileA(c, 2147483648, 1, 0, 3, 128, 0)
-    if h == -1 then { return __xrt_rt_result2(10, "read_all open failed") }
+    if __xrt_win_fail(h) then { return __xrt_rt_result2(10, "read_all open failed") }
     let size: integer = __x_win_GetFileSize(h, 0)
+    if __xrt_win_fail(size) then {
+        __x_win_CloseHandle(h)
+        return __xrt_rt_result2(10, "read_all size failed")
+    }
     let buf: integer = __x_alloc(size + 2)
     let got: integer = __x_alloc(8)
     let ok: integer = __x_win_ReadFile(h, buf, size, got, 0)
@@ -2281,7 +2324,7 @@ function __xrt_br_fs_read_all(p: any) -> any {
 
 function __xrt_br_fs_exists(p: any) -> boolean {
     let c: integer = __xrt_path_cstr(p)
-    return __x_win_GetFileAttributesA(c) != -1
+    return not __xrt_win_fail(__x_win_GetFileAttributesA(c))
 }
 
 function __xrt_br_fs_remove_file(p: any) -> any {
@@ -2350,7 +2393,7 @@ function __xrt_ft_to_ns(ft: any) -> any {
 function __xrt_br_fs_utime(p: any, atime: any, mtime: any) -> any {
     let c: integer = __xrt_path_cstr(p)
     let h: integer = __x_win_CreateFileA(c, 256, 0, 0, 3, 128, 0)
-    if h == -1 then { return __xrt_rt_result2(10, "utime open failed") }
+    if __xrt_win_fail(h) then { return __xrt_rt_result2(10, "utime open failed") }
     let ftbuf: integer = __x_alloc(8)
     let hi: integer = __x_ft_hi(mtime)
     let lo: integer = __x_ft_lo(mtime)
@@ -2366,7 +2409,7 @@ function __xrt_br_fs_truncate(p: any, size: any) -> any {
     let c: integer = __xrt_path_cstr(p)
     let sz: integer = __x_unbox_int(size)
     let h: integer = __x_win_CreateFileA(c, 1073741824, 0, 0, 3, 128, 0)
-    if h == -1 then { return __xrt_rt_result2(10, "truncate open failed") }
+    if __xrt_win_fail(h) then { return __xrt_rt_result2(10, "truncate open failed") }
     __x_win_SetFilePointer(h, sz, 0, 0)
     let ok: integer = __x_win_SetEndOfFile(h)
     __x_win_CloseHandle(h)
@@ -2399,7 +2442,11 @@ function __xrt_br_fs_readlink(p: any) -> any {
 }
 
 function __xrt_br_fs_canonicalize(p: any) -> any {
-    return __xrt_rt_result2(7, "canonicalize unsupported")
+    let c: integer = __xrt_path_cstr(p)
+    let buf: integer = __x_alloc(4096)
+    let n: integer = __x_win_GetFullPathNameA(c, 4096, buf, 0)
+    if n == 0 or n >= 4096 then { return __xrt_rt_result2(10, "canonicalize failed") }
+    return __xrt_rt_result2(0, __xrt_str_from_raw(buf, n))
 }
 
 function __xrt_br_fs_metadata(p: any) -> any {
@@ -3084,9 +3131,21 @@ function __xrt_file_slot_alloc(handle: integer) -> integer {
 }
 
 function __xrt_file_handle(h: integer) -> integer {
-    if h == 1 then { return __x_win_GetStdHandle(-10) }
-    if h == 2 then { return __x_win_GetStdHandle(-11) }
-    if h == 3 then { return __x_win_GetStdHandle(-12) }
+    if h == 1 then {
+        let stdh: integer = __x_win_GetStdHandle(-10)
+        if __xrt_win_fail(stdh) then { return -1 }
+        return stdh
+    }
+    if h == 2 then {
+        let stdh: integer = __x_win_GetStdHandle(-11)
+        if __xrt_win_fail(stdh) then { return -1 }
+        return stdh
+    }
+    if h == 3 then {
+        let stdh: integer = __x_win_GetStdHandle(-12)
+        if __xrt_win_fail(stdh) then { return -1 }
+        return stdh
+    }
     let p: integer = __xrt_file_slot(h)
     if p == 0 then { return -1 }
     if __x_load_s64(p, 0) == 0 or __x_load_s64(p, 8) != 0 then { return -1 }
@@ -3261,7 +3320,7 @@ function __xrt_br_io_seek(handle: any, offset: any, whence: any) -> any {
     if wh == 1 then { method = 1 }
     if wh == 2 then { method = 2 }
     let pos: integer = __x_win_SetFilePointer(raw, off, 0, method)
-    if pos == -1 then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("io.seek failed")) }
+    if __xrt_win_fail(pos) then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("io.seek failed")) }
     return __xrt_rt_result2(0, pos)
 }
 
@@ -3270,7 +3329,7 @@ function __xrt_br_io_tell(handle: any) -> any {
     let raw: integer = __xrt_file_handle(h)
     if raw == -1 then { return __xrt_rt_result2(11, __xrt_str_from_cstring_literal("io.tell: handle is closed or invalid")) }
     let pos: integer = __x_win_SetFilePointer(raw, 0, 0, 1)
-    if pos == -1 then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("io.tell failed")) }
+    if __xrt_win_fail(pos) then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("io.tell failed")) }
     return __xrt_rt_result2(0, pos)
 }
 
@@ -3320,7 +3379,7 @@ function __xrt_br_fs_open(path: any, mode: any) -> any {
     if can_write then { access = access | 1073741824 }
     let c: integer = __xrt_path_cstr(path)
     let h: integer = __x_win_CreateFileA(c, access, 1, 0, disp, 128, 0)
-    if h == -1 then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("filesystem.open failed")) }
+    if __xrt_win_fail(h) then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("filesystem.open failed")) }
     if append then { __x_win_SetFilePointer(h, 0, 0, 2) }
     let id: integer = __xrt_file_slot_alloc(h)
     if id == 0 then {
@@ -3346,7 +3405,7 @@ function __xrt_br_fs_list_directory(path: any) -> any {
     let data: integer = __x_alloc(320)
     let h: integer = __x_win_FindFirstFileA(pat, data)
     let list: any = __xrt_list_new(8)
-    if h == -1 then {
+    if __xrt_win_fail(h) then {
         return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("list_directory failed"))
     }
     let mutable more: boolean = true
@@ -3439,7 +3498,10 @@ function __xrt_br_os_current_directory() -> any {
 }
 
 function __xrt_br_os_change_directory(path: any) -> any {
-    return __xrt_rt_result2(7, __xrt_str_from_cstring_literal("os.change_directory is not supported on the native backend"))
+    let c: integer = __xrt_path_cstr(path)
+    let ok: integer = __x_win_SetCurrentDirectoryA(c)
+    if ok == 0 then { return __xrt_rt_result2(10, __xrt_str_from_cstring_literal("change_directory failed")) }
+    return __xrt_rt_result2(0, 0)
 }
 
 function __xrt_br_os_executable_path() -> any {
@@ -3604,11 +3666,24 @@ function __xrt_load_u64_int(ptr: integer, off: integer) -> integer {
 }
 
 function __xrt_br_time_monotonic_ns() -> any {
-    return 0
+    let fb: integer = __x_alloc(8)
+    let cb: integer = __x_alloc(8)
+    __x_win_QueryPerformanceFrequency(fb)
+    __x_win_QueryPerformanceCounter(cb)
+    let freq: integer = __xrt_load_u64_int(fb, 0)
+    let cnt: integer = __xrt_load_u64_int(cb, 0)
+    if freq <= 0 then { return 0 }
+    let sec: integer = cnt / freq
+    let rem: integer = cnt % freq
+    return sec * 1000000000 + (rem * 1000000000) / freq
 }
 
 function __xrt_br_time_wall_ns() -> any {
-    return 0
+    let fb: integer = __x_alloc(8)
+    __x_win_GetSystemTimeAsFileTime(fb)
+    let ft: integer = __xrt_load_u64_int(fb, 0)
+    if ft <= 0 then { return 0 }
+    return (ft - 116444736000000000) * 100
 }
 
 function __xrt_br_time_sleep_ns(ns: any) -> any {
