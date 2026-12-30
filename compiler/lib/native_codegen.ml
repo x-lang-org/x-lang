@@ -471,6 +471,18 @@ let mask_payload_rax b =
   mov_imm64 b 1 payload_mask;
   alu_rr b 0x21 0 1
 
+(* A double whose top 16 bits are >= 0xFFF8 (negative quiet NaNs produced by
+   0.0/0.0, sqrt(-1), ...) would alias the NaN-boxing tag range.  Canonicalize
+   such bit patterns to positive NaN 0x7FF8_000000000000, like the C runtime. *)
+let emit_canon_nan_rax st =
+  let b = st.b in
+  let l_ok = new_label_id () in
+  mov_imm64 b 10 0xFFF8000000000000L;
+  cmp_rr b 0 10;
+  jcc_fix st 0x2 l_ok;
+  mov_imm64 b 0 0x7FF8000000000000L;
+  bind_label st l_ok
+
 let emit_unit_slot st d =
   mov_imm64 st.b 0 tag_unit_bits;
   store_slot st 0 d
@@ -724,6 +736,7 @@ let emit_intrinsic st d name args =
       movq_xmm_rax b 0;
       sse_rr b 0xF2 0x51 0 0;
       movq_rax_xmm b 0;
+      emit_canon_nan_rax st;
       store_slot st 0 d
   | "__x_float_abs" ->
       load_slot st 0 (arg 0);
@@ -750,6 +763,7 @@ let emit_intrinsic st d name args =
       store_slot st 0 d
   | "__x_bits_to_float" ->
       emit_decode_i64_to_rax st (arg 0);
+      emit_canon_nan_rax st;
       store_slot st 0 d
   | "__x_i64_neg" ->
       emit_decode_i64_to_rax st (arg 0);
@@ -990,8 +1004,27 @@ let emit_int_binop_fast st d op a b2 =
      | "^" -> alu_rr b 0x31 0 1
      | "<<" -> shl_cl b 0
      | ">>" -> sar_cl b 0
-     | "/" -> cqo b; idiv_r b 1
-     | "%" -> cqo b; idiv_r b 1; mov_rr b 0 2
+     | "/" | "%" ->
+         (* x86 idiv traps on divide-by-zero and on INT64_MIN / -1; follow the
+            language semantics instead: panic on zero, wrap/zero on -1. *)
+         let l_zero = new_label_id () in
+         let l_normal = new_label_id () in
+         let l_done = new_label_id () in
+         test_rr b 1 1;
+         jcc_fix st 0x4 l_zero;
+         mov_imm64 b 10 (-1L);
+         cmp_rr b 1 10;
+         jcc_fix st 0x5 l_normal;
+         if op = "/" then neg_r b 0 else xor_eax_eax b;
+         jmp_fix st l_done;
+         bind_label st l_normal;
+         cqo b;
+         idiv_r b 1;
+         if op = "%" then mov_rr b 0 2;
+         jmp_fix st l_done;
+         bind_label st l_zero;
+         call_name st "__xrt_div_zero";
+         bind_label st l_done
      | _ -> fail "native backend: unsupported integer operator %s" op);
     emit_box_int64_rax st d
   end;
@@ -1039,6 +1072,7 @@ let emit_float_binop st d op a b2 =
     let opc = match op with "+" -> 0x58 | "-" -> 0x5C | "*" -> 0x59 | "/" -> 0x5E | _ -> fail "native backend: unsupported float operator %s" op in
     sse_rr b 0xF2 opc 0 1;
     movq_rax_xmm b 0;
+    emit_canon_nan_rax st;
     store_slot st 0 d
   end
 
@@ -1047,6 +1081,7 @@ let resolve_member_index st name =
 
 let records_fields_global : (string, int) Hashtbl.t ref = ref (Hashtbl.create 1)
 let records_field_candidates : (string, (int * int) list) Hashtbl.t ref = ref (Hashtbl.create 1)
+let choice_field_table : ((int * int), string list) Hashtbl.t ref = ref (Hashtbl.create 1)
 let unique_field_index name =
   Hashtbl.find_opt !records_fields_global name
 let field_candidates name =
@@ -1057,6 +1092,108 @@ let field_candidates name =
 let load_runtime_data_base st reg =
   let off = emit_imm64_placeholder st reg in
   st.dataaddrs <- (off, 0) :: st.dataaddrs
+
+(* Resolve a record member name to a boxed field index in scratch slot [ti].
+   Returns false when the name is not a field of any record in the program
+   (e.g. dead code in an imported stdlib module); callers then emit a runtime
+   diagnostic instead of failing compilation. *)
+let emit_record_field_index st o name ti =
+  let b = st.b in
+  match unique_field_index name with
+  | Some i ->
+      mov_imm64 b 0 (Int64.of_int i); box_int b 0; store_slot st 0 ti
+  | None ->
+      (match field_candidates name with
+       | [] -> ()
+       | (rid0, idx0) :: rest ->
+           load_slot st 0 o;
+           mask_payload_rax b;
+           mov_r_rm_disp b 0 0 0;
+           shr_imm b 0 8;
+           mov_imm64 b 1 0xFFFFL;
+           alu_rr b 0x21 0 1;
+           let l_done = new_label_id () in
+           List.iter
+             (fun (rid, idx) ->
+                let l_next = new_label_id () in
+                mov_imm64 b 1 (Int64.of_int rid);
+                cmp_rr b 0 1;
+                jcc_fix st 0x5 l_next;
+                mov_imm64 b 0 (Int64.of_int idx);
+                jmp_fix st l_done;
+                bind_label st l_next)
+             ((rid0, idx0) :: rest);
+           mov_imm64 b 0 (Int64.of_int idx0);
+           bind_label st l_done;
+           box_int b 0;
+           store_slot st 0 ti)
+
+(* Resolve a record or choice member name to a boxed field index in scratch
+   slot [ti].  Returns false when the name is not a field of any record or
+   choice in the program; callers then emit a runtime diagnostic instead of
+   failing compilation. *)
+let emit_resolve_field_index st o name ti =
+  let b = st.b in
+  let cands = field_candidates name in
+  let uniq = unique_field_index name in
+  let entries = ref [] in
+  Hashtbl.iter
+    (fun (cid, vid) fields ->
+       let rec find i = function
+         | [] -> None
+         | f :: rest -> if f = name then Some i else find (i + 1) rest
+       in
+       match find 0 fields with
+       | Some idx -> entries := ((cid * 256 + vid * 16777216), idx) :: !entries
+       | None -> ())
+    !choice_field_table;
+  let entries = List.sort compare !entries in
+  let has_choice = entries <> [] in
+  let has_record = uniq <> None || cands <> [] in
+  if not has_choice && not has_record then false
+  else begin
+    if has_choice then begin
+      load_slot st 0 o;
+      mask_payload_rax b;
+      mov_r_rm_disp b 0 0 0;          (* rax = raw header word *)
+      mov_rr b 10 0;
+      mov_imm64 b 1 255L; alu_rr b 0x21 10 1;
+      mov_imm64 b 1 5L; cmp_rr b 10 1;
+      let l_record = new_label_id () in
+      let l_after = new_label_id () in
+      jcc_fix st 0x5 l_record;
+      mov_imm64 b 1 0xFFFFFF00L; alu_rr b 0x21 0 1;
+      let l_choice_done = new_label_id () in
+      List.iter
+        (fun (key, idx) ->
+           let l_next = new_label_id () in
+           mov_imm64 b 1 (Int64.of_int key);
+           cmp_rr b 0 1;
+           jcc_fix st 0x5 l_next;
+           mov_imm64 b 0 (Int64.of_int idx);
+           jmp_fix st l_choice_done;
+           bind_label st l_next)
+        entries;
+      let s_name = scratch st 2 in
+      emit_const_string_slot st s_name name;
+      emit_call_direct st st.target "__xrt_member_get" [ o; s_name ];
+      mov_imm64 b 0 0L;
+      bind_label st l_choice_done;
+      box_int b 0;
+      store_slot st 0 ti;
+      jmp_fix st l_after;
+      bind_label st l_record;
+      if has_record then emit_record_field_index st o name ti
+      else begin
+        let s_name2 = scratch st 2 in
+        emit_const_string_slot st s_name2 name;
+        emit_call_direct st st.target "__xrt_member_get" [ o; s_name2 ];
+        mov_imm64 b 0 0L; box_int b 0; store_slot st 0 ti
+      end;
+      bind_label st l_after
+    end else emit_record_field_index st o name ti;
+    true
+  end
 
 let emit_jump_if_throw st label =
   let b = st.b in
@@ -1162,6 +1299,7 @@ let emit_instr st (instr : instr) =
         load_slot st 0 a;
         mov_imm64 b 1 0x8000000000000000L;
         alu_rr b 0x31 0 1;
+        emit_canon_nan_rax st;
         store_slot st 0 d
       end else if (op = "-" || op = "~") && ka = SKInt then begin
         emit_decode_i64_to_rax st a;
@@ -1291,73 +1429,28 @@ let emit_instr st (instr : instr) =
       store_slot st 0 d
   | MemberGet (d, o, name) ->
       let ti = scratch st 0 in
-      (match unique_field_index name with
-       | Some i ->
-           mov_imm64 b 0 (Int64.of_int i); box_int b 0; store_slot st 0 ti
-       | None ->
-           let cands = field_candidates name in
-           (match cands with
-            | [] -> fail "native backend: unresolved member `%s` in function %s" name st.fname
-            | (rid0, idx0) :: rest ->
-                load_slot st 0 o;
-                mask_payload_rax b;
-                mov_r_rm_disp b 0 0 0;
-                shr_imm b 0 8;
-                mov_imm64 b 1 0xFFFFL;
-                alu_rr b 0x21 0 1;
-                let l_done = new_label_id () in
-                List.iter
-                  (fun (rid, idx) ->
-                     let l_next = new_label_id () in
-                     mov_imm64 b 1 (Int64.of_int rid);
-                     cmp_rr b 0 1;
-                     jcc_fix st 0x5 l_next;
-                     mov_imm64 b 0 (Int64.of_int idx);
-                     jmp_fix st l_done;
-                     bind_label st l_next)
-                  ((rid0, idx0) :: rest);
-                mov_imm64 b 0 (Int64.of_int idx0);
-                bind_label st l_done;
-                box_int b 0;
-                store_slot st 0 ti));
-      emit_call_direct st st.target "__xrt_obj_get" [ o; ti ];
-      store_slot st 0 d
+      if emit_resolve_field_index st o name ti then begin
+        emit_call_direct st st.target "__xrt_obj_get" [ o; ti ];
+        store_slot st 0 d
+      end else begin
+        let s_name = scratch st 0 in
+        emit_const_string_slot st s_name name;
+        emit_call_direct st st.target "__xrt_member_get" [ o; s_name ];
+        store_slot st 0 d
+      end
   | FieldSet (o, i, v) | TypedFieldSet (o, _, _, i, v) ->
       let ti = scratch st 0 in
       mov_imm64 b 0 (Int64.of_int i); box_int b 0; store_slot st 0 ti;
       emit_call_direct st st.target "__xrt_obj_set" [ o; ti; v ]
   | MemberSet (o, name, v) ->
       let ti = scratch st 0 in
-      (match unique_field_index name with
-       | Some i ->
-           mov_imm64 b 0 (Int64.of_int i); box_int b 0; store_slot st 0 ti
-       | None ->
-           let cands = field_candidates name in
-           (match cands with
-            | [] -> fail "native backend: unresolved member `%s` in function %s" name st.fname
-            | (rid0, idx0) :: rest ->
-                load_slot st 0 o;
-                mask_payload_rax b;
-                mov_r_rm_disp b 0 0 0;
-                shr_imm b 0 8;
-                mov_imm64 b 1 0xFFFFL;
-                alu_rr b 0x21 0 1;
-                let l_done = new_label_id () in
-                List.iter
-                  (fun (rid, idx) ->
-                     let l_next = new_label_id () in
-                     mov_imm64 b 1 (Int64.of_int rid);
-                     cmp_rr b 0 1;
-                     jcc_fix st 0x5 l_next;
-                     mov_imm64 b 0 (Int64.of_int idx);
-                     jmp_fix st l_done;
-                     bind_label st l_next)
-                  ((rid0, idx0) :: rest);
-                mov_imm64 b 0 (Int64.of_int idx0);
-                bind_label st l_done;
-                box_int b 0;
-                store_slot st 0 ti));
-      emit_call_direct st st.target "__xrt_obj_set" [ o; ti; v ]
+      if emit_resolve_field_index st o name ti then
+        emit_call_direct st st.target "__xrt_obj_set" [ o; ti; v ]
+      else begin
+        let s_name = scratch st 0 in
+        emit_const_string_slot st s_name name;
+        emit_call_direct st st.target "__xrt_member_set" [ o; s_name; v ]
+      end
   | RecordNew (d, id, xs) ->
       let header = 4 + id * 256 in
       let th = scratch st 0 and tn = scratch st 1 in
@@ -1374,16 +1467,22 @@ let emit_instr st (instr : instr) =
   | ChoiceNew (d, id, var, xs) ->
       let header = 5 + id * 256 + var * 16777216 in
       let th = scratch st 0 and tn = scratch st 1 in
-      mov_imm64 b 0 (Int64.of_int header); box_int b 0; store_slot st 0 th;
-      mov_imm64 b 0 (Int64.of_int (List.length xs)); box_int b 0; store_slot st 0 tn;
-      emit_call_direct st st.target "__xrt_obj_new" [ th; tn ];
-      store_slot st 0 d;
-      List.iteri
-        (fun i x ->
-           let ti = scratch st 0 in
-           mov_imm64 b 0 (Int64.of_int i); box_int b 0; store_slot st 0 ti;
-           emit_call_direct st st.target "__xrt_obj_set" [ d; ti; x ])
-        xs
+      if xs = [] then begin
+        mov_imm64 b 0 (Int64.of_int header); box_int b 0; store_slot st 0 th;
+        emit_call_direct st st.target "__xrt_choice_singleton" [ th ];
+        store_slot st 0 d
+      end else begin
+        mov_imm64 b 0 (Int64.of_int header); box_int b 0; store_slot st 0 th;
+        mov_imm64 b 0 (Int64.of_int (List.length xs)); box_int b 0; store_slot st 0 tn;
+        emit_call_direct st st.target "__xrt_obj_new" [ th; tn ];
+        store_slot st 0 d;
+        List.iteri
+          (fun i x ->
+             let ti = scratch st 0 in
+             mov_imm64 b 0 (Int64.of_int i); box_int b 0; store_slot st 0 ti;
+             emit_call_direct st st.target "__xrt_obj_set" [ d; ti; x ])
+          xs
+      end
   | ChoiceTest (d, s, id, var) ->
       let tc = scratch st 0 and tv = scratch st 1 in
       mov_imm64 b 0 (Int64.of_int id); box_int b 0; store_slot st 0 tc;
@@ -1470,27 +1569,71 @@ let emit_instr st (instr : instr) =
       end
   | InlineAsm _ -> fail "native backend: inline asm is not supported in function %s" st.fname
   | MethodCall (d, o, name, xs) ->
-      let fn =
+      let builtin_method =
         match name with
-        | "length" -> "__xrt_length"
-        | "to_string" -> "__xrt_to_string"
-        | "push" -> "__xrt_list_push"
-        | "pop" -> "__xrt_list_pop"
-        | "clear" -> "__xrt_m_clear"
-        | "contains" -> "__xrt_m_contains"
-        | "append_char" -> "__xrt_b_typed_builder_append_char"
-        | "append_string" -> "__xrt_b_builder_append_string"
-        | "append" -> "__xrt_m_append"
-        | "append_integer" -> "__xrt_m_append_integer"
-        | "append_byte" -> "__xrt_m_append_byte"
-        | "keys" -> "__xrt_m_keys"
-        | "values" -> "__xrt_m_values"
-        | "send" -> "__xrt_channel_send"
-        | "receive" -> "__xrt_channel_receive"
-        | _ -> fail "native backend: unsupported method %s in function %s" name st.fname
+        | "length" -> Some "__xrt_length"
+        | "to_string" -> Some "__xrt_to_string"
+        | "push" -> Some "__xrt_list_push"
+        | "pop" -> Some "__xrt_list_pop"
+        | "clear" -> Some "__xrt_m_clear"
+        | "contains" -> Some "__xrt_m_contains"
+        | "append_char" -> Some "__xrt_b_typed_builder_append_char"
+        | "append_string" -> Some "__xrt_b_builder_append_string"
+        | "append" -> Some "__xrt_m_append"
+        | "append_integer" -> Some "__xrt_m_append_integer"
+        | "append_byte" -> Some "__xrt_m_append_byte"
+        | "keys" -> Some "__xrt_m_keys"
+        | "values" -> Some "__xrt_m_values"
+        | "send" -> Some "__xrt_channel_send"
+        | "receive" -> Some "__xrt_channel_receive"
+        | "starts_with" -> Some "__xrt_m_starts_with"
+        | "truncate" -> Some "__xrt_m_truncate"
+        | "split" -> Some "__xrt_m_split"
+        | _ -> None
       in
-      emit_call_direct st st.target fn (o :: xs);
-      store_slot st 0 d
+      (match builtin_method with
+       | Some fn ->
+           emit_call_direct st st.target fn (o :: xs);
+           store_slot st 0 d
+       | None ->
+           (* Calling a function-typed record field: `rec.fn(args)`. *)
+           let ti = scratch st 0 in
+           let is_field =
+             unique_field_index name <> None || field_candidates name <> []
+           in
+           if is_field && emit_resolve_field_index st o name ti then begin
+             let fs = scratch st 1 in
+             emit_call_direct st st.target "__xrt_obj_get" [ o; ti ];
+             store_slot st 0 fs;
+             let arg_slots = xs in
+             let nargs = List.length arg_slots in
+             let arr = align_up (8 * nargs) 16 in
+             if arr > 0 then sub_rsp b arr;
+             List.iteri
+               (fun i slot ->
+                  load_slot st 0 slot;
+                  mov_rsp_reg b (8 * i) 0)
+               arg_slots;
+             let s_argc = scratch st 0 and s_ptr = scratch st 1
+             and s_names = scratch st 2 in
+             mov_imm64 b 0 (Int64.of_int nargs); box_int b 0; store_slot st 0 s_argc;
+             mov_rr b 0 4;
+             box_int b 0;
+             store_slot st 0 s_ptr;
+             let key = String.concat "" (List.map (fun _ -> "\000") xs) in
+             emit_const_string_slot st s_names key;
+             emit_call_direct st st.target "__xrt_call_closure_names"
+               [ fs; s_argc; s_ptr; s_names ];
+             store_slot st 0 d;
+             if arr > 0 then add_rsp b arr
+           end else begin
+             (* Unknown method: matches the C backend, which compiles and panics
+                only if the call is executed. *)
+             let s_name = scratch st 0 in
+             emit_const_string_slot st s_name name;
+             emit_call_direct st st.target "__xrt_m_unsupported" [ o; s_name ];
+             emit_unit_slot st d
+           end)
   | IterNew (d, s) ->
       emit_call_direct st st.target "__xrt_iter_new" [ s ]; store_slot st 0 d
   | IterStep (c, it, k, v) ->
@@ -1612,7 +1755,722 @@ let probe_stack b frame =
     mov_rbp_store b 0 (-frame)
   end
 
+(* ---------------------------------------------------------------- native FFI helpers *)
+
+(* Hand-assembled runtime primitives used by the pure-X FFI and f32 bridges in
+   native_runtime.x.  They are declared as ordinary X functions there so the
+   lowering accepts calls to them, and compiled here to real machine code. *)
+
+let special_state ~strtab ~globtab ~target ~fname nslots =
+  let kinds = Array.make (nslots + 32) SKUnknown in
+  let st = state_for ~scratch_base:nslots ~fname ~target ~kinds ~strtab ~globtab in
+  let b = st.b in
+  let frame = align_up ((nslots + 24) * 8 + 32) 16 in
+  u8 b 0x55; u8 b 0x48; u8 b 0x89; u8 b 0xE5;
+  sub_rsp b frame;
+  let regs = [| 1; 2; 8; 9 |] in
+  for i = 0 to nslots - 1 do
+    if i < 4 then store_slot st regs.(i) i
+    else begin
+      mov_rbp_load b 0 (48 + 8 * (i - 4));
+      store_slot st 0 i
+    end
+  done;
+  st
+
+let win_import st sym =
+  let off = call_rip st.b in
+  st.exts <- (off, sym) :: st.exts
+
+let build_ffi_load_lib ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_ffi_load_lib" 1 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0;
+       mov_rr b 1 0;
+       test_rr b 1 1;
+       let l_mod = new_label_id () in
+       let l_done = new_label_id () in
+       jcc_fix st 0x4 l_mod;
+       win_import st "LoadLibraryA";
+       jmp_fix st l_done;
+       bind_label st l_mod;
+       win_import st "GetModuleHandleA";
+       bind_label st l_done;
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_ffi_lookup_sym ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_ffi_lookup_sym" 2 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0; store_slot st 0 (scratch st 0);
+       emit_decode_i64_to_rax st 1; store_slot st 0 (scratch st 1);
+       load_slot st 0 (scratch st 0); mov_rr b 1 0;
+       load_slot st 0 (scratch st 1); mov_rr b 2 0;
+       win_import st "GetProcAddress";
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_ffi_free_lib ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_ffi_free_lib" 1 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0; mov_rr b 1 0;
+       win_import st "FreeLibrary";
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_ffi_call_raw ~strtab ~globtab ~target ~n =
+  let fname = "__x_native_ffi_call_raw" ^ string_of_int n in
+  let st = special_state ~strtab ~globtab ~target ~fname (n + 1) in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       for i = 0 to n - 1 do
+         emit_decode_i64_to_rax st (i + 1);
+         store_slot st 0 (scratch st i)
+       done;
+       emit_decode_i64_to_rax st 0;
+       mov_rr b 11 0;
+       let stack_args = max 0 (n - 4) in
+       let total = 32 + align_up (8 * stack_args) 16 in
+       sub_rsp b total;
+       let regs = [| 1; 2; 8; 9 |] in
+       for i = 0 to n - 1 do
+         load_slot st 0 (scratch st i);
+         if i < 4 then mov_rr b regs.(i) 0
+         else mov_rsp_reg b (32 + 8 * (i - 4)) 0
+       done;
+       call_reg b 11;
+       add_rsp b total;
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_ffi_thunk_addr ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_ffi_thunk_addr" 1 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0;
+       for i = 0 to 31 do
+         let l_next = new_label_id () in
+         mov_imm64 b 1 (Int64.of_int i);
+         cmp_rr b 0 1;
+         jcc_fix st 0x5 l_next;
+         let off = emit_imm64_placeholder st 0 in
+         st.symtags <- (off, "__x_native_ffi_thunk_" ^ string_of_int i) :: st.symtags;
+         leave b; ret b;
+         bind_label st l_next
+       done;
+       mov_imm64 b 0 0L;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_f32_bits ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_f32_bits_from_f64" 1 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       load_slot st 0 0;
+       movq_xmm_rax b 0;
+       u8 b 0xF2; u8 b 0x0F; u8 b 0x5A; u8 b 0xC0; (* cvtsd2ss xmm0, xmm0 *)
+       u8 b 0x66; u8 b 0x0F; u8 b 0x7E; u8 b 0xC0; (* movd eax, xmm0 *)
+       u8 b 0x89; u8 b 0xC0;                       (* mov eax, eax (zero-extend) *)
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_f32_to_f64 ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_f32_to_f64" 1 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0;
+       u8 b 0x66; u8 b 0x0F; u8 b 0x6E; u8 b 0xC0; (* movd xmm0, eax *)
+       u8 b 0xF3; u8 b 0x0F; u8 b 0x5A; u8 b 0xC0; (* cvtss2sd xmm0, xmm0 *)
+       movq_rax_xmm b 0;
+       emit_canon_nan_rax st;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_call_strtod ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_call_strtod" 2 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0; mov_rr b 11 0;
+       emit_decode_i64_to_rax st 1; mov_rr b 1 0;
+       xor_edx_edx b;
+       sub_rsp b 32;
+       call_reg b 11;
+       add_rsp b 32;
+       movq_rax_xmm b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_sleep_ms ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_sleep_ms" 1 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0;
+       mov_rr b 1 0;
+       win_import st "Sleep";
+       mov_imm64 b 0 0L;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_set_last_error ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_set_last_error" 1 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0;
+       mov_rr b 1 0;
+       win_import st "SetLastError";
+       xor_eax_eax b;
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+(* ---- x86 instruction helpers used by the x86prim / x86half bridges ---- *)
+
+let x86_decode_args st n =
+  for i = 0 to n - 1 do
+    emit_decode_i64_to_rax st i;
+    store_slot st 0 (scratch st i)
+  done
+
+let load_scratch_reg st reg k =
+  load_slot st 0 (scratch st k);
+  if reg <> 0 then mov_rr st.b reg 0
+
+let build_x86_cpuid ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_x86_cpuid" 3 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       x86_decode_args st 3;
+       load_scratch_reg st 1 1;        (* rcx = subleaf *)
+       load_scratch_reg st 0 0;        (* rax = leaf *)
+       u8 b 0x53;                      (* push rbx *)
+       u8 b 0x0F; u8 b 0xA2;           (* cpuid *)
+       mov_rr b 11 0;                  (* r11 = eax *)
+       mov_rr b 10 2;                  (* r10 = rdx *)
+       load_scratch_reg st 8 2;        (* r8 = out *)
+       mov_rm_r_disp b 8 0 11;
+       mov_rm_r_disp b 8 8 3;
+       mov_rm_r_disp b 8 16 1;
+       mov_rm_r_disp b 8 24 10;
+       u8 b 0x5B;                      (* pop rbx *)
+       xor_eax_eax b; box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_x86_rdtsc ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_x86_rdtsc" 0 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       u8 b 0x0F; u8 b 0x31;           (* rdtsc *)
+       shl_imm b 2 32;
+       alu_rr b 0x09 0 2;
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_x86_rdtscp ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_x86_rdtscp" 1 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       x86_decode_args st 1;
+       u8 b 0x0F; u8 b 0x01; u8 b 0xF9; (* rdtscp *)
+       mov_rr b 11 1;                   (* r11 = aux (ecx) *)
+       shl_imm b 2 32;
+       alu_rr b 0x09 0 2;
+       mov_rr b 10 0;                   (* r10 = tsc *)
+       load_scratch_reg st 8 0;
+       mov_rm_r_disp b 8 0 10;
+       mov_rm_r_disp b 8 8 11;
+       xor_eax_eax b; box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_x86_rnd ~seed ~strtab ~globtab ~target =
+  let fname = if seed then "__x_native_x86_rdseed" else "__x_native_x86_rdrand" in
+  let st = special_state ~strtab ~globtab ~target ~fname 2 in
+  let b = st.b in
+  let op = if seed then 0xF8 else 0xF0 in
+  (match target with
+   | TWin64 ->
+       x86_decode_args st 2;
+       load_scratch_reg st 10 0;       (* r10 = mode *)
+       u8 b 0x45; u8 b 0x31; u8 b 0xC9; (* xor r9d, r9d *)
+       let l32 = new_label_id () in
+       let l64 = new_label_id () in
+       let ldone = new_label_id () in
+       mov_imm64 b 1 0L;
+       cmp_rr b 10 1;
+       jcc_fix st 0x5 l32;
+       u8 b 0x66; u8 b 0x0F; u8 b 0xC7; u8 b op;   (* 16-bit *)
+       u8 b 0x41; u8 b 0x0F; u8 b 0x92; u8 b 0xC1; (* setb r9b *)
+       mov_imm64 b 1 0xFFFFL;
+       alu_rr b 0x21 0 1;
+       jmp_fix st ldone;
+       bind_label st l32;
+       mov_imm64 b 1 1L;
+       cmp_rr b 10 1;
+       jcc_fix st 0x5 l64;
+       u8 b 0x0F; u8 b 0xC7; u8 b op;               (* 32-bit *)
+       u8 b 0x41; u8 b 0x0F; u8 b 0x92; u8 b 0xC1;
+       jmp_fix st ldone;
+       bind_label st l64;
+       u8 b 0x48; u8 b 0x0F; u8 b 0xC7; u8 b op;    (* 64-bit *)
+       u8 b 0x41; u8 b 0x0F; u8 b 0x92; u8 b 0xC1;
+       bind_label st ldone;
+       load_scratch_reg st 8 1;
+       mov_rm_r_disp b 8 0 9;
+       mov_rm_r_disp b 8 8 0;
+       xor_eax_eax b; box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_x86_get_mxcsr ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_x86_get_mxcsr" 0 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       sub_rsp b 16;
+       u8 b 0x0F; u8 b 0xAE; u8 b 0x1C; u8 b 0x24; (* stmxcsr [rsp] *)
+       u8 b 0x8B; u8 b 0x04; u8 b 0x24;            (* mov eax, [rsp] *)
+       add_rsp b 16;
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_x86_set_mxcsr ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_x86_set_mxcsr" 1 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0;
+       sub_rsp b 16;
+       u8 b 0x89; u8 b 0x04; u8 b 0x24;            (* mov [rsp], eax *)
+       u8 b 0x0F; u8 b 0xAE; u8 b 0x14; u8 b 0x24; (* ldmxcsr [rsp] *)
+       add_rsp b 16;
+       xor_eax_eax b; box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_x86_xgetbv ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_x86_xgetbv" 1 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0;
+       mov_rr b 1 0;
+       u8 b 0x0F; u8 b 0x01; u8 b 0xD0;            (* xgetbv *)
+       shl_imm b 2 32;
+       alu_rr b 0x09 0 2;
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_x86_clflush ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_x86_clflush" 2 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       x86_decode_args st 2;
+       load_scratch_reg st 10 0;       (* r10 = address *)
+       load_scratch_reg st 11 1;       (* r11 = kind *)
+       let l1 = new_label_id () in
+       let l2 = new_label_id () in
+       let ldone = new_label_id () in
+       mov_imm64 b 1 0L;
+       cmp_rr b 11 1;
+       jcc_fix st 0x5 l1;
+       u8 b 0x41; u8 b 0x0F; u8 b 0xAE; u8 b 0x3A; (* clflush [r10] *)
+       jmp_fix st ldone;
+       bind_label st l1;
+       mov_imm64 b 1 1L;
+       cmp_rr b 11 1;
+       jcc_fix st 0x5 l2;
+       u8 b 0x66; u8 b 0x41; u8 b 0x0F; u8 b 0xAE; u8 b 0x3A; (* clflushopt [r10] *)
+       jmp_fix st ldone;
+       bind_label st l2;
+       u8 b 0x66; u8 b 0x41; u8 b 0x0F; u8 b 0xAE; u8 b 0x32; (* clwb [r10] *)
+       bind_label st ldone;
+       xor_eax_eax b; box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_x86_fxsave ~restore ~strtab ~globtab ~target =
+  let fname = if restore then "__x_native_x86_fxrstor" else "__x_native_x86_fxsave" in
+  let st = special_state ~strtab ~globtab ~target ~fname 1 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0;
+       mov_rr b 10 0;
+       if restore then begin
+         u8 b 0x41; u8 b 0x0F; u8 b 0xAE; u8 b 0x0A   (* fxrstor [r10] *)
+       end else begin
+         u8 b 0x41; u8 b 0x0F; u8 b 0xAE; u8 b 0x02   (* fxsave [r10] *)
+       end;
+       xor_eax_eax b; box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_x86_xsave ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_x86_xsave" 3 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       x86_decode_args st 3;
+       load_scratch_reg st 10 0;       (* r10 = address *)
+       load_scratch_reg st 9 2;        (* r9 = kind *)
+       load_scratch_reg st 0 1;        (* rax = mask *)
+       xor_edx_edx b;
+       let labels = Array.init 6 (fun _ -> new_label_id ()) in
+       let ldone = new_label_id () in
+       for k = 0 to 5 do
+         if k < 5 then begin
+           mov_imm64 b 1 (Int64.of_int k);
+           cmp_rr b 9 1;
+           jcc_fix st 0x5 labels.(k + 1)
+         end;
+         (match k with
+          | 0 -> u8 b 0x41; u8 b 0x0F; u8 b 0xAE; u8 b 0x22   (* xsave [r10] *)
+          | 1 -> u8 b 0x41; u8 b 0x0F; u8 b 0xAE; u8 b 0x32   (* xsaveopt [r10] *)
+          | 2 -> u8 b 0x41; u8 b 0x0F; u8 b 0xC7; u8 b 0x22   (* xsavec [r10] *)
+          | 3 -> u8 b 0x41; u8 b 0x0F; u8 b 0xC7; u8 b 0x2A   (* xsaves [r10] *)
+          | 4 -> u8 b 0x41; u8 b 0x0F; u8 b 0xAE; u8 b 0x2A   (* xrstor [r10] *)
+          | _ -> u8 b 0x41; u8 b 0x0F; u8 b 0xC7; u8 b 0x1A   (* xrstors [r10] *));
+         jmp_fix st ldone;
+         if k < 5 then bind_label st labels.(k + 1)
+       done;
+       bind_label st ldone;
+       xor_eax_eax b; box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_x86_cmpxchg16b ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_x86_cmpxchg16b" 6 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       x86_decode_args st 6;
+       u8 b 0x53;                      (* push rbx *)
+       load_scratch_reg st 8 5;        (* r8 = out *)
+       load_scratch_reg st 9 1;        (* r9 = expected lo *)
+       load_scratch_reg st 2 2;        (* rdx = expected hi *)
+       load_scratch_reg st 1 4;        (* rcx = new hi (RCX:RBX = new value) *)
+       load_scratch_reg st 3 3;        (* rbx = new lo *)
+       load_scratch_reg st 10 0;       (* r10 = address *)
+       mov_rr b 0 9;                   (* rax = expected lo *)
+       u8 b 0x45; u8 b 0x31; u8 b 0xDB; (* xor r11d, r11d *)
+       u8 b 0xF0; u8 b 0x49; u8 b 0x0F; u8 b 0xC7; u8 b 0x0A; (* lock cmpxchg16b [r10] *)
+       u8 b 0x41; u8 b 0x0F; u8 b 0x94; u8 b 0xC3;            (* setz r11b *)
+       mov_rm_r_disp b 8 0 11;
+       mov_rm_r_disp b 8 8 0;
+       mov_rm_r_disp b 8 16 2;
+       u8 b 0x5B;                      (* pop rbx *)
+       xor_eax_eax b; box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+(* ---- Win32 process / console helpers for the zigwinapi bridges ---- *)
+
+let build_win_process_heap ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_win_process_heap" 0 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       win_import st "GetProcessHeap";
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_win_teb_peb ~peb ~strtab ~globtab ~target =
+  let fname = if peb then "__x_native_win_peb" else "__x_native_win_teb" in
+  let st = special_state ~strtab ~globtab ~target ~fname 0 in
+  let b = st.b in
+  let disp = if peb then 0x60 else 0x30 in
+  (match target with
+   | TWin64 ->
+       u8 b 0x65; u8 b 0x48; u8 b 0x8B; u8 b 0x04; u8 b 0x25;
+       u32 b disp;
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_win_is_processor_feature_present ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_win_is_processor_feature_present" 1 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0;
+       mov_rr b 1 0;
+       win_import st "IsProcessorFeaturePresent";
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_win_console_cp ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_win_console_cp" 1 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0;
+       test_rr b 0 0;
+       let l_out = new_label_id () in
+       let l_done = new_label_id () in
+       jcc_fix st 0x4 l_out;
+       win_import st "GetConsoleCP";
+       jmp_fix st l_done;
+       bind_label st l_out;
+       win_import st "GetConsoleOutputCP";
+       bind_label st l_done;
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_win_system_directory ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_win_system_directory" 2 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       x86_decode_args st 2;
+       load_scratch_reg st 1 0;
+       load_scratch_reg st 2 1;
+       win_import st "GetSystemDirectoryA";
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+(* ---- libm call helpers: invoke a ucrtbase math function with SSE arguments ---- *)
+
+let build_call_f64_1 ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_call_f64_1" 2 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0; store_slot st 0 (scratch st 0);
+       load_slot st 0 1; movq_xmm_rax b 0;
+       load_slot st 0 (scratch st 0); mov_rr b 11 0;
+       sub_rsp b 32; call_reg b 11; add_rsp b 32;
+       movq_rax_xmm b 0;
+       emit_canon_nan_rax st;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_call_f64_2 ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_call_f64_2" 3 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0; store_slot st 0 (scratch st 0);
+       load_slot st 0 1; movq_xmm_rax b 0;
+       load_slot st 0 2; movq_xmm_rax b 1;
+       load_slot st 0 (scratch st 0); mov_rr b 11 0;
+       sub_rsp b 32; call_reg b 11; add_rsp b 32;
+       movq_rax_xmm b 0;
+       emit_canon_nan_rax st;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_call_f64_3 ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_call_f64_3" 4 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0; store_slot st 0 (scratch st 0);
+       load_slot st 0 1; movq_xmm_rax b 0;
+       load_slot st 0 2; movq_xmm_rax b 1;
+       load_slot st 0 3; movq_xmm_rax b 2;
+       load_slot st 0 (scratch st 0); mov_rr b 11 0;
+       sub_rsp b 32; call_reg b 11; add_rsp b 32;
+       movq_rax_xmm b 0;
+       emit_canon_nan_rax st;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_call_f64_i32 ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_call_f64_i32" 3 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0; store_slot st 0 (scratch st 0);
+       load_slot st 0 1; movq_xmm_rax b 0;
+       emit_decode_i64_to_rax st 2; mov_rr b 2 0;
+       load_slot st 0 (scratch st 0); mov_rr b 11 0;
+       sub_rsp b 32; call_reg b 11; add_rsp b 32;
+       movq_rax_xmm b 0;
+       emit_canon_nan_rax st;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_call_i32_1 ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_call_i32_1" 2 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0; store_slot st 0 (scratch st 0);
+       load_slot st 0 1; movq_xmm_rax b 0;
+       load_slot st 0 (scratch st 0); mov_rr b 11 0;
+       sub_rsp b 32; call_reg b 11; add_rsp b 32;
+       u8 b 0x48; u8 b 0x63; u8 b 0xC0;  (* movsxd rax, eax *)
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_call_i64_out ~strtab ~globtab ~target =
+  let st = special_state ~strtab ~globtab ~target ~fname:"__x_native_call_i64_out" 3 in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       emit_decode_i64_to_rax st 0; store_slot st 0 (scratch st 0);
+       emit_decode_i64_to_rax st 2; store_slot st 0 (scratch st 1);
+       load_slot st 0 1; movq_xmm_rax b 0;
+       load_slot st 0 (scratch st 0); mov_rr b 11 0;
+       sub_rsp b 32; call_reg b 11; add_rsp b 32;
+       mov_rr b 9 0;
+       load_slot st 0 (scratch st 1); mov_rr b 10 0;
+       mov_rm_r_disp b 10 0 9;
+       xor_eax_eax b; box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let build_lock_file_ex ~unlock ~strtab ~globtab ~target =
+  let fname = if unlock then "__x_native_unlock_file_ex" else "__x_native_lock_file_ex" in
+  let nslots = if unlock then 1 else 2 in
+  let st = special_state ~strtab ~globtab ~target ~fname nslots in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       x86_decode_args st nslots;
+       sub_rsp b 80;
+       xor_eax_eax b;
+       mov_rsp_reg b 32 0; mov_rsp_reg b 40 0; mov_rsp_reg b 48 0;
+       mov_rsp_reg b 56 0; mov_rsp_reg b 64 0; mov_rsp_reg b 72 0;
+       if unlock then begin
+         load_scratch_reg st 1 0;
+         alu_rr b 0x31 2 2;
+         mov_imm64 b 8 1L;
+         alu_rr b 0x31 9 9;
+         lea_disp b 0 4 48;
+         mov_rsp_reg b 32 0;
+         win_import st "UnlockFileEx"
+       end else begin
+         load_scratch_reg st 1 0;
+         load_scratch_reg st 2 1;
+         alu_rr b 0x31 8 8;
+         mov_imm64 b 9 1L;
+         lea_disp b 0 4 48;
+         mov_rsp_reg b 40 0;
+         win_import st "LockFileEx"
+       end;
+       add_rsp b 80;
+       box_int b 0;
+       leave b; ret b
+   | TLinux64 -> mov_imm64 b 0 0L; leave b; ret b);
+  finish_state st
+
+let compile_special_function ~strtab ~globtab ~target name =
+  match name with
+  | "__x_native_ffi_load_lib" -> Some (build_ffi_load_lib ~strtab ~globtab ~target)
+  | "__x_native_ffi_lookup_sym" -> Some (build_ffi_lookup_sym ~strtab ~globtab ~target)
+  | "__x_native_ffi_free_lib" -> Some (build_ffi_free_lib ~strtab ~globtab ~target)
+  | "__x_native_ffi_thunk_addr" -> Some (build_ffi_thunk_addr ~strtab ~globtab ~target)
+  | "__x_native_f32_bits_from_f64" -> Some (build_f32_bits ~strtab ~globtab ~target)
+  | "__x_native_f32_to_f64" -> Some (build_f32_to_f64 ~strtab ~globtab ~target)
+  | "__x_native_call_strtod" -> Some (build_call_strtod ~strtab ~globtab ~target)
+  | "__x_native_sleep_ms" -> Some (build_sleep_ms ~strtab ~globtab ~target)
+  | "__x_native_set_last_error" -> Some (build_set_last_error ~strtab ~globtab ~target)
+  | "__x_native_x86_cpuid" -> Some (build_x86_cpuid ~strtab ~globtab ~target)
+  | "__x_native_x86_rdtsc" -> Some (build_x86_rdtsc ~strtab ~globtab ~target)
+  | "__x_native_x86_rdtscp" -> Some (build_x86_rdtscp ~strtab ~globtab ~target)
+  | "__x_native_x86_rdrand" -> Some (build_x86_rnd ~seed:false ~strtab ~globtab ~target)
+  | "__x_native_x86_rdseed" -> Some (build_x86_rnd ~seed:true ~strtab ~globtab ~target)
+  | "__x_native_x86_get_mxcsr" -> Some (build_x86_get_mxcsr ~strtab ~globtab ~target)
+  | "__x_native_x86_set_mxcsr" -> Some (build_x86_set_mxcsr ~strtab ~globtab ~target)
+  | "__x_native_x86_xgetbv" -> Some (build_x86_xgetbv ~strtab ~globtab ~target)
+  | "__x_native_x86_clflush" -> Some (build_x86_clflush ~strtab ~globtab ~target)
+  | "__x_native_x86_fxsave" -> Some (build_x86_fxsave ~restore:false ~strtab ~globtab ~target)
+  | "__x_native_x86_fxrstor" -> Some (build_x86_fxsave ~restore:true ~strtab ~globtab ~target)
+  | "__x_native_x86_xsave" -> Some (build_x86_xsave ~strtab ~globtab ~target)
+  | "__x_native_x86_cmpxchg16b" -> Some (build_x86_cmpxchg16b ~strtab ~globtab ~target)
+  | "__x_native_win_process_heap" -> Some (build_win_process_heap ~strtab ~globtab ~target)
+  | "__x_native_win_peb" -> Some (build_win_teb_peb ~peb:true ~strtab ~globtab ~target)
+  | "__x_native_win_teb" -> Some (build_win_teb_peb ~peb:false ~strtab ~globtab ~target)
+  | "__x_native_win_is_processor_feature_present" ->
+      Some (build_win_is_processor_feature_present ~strtab ~globtab ~target)
+  | "__x_native_win_console_cp" -> Some (build_win_console_cp ~strtab ~globtab ~target)
+  | "__x_native_win_system_directory" -> Some (build_win_system_directory ~strtab ~globtab ~target)
+  | "__x_native_call_f64_1" -> Some (build_call_f64_1 ~strtab ~globtab ~target)
+  | "__x_native_call_f64_2" -> Some (build_call_f64_2 ~strtab ~globtab ~target)
+  | "__x_native_call_f64_3" -> Some (build_call_f64_3 ~strtab ~globtab ~target)
+  | "__x_native_call_f64_i32" -> Some (build_call_f64_i32 ~strtab ~globtab ~target)
+  | "__x_native_call_i32_1" -> Some (build_call_i32_1 ~strtab ~globtab ~target)
+  | "__x_native_call_i64_out" -> Some (build_call_i64_out ~strtab ~globtab ~target)
+  | "__x_native_lock_file_ex" -> Some (build_lock_file_ex ~unlock:false ~strtab ~globtab ~target)
+  | "__x_native_unlock_file_ex" -> Some (build_lock_file_ex ~unlock:true ~strtab ~globtab ~target)
+  | _ ->
+      let prefix = "__x_native_ffi_call_raw" in
+      let pl = String.length prefix in
+      if String.length name > pl && String.sub name 0 pl = prefix then
+        match int_of_string_opt (String.sub name pl (String.length name - pl)) with
+        | Some n when n >= 0 && n <= 18 ->
+            Some (build_ffi_call_raw ~strtab ~globtab ~target ~n)
+        | _ -> None
+      else None
+
 let compile_function ~strtab ~globtab ~target (f : func) : fcode =
+  match compile_special_function ~strtab ~globtab ~target f.xname with
+  | Some fc -> fc
+  | None ->
   let nslots = f.xnslots in
   let kinds = Array.make (nslots + 12) SKUnknown in
   Array.iteri (fun i k -> if i < Array.length kinds then kinds.(i) <- k) f.xslot_kinds;
@@ -1704,9 +2562,12 @@ let build_alloc_helper target =
   jcc_fix st 0x5 l_have;
   (match target with
    | TWin64 ->
+       (* Reserve a 64 GiB arena without committing it (MEM_RESERVE only) so
+          the process does not consume commit charge at startup, then commit
+          1 MiB-aligned chunks on demand as the bump pointer advances. *)
        mov_imm64 b 1 0L;
-       mov_imm64 b 2 8589934592L;
-       mov_imm64 b 8 0x3000L;
+       mov_imm64 b 2 68719476736L;
+       mov_imm64 b 8 0x2000L;
        mov_imm64 b 9 4L;
        let off = call_rip b in
        st.exts <- (off, "VirtualAlloc") :: st.exts;
@@ -1717,15 +2578,12 @@ let build_alloc_helper target =
        ; bind_label st l_ok0;
        data_imm ();
        mov_rr b 2 0;
-       mov_imm64 b 8 8589934592L;
-       mov_rr b 1 0;
-       alu_rr b 0x01 1 8;
        store_imm_disp b 11 512 0;
-       store_imm_disp b 11 520 1
+       store_imm_disp b 11 520 0
    | TLinux64 ->
        mov_imm64 b 0 9L;
        mov_imm64 b 7 0L;
-       mov_imm64 b 6 8589934592L;
+       mov_imm64 b 6 68719476736L;
        mov_imm64 b 2 3L;
        mov_imm64 b 10 0x22L;
        mov_imm64 b 8 0xFFFFFFFFFFFFFFFFL;
@@ -1738,7 +2596,7 @@ let build_alloc_helper target =
        ; bind_label st l_ok0;
        data_imm ();
        mov_rr b 2 0;
-       mov_imm64 b 8 8589934592L;
+       mov_imm64 b 8 68719476736L;
        mov_rr b 1 0;
        alu_rr b 0x01 1 8;
        store_imm_disp b 11 512 0;
@@ -1751,7 +2609,30 @@ let build_alloc_helper target =
   cmp_rr b 0 1;
   let l_ok = new_label_id () in
   jcc_fix st 0x6 l_ok;
+  (* Commit 1 MiB-aligned chunks as the bump pointer advances. *)
+  store_slot st 0 1;
+  store_slot st 2 2;
+  mov_imm64 b 10 0xFFFFFL;
+  alu_rr b 0x01 0 10;
+  mov_imm64 b 10 0xFFFFFFFFFFF00000L;
+  alu_rr b 0x21 0 10;
+  mov_rr b 2 0;
+  alu_rr b 0x29 2 1;
+  store_slot st 0 3;
+  mov_imm64 b 8 0x1000L;
+  mov_imm64 b 9 4L;
+  let off2 = call_rip b in
+  st.exts <- (off2, "VirtualAlloc") :: st.exts;
+  test_rr b 0 0;
+  let l_okc = new_label_id () in
+  jcc_fix st 0x5 l_okc;
   u8 b 0x0F; u8 b 0x0B;
+  bind_label st l_okc;
+  data_imm ();
+  load_slot st 0 3;
+  store_imm_disp b 11 520 0;
+  load_slot st 0 1;
+  load_slot st 2 2;
   bind_label st l_ok;
   store_imm_disp b 11 512 0;
   mov_rr b 0 2;
@@ -1975,6 +2856,43 @@ let build_ft_to_ns_helper () =
   leave b; ret b;
   finish_state st
 
+(* Callback thunks handed to external code through _runtime_ffi_callback:
+   Win64 entry (rcx, rdx, r8, r9 = raw integers) -> box the four arguments ->
+   __xrt_ffi_callback_invoke(closure_raw, args_ptr) -> untag result in rax. *)
+let build_ffi_thunk ~target slot =
+  let strtab = Hashtbl.create 1 and globtab = Hashtbl.create 1 in
+  let kinds = Array.make 4 SKUnknown in
+  let fname = "__x_native_ffi_thunk_" ^ string_of_int slot in
+  let st = state_for ~scratch_base:0 ~fname ~target ~kinds ~strtab ~globtab in
+  let b = st.b in
+  (match target with
+   | TWin64 ->
+       sub_rsp b 72;
+       let box_store src_off dst_off =
+         mov_rr b 10 src_off;
+         shl_imm b 10 16;
+         shr_imm b 10 16;
+         mov_imm64 b 11 tag_int_bits;
+         alu_rr b 0x09 10 11;
+         mov_rsp_reg b dst_off 10
+       in
+       box_store 1 32;
+       box_store 2 40;
+       box_store 8 48;
+       box_store 9 56;
+       let off = emit_imm64_placeholder st 0 in
+       st.dataaddrs <- (off, 0) :: st.dataaddrs;
+       mov_r_rm_disp b 1 0 ((96 + slot) * 8);
+       lea_disp b 2 4 32;
+       let coff = call_rel32 b in
+       st.calls <- (coff, "__xrt_ffi_callback_invoke") :: st.calls;
+       shl_imm b 0 16;
+       sar_imm b 0 16;
+       add_rsp b 72;
+       ret b
+   | TLinux64 -> mov_imm64 b 0 0L; ret b);
+  finish_state st
+
 (* ---------------------------------------------------------------- program *)
 
 let build_helper_code target =
@@ -1988,7 +2906,7 @@ let build_helper_code target =
     build_i64_cmp_helper ();
     build_ft_parts_helper ();
     build_ft_to_ns_helper ();
-  ] in
+  ] @ List.init 32 (fun i -> build_ffi_thunk ~target i) in
   fcs
 
 (* ---------------------------------------------------------------- PE32+ writer *)
@@ -2263,6 +3181,9 @@ let method_target name =
   | "values" -> "__xrt_m_values"
   | "send" -> "__xrt_channel_send"
   | "receive" -> "__xrt_channel_receive"
+  | "starts_with" -> "__xrt_m_starts_with"
+  | "truncate" -> "__xrt_m_truncate"
+  | "split" -> "__xrt_m_split"
   | _ -> "__xrt_unsupported_method"
 
 let intrinsic_helper_deps name =
@@ -2280,7 +3201,7 @@ let intrinsic_helper_deps name =
 
 let runtime_helper_deps_of_instr = function
   | ConstInt _ -> ["__xrt_i64_alloc"]
-  | Binary _ -> ["__xrt_binop"; "__xrt_i64_alloc"]
+  | Binary _ -> ["__xrt_binop"; "__xrt_i64_alloc"; "__xrt_div_zero"]
   | Unary _ -> ["__xrt_unop"; "__xrt_i64_alloc"]
   | MakeRange _ -> ["__xrt_range_new"]
   | IsType _ -> ["__xrt_is_type"]
@@ -2298,9 +3219,12 @@ let runtime_helper_deps_of_instr = function
   | TypedBuilderAppendChar _ -> ["__xrt_b_typed_builder_append_char"]
   | TypedBuilderToString _ -> ["__xrt_builder_to_string"]
   | SliceGet _ -> ["__xrt_slice_get"]
-  | FieldGet _ | TypedFieldGet _ | MemberGet _ | TupleGet _ -> ["__xrt_obj_get"]
-  | FieldSet _ | TypedFieldSet _ | MemberSet _ -> ["__xrt_obj_set"]
-  | RecordNew _ | ChoiceNew _ -> ["__xrt_obj_new"; "__xrt_obj_set"]
+  | FieldGet _ | TypedFieldGet _ | TupleGet _ -> ["__xrt_obj_get"]
+  | MemberGet _ -> ["__xrt_obj_get"; "__xrt_member_get"]
+  | FieldSet _ | TypedFieldSet _ -> ["__xrt_obj_set"]
+  | MemberSet _ -> ["__xrt_obj_set"; "__xrt_member_set"]
+  | RecordNew _ -> ["__xrt_obj_new"; "__xrt_obj_set"]
+  | ChoiceNew _ -> ["__xrt_choice_singleton"; "__xrt_obj_new"; "__xrt_obj_set"]
   | ChoiceTest _ -> ["__xrt_choice_test"]
   | CallClosure _ -> ["__xrt_call_closure_names"]
   | MakeClosure _ -> ["__xrt_closure_alloc"; "__xrt_obj_set"]
@@ -2321,12 +3245,8 @@ let runtime_helper_deps_of_instr = function
   | IterStep _ -> ["__xrt_iter_next"; "__xrt_iter_key"; "__xrt_iter_value"]
   | Fail _ -> ["__xrt_b_fail"]
   | MethodCall (_, _, name, _) ->
-      (match name with
-       | "length" | "to_string" | "push" | "pop" | "clear" | "contains"
-       | "append_char" | "append_string" | "append" | "append_integer"
-       | "append_byte" | "keys" | "values" | "send" | "receive" ->
-           [method_target name]
-       | _ -> [])
+      [ method_target name; "__xrt_m_unsupported"; "__xrt_obj_get";
+        "__xrt_call_closure_names" ]
   | _ -> []
 
 let call_targets_of_instr = function
@@ -2336,7 +3256,7 @@ let call_targets_of_instr = function
 
 let is_runtime_prefix n =
   (String.length n >= 6 && String.sub n 0 6 = "__xrt_")
-  || (String.length n >= 10 && String.sub n 0 10 = "__x_native_")
+  || (String.length n >= 11 && String.sub n 0 11 = "__x_native_")
 
 let compile_program_target (target : target) (prog : program) : bytes * int =
   if prog.global_asm <> [] then fail "native backend: global_asm is not supported";
@@ -2369,6 +3289,14 @@ let compile_program_target (target : target) (prog : program) : bytes * int =
          r.rm_fields)
     prog.records;
   records_field_candidates := field_cands;
+  let choice_fields : ((int * int), string list) Hashtbl.t = Hashtbl.create 16 in
+  List.iter
+    (fun c ->
+       List.iter
+         (fun v -> Hashtbl.replace choice_fields (c.cm_id, v.vm_id) v.vm_fields)
+         c.cm_variants)
+    prog.choices;
+  choice_field_table := choice_fields;
 
   let init_func =
     if prog.init_body = [] then None
@@ -2426,6 +3354,11 @@ let compile_program_target (target : target) (prog : program) : bytes * int =
       | "__x_native_ft_to_ns" ->
           add_helper "__x_native_decode_i64"; add_helper "__x_native_alloc"
       | "__x_native_i64_cmp" | "__x_native_ft_parts" -> add_helper "__x_native_decode_i64"
+      | "__x_native_ffi_thunk_addr" ->
+          for i = 0 to 31 do
+            add_helper ("__x_native_ffi_thunk_" ^ string_of_int i)
+          done;
+          enqueue_rt "__xrt_ffi_callback_invoke"
       | _ -> ()
     end
   in
@@ -2433,7 +3366,10 @@ let compile_program_target (target : target) (prog : program) : bytes * int =
     List.iter
       (fun ins ->
          List.iter enqueue_rt (runtime_helper_deps_of_instr ins);
-         List.iter (fun n -> if Hashtbl.mem all_funcs n && not (Hashtbl.mem user_names n) then enqueue_rt n) (call_targets_of_instr ins);
+         List.iter (fun n ->
+             if Hashtbl.mem all_funcs n && not (Hashtbl.mem user_names n) then enqueue_rt n;
+             if n = "__x_native_ffi_thunk_addr" then add_helper n)
+           (call_targets_of_instr ins);
          match ins with
          | Builtin (_, name, _) when String.length name >= 4 && String.sub name 0 4 = "__x_" ->
              List.iter add_helper (intrinsic_helper_deps name)
@@ -2487,6 +3423,8 @@ let compile_program_target (target : target) (prog : program) : bytes * int =
             (match Hashtbl.find_opt closure_meta_table name with
              | Some (_, key) -> add_string key
              | None -> ())
+        | MemberGet (_, _, name) | MemberSet (_, name, _) -> add_string name
+        | MethodCall (_, _, name, _) -> add_string name
         | _ -> ())
       f.xbody
   in
@@ -2524,6 +3462,7 @@ let compile_program_target (target : target) (prog : program) : bytes * int =
            add_fc (compile_wrapper ~strtab ~globtab ~target ~target_f:tf ~wrapper_name:("__x_native_wrap_" ^ name) ())
        | None -> ())
     (List.sort String.compare (Hashtbl.fold (fun k _ acc -> k :: acc) closure_targets []));
+  Hashtbl.replace needed_helpers "__x_native_exit" ();
   let helpers = build_helper_code target in
   List.iter
     (fun fc -> if Hashtbl.mem needed_helpers fc.fc_name then add_fc fc)
@@ -2568,9 +3507,11 @@ let compile_program_target (target : target) (prog : program) : bytes * int =
        (let off = call_rel32 text in all_calls := (off, prog.main_name) :: !all_calls);
        mov_rsp_reg text 32 0;
        (let off = call_rel32 text in all_calls := (off, "__xrt_unhandled") :: !all_calls);
-       mov_r_rsp text 32 0;
-       add_rsp text 40;
-       ret text
+       (* ExitProcess(0): a returning PE entry point only exits the main thread,
+          so lingering Win32 thread-pool workers would keep the process alive. *)
+       alu_rr text 0x31 1 1;
+       (let off = call_rel32 text in all_calls := (off, "__x_native_exit") :: !all_calls);
+       u8 text 0x0F; u8 text 0x0B
    | TLinux64 ->
        (let off = call_rel32 text in all_calls := (off, "__xrt_boot") :: !all_calls);
        (match init_func with Some _ -> let off = call_rel32 text in all_calls := (off, "__x_native_init") :: !all_calls | None -> ());
