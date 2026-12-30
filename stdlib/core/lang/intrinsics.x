@@ -87,14 +87,39 @@ function intrinsics_catch_unwind<T>(action: function() -> T) -> Result<T, string
     }
 }
 
+function intrinsics_contains_text(text: string, needle: string) -> boolean {
+    let n = text.length()
+    let m = needle.length()
+    if m == 0 then { return true }
+    let mutable i = 0
+    while i + m <= n {
+        let mutable j = 0
+        let mutable ok = true
+        while j < m {
+            if text[i + j] != needle[j] then {
+                ok = false
+                break
+            }
+            j += 1
+        }
+        if ok then { return true }
+        i += 1
+    }
+    return false
+}
+
 function intrinsics_caller_location() -> string {
     // The X runtime exposes symbol-level backtraces rather than source line
-    // tables; report the symbolized immediate caller frame, skipping this
-    // helper and the intrinsic frame itself.  Fall back to a stable marker on
-    // platforms without unwinding support.
+    // tables; report the symbolized immediate caller frame when it resolves
+    // to a generated X function (x_fn_*), skipping this helper and the
+    // intrinsic frame itself.  On platforms where the backtrace only resolves
+    // an outer C frame (or cannot unwind at all), fall back to a stable marker.
     let (status, payload) = _runtime_backtrace_capture(0)
     if status == 0 and payload.length() > 0 then {
-        return payload[0]
+        let frame = payload[0]
+        if intrinsics_contains_text(frame, "x_fn_") then {
+            return frame
+        }
     }
     return "<caller location unavailable>"
 }

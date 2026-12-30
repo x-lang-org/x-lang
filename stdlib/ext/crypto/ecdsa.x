@@ -458,17 +458,32 @@ function ecdsa_private_key_scalar_base_mult(private: EcdsaPrivateKey, k: BigInt)
     return (result.x, result.y)
 }
 
+function ecdsa_curve_to_ecdh(curve: EllipticCurveParams) -> Result<EcdhCurve, Error> {
+    if curve.name == "P-256" then { return Result.ok(value: ecdh.p256()) }
+    if curve.name == "P-384" then { return Result.ok(value: ecdh.p384()) }
+    if curve.name == "P-521" then { return Result.ok(value: ecdh.p521()) }
+    return Result.error(problem: ecdsa_error("ecdsa: unsupported curve for ECDH"))
+}
+
 function ecdsa_public_key_ecdh(public: EcdsaPublicKey) -> Result<EcdhPublicKey, Error> {
-    if public.curve.name != "P-256" then {
-        return Result.error(problem: ecdsa_error("ecdsa: unsupported curve for ECDH"))
+    let converted = ecdsa_curve_to_ecdh(public.curve)
+    when converted is {
+        Result.error(problem: e) => { return Result.error(problem: e) }
+        Result.ok(value: curve) => {
+            return ecdh.new_public_key(curve, ecdsa_marshal_public_key(public))
+        }
     }
-    return ecdh.new_public_key(ecdh.p256(), ecdsa_marshal_public_key(public))
+    return Result.error(problem: ecdsa_error("ecdsa: unsupported curve for ECDH"))
 }
 
 function ecdsa_private_key_ecdh(private: EcdsaPrivateKey) -> Result<EcdhPrivateKey, Error> {
-    if private.public_key.curve.name != "P-256" then {
-        return Result.error(problem: ecdsa_error("ecdsa: unsupported curve for ECDH"))
+    let converted = ecdsa_curve_to_ecdh(private.public_key.curve)
+    when converted is {
+        Result.error(problem: e) => { return Result.error(problem: e) }
+        Result.ok(value: curve) => {
+            let scalar = ecdsa_private_key_bytes(private)
+            return ecdh.new_private_key(curve, scalar)
+        }
     }
-    let scalar = ecdsa_private_key_bytes(private)
-    return ecdh.new_private_key(ecdh.p256(), scalar)
+    return Result.error(problem: ecdsa_error("ecdsa: unsupported curve for ECDH"))
 }

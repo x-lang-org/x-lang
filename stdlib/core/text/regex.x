@@ -101,12 +101,16 @@ record RegexProgram {
     loop_count: integer,
     ops: [integer],
     sets: [RegexSet],
-    tables: [[boolean]],
+    flat_tables: [boolean],
+    flat_tables_len: integer,
     first: [integer],
     second: [integer],
     loop_id: [integer],
     pair_ok: boolean,
     pair: [integer],
+    pair_bool: [boolean],
+    prefix_len: integer,
+    prefix_bits: [integer],
 }
 
 record RegexScratch {
@@ -1213,8 +1217,32 @@ record RegexPairResult {
     words: [integer],
 }
 
-function regex_prefix_scan_after(pc: integer, ops: [integer], firsts: [integer], seconds: [integer], tables: [[boolean]], mutable seen: [boolean]) -> RegexPrefixResult {
-    if pc < 0 or pc >= ops.length() then {
+record RegexPrefixFilter {
+    len: integer,
+    bits: [integer],
+}
+
+function regex_flat_table(flat: [boolean], pc: integer) -> [boolean] {
+    let mutable table = regex_blank_flags()
+    let base = pc * 256
+    let mutable i = 0
+    while i < 256 {
+        table[i] = flat[base + i]
+        i += 1
+    }
+    return table
+}
+
+function regex_append_table(mutable flat: [boolean], table: [boolean]) {
+    let mutable i = 0
+    while i < 256 {
+        flat.push(table[i])
+        i += 1
+    }
+}
+
+function regex_prefix_scan_after(pc: integer, ops: [integer], firsts: [integer], seconds: [integer], flat: [boolean], flat_len: integer, mutable seen: [boolean]) -> RegexPrefixResult {
+    if pc < 0 or pc >= flat_len then {
         return RegexPrefixResult(complete: false, table: regex_zero_flags())
     }
     if seen[pc] then {
@@ -1223,18 +1251,18 @@ function regex_prefix_scan_after(pc: integer, ops: [integer], firsts: [integer],
     seen[pc] = true
     let op = ops[pc]
     if op == REGEX_OP_CHAR then {
-        return RegexPrefixResult(complete: true, table: tables[pc])
+        return RegexPrefixResult(complete: true, table: regex_flat_table(flat, pc))
     }
     if op == REGEX_OP_SPLIT then {
-        let left = regex_prefix_scan_after(firsts[pc], ops, firsts, seconds, tables, seen)
-        let right = regex_prefix_scan_after(seconds[pc], ops, firsts, seconds, tables, seen)
+        let left = regex_prefix_scan_after(firsts[pc], ops, firsts, seconds, flat, flat_len, seen)
+        let right = regex_prefix_scan_after(seconds[pc], ops, firsts, seconds, flat, flat_len, seen)
         return RegexPrefixResult(complete: left.complete and right.complete, table: regex_table_union(left.table, right.table))
     }
     if op == REGEX_OP_JUMP then {
-        return regex_prefix_scan_after(firsts[pc], ops, firsts, seconds, tables, seen)
+        return regex_prefix_scan_after(firsts[pc], ops, firsts, seconds, flat, flat_len, seen)
     }
     if op == REGEX_OP_BOL or op == REGEX_OP_EOL or op == REGEX_OP_MARK or op == REGEX_OP_CHECK or op == REGEX_OP_WORD_BOUNDARY or op == REGEX_OP_NO_WORD_BOUNDARY or op == REGEX_OP_MBOL or op == REGEX_OP_MEOL then {
-        return regex_prefix_scan_after(pc + 1, ops, firsts, seconds, tables, seen)
+        return regex_prefix_scan_after(pc + 1, ops, firsts, seconds, flat, flat_len, seen)
     }
     return RegexPrefixResult(complete: false, table: regex_zero_flags())
 }
@@ -1257,32 +1285,32 @@ function regex_prefix_add_pairs(mutable words: [integer], left: [boolean], right
     }
 }
 
-function regex_prefix_scan_first(pc: integer, ops: [integer], firsts: [integer], seconds: [integer], tables: [[boolean]], mutable words: [integer], mutable seen: [boolean]) -> boolean {
-    if pc < 0 or pc >= ops.length() then { return false }
+function regex_prefix_scan_first(pc: integer, ops: [integer], firsts: [integer], seconds: [integer], flat: [boolean], flat_len: integer, mutable words: [integer], mutable seen: [boolean]) -> boolean {
+    if pc < 0 or pc >= flat_len then { return false }
     if seen[pc] then { return false }
     seen[pc] = true
     let op = ops[pc]
     if op == REGEX_OP_CHAR then {
-        let after = regex_prefix_scan_after(pc + 1, ops, firsts, seconds, tables, seen)
+        let after = regex_prefix_scan_after(pc + 1, ops, firsts, seconds, flat, flat_len, seen)
         if not after.complete then { return false }
-        regex_prefix_add_pairs(words, tables[pc], after.table)
+        regex_prefix_add_pairs(words, regex_flat_table(flat, pc), after.table)
         return true
     }
     if op == REGEX_OP_SPLIT then {
-        let left = regex_prefix_scan_first(firsts[pc], ops, firsts, seconds, tables, words, seen)
-        let right = regex_prefix_scan_first(seconds[pc], ops, firsts, seconds, tables, words, seen)
+        let left = regex_prefix_scan_first(firsts[pc], ops, firsts, seconds, flat, flat_len, words, seen)
+        let right = regex_prefix_scan_first(seconds[pc], ops, firsts, seconds, flat, flat_len, words, seen)
         return left and right
     }
     if op == REGEX_OP_JUMP then {
-        return regex_prefix_scan_first(firsts[pc], ops, firsts, seconds, tables, words, seen)
+        return regex_prefix_scan_first(firsts[pc], ops, firsts, seconds, flat, flat_len, words, seen)
     }
     if op == REGEX_OP_BOL or op == REGEX_OP_EOL or op == REGEX_OP_MARK or op == REGEX_OP_CHECK or op == REGEX_OP_WORD_BOUNDARY or op == REGEX_OP_NO_WORD_BOUNDARY or op == REGEX_OP_MBOL or op == REGEX_OP_MEOL then {
-        return regex_prefix_scan_first(pc + 1, ops, firsts, seconds, tables, words, seen)
+        return regex_prefix_scan_first(pc + 1, ops, firsts, seconds, flat, flat_len, words, seen)
     }
     return false
 }
 
-function regex_build_pair_table(ops: [integer], firsts: [integer], seconds: [integer], tables: [[boolean]]) -> RegexPairResult {
+function regex_build_pair_table(ops: [integer], firsts: [integer], seconds: [integer], flat: [boolean], flat_len: integer) -> RegexPairResult {
     let mutable words: [integer] = []
     let mutable i = 0
     while i < 1024 {
@@ -1291,12 +1319,113 @@ function regex_build_pair_table(ops: [integer], firsts: [integer], seconds: [int
     }
     let mutable seen: [boolean] = []
     i = 0
-    while i < ops.length() {
+    while i < flat_len {
         seen.push(false)
         i += 1
     }
-    let ok = regex_prefix_scan_first(0, ops, firsts, seconds, tables, words, seen)
+    let ok = regex_prefix_scan_first(0, ops, firsts, seconds, flat, flat_len, words, seen)
     return RegexPairResult(ok: ok, words: words)
+}
+
+function regex_prefix_min_len_dfs(pc: integer, consumed: integer, ops: [integer], firsts: [integer], seconds: [integer], mutable seen: [boolean], width: integer) -> integer {
+    if pc < 0 or pc >= ops.length() then { return 5 }
+    if consumed > 4 then { return 5 }
+    let slot = pc * width + consumed
+    if seen[slot] then { return 5 }
+    seen[slot] = true
+    let op = ops[pc]
+    if op == REGEX_OP_MATCH then { return consumed }
+    if op == REGEX_OP_CHAR then {
+        if consumed >= 4 then { return 5 }
+        return regex_prefix_min_len_dfs(pc + 1, consumed + 1, ops, firsts, seconds, seen, width)
+    }
+    if op == REGEX_OP_SPLIT then {
+        let left = regex_prefix_min_len_dfs(firsts[pc], consumed, ops, firsts, seconds, seen, width)
+        let right = regex_prefix_min_len_dfs(seconds[pc], consumed, ops, firsts, seconds, seen, width)
+        if left < right then { return left }
+        return right
+    }
+    if op == REGEX_OP_JUMP then {
+        return regex_prefix_min_len_dfs(firsts[pc], consumed, ops, firsts, seconds, seen, width)
+    }
+    if op == REGEX_OP_STAR then {
+        return regex_prefix_min_len_dfs(pc + 1, consumed, ops, firsts, seconds, seen, width)
+    }
+    return regex_prefix_min_len_dfs(pc + 1, consumed, ops, firsts, seconds, seen, width)
+}
+
+function regex_prefix_collect(pc: integer, depth: integer, target: integer, key: integer, ops: [integer], firsts: [integer], seconds: [integer], sets: [RegexSet], flat: [boolean], flat_len: integer, mutable keys: [integer], mutable budget: [integer]) -> boolean {
+    budget[0] = budget[0] - 1
+    if budget[0] <= 0 then { return false }
+    if pc < 0 or pc >= flat_len then { return true }
+    if depth == target then {
+        keys.push(key)
+        return true
+    }
+    let op = ops[pc]
+    if op == REGEX_OP_CHAR then {
+        let set = sets[pc]
+        if set.negated or set.specials.length() > 0 then { return false }
+        let base = pc << 8
+        let mutable c = 0
+        while c < 256 {
+            if flat[base + c] then {
+                if not regex_prefix_collect(pc + 1, depth + 1, target, (key << 8) | c, ops, firsts, seconds, sets, flat, flat_len, keys, budget) then {
+                    return false
+                }
+            }
+            c += 1
+        }
+        return true
+    }
+    if op == REGEX_OP_SPLIT then {
+        if not regex_prefix_collect(firsts[pc], depth, target, key, ops, firsts, seconds, sets, flat, flat_len, keys, budget) then {
+            return false
+        }
+        return regex_prefix_collect(seconds[pc], depth, target, key, ops, firsts, seconds, sets, flat, flat_len, keys, budget)
+    }
+    if op == REGEX_OP_JUMP then {
+        return regex_prefix_collect(firsts[pc], depth, target, key, ops, firsts, seconds, sets, flat, flat_len, keys, budget)
+    }
+    if op == REGEX_OP_STAR or op == REGEX_OP_MATCH then {
+        return false
+    }
+    return regex_prefix_collect(pc + 1, depth, target, key, ops, firsts, seconds, sets, flat, flat_len, keys, budget)
+}
+
+function regex_build_prefix_filter(ops: [integer], firsts: [integer], seconds: [integer], sets: [RegexSet], flat: [boolean], flat_len: integer) -> RegexPrefixFilter {
+    let mutable result = RegexPrefixFilter(len: 0, bits: [])
+    let nops = ops.length()
+    let mutable seen: [boolean] = []
+    let mutable si = 0
+    while si < nops * 5 {
+        seen.push(false)
+        si += 1
+    }
+    let min_len = regex_prefix_min_len_dfs(0, 0, ops, firsts, seconds, seen, 5)
+    let mutable k = min_len
+    if k > 4 then { k = 4 }
+    if k < 3 then { return result }
+    let mutable keys: [integer] = []
+    let mutable budget: [integer] = [4096]
+    if regex_prefix_collect(0, 0, k, 0, ops, firsts, seconds, sets, flat, flat_len, keys, budget) and keys.length() > 0 then {
+        let mutable bits: [integer] = []
+        let mutable bi = 0
+        while bi < 1024 {
+            bits.push(0)
+            bi += 1
+        }
+        let mutable ki = 0
+        while ki < keys.length() {
+            let kk = keys[ki]
+            let h = ((kk >> 16) ^ kk) & 65535
+            let widx = h >> 6
+            bits[widx] = bits[widx] | (1 << (h & 63))
+            ki += 1
+        }
+        result = RegexPrefixFilter(len: k, bits: bits)
+    }
+    return result
 }
 
 function regex_compile(pattern: string) -> RegexProgram {
@@ -1319,7 +1448,7 @@ function regex_compile(pattern: string) -> RegexProgram {
     let first = regex_node_first(parsed.node)
     let mutable ops: [integer] = []
     let mutable sets: [RegexSet] = []
-    let mutable tables: [[boolean]] = []
+    let mutable flat: [boolean] = []
     let mutable firsts: [integer] = []
     let mutable seconds: [integer] = []
     let mutable loop_ids: [integer] = []
@@ -1328,14 +1457,42 @@ function regex_compile(pattern: string) -> RegexProgram {
         let inst = mut_comp.insts[i]
         ops.push(inst.op)
         sets.push(inst.set)
-        tables.push(inst.set.table)
+        regex_append_table(flat, inst.set.table)
         firsts.push(inst.first)
         seconds.push(inst.second)
         loop_ids.push(inst.loop_id)
         i += 1
     }
-    let pair_result = regex_build_pair_table(ops, firsts, seconds, tables)
+    let flat_len = mut_comp.insts.length()
+    let pair_result = regex_build_pair_table(ops, firsts, seconds, flat, flat_len)
     let pair_ok = pair_result.ok and not first.nullable
+    let mutable pair_bool: [boolean] = []
+    let mutable prefix_filter = RegexPrefixFilter(len: 0, bits: [])
+    if pair_ok then {
+        let mutable pb: [boolean] = []
+        let mutable z = 0
+        while z < 65536 {
+            pb.push(false)
+            z += 1
+        }
+        let mutable wi = 0
+        while wi < 1024 {
+            let w = pair_result.words[wi]
+            if w != 0 then {
+                let rowbase = wi << 6
+                let mutable b = 0
+                while b < 64 {
+                    if ((w >> b) & 1) == 1 then {
+                        pb[rowbase | b] = true
+                    }
+                    b += 1
+                }
+            }
+            wi += 1
+        }
+        pair_bool = pb
+        prefix_filter = regex_build_prefix_filter(ops, firsts, seconds, sets, flat, flat_len)
+    }
     return RegexProgram(
         insts: mut_comp.insts,
         first_table: first.table,
@@ -1344,12 +1501,16 @@ function regex_compile(pattern: string) -> RegexProgram {
         loop_count: mut_comp.next_loop,
         ops: ops,
         sets: sets,
-        tables: tables,
+        flat_tables: flat,
+        flat_tables_len: flat_len,
         first: firsts,
         second: seconds,
         loop_id: loop_ids,
         pair_ok: pair_ok,
         pair: pair_result.words,
+        pair_bool: pair_bool,
+        prefix_len: prefix_filter.len,
+        prefix_bits: prefix_filter.bits,
     )
 }
 
@@ -1370,13 +1531,75 @@ function regex_new_scratch(program: RegexProgram) -> RegexScratch {
     )
 }
 
+function regex_match_cold_step(program: RegexProgram, op: integer, pc: integer, pos: integer, text: string, text_length: integer, mutable scratch: RegexScratch) -> boolean {
+    if op == REGEX_OP_BOL then {
+        return pos == 0
+    }
+    if op == REGEX_OP_EOL then {
+        return pos == text_length
+    }
+    if op == REGEX_OP_MBOL then {
+        if pos == 0 then { return true }
+        return text[pos - 1] == '\n'
+    }
+    if op == REGEX_OP_MEOL then {
+        if pos == text_length then { return true }
+        return text[pos] == '\n'
+    }
+    if op == REGEX_OP_WORD_BOUNDARY or op == REGEX_OP_NO_WORD_BOUNDARY then {
+        let mutable before = false
+        let mutable after = false
+        if pos > 0 then {
+            let c = text[pos - 1] as integer
+            before = (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95
+        }
+        if pos < text_length then {
+            let c = text[pos] as integer
+            after = (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95
+        }
+        let boundary = before != after
+        if op == REGEX_OP_WORD_BOUNDARY then {
+            return boundary
+        }
+        return not boundary
+    }
+    if op == REGEX_OP_MARK then {
+        let loop_ids = program.loop_id
+        let lid = loop_ids[pc]
+        let mutable loop_pos = scratch.loop_pos
+        let mutable mut_trail = scratch.trail
+        let mutable tl = scratch.trail_len
+        let tbase = tl * 2
+        if tbase + 1 >= mut_trail.length() then {
+            let mutable need = mut_trail.length() * 2
+            if need < tbase + 2 then {
+                need = tbase + 2
+            }
+            while mut_trail.length() < need {
+                mut_trail.push(0)
+            }
+        }
+        mut_trail[tbase] = lid
+        mut_trail[tbase + 1] = loop_pos[lid]
+        tl += 1
+        loop_pos[lid] = pos
+        scratch.trail_len = tl
+        return true
+    }
+    if op == REGEX_OP_CHECK then {
+        let loop_ids = program.loop_id
+        return pos != scratch.loop_pos[loop_ids[pc]]
+    }
+    return false
+}
+
 function regex_match_from(program: RegexProgram, start_pos: integer, text: string, text_length: integer, mutable scratch: RegexScratch) -> integer {
     let ops = program.ops
     let firsts = program.first
     let seconds = program.second
-    let loop_ids = program.loop_id
     let sets = program.sets
-    let tables = program.tables
+    let flat = program.flat_tables
+    let flat_len = program.flat_tables_len
     let mutable loop_pos = scratch.loop_pos
     let mutable stack = scratch.stack
     let mutable mut_trail = scratch.trail
@@ -1387,6 +1610,16 @@ function regex_match_from(program: RegexProgram, start_pos: integer, text: strin
         loop_pos[trial] = mut_trail[tl * 2 + 1]
     }
     scratch.trail_len = 0
+    // Pre-size the backtracking stack and trail arrays once so the hot loop
+    // below uses indexed stores rather than push calls (push is a method
+    // call that invalidates the compiler's list caches for the whole function,
+    // which would turn every table read below into a bounds-checked slow path).
+    while stack.length() < 128 {
+        stack.push(0)
+    }
+    while mut_trail.length() < 64 {
+        mut_trail.push(0)
+    }
     let mutable sp = 0
     let mutable pc = 0
     let mutable pos = start_pos
@@ -1402,7 +1635,7 @@ function regex_match_from(program: RegexProgram, start_pos: integer, text: strin
                     let code = text[pos] as integer
                     let mutable matched = false
                     if code >= 0 and code < 256 then {
-                        matched = tables[pc][code]
+                        matched = flat[(pc << 8) + code]
                     } else {
                         matched = regex_set_matches(sets[pc], code)
                     }
@@ -1416,7 +1649,7 @@ function regex_match_from(program: RegexProgram, start_pos: integer, text: strin
                     failed = true
                 }
             } else if op == REGEX_OP_STAR then {
-                let table = tables[pc]
+                let table_base = pc << 8
                 let set = sets[pc]
                 let run_start = pos
                 let mutable run_end = pos
@@ -1424,7 +1657,7 @@ function regex_match_from(program: RegexProgram, start_pos: integer, text: strin
                     let code = text[run_end] as integer
                     let mutable matched = false
                     if code >= 0 and code < 256 then {
-                        matched = table[code]
+                        matched = flat[table_base + code]
                     } else {
                         matched = regex_set_matches(set, code)
                     }
@@ -1435,96 +1668,53 @@ function regex_match_from(program: RegexProgram, start_pos: integer, text: strin
                 }
                 if run_end > run_start then {
                     let base = sp * 5
-                    if base + 4 < stack.length() then {
-                        stack[base] = 1
-                        stack[base + 1] = pc + 1
-                        stack[base + 2] = run_end - 1
-                        stack[base + 3] = run_start
-                        stack[base + 4] = tl
-                    } else {
-                        stack.push(1)
-                        stack.push(pc + 1)
-                        stack.push(run_end - 1)
-                        stack.push(run_start)
-                        stack.push(tl)
+                    if base + 4 >= stack.length() then {
+                        let mutable need = stack.length() * 2
+                        if need < base + 5 then {
+                            need = base + 5
+                        }
+                        while stack.length() < need {
+                            stack.push(0)
+                        }
                     }
+                    stack[base] = 1
+                    stack[base + 1] = pc + 1
+                    stack[base + 2] = run_end - 1
+                    stack[base + 3] = run_start
+                    stack[base + 4] = tl
                     sp += 1
                 }
                 pos = run_end
                 pc += 1
             } else if op == REGEX_OP_SPLIT then {
                 let base = sp * 5
-                if base + 4 < stack.length() then {
-                    stack[base] = 0
-                    stack[base + 1] = seconds[pc]
-                    stack[base + 2] = pos
-                    stack[base + 3] = 0
-                    stack[base + 4] = tl
-                } else {
-                    stack.push(0)
-                    stack.push(seconds[pc])
-                    stack.push(pos)
-                    stack.push(0)
-                    stack.push(tl)
+                if base + 4 >= stack.length() then {
+                    let mutable need = stack.length() * 2
+                    if need < base + 5 then {
+                        need = base + 5
+                    }
+                    while stack.length() < need {
+                        stack.push(0)
+                    }
                 }
+                stack[base] = 0
+                stack[base + 1] = seconds[pc]
+                stack[base + 2] = pos
+                stack[base + 3] = 0
+                stack[base + 4] = tl
                 sp += 1
                 pc = firsts[pc]
             } else if op == REGEX_OP_JUMP then {
                 pc = firsts[pc]
-            } else if op == REGEX_OP_BOL then {
-                if pos == 0 then {
-                    pc += 1
-                } else {
-                    failed = true
-                }
-            } else if op == REGEX_OP_EOL then {
-                if pos == text_length then {
-                    pc += 1
-                } else {
-                    failed = true
-                }
-            } else if op == REGEX_OP_MBOL then {
-                if pos == 0 or text[pos - 1] == '\n' then { pc += 1 } else { failed = true }
-            } else if op == REGEX_OP_MEOL then {
-                if pos == text_length or text[pos] == '\n' then { pc += 1 } else { failed = true }
-            } else if op == REGEX_OP_WORD_BOUNDARY or op == REGEX_OP_NO_WORD_BOUNDARY then {
-                let mutable before = false
-                let mutable after = false
-                if pos > 0 then {
-                    let c = text[pos - 1] as integer
-                    before = (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95
-                }
-                if pos < text_length then {
-                    let c = text[pos] as integer
-                    after = (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95
-                }
-                let boundary = before != after
-                if (op == REGEX_OP_WORD_BOUNDARY and boundary) or (op == REGEX_OP_NO_WORD_BOUNDARY and not boundary) then {
-                    pc += 1
-                } else {
-                    failed = true
-                }
-            } else if op == REGEX_OP_MARK then {
-                let lid = loop_ids[pc]
-                let tbase = tl * 2
-                if tbase + 1 < mut_trail.length() then {
-                    mut_trail[tbase] = lid
-                    mut_trail[tbase + 1] = loop_pos[lid]
-                } else {
-                    mut_trail.push(lid)
-                    mut_trail.push(loop_pos[lid])
-                }
-                tl += 1
-                loop_pos[lid] = pos
-                pc += 1
-            } else if op == REGEX_OP_CHECK then {
-                if pos == loop_pos[loop_ids[pc]] then {
-                    failed = true
-                } else {
-                    pc += 1
-                }
             } else {
-                failed = true
+                scratch.trail_len = tl
+                let stepped = regex_match_cold_step(program, op, pc, pos, text, text_length, scratch)
+                tl = scratch.trail_len
+                if stepped then {
+                    pc += 1
+                } else {
+                    failed = true
+                }
             }
         }
         let mutable found = false
@@ -1583,52 +1773,124 @@ function regex_should_try(program: RegexProgram, text: string, text_length: inte
     return program.first_any
 }
 
-function regex_find_from(program: RegexProgram, text: string, text_length: integer, start: integer, mutable scratch: RegexScratch) -> RegexFind {
+function regex_prefilter_find(program: RegexProgram, text: string, text_length: integer, start: integer) -> integer {
+    let nullable = program.nullable
+    if nullable then {
+        if start < 0 then { return 0 }
+        return start
+    }
+    let first_table = program.first_table
+    let first_any = program.first_any
+    let use_pairs = program.pair_ok
+    let pair_bool = program.pair_bool
+    let prefix_len = program.prefix_len
+    let prefix_bits = program.prefix_bits
+    let mutable pos = start
+    if pos < 0 then { pos = 0 }
+    if use_pairs then {
+        let mutable found = -1
+        if pos + 1 < text_length then {
+            let mutable c1 = text[pos] as integer
+            while pos + 1 < text_length {
+                let c2 = text[pos + 1] as integer
+                if c1 < 256 and c2 < 256 then {
+                    if pair_bool[(c1 << 8) | c2] then {
+                        let mutable ok = true
+                        if prefix_len >= 3 then {
+                            if prefix_len == 3 then {
+                                if pos + 2 >= text_length then { ok = false } else {
+                                    let c3 = text[pos + 2] as integer
+                                    if c3 < 256 then {
+                                        let key = (c1 << 16) | (c2 << 8) | c3
+                                        let h = ((key >> 16) ^ key) & 65535
+                                        if ((prefix_bits[h >> 6] >> (h & 63)) & 1) != 1 then { ok = false }
+                                    } else { ok = false }
+                                }
+                            } else {
+                                if pos + 3 >= text_length then { ok = false } else {
+                                    let c3 = text[pos + 2] as integer
+                                    let c4 = text[pos + 3] as integer
+                                    if c3 < 256 and c4 < 256 then {
+                                        let key = (c1 << 24) | (c2 << 16) | (c3 << 8) | c4
+                                        let h = ((key >> 16) ^ key) & 65535
+                                        if ((prefix_bits[h >> 6] >> (h & 63)) & 1) != 1 then { ok = false }
+                                    } else { ok = false }
+                                }
+                            }
+                        }
+                        if ok then {
+                            found = pos
+                            break
+                        }
+                    }
+                } else if c1 < 256 then {
+                    if first_table[c1] then {
+                        found = pos
+                        break
+                    }
+                } else if first_any then {
+                    found = pos
+                    break
+                }
+                pos += 1
+                c1 = c2
+            }
+        }
+        return found
+    }
+    let mutable found = -1
+    while pos < text_length {
+        let code = text[pos] as integer
+        if code < 256 then {
+            if first_table[code] then {
+                found = pos
+                break
+            }
+        } else if first_any then {
+            found = pos
+            break
+        }
+        pos += 1
+    }
+    return found
+}
+
+function regex_find_packed(program: RegexProgram, text: string, text_length: integer, start: integer, mutable scratch: RegexScratch) -> integer {
+    let nullable = program.nullable
     let mutable pos = start
     if pos < 0 then {
         pos = 0
     }
-    let first_table = program.first_table
-    let has_first_table = not program.nullable
-    let first_any = program.first_any
-    let use_pairs = program.pair_ok
-    let pair_words = program.pair
-    while pos <= text_length {
-        let mutable attempt = not has_first_table
-        if use_pairs then {
-            if pos + 1 < text_length then {
-                let c1 = text[pos] as integer
-                let c2 = text[pos + 1] as integer
-                if c1 >= 0 and c1 < 256 and c2 >= 0 and c2 < 256 then {
-                    let word = pair_words[(c1 << 2) + (c2 >> 6)]
-                    attempt = ((word >> (c2 & 63)) & 1) == 1
-                } else if has_first_table then {
-                    if c1 >= 0 and c1 < 256 then {
-                        attempt = first_table[c1]
-                    } else {
-                        attempt = first_any
-                    }
-                }
-            } else {
-                attempt = false
-            }
-        } else if has_first_table and pos < text_length then {
-            let code = text[pos] as integer
-            if code >= 0 and code < 256 then {
-                attempt = first_table[code]
-            } else {
-                attempt = first_any
-            }
-        }
-        if attempt then {
+    if nullable then {
+        while pos <= text_length {
             let end = regex_match_from(program, pos, text, text_length, scratch)
             if end >= 0 then {
-                return RegexFind(found: true, start: pos, end: end)
+                return (pos << 32) | end
             }
+            pos += 1
         }
-        pos += 1
+        return -1
     }
-    return RegexFind(found: false, start: -1, end: -1)
+    while pos <= text_length {
+        let candidate = regex_prefilter_find(program, text, text_length, pos)
+        if candidate < 0 then {
+            return -1
+        }
+        let end = regex_match_from(program, candidate, text, text_length, scratch)
+        if end >= 0 then {
+            return (candidate << 32) | end
+        }
+        pos = candidate + 1
+    }
+    return -1
+}
+
+function regex_find_from(program: RegexProgram, text: string, text_length: integer, start: integer, mutable scratch: RegexScratch) -> RegexFind {
+    let packed = regex_find_packed(program, text, text_length, start, scratch)
+    if packed < 0 then {
+        return RegexFind(found: false, start: -1, end: -1)
+    }
+    return RegexFind(found: true, start: packed >> 32, end: packed & 4294967295)
 }
 
 function regex_find(pattern: string, text: string, start_index: integer) -> RegexFind {
@@ -1649,15 +1911,17 @@ function regex_count(pattern: string, text: string) -> integer {
     let mutable count = 0
     let mutable pos = 0
     while pos <= text_length {
-        let found = regex_find_from(program, text, text_length, pos, scratch)
-        if not found.found then {
+        let packed = regex_find_packed(program, text, text_length, pos, scratch)
+        if packed < 0 then {
             break
         }
         count += 1
-        if found.end > found.start then {
-            pos = found.end
+        let found_start = packed >> 32
+        let found_end = packed & 4294967295
+        if found_end > found_start then {
+            pos = found_end
         } else {
-            pos = found.start + 1
+            pos = found_start + 1
         }
     }
     return count
@@ -1671,20 +1935,22 @@ function regex_replace(pattern: string, text: string, replacement: string) -> st
     let mutable pos = 0
     let mutable last = 0
     while pos <= text_length {
-        let found = regex_find_from(program, text, text_length, pos, scratch)
-        if not found.found then {
+        let packed = regex_find_packed(program, text, text_length, pos, scratch)
+        if packed < 0 then {
             break
         }
-        if found.start > last then {
-            out.append(text[from last until found.start])
+        let found_start = packed >> 32
+        let found_end = packed & 4294967295
+        if found_start > last then {
+            out.append(text[from last until found_start])
         }
         out.append(replacement)
-        if found.end > found.start then {
-            last = found.end
-            pos = found.end
+        if found_end > found_start then {
+            last = found_end
+            pos = found_end
         } else {
-            last = found.start
-            pos = found.start + 1
+            last = found_start
+            pos = found_start + 1
         }
     }
     if last < text_length then {
@@ -1702,15 +1968,17 @@ function regex_find_all(pattern: string, text: string) -> [RegexFind] {
     let mutable out: [RegexFind] = []
     let mutable pos = 0
     while pos <= text_length {
-        let found = regex_find_from(program, text, text_length, pos, scratch)
-        if not found.found then {
+        let packed = regex_find_packed(program, text, text_length, pos, scratch)
+        if packed < 0 then {
             break
         }
-        out.push(found)
-        if found.end > found.start then {
-            pos = found.end
+        let found_start = packed >> 32
+        let found_end = packed & 4294967295
+        out.push(RegexFind(found: true, start: found_start, end: found_end))
+        if found_end > found_start then {
+            pos = found_end
         } else {
-            pos = found.start + 1
+            pos = found_start + 1
         }
     }
     return out
@@ -1732,21 +2000,23 @@ function regex_split(pattern: string, text: string) -> [string] {
     let mutable pos = 0
     let mutable last = 0
     while pos <= text_length {
-        let found = regex_find_from(program, text, text_length, pos, scratch)
-        if not found.found then {
+        let packed = regex_find_packed(program, text, text_length, pos, scratch)
+        if packed < 0 then {
             break
         }
-        if found.start > last then {
-            parts.push(text[from last until found.start])
+        let found_start = packed >> 32
+        let found_end = packed & 4294967295
+        if found_start > last then {
+            parts.push(text[from last until found_start])
         } else {
             parts.push("")
         }
-        if found.end > found.start then {
-            last = found.end
-            pos = found.end
+        if found_end > found_start then {
+            last = found_end
+            pos = found_end
         } else {
-            last = found.start
-            pos = found.start + 1
+            last = found_start
+            pos = found_start + 1
         }
     }
     if last <= text_length then {

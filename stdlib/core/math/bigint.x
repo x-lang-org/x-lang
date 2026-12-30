@@ -775,6 +775,30 @@ function bigint_mag_div_limb(a: [integer], divisor: integer) -> BigIntLimbDivisi
     return BigIntLimbDivision(quotient: quotient, remainder: remainder)
 }
 
+// Grows or shrinks dst to exactly `need` limbs by pushing zero limbs or
+// popping excess ones at the end, so the following indexed writes stay in
+// range without per-limb push calls.
+function bigint_fit_limbs(mutable dst: [integer], need: integer) {
+    while dst.length() > need {
+        dst.pop()
+    }
+    while dst.length() < need {
+        dst.push(0)
+    }
+}
+
+// Sets dst to the single limb `value`.
+function bigint_set_single_limb(mutable dst: [integer], value: integer) {
+    while dst.length() > 1 {
+        dst.pop()
+    }
+    if dst.length() == 0 then {
+        dst.push(value)
+    } else {
+        dst[0] = value
+    }
+}
+
 // Reusable scratch limb lists for Knuth algorithm D.  The runtime serializes
 // X code under its global lock and divmod never blocks or calls back into X,
 // so a single pair of scratch lists is safe to share across calls; clear()
@@ -804,45 +828,32 @@ function bigint_mag_divmod_into(mutable q_out: [integer], mutable r_out: [intege
     let u_length = u.length()
     let v_length = v.length()
     if v_length == 1 and v[0] == 0 then {
-        q_out.clear()
-        q_out.push(0)
-        r_out.clear()
-        r_out.push(0)
+        bigint_set_single_limb(q_out, 0)
+        bigint_set_single_limb(r_out, 0)
         return
     }
     if v_length == 1 then {
         let divisor = v[0]
         // Long division produces quotient limbs from the most significant
-        // down; push them in that order and reverse in place.
-        q_out.clear()
+        // down; write them straight into their final positions.  Reading u[i]
+        // before writing q_out[i] keeps q_out aliasing u safe.
+        bigint_fit_limbs(q_out, u_length)
         let mutable remainder = 0
         let mutable i = u_length - 1
         while i >= 0 {
             let current = remainder * base_value + u[i]
             let q = current / divisor
-            q_out.push(q)
+            q_out[i] = q
             remainder = current - q * divisor
             i -= 1
         }
-        let qn = q_out.length()
-        let mutable lo = 0
-        let mutable hi = qn - 1
-        while lo < hi {
-            let tmp = q_out[lo]
-            q_out[lo] = q_out[hi]
-            q_out[hi] = tmp
-            lo += 1
-            hi -= 1
-        }
         bigint_trim_limbs(q_out)
-        r_out.clear()
-        r_out.push(remainder)
+        bigint_set_single_limb(r_out, remainder)
         return
     }
     if bigint_mag_compare(u, v) < 0 then {
-        q_out.clear()
-        q_out.push(0)
         bigint_copy_limbs_into(r_out, u)
+        bigint_set_single_limb(q_out, 0)
         return
     }
     let n = v_length
@@ -851,18 +862,25 @@ function bigint_mag_divmod_into(mutable q_out: [integer], mutable r_out: [intege
     let scale = base_value / (vn_top + 1)
     let mutable un = bigint_scratch_un()
     let mutable vn = bigint_scratch_vn()
-    un.clear()
-    vn.clear()
+    // Grow the scratch buffers once up front (they are never cleared, so
+    // steady-state calls only overwrite the active prefix); the loops below
+    // use indexed stores (inline typed-list writes) instead of push calls.
+    while un.length() < u_length + 1 {
+        un.push(0)
+    }
+    while vn.length() < n {
+        vn.push(0)
+    }
     if scale == 1 then {
         let mutable i = 0
         while i < u_length {
-            un.push(u[i])
+            un[i] = u[i]
             i += 1
         }
-        un.push(0)
+        un[u_length] = 0
         i = 0
         while i < n {
-            vn.push(v[i])
+            vn[i] = v[i]
             i += 1
         }
     } else {
@@ -872,41 +890,27 @@ function bigint_mag_divmod_into(mutable q_out: [integer], mutable r_out: [intege
             let product = u[i] * scale + carry
             let q = product / base_value
             carry = q
-            un.push(product - q * base_value)
+            un[i] = product - q * base_value
             i += 1
         }
-        while carry > 0 {
-            let q = carry / base_value
-            un.push(carry - q * base_value)
-            carry = q
-        }
+        un[u_length] = carry
         carry = 0
         i = 0
         while i < n {
             let product = v[i] * scale + carry
             let q = product / base_value
             carry = q
-            vn.push(product - q * base_value)
+            vn[i] = product - q * base_value
             i += 1
         }
-        while carry > 0 {
-            let q = carry / base_value
-            vn.push(carry - q * base_value)
-            carry = q
-        }
-    }
-    while un.length() < n + m + 1 {
-        un.push(0)
     }
     let vn_last = vn[n - 1]
     let vn_prev = vn[n - 2]
     let len_v = n
+    bigint_fit_limbs(q_out, m + 1)
     let mutable j = m
     let mutable qhat = 0
     let mutable rhat = 0
-    // Quotient limbs are produced from the most significant down; push them
-    // and reverse at the end (no zero-fill pass).
-    q_out.clear()
     while j >= 0 {
         let jn = j + n
         let numerator = un[jn] * base_value + un[jn - 1]
@@ -934,28 +938,28 @@ function bigint_mag_divmod_into(mutable q_out: [integer], mutable r_out: [intege
         }
         let mutable borrow = 0
         let mutable i = 0
-        let mutable vj = 0
+        let mutable idx = j
         while i < len_v {
             let product = qhat * vn[i] + borrow
             let q = product / base_value
             let subtract = product - q * base_value
             borrow = q
-            let idx = j + i
-            vj = un[idx] - subtract
+            let mutable vj = un[idx] - subtract
             if vj < 0 then {
                 vj += base_value
                 borrow += 1
             }
             un[idx] = vj
             i += 1
+            idx += 1
         }
-        let mutable top = un[jn] - borrow
+        let top = un[jn] - borrow
         if top < 0 then {
             qhat -= 1
             let mutable carry = 0
             i = 0
+            idx = j
             while i < len_v {
-                let idx = j + i
                 let mutable sum = un[idx] + vn[i] + carry
                 if sum >= base_value then {
                     sum -= base_value
@@ -965,30 +969,21 @@ function bigint_mag_divmod_into(mutable q_out: [integer], mutable r_out: [intege
                 }
                 un[idx] = sum
                 i += 1
+                idx += 1
             }
             un[jn] = top + carry
         } else {
             un[jn] = top
         }
-        q_out.push(qhat)
+        q_out[j] = qhat
         j -= 1
-    }
-    let qn = q_out.length()
-    let mutable lo = 0
-    let mutable hi = qn - 1
-    while lo < hi {
-        let tmp = q_out[lo]
-        q_out[lo] = q_out[hi]
-        q_out[hi] = tmp
-        lo += 1
-        hi -= 1
     }
     bigint_trim_limbs(q_out)
     // Remainder: the low n limbs of un, divided by scale when scaled.
-    r_out.clear()
+    bigint_fit_limbs(r_out, n)
     let mutable ri = 0
     while ri < n {
-        r_out.push(un[ri])
+        r_out[ri] = un[ri]
         ri += 1
     }
     if scale != 1 then {
