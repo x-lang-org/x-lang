@@ -480,6 +480,14 @@ constant STAGE1_NATIVE_GC_ALLOC_BYTES = 20971520
 constant STAGE1_NATIVE_GC_THRESHOLD = 1048576
 // Record field count guard (matches stage1_native_gc max count for refs).
 constant STAGE1_NATIVE_GC_MAX_COUNT_REFS = 33554432
+constant STAGE1_NATIVE_GC_ENV_HELPER = "__x_native_gc_env_init"
+constant STAGE1_NATIVE_GC_GREENTEA_HELPER = "__x_native_gc_greentea_scan"
+constant STAGE1_NATIVE_GC_MODE_OFFSET = 216
+constant STAGE1_NATIVE_GC_ZGC_EPOCH_OFFSET = 224
+constant STAGE1_NATIVE_GC_DATAS_BUDGET_OFFSET = 232
+constant STAGE1_NATIVE_GC_DATAS_LAST_OFFSET = 240
+constant STAGE1_NATIVE_GC_GT_PAGES_OFFSET = 248
+constant STAGE1_NATIVE_GC_ZGC_RELOCATED_OFFSET = 184
 
 // Internal branch labels used by guarded div/rem/shift sequences are
 // allocated in a reserved negative range and filtered out of the public
@@ -932,6 +940,19 @@ function stage1_native_globals_size(program: Stage1XirProgram) -> integer {
     return program.globals.length() * 8
 }
 
+function stage1_native_gc_mode_from_globals(globals: [string]) -> integer {
+    let mutable i = 0
+    while i < globals.length() {
+        let g = globals[i]
+        if g == "__x_gc_default_mode_1" or g == "__x_gc_default_mode_zgc" then { return 1 }
+        if g == "__x_gc_default_mode_2" or g == "__x_gc_default_mode_greentea" then { return 2 }
+        if g == "__x_gc_default_mode_3" or g == "__x_gc_default_mode_datas" then { return 3 }
+        if g == "__x_gc_default_mode_0" or g == "__x_gc_default_mode_lxr" then { return 0 }
+        i += 1
+    }
+    return 0
+}
+
 function stage1_native_globals_data(program: Stage1XirProgram) -> Bytes {
     let size = stage1_native_globals_size(program)
     let mutable out = bytes.new(size)
@@ -939,6 +960,24 @@ function stage1_native_globals_data(program: Stage1XirProgram) -> Bytes {
     while i < size {
         bytes.append(out, 0)
         i += 1
+    }
+    let mutable gi = 0
+    while gi < program.globals.length() {
+        let g = program.globals[gi]
+        let mutable label = ""
+        if g == "__x_gc_default_mode_0" or g == "__x_gc_default_mode_lxr" then { label = "lxr" }
+        else if g == "__x_gc_default_mode_1" or g == "__x_gc_default_mode_zgc" then { label = "zgc" }
+        else if g == "__x_gc_default_mode_2" or g == "__x_gc_default_mode_greentea" then { label = "greentea" }
+        else if g == "__x_gc_default_mode_3" or g == "__x_gc_default_mode_datas" then { label = "datas" }
+        if label.length() > 0 then {
+            let data = bytes.from_string(label)
+            let mutable k = 0
+            while k < bytes.length(data) and k < 8 {
+                bytes.set(out, gi * 8 + k, bytes.at(data, k))
+                k += 1
+            }
+        }
+        gi += 1
     }
     return out
 }
@@ -1924,6 +1963,40 @@ function stage1_native_formula_actual(f: Stage1NativeStringFormula, summary: Sta
     return false
 }
 
+function stage1_native_closure_target_flags(
+    functions: [Stage1XirFunc],
+    init_body: [Stage1XirInstr]) -> [boolean] {
+    let mutable flags = stage1_native_bool_slots(functions.length())
+    let mutable fi = 0
+    while fi < functions.length() {
+        let body = functions[fi].xbody
+        let mutable ii = 0
+        while ii < body.length() {
+            when body[ii] is {
+                Stage1XirInstr.i_make_closure(payload: p) => {
+                    let ci = stage1_native_find_xir_func_index(functions, p.name)
+                    if ci >= 0 and ci < flags.length() then { flags[ci] = true }
+                }
+                _ => { }
+            }
+            ii += 1
+        }
+        fi += 1
+    }
+    let mutable bi = 0
+    while bi < init_body.length() {
+        when init_body[bi] is {
+            Stage1XirInstr.i_make_closure(payload: p) => {
+                let ci = stage1_native_find_xir_func_index(functions, p.name)
+                if ci >= 0 and ci < flags.length() then { flags[ci] = true }
+            }
+            _ => { }
+        }
+        bi += 1
+    }
+    return flags
+}
+
 function stage1_native_analyze_string_sigs(
     functions: [Stage1XirFunc],
     init_body: [Stage1XirInstr],
@@ -1956,6 +2029,7 @@ function stage1_native_analyze_string_sigs(
             nsm_ret: stage1_native_formula_zero()))
         i += 1
     }
+    let closure_target_flags = stage1_native_closure_target_flags(functions, init_body)
     let total_record_fields = stage1_native_record_field_count(records)
     let mutable field_strings: [boolean] = []
     i = 0
@@ -2178,14 +2252,20 @@ function stage1_native_analyze_string_sigs(
                         }
                         let mutable ci2 = 0
                         while ci2 < summaries.length() {
-                            let applied = stage1_native_formula_apply(summaries[ci2].nsm_ret, argv, argl)
-                            new_val = stage1_native_formula_merge(new_val, applied)
+                            if ci2 < closure_target_flags.length() and closure_target_flags[ci2] then {
+                                let applied = stage1_native_formula_apply(summaries[ci2].nsm_ret, argv, argl)
+                                new_val = stage1_native_formula_merge(new_val, applied)
+                            }
                             ci2 += 1
                         }
                     }
                     _ => { }
                 }
                 if dst >= 0 and dst < nslots then {
+                    if stage1_native_kind_is_known_value(stage1_native_kind_at(fn.xslot_kinds, dst)) then {
+                        new_val = stage1_native_formula_zero()
+                        new_list = stage1_native_formula_zero()
+                    }
                     vals[dst] = new_val
                     lists[dst] = new_list
                 }
@@ -2207,6 +2287,9 @@ function stage1_native_analyze_string_sigs(
                     _ => { }
                 }
                 bi += 1
+            }
+            if stage1_native_kind_is_known_value(fn.xret_kind) then {
+                ret_f = stage1_native_formula_zero()
             }
             let old = summaries[fi].nsm_ret
             if not stage1_native_formula_equal(old, ret_f) then {
@@ -4567,7 +4650,10 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
                             aj += 1
                         }
                         let rf = stage1_native_formula_apply(sig2.nfs_ret_formula, argv, argl)
-                        let ret_str = stage1_native_formula_may(rf)
+                        let mutable ret_str = stage1_native_formula_may(rf)
+                        if stage1_native_kind_is_known_value(stage1_native_kind_at(b.nb_kinds, p.dst)) or stage1_native_kind_is_known_value(sig2.nfs_ret_kind) then {
+                            ret_str = false
+                        }
                         if p.dst >= 0 and p.dst < b.nb_nslots then {
                             b.nb_string_slots[p.dst] = ret_str
                             b.nb_list_string_slots[p.dst] = false
@@ -5012,9 +5098,12 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             }
             let mutable result_formula = stage1_native_formula_zero()
             let mutable ci = 0
-            while ci < b.nb_sigs.length() {
-                let applied = stage1_native_formula_apply(b.nb_sigs[ci].nfs_ret_formula, argv, argl)
-                result_formula = stage1_native_formula_merge(result_formula, applied)
+            while ci < b.nb_closure_targets.length() {
+                let target_idx = b.nb_closure_targets[ci]
+                if target_idx >= 0 and target_idx < b.nb_sigs.length() then {
+                    let applied = stage1_native_formula_apply(b.nb_sigs[target_idx].nfs_ret_formula, argv, argl)
+                    result_formula = stage1_native_formula_merge(result_formula, applied)
+                }
                 ci += 1
             }
             let merge = stage1_native_new_internal_label(b)
@@ -5033,20 +5122,21 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
                     let nparams = sig.nfs_param_kinds.length()
                     let ncap = nparams - nargs
                     if ncap < 0 or nparams > 4 then {
-                        stage1_native_fail("closure call arity mismatch for target `" + sig.nfs_name + "` in function `" + b.nb_func + "`")
-                    }
-                    let mutable pi = 0
-                    while pi < nparams {
-                        let reg = stage1_native_param_reg(b.nb_target, pi)
-                        if pi < ncap then {
-                            stage1_native_emit_mov_r64_base_disp(b, reg, 10, 8 * (1 + pi))
-                        } else {
-                            stage1_native_emit_load_slot(b, p.args[pi - ncap].slot, reg)
+                        stage1_native_emit_jmp_to(b, trap)
+                    } else {
+                        let mutable pi = 0
+                        while pi < nparams {
+                            let reg = stage1_native_param_reg(b.nb_target, pi)
+                            if pi < ncap then {
+                                stage1_native_emit_mov_r64_base_disp(b, reg, 10, 8 * (1 + pi))
+                            } else {
+                                stage1_native_emit_load_slot(b, p.args[pi - ncap].slot, reg)
+                            }
+                            pi += 1
                         }
-                        pi += 1
+                        stage1_native_emit_call_named(b, sig.nfs_name)
+                        stage1_native_emit_jmp_to(b, merge)
                     }
-                    stage1_native_emit_call_named(b, sig.nfs_name)
-                    stage1_native_emit_jmp_to(b, merge)
                 }
                 stage1_native_define_internal_label(b, next)
                 ti += 1
@@ -5057,7 +5147,10 @@ function stage1_native_lower_instr(mutable b: Stage1NativeBuilder, instr: Stage1
             stage1_native_emit_alu_rr(b, 0x31, 0, 0)
             stage1_native_define_internal_label(b, merge)
             stage1_native_emit_store_slot(b, p.dst, 0)
-            let ret_str = stage1_native_formula_may(result_formula)
+            let mutable ret_str = stage1_native_formula_may(result_formula)
+            if stage1_native_kind_is_known_value(stage1_native_kind_at(b.nb_kinds, p.dst)) then {
+                ret_str = false
+            }
             if p.dst >= 0 and p.dst < b.nb_nslots then {
                 b.nb_string_slots[p.dst] = ret_str
                 b.nb_list_string_slots[p.dst] = false
@@ -5861,15 +5954,15 @@ function stage1_native_build_function(
         Option.some(value: sig) => {
             let mutable psi = 0
             while psi < func.xparams.length() and psi < sig.nfs_param_strings.length() {
-                if sig.nfs_param_strings[psi] then {
-                    let pslot = func.xparams[psi]
+                let pslot = func.xparams[psi]
+                let pkind = stage1_native_kind_at(func.xslot_kinds, pslot)
+                if sig.nfs_param_strings[psi] and stage1_native_kind_is_unknown(pkind) then {
                     if pslot >= 0 and pslot < func.xnslots then {
                         b.nb_string_slots[pslot] = true
                         b.nb_slot_types[pslot] = STAGE1_NATIVE_SLOT_TYPE_NONFLOAT
                     }
                 }
-                if psi < sig.nfs_param_lists.length() and sig.nfs_param_lists[psi] then {
-                    let pslot = func.xparams[psi]
+                if psi < sig.nfs_param_lists.length() and sig.nfs_param_lists[psi] and stage1_native_kind_is_unknown(pkind) then {
                     if pslot >= 0 and pslot < func.xnslots then {
                         b.nb_list_string_slots[pslot] = true
                     }
@@ -6595,13 +6688,198 @@ function stage1_native_gc_image_for(target: Stage1NativeTarget) -> Stage1NativeG
         gi_frame_size: 24)
 }
 
+function stage1_native_emit_env_cmp(mutable b: Stage1NativeBuilder, base: integer, disp: integer, expected: integer, fail_label: integer) {
+    stage1_native_emit_movzx_byte_base_disp(b, 0, base, disp)
+    stage1_native_emit_alu64_imm8(b, 7, 0, expected)
+    stage1_native_emit_jcc_to(b, 0x5, fail_label)
+}
+
+function stage1_native_emit_env_store_mode(mutable b: Stage1NativeBuilder, heap_state_address: integer, mode: integer, done_label: integer) {
+    stage1_native_emit_mov_r_imm64(b, 11, heap_state_address + STAGE1_NATIVE_GC_MODE_OFFSET)
+    stage1_native_emit_mov_r32_imm32(b, 0, mode)
+    stage1_native_emit_store_r64_base_disp(b, 11, 0, 0)
+    stage1_native_emit_jmp_to(b, done_label)
+}
+
+// Parses the runtime X_GC environment variable without any external imports
+// (PE: PEB ProcessParameters Environment UTF-16 block via gs:[0x60], ELF:
+// envp pointer array starting after argc/argv on the process entry stack).
+function stage1_native_build_gc_env_helper(target: Stage1NativeTarget, heap_state_address: integer) -> Stage1NativeHelper {
+    let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_GC_ENV_HELPER, target)
+    let done = stage1_native_new_internal_label(b)
+    let env_loop = stage1_native_new_internal_label(b)
+    let chk_zgc = stage1_native_new_internal_label(b)
+    let chk_gt = stage1_native_new_internal_label(b)
+    let chk_datas = stage1_native_new_internal_label(b)
+    let skip = stage1_native_new_internal_label(b)
+    let skip_loop = stage1_native_new_internal_label(b)
+    let skip_inc = stage1_native_new_internal_label(b)
+    let skip_end = stage1_native_new_internal_label(b)
+    let is_win = not stage1_native_target_is_linux(target)
+    let mutable step = 2
+    if not is_win then { step = 1 }
+    stage1_native_emit_prologue(b, 0)
+    // embedded env-name marker bytes "X_GC" (little-endian imm64)
+    stage1_native_emit_mov_r_imm64(b, 11, 0x0043475F58)
+    if is_win then {
+        // mov rax, gs:[0x60]; mov rax,[rax+0x20]; mov r8,[rax+0x80]
+        stage1_native_emit_u8(b, 0x65)
+        stage1_native_emit_u8(b, 0x48)
+        stage1_native_emit_u8(b, 0x8B)
+        stage1_native_emit_u8(b, 0x04)
+        stage1_native_emit_u8(b, 0x25)
+        stage1_native_emit_u32(b, 0x60)
+        stage1_native_emit_mov_r64_base_disp(b, 0, 0, 0x20)
+        stage1_native_emit_mov_r64_base_disp(b, 8, 0, 0x80)
+    } else {
+        // r8 = envp = stack_top + 8*(argc+2)
+        stage1_native_emit_mov_r_imm64(b, 11, heap_state_address)
+        stage1_native_emit_mov_r64_base_disp(b, 8, 11, 0)
+        stage1_native_emit_mov_r64_deref(b, 9, 8)
+        stage1_native_emit_alu64_imm8(b, 0, 9, 2)
+        stage1_native_emit_shift64_imm8(b, 4, 9, 3)
+        stage1_native_emit_alu_rr(b, 0x01, 8, 9)
+    }
+    stage1_native_emit_jmp_to(b, env_loop)
+    stage1_native_define_internal_label(b, env_loop)
+    let mutable cand = 8
+    if not is_win then { cand = 9 }
+    if not is_win then {
+        stage1_native_emit_mov_r64_deref(b, 9, 8)
+        stage1_native_emit_alu_rr(b, 0x85, 9, 9)
+        stage1_native_emit_jcc_to(b, 0x4, done)
+        stage1_native_emit_add_imm64(b, 8, 8)
+    } else {
+        stage1_native_emit_movzx_byte_base_disp(b, 0, 8, 0)
+        stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+        stage1_native_emit_jcc_to(b, 0x4, done)
+    }
+    // prefix X_GC=
+    stage1_native_emit_env_cmp(b, cand, 0 * step, 88, skip)
+    stage1_native_emit_env_cmp(b, cand, 1 * step, 95, skip)
+    stage1_native_emit_env_cmp(b, cand, 2 * step, 71, skip)
+    stage1_native_emit_env_cmp(b, cand, 3 * step, 67, skip)
+    stage1_native_emit_env_cmp(b, cand, 4 * step, 61, skip)
+    // r10 = value pointer
+    stage1_native_emit_mov_rr(b, 10, cand)
+    stage1_native_emit_add_imm64(b, 10, 5 * step)
+    // lxr
+    stage1_native_emit_env_cmp(b, 10, 0 * step, 108, chk_zgc)
+    stage1_native_emit_env_cmp(b, 10, 1 * step, 120, chk_zgc)
+    stage1_native_emit_env_cmp(b, 10, 2 * step, 114, chk_zgc)
+    stage1_native_emit_env_cmp(b, 10, 3 * step, 0, chk_zgc)
+    stage1_native_emit_env_store_mode(b, heap_state_address, 0, done)
+    stage1_native_define_internal_label(b, chk_zgc)
+    stage1_native_emit_env_cmp(b, 10, 0 * step, 122, chk_gt)
+    stage1_native_emit_env_cmp(b, 10, 1 * step, 103, chk_gt)
+    stage1_native_emit_env_cmp(b, 10, 2 * step, 99, chk_gt)
+    stage1_native_emit_env_cmp(b, 10, 3 * step, 0, chk_gt)
+    stage1_native_emit_env_store_mode(b, heap_state_address, 1, done)
+    stage1_native_define_internal_label(b, chk_gt)
+    stage1_native_emit_env_cmp(b, 10, 0 * step, 103, chk_datas)
+    stage1_native_emit_env_cmp(b, 10, 1 * step, 114, chk_datas)
+    stage1_native_emit_env_cmp(b, 10, 2 * step, 101, chk_datas)
+    stage1_native_emit_env_cmp(b, 10, 3 * step, 101, chk_datas)
+    stage1_native_emit_env_cmp(b, 10, 4 * step, 110, chk_datas)
+    stage1_native_emit_env_cmp(b, 10, 5 * step, 116, chk_datas)
+    stage1_native_emit_env_cmp(b, 10, 6 * step, 101, chk_datas)
+    stage1_native_emit_env_cmp(b, 10, 7 * step, 97, chk_datas)
+    stage1_native_emit_env_cmp(b, 10, 8 * step, 0, chk_datas)
+    stage1_native_emit_env_store_mode(b, heap_state_address, 2, done)
+    stage1_native_define_internal_label(b, chk_datas)
+    stage1_native_emit_env_cmp(b, 10, 0 * step, 100, skip)
+    stage1_native_emit_env_cmp(b, 10, 1 * step, 97, skip)
+    stage1_native_emit_env_cmp(b, 10, 2 * step, 116, skip)
+    stage1_native_emit_env_cmp(b, 10, 3 * step, 97, skip)
+    stage1_native_emit_env_cmp(b, 10, 4 * step, 115, skip)
+    stage1_native_emit_env_cmp(b, 10, 5 * step, 0, skip)
+    stage1_native_emit_env_store_mode(b, heap_state_address, 3, done)
+    stage1_native_define_internal_label(b, skip)
+    stage1_native_emit_mov_rr(b, 10, cand)
+    stage1_native_define_internal_label(b, skip_loop)
+    stage1_native_emit_movzx_byte_base_disp(b, 0, 10, 0)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    if is_win then {
+        stage1_native_emit_jcc_to(b, 0x5, skip_inc)
+        stage1_native_emit_movzx_byte_base_disp(b, 0, 10, 1)
+        stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+        stage1_native_emit_jcc_to(b, 0x5, skip_inc)
+        stage1_native_emit_jmp_to(b, skip_end)
+    } else {
+        stage1_native_emit_jcc_to(b, 0x4, skip_end)
+        stage1_native_emit_jmp_to(b, skip_inc)
+    }
+    stage1_native_define_internal_label(b, skip_inc)
+    stage1_native_emit_add_imm64(b, 10, step)
+    stage1_native_emit_jmp_to(b, skip_loop)
+    stage1_native_define_internal_label(b, skip_end)
+    stage1_native_emit_add_imm64(b, 10, step)
+    if is_win then {
+        stage1_native_emit_movzx_byte_base_disp(b, 0, 10, 0)
+        stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+        stage1_native_emit_jcc_to(b, 0x4, done)
+        stage1_native_emit_mov_rr(b, 8, 10)
+    } else {
+        stage1_native_emit_movzx_byte_base_disp(b, 0, 10, 0)
+        stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+        stage1_native_emit_jcc_to(b, 0x4, done)
+        stage1_native_emit_mov_rr(b, 8, 10)
+    }
+    stage1_native_emit_jmp_to(b, env_loop)
+    stage1_native_define_internal_label(b, done)
+    stage1_native_emit_epilogue(b)
+    stage1_native_resolve_fixups(b)
+    return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
+}
+
+// Green Tea page-span sweep helper: walks the arena in 4096-byte page spans
+// and builds a 64-bit occupancy bitmap, recording page count and bitmap in
+// the reserved heap-state tail.
+function stage1_native_build_gc_greentea_scan_helper(target: Stage1NativeTarget, heap_state_address: integer) -> Stage1NativeHelper {
+    let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_GC_GREENTEA_HELPER, target)
+    let gt_loop = stage1_native_new_internal_label(b)
+    let skip_set = stage1_native_new_internal_label(b)
+    let done = stage1_native_new_internal_label(b)
+    stage1_native_emit_prologue(b, 0)
+    stage1_native_emit_mov_r_imm64(b, 11, heap_state_address + STAGE1_NATIVE_GC_STATE_OFFSET)
+    stage1_native_emit_mov_r64_base_disp(b, 10, 11, stage1_native_gc.STAGE1_NATIVE_GC_OFF_ARENA_BASE)
+    stage1_native_emit_mov_r64_base_disp(b, 9, 11, stage1_native_gc.STAGE1_NATIVE_GC_OFF_ARENA_CURSOR)
+    stage1_native_emit_alu_rr(b, 0x31, 8, 8)
+    stage1_native_emit_alu_rr(b, 0x31, 7, 7)
+    stage1_native_define_internal_label(b, gt_loop)
+    stage1_native_emit_alu_rr(b, 0x39, 10, 9)
+    stage1_native_emit_jcc_to(b, 0x3, done)
+    stage1_native_emit_mov_r64_deref(b, 0, 10)
+    stage1_native_emit_alu_rr(b, 0x85, 0, 0)
+    stage1_native_emit_jcc_to(b, 0x4, skip_set)
+    stage1_native_emit_mov_rr(b, 1, 7)
+    stage1_native_emit_alu64_imm8(b, 4, 1, 63)
+    stage1_native_emit_mov_r32_imm32(b, 0, 1)
+    stage1_native_emit_u8(b, 0x48)
+    stage1_native_emit_u8(b, 0xD3)
+    stage1_native_emit_u8(b, 0xE0)
+    stage1_native_emit_alu_rr(b, 0x09, 8, 0)
+    stage1_native_define_internal_label(b, skip_set)
+    stage1_native_emit_alu64_imm8(b, 0, 7, 1)
+    stage1_native_emit_add_imm64(b, 10, 4096)
+    stage1_native_emit_jmp_to(b, gt_loop)
+    stage1_native_define_internal_label(b, done)
+    stage1_native_emit_mov_r_imm64(b, 11, heap_state_address + STAGE1_NATIVE_GC_GT_PAGES_OFFSET)
+    stage1_native_emit_store_r64_base_disp(b, 11, 0, 7)
+    stage1_native_emit_mov_r_imm64(b, 11, heap_state_address + STAGE1_NATIVE_GC_ZGC_RELOCATED_OFFSET)
+    stage1_native_emit_store_r64_base_disp(b, 11, 0, 8)
+    stage1_native_emit_epilogue(b)
+    stage1_native_resolve_fixups(b)
+    return Stage1NativeHelper(nh_code: b.nb_out, nh_external_calls: [], nh_calls: b.nb_calls)
+}
+
 // Emits the GC initialization helper:
 //   __x_native_gc_init() -> void   (idempotent; traps on failure)
 // Allocates one VirtualAlloc (Windows) / inline mmap(2) (Linux) block of
 // ARENA_SIZE + MARK_STACK_BYTES, splits it into arena and mark worklist, and
 // calls xgc_init(state, arena, ARENA_SIZE, mark, MARK_STACK_ENTRIES).  Does
 // nothing when the state magic is already set.
-function stage1_native_build_gc_init_helper(target: Stage1NativeTarget, heap_state_address: integer) -> Stage1NativeHelper {
+function stage1_native_build_gc_init_helper(target: Stage1NativeTarget, heap_state_address: integer, default_mode: integer) -> Stage1NativeHelper {
     let mutable b = stage1_native_helper_builder(STAGE1_NATIVE_GC_INIT_HELPER, target)
     let mutable external_calls: [Stage1NativeExternalCall] = []
     let trap = stage1_native_new_internal_label(b)
@@ -6669,10 +6947,24 @@ function stage1_native_build_gc_init_helper(target: Stage1NativeTarget, heap_sta
     }
     stage1_native_emit_alu_rr(b, 0x85, 0, 0)
     stage1_native_emit_jcc_to(b, 0x5, trap)
-    // reset the allocation-pressure watermark
+    // reset the allocation-pressure watermark and initialize GC mode state
     stage1_native_emit_mov_r_imm64(b, 11, heap_state_address)
     stage1_native_emit_alu_rr(b, 0x31, 0, 0)
     stage1_native_emit_store_r64_base_disp(b, 11, STAGE1_NATIVE_GC_LAST_COLLECT_OFFSET, 0)
+    stage1_native_emit_mov_r_imm64(b, 11, heap_state_address + STAGE1_NATIVE_GC_MODE_OFFSET)
+    stage1_native_emit_mov_r32_imm32(b, 0, default_mode)
+    stage1_native_emit_store_r64_base_disp(b, 11, 0, 0)
+    stage1_native_emit_mov_r_imm64(b, 11, heap_state_address)
+    stage1_native_emit_alu_rr(b, 0x31, 0, 0)
+    stage1_native_emit_store_r64_base_disp(b, 11, STAGE1_NATIVE_GC_ZGC_EPOCH_OFFSET, 0)
+    stage1_native_emit_mov_r32_imm32(b, 0, STAGE1_NATIVE_GC_THRESHOLD)
+    stage1_native_emit_store_r64_base_disp(b, 11, STAGE1_NATIVE_GC_DATAS_BUDGET_OFFSET, 0)
+    stage1_native_emit_alu_rr(b, 0x31, 0, 0)
+    stage1_native_emit_store_r64_base_disp(b, 11, STAGE1_NATIVE_GC_DATAS_LAST_OFFSET, 0)
+    stage1_native_emit_store_r64_base_disp(b, 11, STAGE1_NATIVE_GC_GT_PAGES_OFFSET, 0)
+    stage1_native_emit_store_r64_base_disp(b, 11, STAGE1_NATIVE_GC_ZGC_RELOCATED_OFFSET, 0)
+    stage1_native_emit_store_r64_base_disp(b, 11, STAGE1_NATIVE_GC_GT_PAGES_OFFSET, 0)
+    stage1_native_emit_call_named(b, STAGE1_NATIVE_GC_ENV_HELPER)
     stage1_native_emit_jmp_to(b, done)
     stage1_native_define_internal_label(b, trap)
     stage1_native_emit_u8(b, 0x0F)
@@ -6718,6 +7010,26 @@ function stage1_native_build_gc_collect_helper(
     // state pointer at [rbp-24]
     stage1_native_emit_mov_r_imm64(b, 11, heap_state_address + STAGE1_NATIVE_GC_STATE_OFFSET)
     stage1_native_emit_rbp_mem(b, 0x89, 11, -24)
+    // per-collector prelude (zgc epoch flip / greentea page-span bitmap)
+    let mode_zgc = stage1_native_new_internal_label(b)
+    let mode_gt = stage1_native_new_internal_label(b)
+    let mode_post = stage1_native_new_internal_label(b)
+    stage1_native_emit_mov_r_imm64(b, 11, heap_state_address + STAGE1_NATIVE_GC_MODE_OFFSET)
+    stage1_native_emit_mov_r64_base_disp(b, 0, 11, 0)
+    stage1_native_emit_alu64_imm8(b, 7, 0, 1)
+    stage1_native_emit_jcc_to(b, 0x4, mode_zgc)
+    stage1_native_emit_alu64_imm8(b, 7, 0, 2)
+    stage1_native_emit_jcc_to(b, 0x4, mode_gt)
+    stage1_native_emit_jmp_to(b, mode_post)
+    stage1_native_define_internal_label(b, mode_zgc)
+    stage1_native_emit_mov_r_imm64(b, 11, heap_state_address + STAGE1_NATIVE_GC_ZGC_EPOCH_OFFSET)
+    stage1_native_emit_mov_r64_base_disp(b, 0, 11, 0)
+    stage1_native_emit_alu64_imm8(b, 0, 0, 1)
+    stage1_native_emit_store_r64_base_disp(b, 11, 0, 0)
+    stage1_native_emit_jmp_to(b, mode_post)
+    stage1_native_define_internal_label(b, mode_gt)
+    stage1_native_emit_call_named(b, STAGE1_NATIVE_GC_GREENTEA_HELPER)
+    stage1_native_define_internal_label(b, mode_post)
     if stage1_native_target_is_linux(target) then {
         // SysV: rdi=state, rsi=&range0, rdx=count
         stage1_native_emit_rbp_mem(b, 0x8B, 7, -24)
@@ -6733,12 +7045,57 @@ function stage1_native_build_gc_collect_helper(
         stage1_native_emit_mov_r32_imm32(b, 8, range_count)
         stage1_native_emit_call_named(b, "xgc_collect_ranges")
     }
-    // update last_collect_alloc_bytes = state.stats_alloc_bytes
+    // update last_collect_alloc_bytes = state.stats_alloc_bytes; capture old
+    // watermark in [rbp-40] for DATAS adaptive budget calculation.
     stage1_native_emit_rbp_mem(b, 0x89, 0, -32)
     stage1_native_emit_rbp_mem(b, 0x8B, 8, -24)
     stage1_native_emit_mov_r64_base_disp(b, 9, 8, stage1_native_gc.STAGE1_NATIVE_GC_OFF_STATS_ALLOC_BYTES)
     stage1_native_emit_mov_r_imm64(b, 11, heap_state_address)
+    stage1_native_emit_mov_r64_base_disp(b, 10, 11, STAGE1_NATIVE_GC_LAST_COLLECT_OFFSET)
+    stage1_native_emit_rbp_mem(b, 0x89, 10, -40)
     stage1_native_emit_store_r64_base_disp(b, 11, STAGE1_NATIVE_GC_LAST_COLLECT_OFFSET, 9)
+    // DATAS / ZGC / Green Tea post-collection policy update
+    let post_done = stage1_native_new_internal_label(b)
+    let post_datas = stage1_native_new_internal_label(b)
+    let post_zgc = stage1_native_new_internal_label(b)
+    stage1_native_emit_mov_r64_base_disp(b, 0, 11, STAGE1_NATIVE_GC_MODE_OFFSET)
+    stage1_native_emit_alu64_imm8(b, 7, 0, 1)
+    stage1_native_emit_jcc_to(b, 0x4, post_zgc)
+    stage1_native_emit_alu64_imm8(b, 7, 0, 3)
+    stage1_native_emit_jcc_to(b, 0x4, post_datas)
+    stage1_native_emit_jmp_to(b, post_done)
+    stage1_native_define_internal_label(b, post_zgc)
+    stage1_native_emit_mov_r64_base_disp(b, 9, 8, stage1_native_gc.STAGE1_NATIVE_GC_OFF_STATS_LIVE_BYTES)
+    stage1_native_emit_mov_r64_base_disp(b, 10, 11, STAGE1_NATIVE_GC_ZGC_RELOCATED_OFFSET)
+    stage1_native_emit_alu_rr(b, 0x01, 10, 9)
+    stage1_native_emit_store_r64_base_disp(b, 11, STAGE1_NATIVE_GC_ZGC_RELOCATED_OFFSET, 10)
+    stage1_native_emit_jmp_to(b, post_done)
+    stage1_native_define_internal_label(b, post_datas)
+    stage1_native_emit_mov_r64_base_disp(b, 9, 8, stage1_native_gc.STAGE1_NATIVE_GC_OFF_STATS_LIVE_BYTES)
+    stage1_native_emit_rbp_mem(b, 0x8B, 10, -40)
+    stage1_native_emit_mov_rr(b, 0, 9)
+    stage1_native_emit_alu_rr(b, 0x29, 0, 10)
+    stage1_native_emit_shift64_imm8(b, 5, 0, 2)
+    stage1_native_emit_alu_rr(b, 0x01, 0, 9)
+    stage1_native_emit_alu_rr(b, 0x01, 0, 9)
+    stage1_native_emit_add_imm64(b, 0, 262144)
+    let datas_min_ok = stage1_native_new_internal_label(b)
+    let datas_max_ok = stage1_native_new_internal_label(b)
+    stage1_native_emit_mov_r32_imm32(b, 10, 262144)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 10)
+    stage1_native_emit_jcc_to(b, 0x3, datas_min_ok)
+    stage1_native_emit_mov_rr(b, 0, 10)
+    stage1_native_define_internal_label(b, datas_min_ok)
+    stage1_native_emit_mov_r32_imm32(b, 10, 8388608)
+    stage1_native_emit_alu_rr(b, 0x39, 0, 10)
+    stage1_native_emit_jcc_to(b, 0x6, datas_max_ok)
+    stage1_native_emit_mov_rr(b, 0, 10)
+    stage1_native_define_internal_label(b, datas_max_ok)
+    stage1_native_emit_mov_r_imm64(b, 11, heap_state_address)
+    stage1_native_emit_store_r64_base_disp(b, 11, STAGE1_NATIVE_GC_DATAS_BUDGET_OFFSET, 0)
+    stage1_native_emit_mov_r64_base_disp(b, 9, 8, stage1_native_gc.STAGE1_NATIVE_GC_OFF_STATS_ALLOC_BYTES)
+    stage1_native_emit_store_r64_base_disp(b, 11, STAGE1_NATIVE_GC_DATAS_LAST_OFFSET, 9)
+    stage1_native_define_internal_label(b, post_done)
     // return the collector status
     stage1_native_emit_rbp_mem(b, 0x8B, 0, -32)
     stage1_native_emit_epilogue(b)
@@ -6775,7 +7132,37 @@ function stage1_native_build_gc_alloc_common_helper(target: Stage1NativeTarget, 
     stage1_native_emit_mov_r64_base_disp(b, 9, 11, STAGE1_NATIVE_GC_LAST_COLLECT_OFFSET)
     stage1_native_emit_mov_rr(b, 0, 8)
     stage1_native_emit_alu_rr(b, 0x29, 0, 9)
+    // mode-specific scheduling threshold: lxr 1MiB, zgc 2MiB, greentea 512KiB,
+    // datas reads the adaptive budget (state tail +208).
+    let thr_have = stage1_native_new_internal_label(b)
+    let thr_zgc = stage1_native_new_internal_label(b)
+    let thr_not_zgc = stage1_native_new_internal_label(b)
+    let thr_gt = stage1_native_new_internal_label(b)
+    let thr_not_gt = stage1_native_new_internal_label(b)
+    let thr_datas = stage1_native_new_internal_label(b)
+    let thr_lxr = stage1_native_new_internal_label(b)
+    stage1_native_emit_mov_r_imm64(b, 11, heap_state_address + STAGE1_NATIVE_GC_MODE_OFFSET)
+    stage1_native_emit_mov_r64_base_disp(b, 8, 11, 0)
+    stage1_native_emit_alu64_imm8(b, 7, 8, 1)
+    stage1_native_emit_jcc_to(b, 0x4, thr_zgc)
+    stage1_native_emit_alu64_imm8(b, 7, 8, 2)
+    stage1_native_emit_jcc_to(b, 0x4, thr_gt)
+    stage1_native_emit_alu64_imm8(b, 7, 8, 3)
+    stage1_native_emit_jcc_to(b, 0x4, thr_datas)
+    stage1_native_emit_jmp_to(b, thr_lxr)
+    stage1_native_define_internal_label(b, thr_zgc)
+    stage1_native_emit_mov_r32_imm32(b, 10, 2097152)
+    stage1_native_emit_jmp_to(b, thr_have)
+    stage1_native_define_internal_label(b, thr_gt)
+    stage1_native_emit_mov_r32_imm32(b, 10, 524288)
+    stage1_native_emit_jmp_to(b, thr_have)
+    stage1_native_define_internal_label(b, thr_datas)
+    stage1_native_emit_mov_r_imm64(b, 11, heap_state_address + STAGE1_NATIVE_GC_DATAS_BUDGET_OFFSET)
+    stage1_native_emit_mov_r64_base_disp(b, 10, 11, 0)
+    stage1_native_emit_jmp_to(b, thr_have)
+    stage1_native_define_internal_label(b, thr_lxr)
     stage1_native_emit_mov_r32_imm32(b, 10, STAGE1_NATIVE_GC_THRESHOLD)
+    stage1_native_define_internal_label(b, thr_have)
     stage1_native_emit_alu_rr(b, 0x39, 0, 10)
     stage1_native_emit_jcc_to(b, 0x3, do_collect)
     stage1_native_define_internal_label(b, attempt)
@@ -8399,6 +8786,7 @@ function stage1_native_compile_program_inner(mutable program: Stage1XirProgram, 
     let (uses_concat, uses_slice, uses_extra) = stage1_native_program_heap_features_with_sigs(
         program, global_is_string, string_sigs)
     let uses_heap = uses_concat or uses_slice or uses_extra or stage1_native_program_uses_record_new(program)
+    let gc_default_mode = stage1_native_gc_mode_from_globals(program.globals)
     // Build the GC helper image once when the program allocates; its entries
     // are resolved by name after code layout alongside compiled functions.
     let mutable gc_entries: [Stage1NativeGcEntry] = []
@@ -8509,6 +8897,8 @@ function stage1_native_compile_program_inner(mutable program: Stage1XirProgram, 
         stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_HEAP_ALLOC_HELPER)
         stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_GC_INIT_HELPER)
         stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_GC_COLLECT_HELPER)
+        stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_GC_ENV_HELPER)
+        stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_GC_GREENTEA_HELPER)
         stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_GC_ALLOC_COMMON_HELPER)
         stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_GC_ALLOC_REFS_HELPER)
         stage1_native_check_reserved_helper_name(compiled, STAGE1_NATIVE_GC_RUNTIME_FUNCTION)
@@ -8516,7 +8906,7 @@ function stage1_native_compile_program_inner(mutable program: Stage1XirProgram, 
         stage1_native_check_reserved_helper_name(compiled, "xgc_alloc")
         stage1_native_check_reserved_helper_name(compiled, "xgc_collect_ranges")
         // GC init (called by the linker entry stub before init_body/main)
-        let gc_init_helper = stage1_native_build_gc_init_helper(target, heap_state_address)
+        let gc_init_helper = stage1_native_build_gc_init_helper(target, heap_state_address, gc_default_mode)
         compiled.push(stage1_native_helper_function(STAGE1_NATIVE_GC_INIT_HELPER, gc_init_helper, 64))
         helpers.push(Stage1NativeHelperEntry(
             nhe_name: STAGE1_NATIVE_GC_INIT_HELPER,
@@ -8531,6 +8921,16 @@ function stage1_native_compile_program_inner(mutable program: Stage1XirProgram, 
         helpers.push(Stage1NativeHelperEntry(
             nhe_name: STAGE1_NATIVE_GC_COLLECT_HELPER,
             nhe_external_calls: gc_collect_helper.nh_external_calls))
+        let gc_env_helper = stage1_native_build_gc_env_helper(target, heap_state_address)
+        compiled.push(stage1_native_helper_function(STAGE1_NATIVE_GC_ENV_HELPER, gc_env_helper, 16))
+        helpers.push(Stage1NativeHelperEntry(
+            nhe_name: STAGE1_NATIVE_GC_ENV_HELPER,
+            nhe_external_calls: gc_env_helper.nh_external_calls))
+        let gc_gt_helper = stage1_native_build_gc_greentea_scan_helper(target, heap_state_address)
+        compiled.push(stage1_native_helper_function(STAGE1_NATIVE_GC_GREENTEA_HELPER, gc_gt_helper, 16))
+        helpers.push(Stage1NativeHelperEntry(
+            nhe_name: STAGE1_NATIVE_GC_GREENTEA_HELPER,
+            nhe_external_calls: gc_gt_helper.nh_external_calls))
         // shared GC allocator (pressure collection + OOM retry)
         let gc_alloc_common = stage1_native_build_gc_alloc_common_helper(target, heap_state_address)
         compiled.push(stage1_native_helper_function(STAGE1_NATIVE_GC_ALLOC_COMMON_HELPER, gc_alloc_common, 64))

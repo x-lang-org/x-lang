@@ -1298,6 +1298,19 @@ function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1E
         }
         ri += 1
     }
+    let closure_names = stage1_emit_llvm_collect_closure_targets(prog)
+    let mutable closure_is_target: [boolean] = []
+    let mutable ctfi = 0
+    while ctfi < prog.functions.length() {
+        let mutable ct_hit = false
+        let mutable ctj = 0
+        while ctj < closure_names.length() {
+            if closure_names[ctj] == prog.functions[ctfi].xname then { ct_hit = true }
+            ctj += 1
+        }
+        closure_is_target.push(ct_hit)
+        ctfi += 1
+    }
     let mutable choice_any_string = false
     let mutable changed = true
     let mutable guard = 0
@@ -1561,15 +1574,23 @@ function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1E
                         }
                         let mutable ci = 0
                         while ci < summaries.length() {
-                            let applied = stage1_emit_llvm_string_formula_apply(
-                                summaries[ci].ssm_ret, argv, argl)
-                            new_val = stage1_emit_llvm_string_formula_merge(new_val, applied)
+                            if ci < closure_is_target.length() and closure_is_target[ci] then {
+                                let applied = stage1_emit_llvm_string_formula_apply(
+                                    summaries[ci].ssm_ret, argv, argl)
+                                new_val = stage1_emit_llvm_string_formula_merge(new_val, applied)
+                            }
                             ci += 1
                         }
                     }
                     _ => { }
                 }
                 if dst >= 0 and dst < nslots then {
+                    let dst_kind_here = stage1_emit_llvm_slot_kind_at(fn, dst)
+                    if stage1_emit_llvm_kind_is_known_value(dst_kind_here) then {
+                        new_val = stage1_emit_llvm_string_formula_zero()
+                        new_list = stage1_emit_llvm_string_formula_zero()
+                        new_iter = stage1_emit_llvm_string_formula_zero()
+                    }
                     vals[dst] = new_val
                     lists[dst] = new_list
                     iters[dst] = new_iter
@@ -1592,6 +1613,9 @@ function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1E
                     _ => { }
                 }
                 bi2 += 1
+            }
+            if stage1_emit_llvm_kind_is_known_value(fn.xret_kind) then {
+                ret_f = stage1_emit_llvm_string_formula_zero()
             }
             let old = summaries[fi].ssm_ret
             if not stage1_emit_llvm_string_formula_equal(old, ret_f) then {
@@ -2968,6 +2992,15 @@ function stage1_emit_llvm_asm_template_convert(
                 i += 2
             } else {
                 let mutable j = i + 1
+                let mutable mod = ""
+                if j < n then {
+                    let mc = template[j] as integer
+                    let is_mod = mc == 107 or mc == 113 or mc == 98 or mc == 119 or mc == 104
+                    if is_mod then {
+                        mod = string(template[j])
+                        j += 1
+                    }
+                }
                 let mutable num = 0
                 let mutable digits = 0
                 while j < n {
@@ -2981,11 +3014,20 @@ function stage1_emit_llvm_asm_template_convert(
                     }
                 }
                 if digits > 0 then {
-                    out.append("$")
-                    if num < nouts then {
-                        out.append(string(num))
+                    let mutable mapped = num
+                    if num >= nouts then {
+                        mapped = num + nplus
+                    }
+                    if mod.length() > 0 then {
+                        out.append("$")
+                        out.append("{{")
+                        out.append(string(mapped))
+                        out.append(":")
+                        out.append(mod)
+                        out.append("}}")
                     } else {
-                        out.append(string(num + nplus))
+                        out.append("$")
+                        out.append(string(mapped))
                     }
                     i = j
                 } else {
@@ -3634,6 +3676,29 @@ function stage1_emit_llvm_body_may_alloc(prog: Stage1XirProgram, fn: Stage1XirFu
     return false
 }
 
+function stage1_emit_llvm_body_uses_throw(body: [Stage1XirInstr]) -> boolean {
+    let mutable i = 0
+    while i < body.length() {
+        when body[i] is {
+            Stage1XirInstr.i_throw(src: _s) => { return true }
+            Stage1XirInstr.i_rethrow => { return true }
+            _ => { }
+        }
+        i += 1
+    }
+    return false
+}
+
+function stage1_emit_llvm_program_uses_throw(prog: Stage1XirProgram) -> boolean {
+    if stage1_emit_llvm_body_uses_throw(prog.init_body) then { return true }
+    let mutable i = 0
+    while i < prog.functions.length() {
+        if stage1_emit_llvm_body_uses_throw(prog.functions[i].xbody) then { return true }
+        i += 1
+    }
+    return false
+}
+
 function stage1_emit_llvm_program_uses_gc(prog: Stage1XirProgram) -> boolean {
     let init_fn = stage1_emit_llvm_make_init_func(prog)
     if stage1_emit_llvm_body_direct_alloc(init_fn, prog.init_body) then { return true }
@@ -3747,8 +3812,26 @@ function stage1_emit_llvm_gc_end_roots(mutable out: StringBuilder, mutable st: S
 
 // ---------------------------------------------------------------- GC runtime IR
 
-function stage1_emit_llvm_gc_runtime_text(prog: Stage1XirProgram) -> string {
+function stage1_emit_llvm_gc_mode_of(gc_kind: string) -> integer {
+    if gc_kind == "zgc" then { return 1 }
+    if gc_kind == "greentea" then { return 2 }
+    if gc_kind == "datas" then { return 3 }
+    return 0
+}
+
+function stage1_emit_llvm_gc_mode_name(gc_kind: string) -> string {
+    let m = stage1_emit_llvm_gc_mode_of(gc_kind)
+    if m == 1 then { return "zgc" }
+    if m == 2 then { return "greentea" }
+    if m == 3 then { return "datas" }
+    return "lxr"
+}
+
+function stage1_emit_llvm_gc_runtime_text(prog: Stage1XirProgram, gc_default_mode: integer) -> string {
     let mutable out = new_string_builder()
+    out.append("@x_gc_default_mode = internal global i32 ")
+    out.append(string(gc_default_mode))
+    out.append(", align 4\n")
     out.append(`@x_gc_arenas = internal global ptr null, align 8
 @x_gc_cur_arena = internal global ptr null, align 8
 @x_gc_frames = internal global i64 0, align 8
@@ -3964,7 +4047,7 @@ ret:
   ret void
 }
 
-define internal void @x_gc() {
+define internal void @x_gc_lxr_collect() {
 entry:
   %fi = load i64, ptr @x_gc_frames
   br label %frame_loop
@@ -4213,6 +4296,272 @@ entry:
         gi += 1
     }
     out.append("  ret void\n}}\n\n")
+    out.append(`@x_gc_mode = internal global i32 0, align 4
+@x_gc_str_env = private unnamed_addr constant [5 x i8] c"X_GC\00"
+@x_gc_str_lxr = private unnamed_addr constant [4 x i8] c"lxr\00"
+@x_gc_str_zgc = private unnamed_addr constant [4 x i8] c"zgc\00"
+@x_gc_str_greentea = private unnamed_addr constant [9 x i8] c"greentea\00"
+@x_gc_str_datas = private unnamed_addr constant [6 x i8] c"datas\00"
+@x_gc_mode_table = private unnamed_addr constant [4 x ptr] [ptr @x_gc_str_lxr, ptr @x_gc_str_zgc, ptr @x_gc_str_greentea, ptr @x_gc_str_datas], align 8
+@x_gc_strategy_counters = internal global [4 x i64] zeroinitializer, align 16
+@x_gc_zgc_epoch = internal global i32 0, align 4
+@x_gc_zgc_barrier_hits = internal global i64 0, align 8
+@x_gc_zgc_relocated = internal global i64 0, align 8
+@x_gc_greentea_pages = internal global i64 0, align 8
+@x_gc_greentea_bitmap = internal global i64 0, align 8
+@x_gc_datas_budget = internal global i64 1048576, align 8
+@x_gc_datas_alloc_last = internal global i64 0, align 8
+@x_gc_datas_survival = internal global i64 0, align 8
+
+define internal void @x_gc_runtime_init() {
+entry:
+  %d = load i32, ptr @x_gc_default_mode
+  store i32 %d, ptr @x_gc_mode
+  %is_lxr = icmp eq i32 %d, 0
+  br i1 %is_lxr, label %bb.after_env, label %bb.set_initial
+bb.set_initial:
+  %is_zgc = icmp eq i32 %d, 1
+  br i1 %is_zgc, label %bb.init_zgc, label %bb.init_not_zgc
+bb.init_zgc:
+  store i64 100663296, ptr @x_gc_threshold
+  br label %bb.after_env
+bb.init_not_zgc:
+  %is_gt = icmp eq i32 %d, 2
+  br i1 %is_gt, label %bb.init_gt, label %bb.init_datas
+bb.init_gt:
+  store i64 67108864, ptr @x_gc_threshold
+  br label %bb.after_env
+bb.init_datas:
+  store i64 67108864, ptr @x_gc_threshold
+  br label %bb.after_env
+bb.after_env:
+  %e = call ptr @getenv(ptr @x_gc_str_env)
+  %has = icmp ne ptr %e, null
+  br i1 %has, label %bb.check, label %bb.done
+bb.check:
+  %c0 = call i32 @strcmp(ptr %e, ptr @x_gc_str_lxr)
+  %i0 = icmp eq i32 %c0, 0
+  br i1 %i0, label %bb.set0, label %bb.chk1
+bb.set0:
+  store i32 0, ptr @x_gc_mode
+  br label %bb.done
+bb.chk1:
+  %c1 = call i32 @strcmp(ptr %e, ptr @x_gc_str_zgc)
+  %i1 = icmp eq i32 %c1, 0
+  br i1 %i1, label %bb.set1, label %bb.chk2
+bb.set1:
+  store i32 1, ptr @x_gc_mode
+  store i64 100663296, ptr @x_gc_threshold
+  br label %bb.done
+bb.chk2:
+  %c2 = call i32 @strcmp(ptr %e, ptr @x_gc_str_greentea)
+  %i2 = icmp eq i32 %c2, 0
+  br i1 %i2, label %bb.set2, label %bb.chk3
+bb.set2:
+  store i32 2, ptr @x_gc_mode
+  store i64 67108864, ptr @x_gc_threshold
+  br label %bb.done
+bb.chk3:
+  %c3 = call i32 @strcmp(ptr %e, ptr @x_gc_str_datas)
+  %i3 = icmp eq i32 %c3, 0
+  br i1 %i3, label %bb.set3, label %bb.done
+bb.set3:
+  store i32 3, ptr @x_gc_mode
+  store i64 67108864, ptr @x_gc_threshold
+  br label %bb.done
+bb.done:
+  ret void
+}
+
+define internal i64 @x_gc_zgc_read_barrier(i64 %v) {
+entry:
+  %hits = load i64, ptr @x_gc_zgc_barrier_hits
+  %nh = add i64 %hits, 1
+  store i64 %nh, ptr @x_gc_zgc_barrier_hits
+  %isptr = and i64 %v, 15
+  %aligned = icmp eq i64 %isptr, 0
+  %masked = and i64 %v, -4
+  %res = select i1 %aligned, i64 %masked, i64 %v
+  ret i64 %res
+}
+
+define internal void @x_gc_policy_lxr() {
+entry:
+  %p = getelementptr i64, ptr @x_gc_strategy_counters, i64 0
+  %c = load i64, ptr %p
+  %nc = add i64 %c, 1
+  store i64 %nc, ptr %p
+  ret void
+}
+
+define internal void @x_gc_policy_zgc() {
+entry:
+  %ep = load i32, ptr @x_gc_zgc_epoch
+  %nep = add i32 %ep, 1
+  store i32 %nep, ptr @x_gc_zgc_epoch
+  %p = getelementptr i64, ptr @x_gc_strategy_counters, i64 1
+  %c = load i64, ptr %p
+  %nc = add i64 %c, 1
+  store i64 %nc, ptr %p
+  ret void
+}
+
+define internal void @x_gc_policy_greentea() {
+entry:
+  %p = getelementptr i64, ptr @x_gc_strategy_counters, i64 2
+  %c = load i64, ptr %p
+  %nc = add i64 %c, 1
+  store i64 %nc, ptr %p
+  ret void
+}
+
+define internal void @x_gc_policy_datas() {
+entry:
+  %p = getelementptr i64, ptr @x_gc_strategy_counters, i64 3
+  %c = load i64, ptr %p
+  %nc = add i64 %c, 1
+  store i64 %nc, ptr %p
+  ret void
+}
+
+define internal void @x_gc_lxr_policy() {
+entry:
+  call void @x_gc_policy_lxr()
+  call void @x_gc_lxr_collect()
+  ret void
+}
+
+define internal void @x_gc_zgc_collect() {
+entry:
+  call void @x_gc_policy_zgc()
+  call void @x_gc_lxr_collect()
+  %live = load i64, ptr @x_gc_live
+  %rel = load i64, ptr @x_gc_zgc_relocated
+  %nrel = add i64 %rel, %live
+  store i64 %nrel, ptr @x_gc_zgc_relocated
+  store i64 0, ptr @x_gc_zgc_barrier_hits
+  %budget = mul i64 %live, 3
+  %minok = icmp slt i64 %budget, 67108864
+  %b0 = select i1 %minok, i64 67108864, i64 %budget
+  %maxok = icmp sgt i64 %b0, 201326592
+  %b1 = select i1 %maxok, i64 201326592, i64 %b0
+  store i64 %b1, ptr @x_gc_threshold
+  ret void
+}
+
+define internal void @x_gc_greentea_collect() {
+entry:
+  call void @x_gc_policy_greentea()
+  %bm = alloca i64, align 8
+  store i64 0, ptr %bm
+  %head = load ptr, ptr @x_gc_arenas
+  br label %bb.outer
+bb.outer:
+  %ar = phi ptr [ %head, %entry ], [ %next, %bb.after_arena ]
+  %done = icmp eq ptr %ar, null
+  br i1 %done, label %bb.finish, label %bb.pages
+bb.pages:
+  %start = getelementptr i8, ptr %ar, i64 32
+  %endp0 = getelementptr i8, ptr %ar, i64 24
+  %endp = load ptr, ptr %endp0
+  br label %bb.page
+bb.page:
+  %pg = phi ptr [ %start, %bb.pages ], [ %pgnext, %bb.page_next ]
+  %cnt = phi i64 [ 0, %bb.pages ], [ %cntnext, %bb.page_next ]
+  %over = icmp uge ptr %pg, %endp
+  br i1 %over, label %bb.after_arena, label %bb.page_body
+bb.page_body:
+  %word = load i64, ptr %pg
+  %nz = icmp ne i64 %word, 0
+  %idx = and i64 %cnt, 63
+  %bit = shl i64 1, %idx
+  %addbit = select i1 %nz, i64 %bit, i64 0
+  %old = load i64, ptr %bm
+  %new = or i64 %old, %addbit
+  store i64 %new, ptr %bm
+  br label %bb.page_next
+bb.page_next:
+  %pgnext = getelementptr i8, ptr %pg, i64 4096
+  %cntnext = add i64 %cnt, 1
+  br label %bb.page
+bb.after_arena:
+  store i64 %cnt, ptr @x_gc_greentea_pages
+  %bmv = load i64, ptr %bm
+  store i64 %bmv, ptr @x_gc_greentea_bitmap
+  %nextp = getelementptr i8, ptr %ar, i64 0
+  %next = load ptr, ptr %nextp
+  br label %bb.outer
+bb.finish:
+  call void @x_gc_lxr_collect()
+  %live = load i64, ptr @x_gc_live
+  %th = shl i64 %live, 1
+  %minok = icmp slt i64 %th, 67108864
+  %t0 = select i1 %minok, i64 67108864, i64 %th
+  %maxok = icmp sgt i64 %t0, 134217728
+  %t1 = select i1 %maxok, i64 134217728, i64 %t0
+  store i64 %t1, ptr @x_gc_threshold
+  ret void
+}
+
+define internal void @x_gc_datas_collect() {
+entry:
+  call void @x_gc_policy_datas()
+  call void @x_gc_lxr_collect()
+  %live = load i64, ptr @x_gc_live
+  %alloc = load i64, ptr @x_gc_since
+  %prev = load i64, ptr @x_gc_datas_alloc_last
+  %rate = add i64 %alloc, %prev
+  %rate4 = lshr i64 %rate, 2
+  %live2 = shl i64 %live, 1
+  %budget0 = add i64 %live2, %rate4
+  %budget1 = add i64 %budget0, 1048576
+  %minok = icmp slt i64 %budget1, 16777216
+  %b0 = select i1 %minok, i64 16777216, i64 %budget1
+  %maxok = icmp sgt i64 %b0, 268435456
+  %b1 = select i1 %maxok, i64 268435456, i64 %b0
+  store i64 %b1, ptr @x_gc_datas_budget
+  store i64 %alloc, ptr @x_gc_datas_alloc_last
+  %tot = add i64 %live, %rate
+  %zero = icmp eq i64 %tot, 0
+  %ratio = udiv i64 %live, %tot
+  %sel = select i1 %zero, i64 0, i64 %ratio
+  %surv = mul i64 %sel, 1000
+  store i64 %surv, ptr @x_gc_datas_survival
+  store i64 %b1, ptr @x_gc_threshold
+  ret void
+}
+
+define internal void @x_gc_dispatch() {
+entry:
+  %m = load i32, ptr @x_gc_mode
+  switch i32 %m, label %bb.lxr [
+    i32 0, label %bb.lxr
+    i32 1, label %bb.zgc
+    i32 2, label %bb.gt
+    i32 3, label %bb.datas
+  ]
+bb.lxr:
+  call void @x_gc_lxr_policy()
+  br label %bb.done
+bb.zgc:
+  call void @x_gc_zgc_collect()
+  br label %bb.done
+bb.gt:
+  call void @x_gc_greentea_collect()
+  br label %bb.done
+bb.datas:
+  call void @x_gc_datas_collect()
+  br label %bb.done
+bb.done:
+  ret void
+}
+
+define internal void @x_gc() {
+entry:
+  call void @x_gc_dispatch()
+  ret void
+}
+`)
     return out.to_string()
 }
 
@@ -5105,6 +5454,38 @@ bb.ret:
 }
 
 // ---------------------------------------------------------------- extended runtime helper IR
+
+function stage1_emit_llvm_unhandled_throw_helper_text() -> string {
+    return `@x_unhandled_prefix = private unnamed_addr constant [34 x i8] c"X runtime error: unhandled throw: "
+@x_unhandled_value = private unnamed_addr constant [7 x i8] c"<value>"
+@x_unhandled_nl = private unnamed_addr constant [1 x i8] c"\0A"
+
+define internal void @x_unhandled_throw_main() {
+entry:
+  %out = call ptr @__acrt_iob_func(i32 1)
+  %fl = call i32 @fflush(ptr %out)
+  %err = call ptr @__acrt_iob_func(i32 2)
+  %w0 = call i64 @fwrite(ptr @x_unhandled_prefix, i64 1, i64 34, ptr %err)
+  %tag = load i64, ptr @x_thrown_tag
+  %iss = icmp eq i64 %tag, 5
+  br i1 %iss, label %bb.msg, label %bb.other
+bb.msg:
+  %tv = load i64, ptr @x_thrown_val
+  %sp = inttoptr i64 %tv to ptr
+  %len = load i64, ptr %sp
+  %data = getelementptr i8, ptr %sp, i64 8
+  %w1 = call i64 @fwrite(ptr %data, i64 1, i64 %len, ptr %err)
+  br label %bb.done
+bb.other:
+  %w2 = call i64 @fwrite(ptr @x_unhandled_value, i64 1, i64 7, ptr %err)
+  br label %bb.done
+bb.done:
+  %w3 = call i64 @fwrite(ptr @x_unhandled_nl, i64 1, i64 1, ptr %err)
+  call void @exit(i32 1)
+  unreachable
+}
+`
+}
 
 function stage1_emit_llvm_io_helpers_text() -> string {
     return `define internal void @x_native_write_string(ptr %s) {
@@ -7185,7 +7566,11 @@ function stage1_emit_llvm_emit_call(
     }
     let result_formula = stage1_emit_llvm_string_formula_apply(
         st.string_info.lsi_summaries[callee_index].ssm_ret, argv, argl)
-    st.slot_is_string[p.dst] = stage1_emit_llvm_string_formula_may(result_formula)
+    let mutable call_result_string = stage1_emit_llvm_string_formula_may(result_formula)
+    if stage1_emit_llvm_kind_is_known_value(stage1_emit_llvm_slot_kind_at(fn, p.dst)) or stage1_emit_llvm_kind_is_known_value(callee.xret_kind) then {
+        call_result_string = false
+    }
+    st.slot_is_string[p.dst] = call_result_string
     st.slot_list_is_string[p.dst] = false
     st.slot_iter_string[p.dst] = false
     let mutable call_ret_map = false
@@ -9680,14 +10065,16 @@ function stage1_emit_llvm_value_to_string_ptr(
         out.append(")\n")
         return r
     }
+    mod_st.uses_int_to_string = true
+    mod_st.uses_string_alloc = true
     let v = stage1_emit_llvm_emit_load(out, st, fn, slot)
-    let p = stage1_emit_llvm_fresh_temp(st)
+    let r = stage1_emit_llvm_fresh_temp(st)
     out.append("  ")
-    out.append(p)
-    out.append(" = inttoptr i64 ")
+    out.append(r)
+    out.append(" = call ptr @x_native_i64_to_string(i64 ")
     out.append(v)
-    out.append(" to ptr\n")
-    return p
+    out.append(")\n")
+    return r
 }
 
 function stage1_emit_llvm_emit_method_call(
@@ -10199,6 +10586,7 @@ function stage1_emit_llvm_emit_call_closure(
     mutable out: StringBuilder,
     mutable st: Stage1EmitLlvmState,
     mutable mod_st: Stage1EmitLlvmModuleState,
+    prog: Stage1XirProgram,
     fn: Stage1XirFunc,
     fn_index: integer,
     instr_index: integer,
@@ -10270,14 +10658,21 @@ function stage1_emit_llvm_emit_call_closure(
     }
     let mutable rf = stage1_emit_llvm_string_formula_zero()
     let mutable ci = 0
-    while ci < st.string_info.lsi_summaries.length() {
-        rf = stage1_emit_llvm_string_formula_merge(
-            rf,
-            stage1_emit_llvm_string_formula_apply(
-                st.string_info.lsi_summaries[ci].ssm_ret, argv, argl))
+    while ci < mod_st.closure_targets.length() {
+        let target_fi = stage1_emit_llvm_find_function(prog.functions, mod_st.closure_targets[ci])
+        if target_fi >= 0 and target_fi < st.string_info.lsi_summaries.length() then {
+            rf = stage1_emit_llvm_string_formula_merge(
+                rf,
+                stage1_emit_llvm_string_formula_apply(
+                    st.string_info.lsi_summaries[target_fi].ssm_ret, argv, argl))
+        }
         ci += 1
     }
-    st.slot_is_string[p.dst] = stage1_emit_llvm_string_formula_may(rf)
+    let mutable closure_result_string = stage1_emit_llvm_string_formula_may(rf)
+    if stage1_emit_llvm_kind_is_known_value(stage1_emit_llvm_slot_kind_at(fn, p.dst)) then {
+        closure_result_string = false
+    }
+    st.slot_is_string[p.dst] = closure_result_string
     st.slot_list_is_string[p.dst] = false
 }
 
@@ -10858,7 +11253,7 @@ function stage1_emit_llvm_emit_instr(
             st.slot_is_string[p.dst] = false
         }
         Stage1XirInstr.i_call_closure(payload: p) => {
-            stage1_emit_llvm_emit_call_closure(out, st, mod_st, fn, fn_index, instr_index, p)
+            stage1_emit_llvm_emit_call_closure(out, st, mod_st, prog, fn, fn_index, instr_index, p)
             st.slot_list_is_string[p.dst] = false
         }
         Stage1XirInstr.i_as_type(payload: p) => {
@@ -11107,8 +11502,14 @@ function stage1_emit_llvm_emit_function_body(
         while pseed < fn.xparams.length() and pseed < ssum.ssm_params.length() {
             let ps = fn.xparams[pseed]
             if ps >= 0 and ps < fn.xnslots then {
-                st.slot_is_string[ps] = ssum.ssm_params[pseed]
-                st.slot_list_is_string[ps] = ssum.ssm_param_lists[pseed]
+                let mutable ps_str = ssum.ssm_params[pseed]
+                let mutable ps_lstr = ssum.ssm_param_lists[pseed]
+                if stage1_emit_llvm_kind_is_known_value(stage1_emit_llvm_slot_kind_at(fn, ps)) then {
+                    ps_str = false
+                    ps_lstr = false
+                }
+                st.slot_is_string[ps] = ps_str
+                st.slot_list_is_string[ps] = ps_lstr
             }
             pseed += 1
         }
@@ -11425,10 +11826,11 @@ function stage1_emit_llvm_emit_init_function(
         "x_init", "internal ", "void", true)
 }
 
-function stage1_emit_llvm_emit_program_with_triple_mode(
+function stage1_emit_llvm_emit_program_with_triple_mode_gc(
     prog: Stage1XirProgram,
     triple: string,
-    is_release: boolean) -> Result<string, Stage1EmitLlvmError> {
+    is_release: boolean,
+    gc_kind: string) -> Result<string, Stage1EmitLlvmError> {
     try {
         stage1_emit_llvm_validate_triple(triple)
         stage1_emit_llvm_validate_program(prog)
@@ -11441,6 +11843,9 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
         let string_info = stage1_emit_llvm_analyze_string_info(prog)
         let map_info = stage1_emit_llvm_analyze_map_info(prog)
         let uses_gc = stage1_emit_llvm_program_uses_gc(prog)
+        let gc_default_mode = stage1_emit_llvm_gc_mode_of(gc_kind)
+        let gc_mode_name = stage1_emit_llvm_gc_mode_name(gc_kind)
+        let uses_throw = stage1_emit_llvm_program_uses_throw(prog)
         let fn_may_alloc = stage1_emit_llvm_compute_may_alloc(prog)
         let choice_singletons = stage1_emit_llvm_collect_choice_singletons(prog)
         let init_probe_fn = stage1_emit_llvm_make_init_func(prog)
@@ -11520,6 +11925,7 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
                 mb.append(" {{\n")
                 mb.append("entry:\n")
                 mb.append("  %sm = call i32 @_setmode(i32 1, i32 32768)\n")
+                mb.append("  call void @x_gc_runtime_init()\n")
                 if mod_st.uses_argument then {
                     mb.append("  %argc64 = sext i32 %argc to i64\n")
                     mb.append("  store i64 %argc64, ptr @x_argc\n")
@@ -11527,17 +11933,34 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
                 }
                 if prog.init_body.length() > 0 then {
                     mb.append("  call void @x_init()\n")
+                    if uses_throw then {
+                        mb.append("  %tf_init = load i64, ptr @x_throw_flag\n")
+                        mb.append("  %th_init = icmp ne i64 %tf_init, 0\n")
+                        mb.append("  br i1 %th_init, label %bb.unhandled, label %bb.after_init\n")
+                        mb.append("bb.after_init:\n")
+                    }
                 }
                 mb.append("  %result = call ")
                 mb.append(stage1_emit_llvm_ret_llvm_type(main_fn))
                 mb.append(" @x_fn_")
                 mb.append(string(main_index))
                 mb.append("()\n")
+                if uses_throw then {
+                    mb.append("  %tf_main = load i64, ptr @x_throw_flag\n")
+                    mb.append("  %th_main = icmp ne i64 %tf_main, 0\n")
+                    mb.append("  br i1 %th_main, label %bb.unhandled, label %bb.after_main\n")
+                    mb.append("bb.after_main:\n")
+                }
                 if returns_status then {
                     mb.append("  %status = trunc i64 %result to i32\n")
                     mb.append("  ret i32 %status\n")
                 } else {
                     mb.append("  ret i32 0\n")
+                }
+                if uses_throw then {
+                    mb.append("bb.unhandled:\n")
+                    mb.append("  call void @x_unhandled_throw_main()\n")
+                    mb.append("  unreachable\n")
                 }
                 mb.append("}}\n")
                 main_text = mb.to_string()
@@ -11559,6 +11982,7 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
         }
         let mutable out = new_string_builder()
         out.append("; stage1_emit_llvm: XIR scalar subset (integers, booleans, characters and IEEE-754 doubles; bool is 0/1, char is its code point)\n")
+        out.append("; gc: default=" + gc_mode_name + " mode=" + string(gc_default_mode) + " selectable X_GC=lxr|zgc|greentea|datas policy=LXR|ZGC|GREENTEA|DATAS dispatch=@x_gc_dispatch\n")
         out.append("; arithmetic wraps mod 2^64; div/rem/shift and float->int conversions guard invalid operands with llvm.trap\n")
         if mod_st.uses_records then {
             out.append("; records: heap-allocated blocks of i64 field slots referenced by pointer-in-i64 (float fields bitcast to/from double)\n")
@@ -11586,7 +12010,7 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
         out.append("declare double @llvm.fabs.f64(double)\n")
         out.append("declare i32 @_setmode(i32, i32)\n")
         out.append("declare void @exit(i32) noreturn\n\n")
-        if uses_print or mod_st.uses_write_string or mod_st.uses_read_stdin then {
+        if uses_print or mod_st.uses_write_string or mod_st.uses_read_stdin or uses_throw then {
             out.append("declare ptr @__acrt_iob_func(i32)\n")
             out.append("declare i64 @fwrite(ptr, i64, i64, ptr)\n")
             out.append("declare i32 @fflush(ptr)\n")
@@ -11613,15 +12037,11 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
         if mod_st.uses_record_alloc or mod_st.uses_string_alloc or mod_st.uses_list or mod_st.uses_builder or mod_st.uses_map or mod_st.uses_iter or mod_st.uses_read_stdin then {
             out.append("declare ptr @calloc(i64, i64)\n\n")
         }
-        if mod_st.uses_gc then {
-            out.append("declare ptr @malloc(i64)\n\n")
-        }
-        if mod_st.uses_gc or mod_st.uses_realloc or mod_st.uses_read_stdin then {
-            out.append("declare ptr @realloc(ptr, i64)\n\n")
-        }
-        if mod_st.uses_gc or mod_st.uses_map or mod_st.uses_read_stdin then {
-            out.append("declare void @free(ptr)\n\n")
-        }
+        out.append("declare ptr @malloc(i64)\n\n")
+        out.append("declare ptr @realloc(ptr, i64)\n\n")
+        out.append("declare void @free(ptr)\n\n")
+        out.append("declare ptr @getenv(ptr)\n")
+        out.append("declare i32 @strcmp(ptr, ptr)\n\n")
         if mod_st.uses_record_alloc then {
             out.append(stage1_emit_llvm_record_alloc_helper_text())
             out.append("\n")
@@ -11632,6 +12052,10 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
         }
         if uses_print or mod_st.uses_write_string or mod_st.uses_read_stdin then {
             out.append(stage1_emit_llvm_io_helpers_text())
+            out.append("\n")
+        }
+        if uses_throw then {
+            out.append(stage1_emit_llvm_unhandled_throw_helper_text())
             out.append("\n")
         }
         if mod_st.uses_read_stdin then {
@@ -11709,10 +12133,8 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
             }
             out.append("\n")
         }
-        if mod_st.uses_gc then {
-            out.append(stage1_emit_llvm_gc_runtime_text(prog))
-            out.append("\n")
-        }
+        out.append(stage1_emit_llvm_gc_runtime_text(prog, gc_default_mode))
+        out.append("\n")
         let mutable csi = 0
         while csi < mod_st.choice_singletons.length() {
             out.append("@x_choice_sing_")
@@ -11815,6 +12237,13 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
         function_index: -1,
         instr_index: -1,
         message: "unreachable"))
+}
+
+function stage1_emit_llvm_emit_program_with_triple_mode(
+    prog: Stage1XirProgram,
+    triple: string,
+    is_release: boolean) -> Result<string, Stage1EmitLlvmError> {
+    return stage1_emit_llvm_emit_program_with_triple_mode_gc(prog, triple, is_release, "lxr")
 }
 
 function stage1_emit_llvm_replace_all(text: string, from_str: string, to: string) -> string {
@@ -11979,12 +12408,13 @@ function stage1_emit_llvm_program_requires_xval(prog: Stage1XirProgram) -> boole
     return false
 }
 
-function stage1_emit_llvm_emit_program_mode(
+function stage1_emit_llvm_emit_program_mode_gc(
     prog: Stage1XirProgram,
-    is_release: boolean) -> Result<string, Stage1EmitLlvmError> {
+    is_release: boolean,
+    gc_kind: string) -> Result<string, Stage1EmitLlvmError> {
     let pruned = stage1_emit_llvm_prune_program(prog)
     if pruned.functions.length() >= 4096 or stage1_emit_llvm_program_requires_xval(pruned) then {
-        when stage1_emit_llvm_xval_emit_program_result(pruned, is_release) is {
+        when stage1_emit_llvm_xval_emit_program_result_gc(pruned, is_release, gc_kind) is {
             Result.ok(value: text) => { return Result.ok(value: text) }
             Result.error(problem: message) => {
                 return Result.error(problem: Stage1EmitLlvmError(
@@ -11996,7 +12426,20 @@ function stage1_emit_llvm_emit_program_mode(
             }
         }
     }
-    return stage1_emit_llvm_emit_program_with_triple_mode(pruned, "", is_release)
+    return stage1_emit_llvm_emit_program_with_triple_mode_gc(pruned, "", is_release, gc_kind)
+}
+
+function stage1_emit_llvm_emit_program_mode(
+    prog: Stage1XirProgram,
+    is_release: boolean) -> Result<string, Stage1EmitLlvmError> {
+    return stage1_emit_llvm_emit_program_mode_gc(prog, is_release, "lxr")
+}
+
+function stage1_emit_llvm_program_with_gc(
+    prog: Stage1XirProgram,
+    is_release: boolean,
+    gc_kind: string) -> Result<string, Stage1EmitLlvmError> {
+    return stage1_emit_llvm_emit_program_mode_gc(prog, is_release, gc_kind)
 }
 
 function stage1_emit_llvm_emit_program(prog: Stage1XirProgram) -> Result<string, Stage1EmitLlvmError> {

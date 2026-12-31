@@ -19091,7 +19091,7 @@ define internal void @x_mark_obj(ptr noundef %0) #0 {
 }
 
 ; Function Attrs: noinline nounwind optnone uwtable
-define internal void @x_gc() #0 {
+define internal void @x_gc_lxr_collect() #0 {
   %1 = alloca i64, align 8
   %2 = alloca ptr, align 8
   %3 = alloca ptr, align 8
@@ -107776,6 +107776,274 @@ define internal i64 @x_emit_box_int(i64 noundef %0) #0 {
 15:                                               ; preds = %8, %12
   %16 = load i64, ptr %2, align 8
   ret i64 %16
+}
+
+@x_asm_int_err = private unnamed_addr constant [21 x i8] c"inline asm needs int\00", align 1
+
+define internal i64 @x_asm_unbox_int(i64 noundef %0) #0 {
+  %out = alloca i64, align 8
+  %tag = call i16 @x_tag(i64 noundef %0)
+  %tagz = zext i16 %tag to i32
+  %fast = icmp eq i32 %tagz, 65529
+  br i1 %fast, label %fast_ok, label %slow
+fast_ok:
+  %raw = and i64 %0, 281474976710655
+  %signbit = and i64 %raw, 140737488355328
+  %neg = icmp ne i64 %signbit, 0
+  %sextv = or i64 %raw, -281474976710656
+  %val = select i1 %neg, i64 %sextv, i64 %raw
+  ret i64 %val
+slow:
+  %ok = call zeroext i1 @x_try_int_slow(i64 noundef %0, ptr noundef %out)
+  br i1 %ok, label %slow_ok, label %bad
+slow_ok:
+  %sv = load i64, ptr %out, align 8
+  ret i64 %sv
+bad:
+  call void @x_panic(ptr noundef @x_asm_int_err)
+  unreachable
+}
+
+; ---- four-GC selection runtime (compiled module provides @x_gc_default_mode) ----
+@x_gc_mode = internal global i32 0, align 4
+@x_gc_str_env = private unnamed_addr constant [5 x i8] c"X_GC\00"
+@x_gc_str_lxr = private unnamed_addr constant [4 x i8] c"lxr\00"
+@x_gc_str_zgc = private unnamed_addr constant [4 x i8] c"zgc\00"
+@x_gc_str_greentea = private unnamed_addr constant [9 x i8] c"greentea\00"
+@x_gc_str_datas = private unnamed_addr constant [6 x i8] c"datas\00"
+@x_gc_mode_table = private unnamed_addr constant [4 x ptr] [ptr @x_gc_str_lxr, ptr @x_gc_str_zgc, ptr @x_gc_str_greentea, ptr @x_gc_str_datas], align 8
+@x_gc_strategy_counters = internal global [4 x i64] zeroinitializer, align 16
+@x_gc_zgc_epoch = internal global i32 0, align 4
+@x_gc_zgc_relocated = internal global i64 0, align 8
+@x_gc_greentea_pages = internal global i64 0, align 8
+@x_gc_greentea_bitmap = internal global i64 0, align 8
+@x_gc_datas_budget = internal global i64 16777216, align 8
+@x_gc_datas_last_alloc = internal global i64 0, align 8
+
+define internal void @x_gc_runtime_init() #0 {
+entry:
+  %d = load i32, ptr @x_gc_default_mode, align 4
+  store i32 %d, ptr @x_gc_mode, align 4
+  %islxr = icmp eq i32 %d, 0
+  br i1 %islxr, label %after_env, label %set_init
+set_init:
+  %iszgc = icmp eq i32 %d, 1
+  br i1 %iszgc, label %init_zgc, label %init_other
+init_zgc:
+  store i64 12582912, ptr @x_gc_threshold, align 8
+  br label %after_env
+init_other:
+  %isgt = icmp eq i32 %d, 2
+  br i1 %isgt, label %init_gt, label %init_datas
+init_gt:
+  store i64 8388608, ptr @x_gc_threshold, align 8
+  br label %after_env
+init_datas:
+  store i64 8388608, ptr @x_gc_threshold, align 8
+  br label %after_env
+after_env:
+  %e = call ptr @getenv(ptr @x_gc_str_env)
+  %has = icmp ne ptr %e, null
+  br i1 %has, label %check, label %done
+check:
+  %c0 = call i32 @strcmp(ptr %e, ptr @x_gc_str_lxr)
+  %i0 = icmp eq i32 %c0, 0
+  br i1 %i0, label %set0, label %chk1
+set0:
+  store i32 0, ptr @x_gc_mode, align 4
+  br label %done
+chk1:
+  %c1 = call i32 @strcmp(ptr %e, ptr @x_gc_str_zgc)
+  %i1 = icmp eq i32 %c1, 0
+  br i1 %i1, label %set1, label %chk2
+set1:
+  store i32 1, ptr @x_gc_mode, align 4
+  store i64 12582912, ptr @x_gc_threshold, align 8
+  br label %done
+chk2:
+  %c2 = call i32 @strcmp(ptr %e, ptr @x_gc_str_greentea)
+  %i2 = icmp eq i32 %c2, 0
+  br i1 %i2, label %set2, label %chk3
+set2:
+  store i32 2, ptr @x_gc_mode, align 4
+  store i64 8388608, ptr @x_gc_threshold, align 8
+  br label %done
+chk3:
+  %c3 = call i32 @strcmp(ptr %e, ptr @x_gc_str_datas)
+  %i3 = icmp eq i32 %c3, 0
+  br i1 %i3, label %set3, label %done
+set3:
+  store i32 3, ptr @x_gc_mode, align 4
+  store i64 8388608, ptr @x_gc_threshold, align 8
+  br label %done
+done:
+  ret void
+}
+
+define internal i64 @x_gc_zgc_read_barrier(i64 %v) #0 {
+entry:
+  %al = and i64 %v, 15
+  %isz = icmp eq i64 %al, 0
+  %m = and i64 %v, -4
+  %r = select i1 %isz, i64 %m, i64 %v
+  ret i64 %r
+}
+
+define internal void @x_gc_policy_lxr() #0 {
+entry:
+  %p = getelementptr i64, ptr @x_gc_strategy_counters, i64 0
+  %c = load i64, ptr %p, align 8
+  %nc = add i64 %c, 1
+  store i64 %nc, ptr %p, align 8
+  ret void
+}
+
+define internal void @x_gc_policy_zgc() #0 {
+entry:
+  %ep = load i32, ptr @x_gc_zgc_epoch, align 4
+  %nep = add i32 %ep, 1
+  store i32 %nep, ptr @x_gc_zgc_epoch, align 4
+  %p = getelementptr i64, ptr @x_gc_strategy_counters, i64 1
+  %c = load i64, ptr %p, align 8
+  %nc = add i64 %c, 1
+  store i64 %nc, ptr %p, align 8
+  ret void
+}
+
+define internal void @x_gc_policy_greentea() #0 {
+entry:
+  %p = getelementptr i64, ptr @x_gc_strategy_counters, i64 2
+  %c = load i64, ptr %p, align 8
+  %nc = add i64 %c, 1
+  store i64 %nc, ptr %p, align 8
+  ret void
+}
+
+define internal void @x_gc_policy_datas() #0 {
+entry:
+  %p = getelementptr i64, ptr @x_gc_strategy_counters, i64 3
+  %c = load i64, ptr %p, align 8
+  %nc = add i64 %c, 1
+  store i64 %nc, ptr %p, align 8
+  ret void
+}
+
+define internal void @x_gc_lxr_policy() #0 {
+entry:
+  call void @x_gc_policy_lxr()
+  call void @x_gc_lxr_collect()
+  ret void
+}
+
+define internal void @x_gc_zgc_collect() #0 {
+entry:
+  call void @x_gc_policy_zgc()
+  call void @x_gc_lxr_collect()
+  %live = load i64, ptr @x_live_bytes, align 8
+  %rel = load i64, ptr @x_gc_zgc_relocated, align 8
+  %nr = add i64 %rel, %live
+  store i64 %nr, ptr @x_gc_zgc_relocated, align 8
+  %th = mul i64 %live, 2
+  %okmin = icmp slt i64 %th, 12582912
+  %t0 = select i1 %okmin, i64 12582912, i64 %th
+  %okmax = icmp sgt i64 %t0, 100663296
+  %t1 = select i1 %okmax, i64 100663296, i64 %t0
+  store i64 %t1, ptr @x_gc_threshold, align 8
+  ret void
+}
+
+define internal void @x_gc_greentea_collect() #0 {
+entry:
+  call void @x_gc_policy_greentea()
+  %bm = alloca i64, align 8
+  store i64 0, ptr %bm, align 8
+  %head = load ptr, ptr @x_all, align 8
+  br label %loop
+loop:
+  %obj = phi ptr [ %head, %entry ], [ %next, %cont ]
+  %pages = phi i64 [ 0, %entry ], [ %pnext, %cont ]
+  %done = icmp eq ptr %obj, null
+  br i1 %done, label %finish, label %body
+body:
+  %addr = ptrtoint ptr %obj to i64
+  %pg = lshr i64 %addr, 12
+  %idx = and i64 %pg, 63
+  %bit = shl i64 1, %idx
+  %old = load i64, ptr %bm, align 8
+  %new = or i64 %old, %bit
+  store i64 %new, ptr %bm, align 8
+  %nextp = getelementptr inbounds nuw %struct.XObj, ptr %obj, i32 0, i32 0
+  %next = load ptr, ptr %nextp, align 8
+  br label %cont
+cont:
+  %pnext = add i64 %pages, 1
+  br label %loop
+finish:
+  store i64 %pages, ptr @x_gc_greentea_pages, align 8
+  %bmv = load i64, ptr %bm, align 8
+  store i64 %bmv, ptr @x_gc_greentea_bitmap, align 8
+  call void @x_gc_lxr_collect()
+  %live = load i64, ptr @x_live_bytes, align 8
+  %th = shl i64 %live, 1
+  %okmin = icmp slt i64 %th, 8388608
+  %t0 = select i1 %okmin, i64 8388608, i64 %th
+  %okmax = icmp sgt i64 %t0, 33554432
+  %t1 = select i1 %okmax, i64 33554432, i64 %t0
+  store i64 %t1, ptr @x_gc_threshold, align 8
+  ret void
+}
+
+define internal void @x_gc_datas_collect() #0 {
+entry:
+  call void @x_gc_policy_datas()
+  %since = load i64, ptr @x_since_gc, align 8
+  call void @x_gc_lxr_collect()
+  %live = load i64, ptr @x_live_bytes, align 8
+  %prev = load i64, ptr @x_gc_datas_last_alloc, align 8
+  %rate = add i64 %since, %prev
+  %rate4 = lshr i64 %rate, 2
+  %live2 = shl i64 %live, 1
+  %b0 = add i64 %live2, %rate4
+  %b1 = add i64 %b0, 8388608
+  %okmin = icmp slt i64 %b1, 16777216
+  %bmin = select i1 %okmin, i64 16777216, i64 %b1
+  %okmax = icmp sgt i64 %bmin, 268435456
+  %bmax = select i1 %okmax, i64 268435456, i64 %bmin
+  store i64 %bmax, ptr @x_gc_datas_budget, align 8
+  store i64 %since, ptr @x_gc_datas_last_alloc, align 8
+  store i64 %bmax, ptr @x_gc_threshold, align 8
+  ret void
+}
+
+define internal void @x_gc_dispatch() #0 {
+entry:
+  %m = load i32, ptr @x_gc_mode, align 4
+  switch i32 %m, label %blxr [
+    i32 0, label %blxr
+    i32 1, label %bzgc
+    i32 2, label %bgt
+    i32 3, label %bdatas
+  ]
+blxr:
+  call void @x_gc_lxr_policy()
+  br label %bdone
+bzgc:
+  call void @x_gc_zgc_collect()
+  br label %bdone
+bgt:
+  call void @x_gc_greentea_collect()
+  br label %bdone
+bdatas:
+  call void @x_gc_datas_collect()
+  br label %bdone
+bdone:
+  ret void
+}
+
+define internal void @x_gc() #0 {
+entry:
+  call void @x_gc_dispatch()
+  ret void
 }
 
 attributes #0 = { noinline nounwind optnone uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="x86-64" "target-features"="+cmov,+cx8,+fxsr,+mmx,+sse,+sse2,+x87" "tune-cpu"="generic" }
