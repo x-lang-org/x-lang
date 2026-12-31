@@ -70,6 +70,7 @@ import os
 import path
 import process
 import stage1_ast
+import stage1_backend_api
 import stage1_cache
 import stage1_codegen
 import stage1_hir
@@ -261,12 +262,26 @@ function stage1_driver_codegen(xir: Stage1XirProgram) -> Result<string, Stage1Dr
 //   stage1_driver_facts_json(source, source_label, extra_dirs, pipeline,
 //       profile) -> Result<string, Stage1DriverError>
 //       Per-function pipeline facts JSON (`x-stage0-facts-v1` schema, rendered by
-//       stage1_pipeline_facts_json_auto for stage0 parity).
+//       stage1_pipeline_facts_json_auto for stage0 parity).  The scheduler block
+//       records workers/parallel/executed_threads/partitions from the real run.
+//   stage1_driver_facts_json_with_jobs(..., jobs) -> same with explicit jobs.
 //   stage1_driver_cache_compile(source, extra_dirs, pipeline, profile,
 //       cache_root, cache_kind, use_cache)
 //       -> Result<Stage1DriverCacheCompileResult, Stage1DriverError>
-//       Content-addressed C-text cache over `stage1_cache` (key includes
-//       source SHA-256, canonical pipeline, profile, target and flags).
+//       Backend-aware artifact cache over `stage1_cache` (key includes source
+//       SHA-256, canonical pipeline, profile, target, backend tag, release
+//       flag, GC kind and flags).  `c_text` carries the artifact text for
+//       text backends ("legacy-c", "llvm", "xir"); binary "native" images use
+//       `stage1_driver_cache_compile_backend`.  Explicit `-a` (force rebuild)
+//       bypasses the lookup and refreshes the entry with status
+//       "miss (forced)".
+//   stage1_driver_cache_compile_backend(source, extra_dirs, pipeline, profile,
+//       cache_root, cache_kind, use_cache, backend_tag, is_release, gc_kind,
+//       force_rebuild) -> Result<Stage1DriverCacheBackendResult, ...>
+//       Explicit backend-aware cache entry point: caches/reuses the artifact
+//       of `backend_tag` ("native" raw executable image bytes, "llvm" IR
+//       text, "xir" dumped XIR text, or "legacy-c" C23 text) and never mixes
+//       backends or writes C23 text for Native/LLVM targets.
 //   stage1_driver_diff_opt_source(...) / stage1_driver_diff_opt_run(args)
 //       Compile debug (unoptimized XIR, C -O0) and release (release XIR,
 //       C -O3), run both and compare exit code/stdout/stderr.
@@ -290,6 +305,18 @@ record Stage1DriverCacheCompileResult {
     status: string,
     key: string,
     message: string,
+}
+
+record Stage1DriverCacheBackendResult {
+    artifact: Bytes,
+    artifact_text: string,
+    is_text: boolean,
+    status: string,
+    key: string,
+    message: string,
+    backend_tag: string,
+    release: boolean,
+    gc_kind: string,
 }
 
 record Stage1DriverRunCapture {
@@ -506,7 +533,8 @@ function stage1_driver_pipeline_apply(xir: Stage1XirProgram, canonical: string, 
     if effective == "release" or effective == "opt" then {
         let mutable out = xir
         try {
-            out = stage1_opt.optimize_program(xir, "release")
+            let mutable no_passes: [string] = []
+            out = stage1_pipeline.optimize_program_selected_parallel(xir, "release", no_passes)
         } catch err: Stage1OptError {
             return Result.error(problem: stage1_driver_error(
                 "XIR optimize: " + err.message, 0, 0))
@@ -525,7 +553,7 @@ function stage1_driver_pipeline_apply(xir: Stage1XirProgram, canonical: string, 
         let passes = stage1_driver_pipeline_pass_list(effective)
         let mutable out = xir
         try {
-            out = stage1_opt.optimize_program_selected(xir, "release", passes)
+            out = stage1_pipeline.optimize_program_selected_parallel(xir, "release", passes)
         } catch err: Stage1OptError {
             return Result.error(problem: stage1_driver_error(
                 "XIR optimize: " + err.message, 0, 0))
@@ -862,7 +890,7 @@ function stage1_driver_find_xir_func(xir: Stage1XirProgram, name: string) -> Opt
     return Option.none
 }
 
-function stage1_driver_facts_json(source: string, source_label: string, extra_dirs: [string], pipeline: string, profile: string) -> Result<string, Stage1DriverError> {
+function stage1_driver_facts_json_with_jobs(source: string, source_label: string, extra_dirs: [string], pipeline: string, profile: string, jobs: integer) -> Result<string, Stage1DriverError> {
     let mutable program = Stage1AstProgram(
         module_name: Option.none, declarations: [], module_imports: [],
         constant_modules: [], decl_exports: [], module_exports: [],
@@ -888,9 +916,13 @@ function stage1_driver_facts_json(source: string, source_label: string, extra_di
         Result.ok(value: r) => { result = r }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    return Result.ok(value: stage1_pipeline.facts_json_auto(
+    return Result.ok(value: stage1_pipeline.facts_json_auto_with_jobs(
         source_label, "0.1.0", "stage1", result.pipeline_name, result.passes,
-        input_xir, result.xir))
+        input_xir, result.xir, jobs))
+}
+
+function stage1_driver_facts_json(source: string, source_label: string, extra_dirs: [string], pipeline: string, profile: string) -> Result<string, Stage1DriverError> {
+    return stage1_driver_facts_json_with_jobs(source, source_label, extra_dirs, pipeline, profile, 0)
 }
 
 function stage1_driver_bool_text(value: boolean) -> string {
@@ -902,16 +934,334 @@ function stage1_driver_bool_text(value: boolean) -> string {
 
 // ---------------------------------------------------------------- content-addressed cache
 
-function stage1_driver_cache_compile(source: string, extra_dirs: [string], pipeline: string, profile: string, cache_root: string, cache_kind: string, use_cache: boolean) -> Result<Stage1DriverCacheCompileResult, Stage1DriverError> {
-    if not use_cache then {
+constant STAGE1_DRIVER_CACHE_BUILD_ID = "stage1-0.1.0"
+constant STAGE1_DRIVER_GC_NAMES: [string] = ["lxr", "zgc", "greentea", "datas"]
+
+// Context recovered from the real compiler CLI arguments for the legacy
+// `stage1_driver_cache_compile` entry point (kept for `stage1_main.x` /
+// `stage1_cli_hooks.x` callers that do not yet pass backend options).  Direct
+// library callers without a `build`/`run` command in the process arguments get
+// the legacy C23 backend with the Stage 1 default GC.
+record Stage1DriverCacheCliContext {
+    cli: boolean,
+    command: string,
+    backend_tag: string,
+    release: boolean,
+    gc_kind: string,
+    force_rebuild: boolean,
+    jobs: integer,
+}
+
+function stage1_driver_gc_name_valid(raw: string) -> string {
+    let lower = strings.to_ascii_lower(strings.trim(raw))
+    if lower == "green-tea" or lower == "green_tea" then {
+        return "greentea"
+    }
+    let mutable i = 0
+    while i < STAGE1_DRIVER_GC_NAMES.length() {
+        if STAGE1_DRIVER_GC_NAMES[i] == lower then {
+            return lower
+        }
+        i += 1
+    }
+    return ""
+}
+
+function stage1_driver_backend_alias(raw: string) -> string {
+    let lower = strings.to_ascii_lower(strings.trim(raw))
+    if lower == "native" or lower == "x86-64" or lower == "x86_64" then {
+        return "native"
+    }
+    if lower == "llvm" or lower == "llvm-ir" or lower == "llvm_ir" then {
+        return "llvm"
+    }
+    if lower == "c" or lower == "legacy-c" or lower == "legacy_c" then {
+        return "legacy-c"
+    }
+    if lower == "jit" then {
+        return "jit"
+    }
+    if lower == "interp" or lower == "interpreter" then {
+        return "interp"
+    }
+    return ""
+}
+
+function stage1_driver_cache_cli_context() -> Stage1DriverCacheCliContext {
+    let args = os.arguments()
+    let mutable command = ""
+    if args.length() > 0 and not strings.starts_with(args[0], "-") then {
+        command = args[0]
+    }
+    let mutable explicit_backend = ""
+    let mutable release = false
+    let mutable emit_only = false
+    let mutable gc_kind = ""
+    let mutable force_rebuild = false
+    let mutable jobs = 0
+    let mutable i = 0
+    let mutable stop = false
+    while i < args.length() and not stop {
+        let token = args[i]
+        if token == "--" then {
+            stop = true
+        } else if token == "--native" then {
+            explicit_backend = "native"
+            i += 1
+        } else if token == "--legacy-c" then {
+            explicit_backend = "legacy-c"
+            i += 1
+        } else if token == "--jit" then {
+            explicit_backend = "jit"
+            i += 1
+        } else if token == "--interp" then {
+            explicit_backend = "interp"
+            i += 1
+        } else if token == "--emit-llvm" then {
+            explicit_backend = "llvm"
+            if i + 1 < args.length() then {
+                i += 2
+            } else {
+                i += 1
+            }
+        } else if strings.starts_with(token, "--emit-llvm=") then {
+            explicit_backend = "llvm"
+            i += 1
+        } else if token == "--backend" then {
+            if i + 1 < args.length() then {
+                let b = stage1_driver_backend_alias(args[i + 1])
+                if b != "" then {
+                    explicit_backend = b
+                }
+                i += 2
+            } else {
+                i += 1
+            }
+        } else if strings.starts_with(token, "--backend=") then {
+            when strings.cut_prefix(token, "--backend=") is {
+                Option.some(value: value) => {
+                    let b = stage1_driver_backend_alias(value)
+                    if b != "" then {
+                        explicit_backend = b
+                    }
+                }
+                Option.none => { }
+            }
+            i += 1
+        } else if token == "--emit" then {
+            if i + 1 < args.length() then {
+                if args[i + 1] == "c" or args[i + 1] == "xir" then {
+                    emit_only = true
+                }
+                i += 2
+            } else {
+                i += 1
+            }
+        } else if strings.starts_with(token, "--emit=") then {
+            when strings.cut_prefix(token, "--emit=") is {
+                Option.some(value: value) => {
+                    if value == "c" or value == "xir" then {
+                        emit_only = true
+                    }
+                }
+                Option.none => { }
+            }
+            i += 1
+        } else if token == "--emit-c" or token == "--emit-xir" then {
+            emit_only = true
+            i += 1
+        } else if token == "--release" then {
+            release = true
+            i += 1
+        } else if token == "--gc" then {
+            if i + 1 < args.length() then {
+                let g = stage1_driver_gc_name_valid(args[i + 1])
+                if g != "" then {
+                    gc_kind = g
+                }
+                i += 2
+            } else {
+                i += 1
+            }
+        } else if strings.starts_with(token, "--gc=") then {
+            when strings.cut_prefix(token, "--gc=") is {
+                Option.some(value: value) => {
+                    let g = stage1_driver_gc_name_valid(value)
+                    if g != "" then {
+                        gc_kind = g
+                    }
+                }
+                Option.none => { }
+            }
+            i += 1
+        } else if token == "-a" then {
+            force_rebuild = true
+            i += 1
+        } else if token == "-j" or token == "--jobs" then {
+            if i + 1 < args.length() then {
+                when stage1_driver_parse_positive_int(args[i + 1]) is {
+                    Option.some(value: n) => { jobs = n }
+                    Option.none => { }
+                }
+                i += 2
+            } else {
+                i += 1
+            }
+        } else if strings.starts_with(token, "--jobs=") then {
+            when strings.cut_prefix(token, "--jobs=") is {
+                Option.some(value: value) => {
+                    when stage1_driver_parse_positive_int(value) is {
+                        Option.some(value: n) => { jobs = n }
+                        Option.none => { }
+                    }
+                }
+                Option.none => { }
+            }
+            i += 1
+        } else {
+            i += 1
+        }
+    }
+    when os.environment(STAGE1_DRIVER_FORCE_REBUILD_ENV) is {
+        Option.some(value: raw) => {
+            if strings.trim(raw) == "1" then {
+                force_rebuild = true
+            }
+        }
+        Option.none => { }
+    }
+    when os.environment(STAGE1_DRIVER_JOBS_OVERRIDE_ENV) is {
+        Option.some(value: raw) => {
+            when stage1_driver_parse_positive_int(raw) is {
+                Option.some(value: n) => { jobs = n }
+                Option.none => { }
+            }
+        }
+        Option.none => { }
+    }
+    if gc_kind == "" then {
+        when os.environment("X_GC") is {
+            Option.some(value: raw) => {
+                let g = stage1_driver_gc_name_valid(raw)
+                if g != "" then {
+                    gc_kind = g
+                }
+            }
+            Option.none => { }
+        }
+    }
+    if gc_kind == "" then {
+        gc_kind = "lxr"
+    }
+    let mutable from_cli = false
+    let mutable backend_tag = "legacy-c"
+    if command == "build" or command == "run" then {
+        from_cli = true
+        if explicit_backend != "" then {
+            backend_tag = explicit_backend
+        } else if emit_only then {
+            backend_tag = "legacy-c"
+        } else if release then {
+            backend_tag = "llvm"
+        } else {
+            backend_tag = "native"
+        }
+    } else if explicit_backend != "" then {
+        backend_tag = explicit_backend
+    }
+    return Stage1DriverCacheCliContext(
+        cli: from_cli,
+        command: command,
+        backend_tag: backend_tag,
+        release: release,
+        gc_kind: gc_kind,
+        force_rebuild: force_rebuild,
+        jobs: jobs)
+}
+
+record Stage1DriverBackendArtifact {
+    ba_bytes: Bytes,
+    ba_text: string,
+    ba_is_text: boolean,
+}
+
+// Produces the artifact bytes for `backend_tag` from source:
+//   "legacy-c" C23 translation unit text
+//   "xir"      dumped XIR text
+//   "llvm"     LLVM IR text (is_release / gc_kind threaded through)
+//   "native"   raw host executable image bytes (PE on Windows, ELF on Linux)
+function stage1_driver_cache_produce_artifact(
+    source: string,
+    extra_dirs: [string],
+    pipeline: string,
+    profile: string,
+    backend_tag: string,
+    is_release: boolean,
+    gc_kind: string) -> Result<Stage1DriverBackendArtifact, Stage1DriverError> {
+    if backend_tag == "legacy-c" then {
         when stage1_driver_compile_source_with_pipeline(source, extra_dirs, pipeline, profile) is {
-            Result.ok(value: c) => {
-                return Result.ok(value: Stage1DriverCacheCompileResult(
-                    c_text: c, status: "disabled", key: "", message: "cache disabled"))
+            Result.ok(value: c_text) => {
+                return Result.ok(value: Stage1DriverBackendArtifact(
+                    ba_bytes: bytes.from_string(c_text),
+                    ba_text: c_text,
+                    ba_is_text: true))
             }
             Result.error(problem: e) => { return Result.error(problem: e) }
         }
     }
+    let mutable program_xir = Stage1XirProgram(
+        functions: [], globals: [], global_kinds: [], init_slots: 0,
+        init_body: [], records: [], choices: [], global_asm: [], main_name: "main")
+    when stage1_driver_pipeline_compile(source, extra_dirs, pipeline, profile) is {
+        Result.ok(value: result) => { program_xir = result.xir }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    if backend_tag == "xir" then {
+        let text = stage1_xir.dump_program(program_xir)
+        return Result.ok(value: Stage1DriverBackendArtifact(
+            ba_bytes: bytes.from_string(text),
+            ba_text: text,
+            ba_is_text: true))
+    }
+    if backend_tag == "llvm" then {
+        when stage1_backend_api.compile_xir_to_llvm(program_xir, is_release, gc_kind) is {
+            Result.ok(value: ir_text) => {
+                return Result.ok(value: Stage1DriverBackendArtifact(
+                    ba_bytes: bytes.from_string(ir_text),
+                    ba_text: ir_text,
+                    ba_is_text: true))
+            }
+            Result.error(problem: message) => {
+                return Result.error(problem: stage1_driver_error("LLVM backend: " + message, 0, 0))
+            }
+        }
+    }
+    if backend_tag == "native" then {
+        when stage1_backend_api.compile_xir_to_native(program_xir, is_release, gc_kind) is {
+            Result.ok(value: image) => {
+                return Result.ok(value: Stage1DriverBackendArtifact(
+                    ba_bytes: image,
+                    ba_text: "",
+                    ba_is_text: false))
+            }
+            Result.error(problem: message) => {
+                return Result.error(problem: stage1_driver_error("native backend: " + message, 0, 0))
+            }
+        }
+    }
+    return Result.error(problem: stage1_driver_error(
+        "unknown cache backend tag `" + backend_tag + "` (expected native, llvm, xir, or legacy-c)", 0, 0))
+}
+
+// Canonical backend cache key: source SHA-256, canonical pipeline, profile,
+// target, backend tag, release flag, GC kind and flags.
+function stage1_driver_cache_backend_key(
+    source: string,
+    pipeline: string,
+    profile: string,
+    backend_tag: string,
+    is_release: boolean,
+    gc_kind: string) -> Result<string, Stage1DriverError> {
     let mutable canonical = "legacy"
     when stage1_driver_pipeline_resolve(pipeline) is {
         Result.ok(value: c) => { canonical = c }
@@ -926,34 +1276,81 @@ function stage1_driver_cache_compile(source: string, extra_dirs: [string], pipel
     let source_hash = stage1_cache.hash_string(source)
     let target = stage1_driver_host_triple()
     let mutable flags: [string] = ["pipeline=" + canonical, "profile=" + eff_profile]
-    let input = Stage1IncrementalKeyInput(
-        compiler_build_id: "stage1-0.1.0",
-        source_hash: source_hash,
-        profile: eff_profile,
-        target: target,
-        flags: flags)
-    let mutable cache = Stage1IncrementalCache(
-        root: cache_root, kind: cache_kind, hits: 0, misses: 0, corruptions: 0, writes: 0)
-    when stage1_cache.incremental_cache_new(cache_root, cache_kind) is {
-        Result.ok(value: handle) => { cache = handle }
+    when stage1_cache.compute_backend_key(
+        STAGE1_DRIVER_CACHE_BUILD_ID, source_hash, canonical, eff_profile, target,
+        backend_tag, is_release, gc_kind, flags) is {
+        Result.ok(value: key) => { return Result.ok(value: key) }
         Result.error(problem: e) => {
-            return Result.error(problem: stage1_driver_error(
-                "cache: " + e.message, 0, 0))
+            return Result.error(problem: stage1_driver_error("cache: " + e.message, 0, 0))
         }
+    }
+    return Result.error(problem: stage1_driver_error("cache: unreachable", 0, 0))
+}
+
+// Backend-aware cache compile: looks up the artifact for `backend_tag`
+// (unless `force_rebuild`), and on a miss produces either the C23 text
+// ("legacy-c"), the XIR dump ("xir"), the LLVM IR text ("llvm") or the native
+// executable image bytes ("native") and stores it under the backend key.
+// Native/LLVM artifacts are never stored as C23 text.  `force_rebuild` (`-a`)
+// skips the lookup (status "miss (forced)") and overwrites the entry.
+function stage1_driver_cache_compile_backend(
+    source: string,
+    extra_dirs: [string],
+    pipeline: string,
+    profile: string,
+    cache_root: string,
+    cache_kind: string,
+    use_cache: boolean,
+    backend_tag_raw: string,
+    is_release: boolean,
+    gc_kind_raw: string,
+    force_rebuild: boolean) -> Result<Stage1DriverCacheBackendResult, Stage1DriverError> {
+    let mutable backend_tag = "legacy-c"
+    when stage1_cache.normalize_backend_tag(backend_tag_raw) is {
+        Option.some(value: tag) => { backend_tag = tag }
+        Option.none => {
+            return Result.error(problem: stage1_driver_error(
+                "unknown cache backend tag `" + backend_tag_raw
+                    + "` (expected native, llvm, xir, or legacy-c)", 0, 0))
+        }
+    }
+    let mutable gc_kind = gc_kind_raw
+    if gc_kind == "" then {
+        gc_kind = "lxr"
+    }
+    if not use_cache then {
+        when stage1_driver_cache_produce_artifact(source, extra_dirs, pipeline, profile, backend_tag, is_release, gc_kind) is {
+            Result.ok(value: art) => {
+                return Result.ok(value: Stage1DriverCacheBackendResult(
+                    artifact: art.ba_bytes,
+                    artifact_text: art.ba_text,
+                    is_text: art.ba_is_text,
+                    status: "disabled",
+                    key: "",
+                    message: "cache disabled",
+                    backend_tag: backend_tag,
+                    release: is_release,
+                    gc_kind: gc_kind))
+            }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
+    }
+    let mutable key = ""
+    when stage1_driver_cache_backend_key(source, pipeline, profile, backend_tag, is_release, gc_kind) is {
+        Result.ok(value: k) => { key = k }
+        Result.error(problem: e) => { return Result.error(problem: e) }
     }
     let mutable lookup_status = "miss"
     let mutable lookup_message = ""
-    let mutable lookup_key = ""
-    let mutable hit_text = ""
     let mutable have_hit = false
-    when stage1_cache.incremental_load_text(cache, input) is {
+    let mutable hit_bytes = bytes.new()
+    when stage1_cache.lookup_bytes(cache_root, cache_kind, key, force_rebuild) is {
         Result.ok(value: lookup) => {
-            lookup_status = stage1_cache.incremental_status_text(lookup.diagnostic.status)
-            lookup_message = lookup.diagnostic.message
-            lookup_key = lookup.diagnostic.key
-            when lookup.payload is {
-                Option.some(value: text) => {
-                    hit_text = text
+            lookup_status = lookup.bl_status
+            lookup_message = lookup.bl_message
+            when lookup.bl_payload is {
+                Option.some(value: data) => {
+                    hit_bytes = data
                     have_hit = true
                 }
                 Option.none => { }
@@ -964,31 +1361,105 @@ function stage1_driver_cache_compile(source: string, extra_dirs: [string], pipel
             lookup_message = e.message
         }
     }
-    if have_hit then {
-        return Result.ok(value: Stage1DriverCacheCompileResult(
-            c_text: hit_text, status: "hit", key: lookup_key, message: lookup_message))
+    let is_text_backend = backend_tag == "legacy-c" or backend_tag == "llvm" or backend_tag == "xir"
+    if have_hit and not force_rebuild then {
+        if is_text_backend then {
+            when bytes.to_string(hit_bytes) is {
+                Result.ok(value: hit_text) => {
+                    return Result.ok(value: Stage1DriverCacheBackendResult(
+                        artifact: hit_bytes,
+                        artifact_text: hit_text,
+                        is_text: true,
+                        status: "hit",
+                        key: key,
+                        message: lookup_message,
+                        backend_tag: backend_tag,
+                        release: is_release,
+                        gc_kind: gc_kind))
+                }
+                Result.error(problem: _) => {
+                    lookup_status = "corrupt"
+                }
+            }
+        } else {
+            return Result.ok(value: Stage1DriverCacheBackendResult(
+                artifact: hit_bytes,
+                artifact_text: "",
+                is_text: false,
+                status: "hit",
+                key: key,
+                message: lookup_message,
+                backend_tag: backend_tag,
+                release: is_release,
+                gc_kind: gc_kind))
+        }
     }
-    let mutable c_text = ""
-    when stage1_driver_compile_source_with_pipeline(source, extra_dirs, pipeline, profile) is {
-        Result.ok(value: c) => { c_text = c }
+    let mutable artifact = bytes.new()
+    let mutable artifact_text = ""
+    let mutable is_text = is_text_backend
+    when stage1_driver_cache_produce_artifact(source, extra_dirs, pipeline, profile, backend_tag, is_release, gc_kind) is {
+        Result.ok(value: art) => {
+            artifact = art.ba_bytes
+            artifact_text = art.ba_text
+            is_text = art.ba_is_text
+        }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let mutable store_status = "stored"
-    let mutable store_message = lookup_message
-    when stage1_cache.incremental_store_text(cache, input, c_text) is {
-        Result.ok(value: stored) => {
-            lookup_key = stored.key
-            if lookup_status == "corrupt" then {
-                store_status = "stored-after-corrupt"
-            }
-        }
+    let mutable final_status = "stored"
+    let mutable final_message = lookup_message
+    if force_rebuild then {
+        final_status = "miss (forced)"
+        final_message = "forced rebuild: cache lookup skipped and entry refreshed"
+    } else if lookup_status == "corrupt" then {
+        final_status = "stored-after-corrupt"
+    }
+    when stage1_cache.store_bytes(cache_root, cache_kind, key, artifact) is {
+        Result.ok(value: _stored) => { }
         Result.error(problem: e) => {
-            store_status = "store-failed"
-            store_message = e.message
+            final_status = "store-failed"
+            final_message = e.message
         }
     }
-    return Result.ok(value: Stage1DriverCacheCompileResult(
-        c_text: c_text, status: store_status, key: lookup_key, message: store_message))
+    return Result.ok(value: Stage1DriverCacheBackendResult(
+        artifact: artifact,
+        artifact_text: artifact_text,
+        is_text: is_text,
+        status: final_status,
+        key: key,
+        message: final_message,
+        backend_tag: backend_tag,
+        release: is_release,
+        gc_kind: gc_kind))
+}
+
+// Legacy signature kept for existing callers (`stage1_main.x` and
+// `stage1_cli_hooks.x`): recovers the CLI backend/release/GC/-a context from
+// the process arguments and environment overrides, then runs the
+// backend-aware cache.  Programmatic callers without a CLI `build`/`run`
+// command keep the legacy C23 text cache semantics.
+function stage1_driver_cache_compile(source: string, extra_dirs: [string], pipeline: string, profile: string, cache_root: string, cache_kind: string, use_cache: boolean) -> Result<Stage1DriverCacheCompileResult, Stage1DriverError> {
+    let ctx = stage1_driver_cache_cli_context()
+    let mutable backend_tag = ctx.backend_tag
+    if backend_tag == "jit" or backend_tag == "interp" then {
+        backend_tag = "legacy-c"
+    }
+    let mutable eff_release = ctx.release
+    if profile == "release" then {
+        eff_release = true
+    }
+    when stage1_driver_cache_compile_backend(
+        source, extra_dirs, pipeline, profile, cache_root, cache_kind, use_cache,
+        backend_tag, eff_release, ctx.gc_kind, ctx.force_rebuild) is {
+        Result.ok(value: res) => {
+            return Result.ok(value: Stage1DriverCacheCompileResult(
+                c_text: res.artifact_text,
+                status: res.status,
+                key: res.key,
+                message: res.message))
+        }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    return Result.error(problem: stage1_driver_error("cache: unreachable", 0, 0))
 }
 
 // ---------------------------------------------------------------- diff-opt
@@ -4752,6 +5223,39 @@ function stage1_driver_parse_chdir_step(args: [string], index: integer, chdir_us
     return Stage1DriverChdirStep(consumed: 0, error: "")
 }
 
+constant STAGE1_DRIVER_FORCE_REBUILD_ENV = "X_FORCE_REBUILD"
+constant STAGE1_DRIVER_JOBS_OVERRIDE_ENV = "X_JOBS_EXPLICIT"
+
+// Propagates explicit CLI options parsed from the arguments into the process
+// environment variables consumed by the FTLC scheduler and cache layer:
+// `X_JOBS_EXPLICIT` strictly overrides `X_JOBS`, and `X_FORCE_REBUILD=1`
+// records `-a` (force rebuild).  A parse without `--jobs`/`-a` clears the
+// override so repeated parser calls in one process never leak stale state.
+function stage1_driver_sync_cli_overrides(jobs: integer, force_rebuild: boolean) {
+    if jobs > 0 then {
+        when os.set_environment(STAGE1_DRIVER_JOBS_OVERRIDE_ENV, string(jobs)) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: _) => { }
+        }
+    } else {
+        when os.remove_environment(STAGE1_DRIVER_JOBS_OVERRIDE_ENV) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: _) => { }
+        }
+    }
+    if force_rebuild then {
+        when os.set_environment(STAGE1_DRIVER_FORCE_REBUILD_ENV, "1") is {
+            Result.ok(value: _) => { }
+            Result.error(problem: _) => { }
+        }
+    } else {
+        when os.remove_environment(STAGE1_DRIVER_FORCE_REBUILD_ENV) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: _) => { }
+        }
+    }
+}
+
 record Stage1DriverBuildArgs {
     input: string,
     has_input: boolean,
@@ -4782,6 +5286,7 @@ record Stage1DriverBuildArgs {
     cache: boolean,
     no_cache: boolean,
     jobs: integer,
+    force_rebuild: boolean,
     release: boolean,
     help: boolean,
     error: string,
@@ -4819,6 +5324,7 @@ function stage1_driver_parse_build_args(args: [string]) -> Stage1DriverBuildArgs
     let mutable cache = false
     let mutable no_cache = false
     let mutable jobs = 0
+    let mutable force_rebuild = false
     let mutable release = false
     let mutable chdir_used = false
     let mutable seen_command_arg = false
@@ -4898,6 +5404,7 @@ function stage1_driver_parse_build_args(args: [string]) -> Stage1DriverBuildArgs
                 xflag = true
                 i += 1
             } else if token == "-a" then {
+                force_rebuild = true
                 i += 1
             } else if token == "--cache" then {
                 cache = true
@@ -5171,6 +5678,7 @@ function stage1_driver_parse_build_args(args: [string]) -> Stage1DriverBuildArgs
     if has_target then {
         target_opt = Option.some(value: target_value)
     }
+    stage1_driver_sync_cli_overrides(jobs, force_rebuild)
     return Stage1DriverBuildArgs(
         input: input,
         has_input: has_input,
@@ -5201,6 +5709,7 @@ function stage1_driver_parse_build_args(args: [string]) -> Stage1DriverBuildArgs
         cache: cache,
         no_cache: no_cache,
         jobs: jobs,
+        force_rebuild: force_rebuild,
         release: release,
         help: help,
         error: error)
@@ -5226,6 +5735,7 @@ record Stage1DriverRunArgs {
     cache: boolean,
     no_cache: boolean,
     jobs: integer,
+    force_rebuild: boolean,
     release: boolean,
     help: boolean,
     error: string,
@@ -5254,6 +5764,7 @@ function stage1_driver_parse_run_args(args: [string]) -> Stage1DriverRunArgs {
     let mutable cache = false
     let mutable no_cache = false
     let mutable jobs = 0
+    let mutable force_rebuild = false
     let mutable release = false
     let mutable chdir_used = false
     let mutable seen_command_arg = false
@@ -5484,6 +5995,9 @@ function stage1_driver_parse_run_args(args: [string]) -> Stage1DriverRunArgs {
                         error = "unknown option `" + token + "`"
                     }
                 }
+            } else if token == "-a" then {
+                force_rebuild = true
+                i += 1
             } else if token == "-g" then {
                 debug = true
                 i += 1
@@ -5512,6 +6026,7 @@ function stage1_driver_parse_run_args(args: [string]) -> Stage1DriverRunArgs {
             }
         }
     }
+    stage1_driver_sync_cli_overrides(jobs, force_rebuild)
     return Stage1DriverRunArgs(
         input: input,
         has_input: has_input,
@@ -5532,6 +6047,7 @@ function stage1_driver_parse_run_args(args: [string]) -> Stage1DriverRunArgs {
         cache: cache,
         no_cache: no_cache,
         jobs: jobs,
+        force_rebuild: force_rebuild,
         release: release,
         help: help,
         error: error)

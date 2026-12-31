@@ -73,6 +73,7 @@ import stage1_mir_opt
 import stage1_mir_ssa
 import stage1_mir_ssa_lower
 import stage1_mir_ssa_opt
+import stage1_opt
 import stage1_parallel
 import stage1_xir
 
@@ -333,6 +334,95 @@ function stage1_pipeline_xir_roundtrip_mir(program: Stage1XirProgram, optimize: 
     return stage1_pipeline_mir_to_lir_to_xir(optimized)
 }
 
+// ---------------------------------------------------------------- parallel function optimization
+//
+// Parallelized equivalent of `stage1_opt.optimize_program_selected`: the same
+// inline fixpoint runs first (program-level), then the independent per-function
+// optimization is mapped over the functions.  With one worker (or a single
+// function) this delegates to the exact sequential Stage 1 optimizer path; with
+// `workers > 1` the functions are optimized on real OS worker threads through
+// `stage1_parallel.map_ordered` (deterministic largest-first slices merged back
+// into original function order), so the resulting XIR is byte-identical to the
+// sequential result for any worker count.
+function stage1_pipeline_optimize_program_selected_parallel(prog: Stage1XirProgram, profile: string, passes: [string]) -> Stage1XirProgram {
+    if profile == "debug" then {
+        return prog
+    }
+    if profile != "release" then {
+        stage1_opt.fail("unknown profile `" + profile + "` (expected debug or release)")
+    }
+    when stage1_opt.validate_passes(passes) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: message) => {
+            stage1_opt.fail(message)
+        }
+    }
+    let sel = stage1_opt.pass_selection(passes)
+    let allow_float = not stage1_opt.program_touches_fp_env(prog)
+    let inline_on = stage1_opt.selected(sel, "inline")
+    let mutable current_prog = prog
+    let mutable inline_rounds = 0
+    let mutable keep_inlining = inline_on
+    while keep_inlining and inline_rounds < 8 {
+        inline_rounds += 1
+        let r = stage1_opt.inline_program_once(current_prog)
+        if r.changed then {
+            current_prog = r.program
+        } else {
+            keep_inlining = false
+        }
+    }
+    let fn_count = current_prog.functions.length()
+    let policy = stage1_parallel.default_policy()
+    let mutable work: [integer] = []
+    let mutable wi = 0
+    while wi < fn_count {
+        work.push(current_prog.functions[wi].xbody.length() + 1)
+        wi += 1
+    }
+    let plan_schedule = stage1_parallel.plan(policy, work)
+    let mutable functions: [Stage1XirFunc] = []
+    if plan_schedule.workers <= 1 or fn_count < 2 then {
+        let mutable i = 0
+        while i < fn_count {
+            functions.push(stage1_opt.optimize_func_selected(current_prog.functions[i], allow_float, sel))
+            i += 1
+        }
+    } else {
+        let (mapped, _exec_schedule) = stage1_parallel.map_ordered(
+            policy, work,
+            function(f: Stage1XirFunc) -> Stage1XirFunc {
+                return stage1_opt.optimize_func_selected(f, allow_float, sel)
+            },
+            current_prog.functions)
+        functions = mapped
+    }
+    let prog_after_inline = current_prog
+    let init_kinds: [Stage1XirScalarKind] = []
+    let init_result = stage1_opt.optimize_body_selected(prog_after_inline.init_body, init_kinds, prog_after_inline.init_slots, allow_float, sel)
+    let mutable init_body = init_result.body
+    let mutable init_slots = prog_after_inline.init_slots
+    if stage1_opt.selected(sel, "strength_reduce") then {
+        let sr = stage1_opt.strength_reduce_body(init_body, init_kinds)
+        if sr.changed then {
+            init_body = sr.body
+        }
+        if sr.fresh_slots > 0 then {
+            init_slots = init_slots + sr.fresh_slots
+        }
+    }
+    return Stage1XirProgram(
+        functions: functions,
+        globals: prog_after_inline.globals,
+        global_kinds: prog_after_inline.global_kinds,
+        init_slots: init_slots,
+        init_body: init_body,
+        records: prog_after_inline.records,
+        choices: prog_after_inline.choices,
+        global_asm: prog_after_inline.global_asm,
+        main_name: prog_after_inline.main_name)
+}
+
 // ---------------------------------------------------------------- facts JSON (x-stage0-facts-v1)
 //
 // Pure-X renderer for the Stage 0 facts document schema (`x-stage0-facts-v1`,
@@ -355,7 +445,22 @@ function stage1_pipeline_xir_roundtrip_mir(program: Stage1XirProgram, optimize: 
 //       Renders the full facts JSON document.
 //   stage1_pipeline_facts_json_auto(source_label, version, build_id,
 //       pipeline_name, pass_names, input, output) -> string
-//       Convenience wrapper computing the schedule with the default policy.
+//       Convenience wrapper computing the schedule with the default policy;
+//       per-function facts analysis runs through `stage1_parallel.map_ordered`
+//       (real OS worker threads when workers > 1) and the scheduler block
+//       reports `executed_threads` and `partitions`.
+//   stage1_pipeline_facts_json_auto_with_jobs(..., jobs) -> string
+//       Same with an explicit jobs limit (0 = default policy / env / argv).
+//   stage1_pipeline_facts_schedule_with_jobs(input, jobs)
+//       -> Stage1ParallelSchedule
+//       Work-aware plan over `input.functions` (work = body length + 1) with
+//       an optional explicit jobs override.
+//   stage1_pipeline_optimize_program_selected_parallel(prog, profile, passes)
+//       -> Stage1XirProgram
+//       Parallel equivalent of `stage1_opt.optimize_program_selected`: same
+//       inline fixpoint, then per-function optimization mapped over real OS
+//       worker threads when the policy selects workers > 1; byte-identical
+//       output to the sequential optimizer.
 //   stage1_pipeline_features_of_func(f) -> [string]
 //       Stage 0 `Xir_analysis.features_of_func` feature vocabulary (sorted,
 //       unique).
@@ -969,15 +1074,20 @@ function stage1_pipeline_facts_schema() -> string {
     return "x-stage0-facts-v1"
 }
 
-function stage1_pipeline_facts_schedule(input: Stage1XirProgram) -> Stage1ParallelSchedule {
+function stage1_pipeline_facts_schedule_with_jobs(input: Stage1XirProgram, jobs: integer) -> Stage1ParallelSchedule {
     let mutable work: [integer] = []
     let mutable i = 0
     while i < input.functions.length() {
         work.push(input.functions[i].xbody.length() + 1)
         i += 1
     }
-    let policy = stage1_parallel.default_policy()
+    let base = stage1_parallel.default_policy()
+    let policy = stage1_parallel.policy_with_jobs(base, jobs)
     return stage1_parallel.plan(policy, work)
+}
+
+function stage1_pipeline_facts_schedule(input: Stage1XirProgram) -> Stage1ParallelSchedule {
+    return stage1_pipeline_facts_schedule_with_jobs(input, 0)
 }
 
 function stage1_pipeline_find_func(prog: Stage1XirProgram, name: string) -> Option<Stage1XirFunc> {
@@ -1105,7 +1215,16 @@ function stage1_pipeline_facts_function_json(source_label: string, before: Stage
     return out.to_string()
 }
 
-function stage1_pipeline_facts_json(
+function stage1_pipeline_facts_render_function(source_label: string, input: Stage1XirProgram, after: Stage1XirFunc, pass_names: [string], effects: {string: Stage1PipelineEffects}) -> string {
+    let mutable before = after
+    when stage1_pipeline_find_func(input, after.xname) is {
+        Option.some(value: b) => { before = b }
+        Option.none => { }
+    }
+    return stage1_pipeline_facts_function_json(source_label, before, after, pass_names, effects)
+}
+
+function stage1_pipeline_facts_document(
     source_label: string,
     version: string,
     build_id: string,
@@ -1113,9 +1232,9 @@ function stage1_pipeline_facts_json(
     pass_names: [string],
     input: Stage1XirProgram,
     output: Stage1XirProgram,
-    schedule: Stage1ParallelSchedule) -> string {
-    let effects = stage1_pipeline_program_effects(output)
-    let init_eff = stage1_pipeline_effects_of_body(effects, output.init_body)
+    schedule: Stage1ParallelSchedule,
+    function_jsons: [string],
+    init_eff: Stage1PipelineEffects) -> string {
     let mutable before_total = input.init_body.length()
     let mutable i = 0
     while i < input.functions.length() {
@@ -1161,6 +1280,10 @@ function stage1_pipeline_facts_json(
     out.append(string(schedule.total_work))
     out.append(",\n    \"parallel\": ")
     out.append(stage1_pipeline_json_bool(schedule.parallel))
+    out.append(",\n    \"executed_threads\": ")
+    out.append(string(schedule.executed_threads))
+    out.append(",\n    \"partitions\": ")
+    out.append(string(schedule.partitions))
     out.append(",\n    \"parallel_quantum\": ")
     out.append(string(schedule.parallel_quantum))
     out.append(",\n    \"thread_cutoff\": ")
@@ -1184,20 +1307,14 @@ function stage1_pipeline_facts_json(
     out.append("\n  }},\n")
     out.append("  \"functions\": [\n")
     i = 0
-    while i < output.functions.length() {
-        let after = output.functions[i]
-        let mutable before = after
-        when stage1_pipeline_find_func(input, after.xname) is {
-            Option.some(value: b) => { before = b }
-            Option.none => { }
-        }
+    while i < function_jsons.length() {
         if i > 0 then {
             out.append(",\n")
         }
-        out.append(stage1_pipeline_facts_function_json(source_label, before, after, pass_names, effects))
+        out.append(function_jsons[i])
         i += 1
     }
-    if output.functions.length() > 0 then {
+    if function_jsons.length() > 0 then {
         out.append("\n")
     }
     out.append("  ],\n")
@@ -1216,6 +1333,72 @@ function stage1_pipeline_facts_json(
     return out.to_string()
 }
 
+function stage1_pipeline_facts_json(
+    source_label: string,
+    version: string,
+    build_id: string,
+    pipeline_name: string,
+    pass_names: [string],
+    input: Stage1XirProgram,
+    output: Stage1XirProgram,
+    schedule: Stage1ParallelSchedule) -> string {
+    let effects = stage1_pipeline_program_effects(output)
+    let init_eff = stage1_pipeline_effects_of_body(effects, output.init_body)
+    let mutable function_jsons: [string] = []
+    let mutable i = 0
+    while i < output.functions.length() {
+        function_jsons.push(stage1_pipeline_facts_render_function(source_label, input, output.functions[i], pass_names, effects))
+        i += 1
+    }
+    return stage1_pipeline_facts_document(source_label, version, build_id, pipeline_name, pass_names, input, output, schedule, function_jsons, init_eff)
+}
+
+// Renders the facts document while running the per-function analysis on the
+// parallel scheduler (real OS worker threads when the explicit jobs limit or
+// the policy selects workers > 1).  The scheduler block reports the execution
+// statistics observed from that run (`executed_threads`, `partitions`)
+// together with the Stage 0 compatible plan fields (`workers`, `total_work`,
+// `parallel`, `largest_first_order`).
+function stage1_pipeline_facts_json_auto_with_jobs(
+    source_label: string,
+    version: string,
+    build_id: string,
+    pipeline_name: string,
+    pass_names: [string],
+    input: Stage1XirProgram,
+    output: Stage1XirProgram,
+    jobs: integer) -> string {
+    let effects = stage1_pipeline_program_effects(output)
+    let init_eff = stage1_pipeline_effects_of_body(effects, output.init_body)
+    let input_schedule = stage1_pipeline_facts_schedule_with_jobs(input, jobs)
+    let base = stage1_parallel.default_policy()
+    let policy = stage1_parallel.policy_with_jobs(base, jobs)
+    let fn_count = output.functions.length()
+    let mutable work: [integer] = []
+    let mutable wi = 0
+    while wi < fn_count {
+        work.push(output.functions[wi].xbody.length() + 1)
+        wi += 1
+    }
+    let (function_jsons, exec_schedule) = stage1_parallel.map_ordered(
+        policy, work,
+        function(f: Stage1XirFunc) -> string {
+            return stage1_pipeline_facts_render_function(source_label, input, f, pass_names, effects)
+        },
+        output.functions)
+    let display = Stage1ParallelSchedule(
+        workers: exec_schedule.workers,
+        total_work: input_schedule.total_work,
+        largest_first_order: input_schedule.largest_first_order,
+        parallel: exec_schedule.parallel,
+        parallel_quantum: exec_schedule.parallel_quantum,
+        thread_cutoff: exec_schedule.thread_cutoff,
+        small_program_work: exec_schedule.small_program_work,
+        executed_threads: exec_schedule.executed_threads,
+        partitions: exec_schedule.partitions)
+    return stage1_pipeline_facts_document(source_label, version, build_id, pipeline_name, pass_names, input, output, display, function_jsons, init_eff)
+}
+
 function stage1_pipeline_facts_json_auto(
     source_label: string,
     version: string,
@@ -1224,6 +1407,5 @@ function stage1_pipeline_facts_json_auto(
     pass_names: [string],
     input: Stage1XirProgram,
     output: Stage1XirProgram) -> string {
-    let schedule = stage1_pipeline_facts_schedule(input)
-    return stage1_pipeline_facts_json(source_label, version, build_id, pipeline_name, pass_names, input, output, schedule)
+    return stage1_pipeline_facts_json_auto_with_jobs(source_label, version, build_id, pipeline_name, pass_names, input, output, 0)
 }
