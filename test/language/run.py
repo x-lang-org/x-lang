@@ -14,6 +14,14 @@ CLI behaviour cases cover the Round 4 compiler flags on the in-tree compiler:
 build dry run) and `--gc=lxr|zgc|greentea|datas` (accepted by `run`/`build`,
 unknown names and missing values rejected with exit 2, `--gc <name>` space
 form, a `--gc=zgc` build that runs, and help text naming lxr as the default).
+
+Round 5 additions verify the zero-C Stage 1 compiler (`X_CC=disabled_no_c`):
+all positive language tests build and run under Stage 1 `--release` (LLVM)
+and `closures_test.x` / `where_constraints_test.x` also under Stage 1
+`--debug` (Native), each with stdout byte-identical to its `.out` reference.
+When `X_STAGE1_BIN` is not set, a stage1 executable is built into a temporary
+directory from `compiler/stage1/src/stage1_main.x` with the in-tree stage0
+compiler's zero-C native backend.
 """
 
 import os
@@ -25,6 +33,18 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HERE = pathlib.Path(__file__).resolve().parent
+
+STAGE1_SRC = ROOT / "compiler" / "stage1" / "src"
+STAGE1_MAIN = STAGE1_SRC / "stage1_main.x"
+STAGE1_RELEASE_STEMS = [
+    "closures_test",
+    "concurrency_test",
+    "control_flow_test",
+    "exceptions_test",
+    "runtime_primitives_test",
+    "where_constraints_test",
+]
+STAGE1_DEBUG_NATIVE_STEMS = ["closures_test", "where_constraints_test"]
 
 NEGATIVE = {
     "send_only_receive.x": "cannot receive from a send-only",
@@ -211,6 +231,94 @@ def cli_cases(compiler: pathlib.Path):
     yield ("cli/help_default_gc_lxr", help_ok, ", ".join(help_detail))
 
 
+def _stage1_env(tmp: pathlib.Path) -> dict:
+    env = dict(os.environ)
+    env["X_STDLIB"] = str(ROOT / "stdlib")
+    env["X_CC"] = "disabled_no_c_allowed"
+    env["X_CACHE"] = str(tmp / "xcache")
+    return env
+
+
+def _stage1_zero_c_env(tmp: pathlib.Path) -> dict:
+    env = _stage1_env(tmp)
+    env["X_STDLIB"] = str(STAGE1_SRC)
+    return env
+
+
+def find_or_build_stage1(compiler: pathlib.Path, tmp: pathlib.Path):
+    env_bin = os.environ.get("X_STAGE1_BIN")
+    if env_bin:
+        path = pathlib.Path(env_bin)
+        if path.exists():
+            return path, None
+        return None, f"X_STAGE1_BIN points at a missing file: {path}"
+    exe = tmp / ("stage1.exe" if os.name == "nt" else "stage1")
+    try:
+        proc = subprocess.run(
+            [str(compiler), "build", str(STAGE1_MAIN), "-o", str(exe)],
+            cwd=str(ROOT),
+            env=_stage1_zero_c_env(tmp),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=600,
+        )
+    except subprocess.TimeoutExpired:
+        return None, "stage1 zero-C build timed out"
+    if proc.returncode != 0 or not exe.exists():
+        return None, f"stage1 zero-C build exit {proc.returncode}: {(proc.stderr or proc.stdout)[-200:]!r}"
+    return exe, None
+
+
+def stage1_cases(compiler: pathlib.Path):
+    """Yield (name, ok, detail) for Round 5 Stage 1 --release/--debug checks."""
+    cases = [(stem, "--release") for stem in STAGE1_RELEASE_STEMS]
+    cases += [(stem, "--debug") for stem in STAGE1_DEBUG_NATIVE_STEMS]
+    with tempfile.TemporaryDirectory(prefix="x_lang_stage1_") as td:
+        tmp = pathlib.Path(td)
+        stage1, err = find_or_build_stage1(compiler, tmp)
+        if stage1 is None:
+            for stem, mode in cases:
+                yield (f"stage1/{mode.lstrip('-')}_{stem}", False, err or "stage1 unavailable")
+            return
+        env = _stage1_env(tmp)
+        for stem, mode in cases:
+            tag = mode.lstrip("-")
+            name = f"stage1/{tag}_{stem}"
+            source = HERE / f"{stem}.x"
+            expected = _norm(source.with_suffix(".out").read_text(encoding="utf-8")).encode("utf-8")
+            exe = tmp / f"{stem}_{tag}.exe"
+            try:
+                build = subprocess.run(
+                    [str(stage1), "build", str(source), mode, "-o", str(exe)],
+                    cwd=str(ROOT), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    text=True, encoding="utf-8", errors="replace", timeout=300,
+                )
+            except subprocess.TimeoutExpired:
+                yield (name, False, "stage1 build timed out")
+                continue
+            if build.returncode != 0 or not exe.exists():
+                yield (name, False,
+                       f"stage1 build exit {build.returncode}: {_norm(build.stderr or build.stdout)[-200:]!r}")
+                continue
+            try:
+                runp = subprocess.run(
+                    [str(exe)], cwd=str(ROOT), env=env,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180,
+                )
+            except subprocess.TimeoutExpired:
+                yield (name, False, "stage1 program timed out")
+                continue
+            actual = runp.stdout.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+            ok = runp.returncode == 0 and actual == expected
+            detail = ("zero-C stage1 stdout byte-identical" if ok else
+                      f"exit {runp.returncode}, expected {len(expected)}B got {len(actual)}B: "
+                      f"{runp.stderr[-160:]!r}")
+            yield (name, ok, detail)
+
+
 def main() -> int:
     compiler = find_compiler()
     tests = sorted(HERE.glob("*_test.x"))
@@ -263,7 +371,16 @@ def main() -> int:
         else:
             failed.append(name)
             print("FAIL", name, detail)
-    total = len(tests) + len(NEGATIVE) + cli_total
+    stage1_total = 0
+    for name, ok, detail in stage1_cases(compiler):
+        stage1_total += 1
+        if ok:
+            passed += 1
+            print("PASS", name)
+        else:
+            failed.append(name)
+            print("FAIL", name, detail)
+    total = len(tests) + len(NEGATIVE) + cli_total + stage1_total
     print(f"{passed}/{total} language tests passed")
     return 1 if failed else 0
 
