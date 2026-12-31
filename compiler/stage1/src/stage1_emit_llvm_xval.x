@@ -103,6 +103,7 @@ record Stage1EmitLlvmXvalState {
     func_map: {string: integer},
     global_map: {string: integer},
     closure_targets: [integer],
+    naked_funcs: [boolean],
     next_temp: integer,
     next_block: integer,
     need_label: boolean,
@@ -112,7 +113,8 @@ record Stage1EmitLlvmXvalState {
 function xval_new_state(
     func_map: {string: integer},
     global_map: {string: integer},
-    closure_targets: [integer]) -> Stage1EmitLlvmXvalState {
+    closure_targets: [integer],
+    naked_funcs: [boolean]) -> Stage1EmitLlvmXvalState {
     return Stage1EmitLlvmXvalState(
         strings: {},
         string_values: [],
@@ -120,6 +122,7 @@ function xval_new_state(
         func_map: func_map,
         global_map: global_map,
         closure_targets: closure_targets,
+        naked_funcs: naked_funcs,
         next_temp: 0,
         next_block: 0,
         need_label: false,
@@ -474,6 +477,236 @@ function xval_body_max_scratch(body: [Stage1XirInstr]) -> integer {
         i += 1
     }
     return mx
+}
+
+function xval_append_quoted_string(mutable out: StringBuilder, text: string) {
+    out.append("\"")
+    out.append(xval_escape_c(bytes.from_string(text)))
+    out.append("\"")
+}
+
+function xval_asm_template_convert(
+    template: string,
+    nouts: integer,
+    nplus: integer) -> string {
+    let mutable out = new_string_builder()
+    let mutable i = 0
+    let n = template.length()
+    while i < n {
+        let ch = template[i]
+        if ch == '$' then {
+            out.append("$$")
+            i += 1
+        } else if ch == '%' then {
+            if i + 1 < n and template[i + 1] == '%' then {
+                out.append("%")
+                i += 2
+            } else {
+                let mutable j = i + 1
+                let mutable mod = ""
+                if j < n then {
+                    let mc = template[j] as integer
+                    let is_mod = mc == 107 or mc == 113 or mc == 98 or mc == 119 or mc == 104
+                    if is_mod then {
+                        mod = string(template[j])
+                        j += 1
+                    }
+                }
+                let mutable num = 0
+                let mutable digits = 0
+                while j < n {
+                    let c = template[j] as integer
+                    if c >= 48 and c <= 57 then {
+                        num = num * 10 + (c - 48)
+                        digits += 1
+                        j += 1
+                    } else {
+                        break
+                    }
+                }
+                if digits > 0 then {
+                    let mutable mapped = num
+                    if num >= nouts then {
+                        mapped = num + nplus
+                    }
+                    if mod.length() > 0 then {
+                        out.append("$")
+                        out.append("{{")
+                        out.append(string(mapped))
+                        out.append(":")
+                        out.append(mod)
+                        out.append("}}")
+                    } else {
+                        out.append("$")
+                        out.append(string(mapped))
+                    }
+                    i = j
+                } else {
+                    out.append("%")
+                    i += 1
+                }
+            }
+        } else {
+            out.append(ch)
+            i += 1
+        }
+    }
+    return out.to_string()
+}
+
+function xval_unbox_asm_slot(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmXvalState,
+    slot: integer) -> string {
+    let v = xval_load_slot(out, st, slot)
+    let r = xval_call_i64_typed(out, st, "x_asm_unbox_int", ["i64 " + v])
+    return r
+}
+
+function xval_emit_inline_asm(
+    mutable out: StringBuilder,
+    mutable st: Stage1EmitLlvmXvalState,
+    p: Stage1XirInlineAsm) {
+    let nouts = p.outputs.length()
+    let nins = p.inputs.length()
+    let mutable nplus = 0
+    let mutable oi = 0
+    while oi < nouts {
+        let op = p.outputs[oi].operand
+        if op.length() > 0 and op[0] == '+' then { nplus += 1 }
+        oi += 1
+    }
+    let tpl = xval_asm_template_convert(p.template, nouts, nplus)
+    let mutable cons = new_string_builder()
+    oi = 0
+    while oi < nouts {
+        if oi > 0 then { cons.append(",") }
+        let op = p.outputs[oi].operand
+        if op.length() > 0 and op[0] == '+' then {
+            cons.append("=")
+            cons.append(op[from 1 until op.length()])
+        } else {
+            cons.append(op)
+        }
+        oi += 1
+    }
+    oi = 0
+    while oi < nouts {
+        let op = p.outputs[oi].operand
+        if op.length() > 0 and op[0] == '+' then {
+            if cons.to_string().length() > 0 then { cons.append(",") }
+            cons.append(string(oi))
+        }
+        oi += 1
+    }
+    let mutable ii = 0
+    while ii < nins {
+        if cons.to_string().length() > 0 then { cons.append(",") }
+        cons.append(p.inputs[ii].operand)
+        ii += 1
+    }
+    let mutable ci = 0
+    while ci < p.clobbers.length() {
+        if cons.to_string().length() > 0 then { cons.append(",") }
+        let c = p.clobbers[ci]
+        if c == "memory" then {
+            cons.append("~{{memory}}")
+        } else if c == "cc" then {
+            cons.append("~{{dirflag}},~{{fpsr}},~{{flags}}")
+        } else {
+            cons.append("~{{")
+            cons.append(c)
+            cons.append("}}")
+        }
+        ci += 1
+    }
+    let mutable args = new_string_builder()
+    let mutable need_arg = false
+    oi = 0
+    while oi < nouts {
+        let op = p.outputs[oi].operand
+        if op.length() > 0 and op[0] == '+' then {
+            let raw = xval_unbox_asm_slot(out, st, p.outputs[oi].slot)
+            if need_arg then { args.append(", ") }
+            args.append("i64 ")
+            args.append(raw)
+            need_arg = true
+        }
+        oi += 1
+    }
+    ii = 0
+    while ii < nins {
+        let raw = xval_unbox_asm_slot(out, st, p.inputs[ii].slot)
+        if need_arg then { args.append(", ") }
+        args.append("i64 ")
+        args.append(raw)
+        need_arg = true
+        ii += 1
+    }
+    let cons_text = cons.to_string()
+    if nouts == 0 then {
+        out.append("  call void asm sideeffect ")
+        xval_append_quoted_string(out, tpl)
+        out.append(", ")
+        xval_append_quoted_string(out, cons_text)
+        out.append("(")
+        out.append(args.to_string())
+        out.append(")\n")
+    } else if nouts == 1 then {
+        let r = xval_fresh_temp(st)
+        out.append("  ")
+        out.append(r)
+        out.append(" = call i64 asm sideeffect ")
+        xval_append_quoted_string(out, tpl)
+        out.append(", ")
+        xval_append_quoted_string(out, cons_text)
+        out.append("(")
+        out.append(args.to_string())
+        out.append(")\n")
+        let boxed = xval_call_i64_typed(out, st, "x_emit_box_int", ["i64 " + r])
+        xval_store_slot(out, st, p.outputs[0].slot, boxed)
+    } else {
+        let resname = "%asmres_" + string(st.next_temp)
+        st.next_temp += 1
+        out.append("  ")
+        out.append(resname)
+        out.append(" = call {{")
+        let mutable ti = 0
+        while ti < nouts {
+            if ti > 0 then { out.append(", ") }
+            out.append("i64")
+            ti += 1
+        }
+        out.append("}} asm sideeffect ")
+        xval_append_quoted_string(out, tpl)
+        out.append(", ")
+        xval_append_quoted_string(out, cons_text)
+        out.append("(")
+        out.append(args.to_string())
+        out.append(")\n")
+        oi = 0
+        while oi < nouts {
+            let ex = xval_fresh_temp(st)
+            out.append("  ")
+            out.append(ex)
+            out.append(" = extractvalue {{")
+            let mutable ti2 = 0
+            while ti2 < nouts {
+                if ti2 > 0 then { out.append(", ") }
+                out.append("i64")
+                ti2 += 1
+            }
+            out.append("}} ")
+            out.append(resname)
+            out.append(", ")
+            out.append(string(oi))
+            out.append("\n")
+            let boxed = xval_call_i64_typed(out, st, "x_emit_box_int", ["i64 " + ex])
+            xval_store_slot(out, st, p.outputs[oi].slot, boxed)
+            oi += 1
+        }
+    }
+    xval_store_slot(out, st, p.dst, XVAL_UNIT_DEC)
 }
 
 function xval_builtin_call(
@@ -889,11 +1122,28 @@ function xval_emit_instr(
         }
         Stage1XirInstr.i_call(payload: p) => {
             let vals = xval_load_args(out, st, p.args)
-            let typed = xval_typed_i64_args(vals)
             when maps.get(st.func_map, p.name) is {
                 Option.some(value: fi) => {
-                    let r = xval_call_i64_typed(out, st, "x_fn_" + string(fi), typed)
-                    xval_store_slot(out, st, p.dst, r)
+                    let mutable is_naked_callee = false
+                    if fi >= 0 and fi < st.naked_funcs.length() then {
+                        is_naked_callee = st.naked_funcs[fi]
+                    }
+                    if is_naked_callee then {
+                        let mutable raw_args: [string] = []
+                        let mutable ui = 0
+                        while ui < vals.length() {
+                            let raw = xval_call_i64_typed(out, st, "x_asm_unbox_int", ["i64 " + vals[ui]])
+                            raw_args.push("i64 " + raw)
+                            ui += 1
+                        }
+                        let rr = xval_call_i64_typed(out, st, "x_fn_" + string(fi), raw_args)
+                        let rb = xval_call_i64_typed(out, st, "x_emit_box_int", ["i64 " + rr])
+                        xval_store_slot(out, st, p.dst, rb)
+                    } else {
+                        let typed = xval_typed_i64_args(vals)
+                        let r = xval_call_i64_typed(out, st, "x_fn_" + string(fi), typed)
+                        xval_store_slot(out, st, p.dst, r)
+                    }
                 }
                 Option.none => {
                     let ni = xval_intern(st, "unknown function " + p.name)
@@ -999,7 +1249,7 @@ function xval_emit_instr(
             xval_store_slot(out, st, p.dst, r)
         }
         Stage1XirInstr.i_inline_asm(payload: p) => {
-            xval_store_slot(out, st, p.dst, XVAL_UNIT_DEC)
+            xval_emit_inline_asm(out, st, p)
         }
         Stage1XirInstr.i_method_call(payload: p) => {
             let recv = xval_load_slot(out, st, p.receiver)
@@ -1204,6 +1454,34 @@ function xval_emit_function(
     let mutable n = f.xnslots
     if n < 1 then { n = 1 }
     let maxs = xval_body_max_scratch(f.xbody)
+    if f.xnaked then {
+        out.append("define internal i64 @x_fn_")
+        out.append(string(fi))
+        out.append("(")
+        let mutable nj = 0
+        while nj < f.xparams.length() {
+            if nj > 0 then { out.append(", ") }
+            out.append("i64 %a")
+            out.append(string(nj))
+            nj += 1
+        }
+        out.append(") naked noinline {{\nentry:\n")
+        let mutable nk = 0
+        while nk < f.xbody.length() {
+            when f.xbody[nk] is {
+                Stage1XirInstr.i_inline_asm(payload: p) => {
+                    let tpl = xval_asm_template_convert(p.template, p.outputs.length(), 0)
+                    out.append("  call void asm sideeffect ")
+                    xval_append_quoted_string(out, tpl)
+                    out.append(", \"\"()\n")
+                }
+                _ => { }
+            }
+            nk += 1
+        }
+        out.append("  unreachable\n}}\n\n")
+        return
+    }
     out.append("define internal i64 @x_fn_")
     out.append(string(fi))
     out.append("(")
@@ -1762,6 +2040,7 @@ function xval_emit_main_wrapper(
     }
     out.append("  call i32 @_setmode(i32 1, i32 32768)\n")
     out.append("  call i32 @_setmode(i32 0, i32 32768)\n")
+    out.append("  call void @x_gc_runtime_init()\n")
     out.append("  call void @x_set_args(i32 %argc, ptr %argv)\n")
     out.append("  call void @x_rt_start_main()\n")
     if ng > 0 then {
@@ -1787,6 +2066,9 @@ function xval_emit_main_wrapper(
     out.append(string(ng))
     out.append(")\n")
     out.append("  call void @x_init_program()\n")
+    out.append("  %th_init = call i1 @x_has_throw()\n")
+    out.append("  br i1 %th_init, label %x_unhandled, label %x_after_init\n")
+    out.append("x_after_init:\n")
     if main_idx >= 0 then {
         let f = prog.functions[main_idx]
         let mutable args: [string] = []
@@ -1805,14 +2087,44 @@ function xval_emit_main_wrapper(
             j += 1
         }
         out.append(")\n")
+        out.append("  %th_main = call i1 @x_has_throw()\n")
+        out.append("  br i1 %th_main, label %x_unhandled, label %x_after_main\n")
+        out.append("x_after_main:\n")
     }
     out.append("  %fp = call ptr @__acrt_iob_func(i32 1)\n")
     out.append("  %ff = call i32 @fflush(ptr %fp)\n")
     out.append("  call void @x_rt_stop_main()\n")
-    out.append("  ret i32 0\n}}\n")
+    out.append("  ret i32 0\n")
+    out.append("x_unhandled:\n")
+    out.append("  call void @x_unhandled_throw()\n")
+    out.append("  unreachable\n}}\n")
 }
 
-function stage1_emit_llvm_xval_emit_program_result(prog: Stage1XirProgram, is_release: boolean) -> Result<string, string> {
+function xval_gc_mode_of(gc_kind: string) -> integer {
+    if gc_kind == "zgc" then { return 1 }
+    if gc_kind == "greentea" then { return 2 }
+    if gc_kind == "datas" then { return 3 }
+    return 0
+}
+
+function xval_gc_mode_name(gc_kind: string) -> string {
+    let m = xval_gc_mode_of(gc_kind)
+    if m == 1 then { return "zgc" }
+    if m == 2 then { return "greentea" }
+    if m == 3 then { return "datas" }
+    return "lxr"
+}
+
+function stage1_emit_llvm_xval_emit_program_result(
+    prog: Stage1XirProgram,
+    is_release: boolean) -> Result<string, string> {
+    return stage1_emit_llvm_xval_emit_program_result_gc(prog, is_release, "lxr")
+}
+
+function stage1_emit_llvm_xval_emit_program_result_gc(
+    prog: Stage1XirProgram,
+    is_release: boolean,
+    gc_kind: string) -> Result<string, string> {
     let mutable func_map: {string: integer} = {}
     let mutable fi = 0
     while fi < prog.functions.length() {
@@ -1826,7 +2138,13 @@ function stage1_emit_llvm_xval_emit_program_result(prog: Stage1XirProgram, is_re
         gi += 1
     }
     let targets = xval_collect_closure_targets(prog, func_map)
-    let mutable st = xval_new_state(func_map, global_map, targets)
+    let mutable naked_funcs: [boolean] = []
+    let mutable nfi = 0
+    while nfi < prog.functions.length() {
+        naked_funcs.push(prog.functions[nfi].xnaked)
+        nfi += 1
+    }
+    let mutable st = xval_new_state(func_map, global_map, targets, naked_funcs)
     st.need_frames = xval_program_needs_frames(prog)
     let mutable fn_buf = new_string_builder()
     let mutable decl_buf = new_string_builder()
@@ -1848,6 +2166,12 @@ function stage1_emit_llvm_xval_emit_program_result(prog: Stage1XirProgram, is_re
     let nalloc = ng
     let mutable gsz = nalloc
     if gsz < 1 then { gsz = 1 }
+    let gc_mode = xval_gc_mode_of(gc_kind)
+    let gc_mode_name = xval_gc_mode_name(gc_kind)
+    decl_buf.append("; gc: default=" + gc_mode_name + " mode=" + string(gc_mode) + " selectable X_GC=lxr|zgc|greentea|datas policy=LXR|ZGC|GREENTEA|DATAS dispatch=@x_gc_dispatch\n")
+    decl_buf.append("@x_gc_default_mode = internal global i32 ")
+    decl_buf.append(string(gc_mode))
+    decl_buf.append(", align 4\n")
     decl_buf.append("@x_user_globals = global [")
     decl_buf.append(string(gsz))
     decl_buf.append(" x i64] zeroinitializer, align 8\n")
