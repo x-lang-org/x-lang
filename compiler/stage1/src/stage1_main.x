@@ -1430,6 +1430,12 @@ function stage1_main_apply_jobs_override(jobs: integer) {
             Result.ok(value: _) => { }
             Result.error(problem: _) => { }
         }
+        // The FTLC scheduler gives the explicit override priority over both
+        // the ambient X_JOBS and any ambient X_JOBS_EXPLICIT value.
+        when os.set_environment("X_JOBS_EXPLICIT", string(jobs)) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: _) => { }
+        }
     }
 }
 
@@ -2527,7 +2533,7 @@ function stage1_main_build_compile_one(file: string, parsed: Stage1DriverBuildAr
                         stage1_main_write_stdout("cache: hit " + key_prefix + "\n")
                     } else {
                         stage1_main_write_stdout("cache: miss " + key_prefix + "\n")
-                        if res.status == "stored" or res.status == "stored-after-corrupt" then {
+                        if res.status == "stored" or res.status == "stored-after-corrupt" or res.status == "miss (forced)" then {
                             stage1_main_write_stdout("cache: store " + key_prefix + "\n")
                         }
                     }
