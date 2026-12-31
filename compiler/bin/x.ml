@@ -1083,6 +1083,115 @@ let handle_build g rest =
       [ Xdiag.error_diag ~phase ~file ~line ~column ~message () ]
   in
   try
+    let non_c_backend = selected_backend <> Xcli_hooks.Backend_c in
+    let backend_name = Xcli_hooks.backend_name selected_backend in
+    let gc_name = Xcli_hooks.gc_name (Xcli_hooks.gc ()) in
+    let target_name =
+      match !target with Some t -> t | None -> Xcli_env.host_triple ()
+    in
+    (* Zero-C executable cache: keyed by source content, backend, release mode
+       and GC; stores the real Native PE image or LLVM IR text.  The lookup
+       happens before lowering, so a hit skips both lowering and codegen. *)
+    let cache_eligible =
+      non_c_backend && !emit_kind = Emit_exe && !mode = Xcli_env.Link
+      && !emit_llvm = None && !emit_c = None && !emit_xir = None
+      && (not !jit) && (not !interp) && !facts = None
+    in
+    let cache_ctx =
+      if cache_eligible && !cache_on && not !dry_run then begin
+        let root = stage0_cache_root () in
+        let build_id = Xcache.build_id () in
+        let src_digest = Xsha256.sha256_string src in
+        let deps =
+          [ Xcache.dep_content "source" src_digest (String.length src) ]
+        in
+        let request =
+          Printf.sprintf
+            "backend=%s;mode=link;release=%b;gc=%s;target=%s;pipeline=%s;debug=%b"
+            backend_name !release gc_name target_name !pipeline !debug
+        in
+        let query =
+          Printf.sprintf "stage0:build:%s:link:%s" backend_name
+            (Xcli_env.absolute_path file)
+        in
+        Some (root, build_id, query, request, deps)
+      end
+      else None
+    in
+    let cache_hit =
+      match cache_ctx with
+      | Some (root, build_id, query, request, deps) when not !force_rebuild ->
+          (try
+             Xcache.ensure_layout root;
+             match Xcache.lookup ~root ~build_id ~query ~request ~deps with
+             | Some h ->
+                 if g.verbose then
+                   Printf.printf "cache: hit %s\n%!"
+                     (String.sub h.result_key 0 16);
+                 Some h
+             | None ->
+                 if g.verbose then
+                   Printf.printf "cache: miss %s\n%!"
+                     (String.sub (Xcache.query_key query) 0 16);
+                 None
+           with _ -> None)
+      | _ -> None
+    in
+    let out_file_for_link () =
+      let out_path =
+        resolve_output ~create:(not !dry_run) ~cmd:"build" ~out:!out ~base
+          ~ext:output_ext
+      in
+      actual_executable out_path
+    in
+    let clang_link_ir_file ir_file out_file =
+      let cc = find_clang () in
+      let args =
+        ["-x"; "ir"; (if !release then "-O3" else "-O0"); "-Wno-override-module"]
+        @ (if !debug then ["-g"] else [])
+        @ [ir_file; "-o"; out_file]
+      in
+      let cmdline = Xcli_util.command_line cc args in
+      if !json then begin
+        if g.verbose || !xflag || !dry_run then commands := cmdline :: !commands
+      end else if g.verbose then
+        Printf.printf "compile %s: %s\n%!" file cmdline
+      else if !xflag || !dry_run then Printf.printf "%s\n%!" cmdline;
+      let rc = if !dry_run then 0 else run_process cc args in
+      if rc <> 0 then begin
+        if !json then begin
+          json_diag_dump ~phase:"build" 0 0
+            (Printf.sprintf "LLVM compiler exited with status %d" rc);
+          exit rc
+        end else begin
+          Printf.eprintf "x: LLVM compiler exited with status %d\n" rc;
+          exit rc
+        end
+      end
+    in
+    match cache_hit with
+    | Some h when selected_backend = Xcli_hooks.Backend_native -> (
+        let out_file = out_file_for_link () in
+        if not !dry_run then Xcache.copy_hit_to h ~dst:out_file ~mode:0o755;
+        if g.verbose then
+          Printf.printf
+            "native %s -> %s (cache hit, %d bytes, key %s)\n%!" file out_file
+            h.artifact_size (String.sub h.result_key 0 16);
+        raise Exit)
+    | Some h when selected_backend = Xcli_hooks.Backend_llvm -> (
+        let out_file = out_file_for_link () in
+        let ir = read_file h.artifact_path in
+        let ir_file = Filename.temp_file "xllvm" ".ll" in
+        if not !dry_run then write_file ir_file ir;
+        clang_link_ir_file ir_file out_file;
+        (try Sys.remove ir_file with _ -> ());
+        if g.verbose then
+          Printf.printf
+            "llvm %s -> %s (release=%b, %d bytes IR, cache hit key %s)\n%!"
+            file out_file !release (String.length ir)
+            (String.sub h.result_key 0 16);
+        raise Exit)
+    | _ ->
     let xir =
       match lower_source_phased src with
       | Ok xir -> xir
@@ -1135,84 +1244,25 @@ let handle_build g rest =
           | Some p ->
               if not !dry_run then write_file p (Codegen.emit_program xir)
           | None -> ());
-         let out_path =
-           resolve_output ~create:(not !dry_run) ~cmd:"build" ~out:!out
-             ~base ~ext:output_ext
-         in
-         let out_file =
-           match !mode with
-           | Xcli_env.Link -> actual_executable out_path
-           | _ -> out_path
-         in
-         let xir_text = Lazy.force xir_text in
-         let cache_ctx =
-           if !cache_on && not !dry_run then
-             let root = stage0_cache_root () in
-             let build_id = Xcache.build_id () in
-             let deps =
-               [
-                 Xcache.dep_content "xir" (Xsha256.sha256_string xir_text)
-                   (String.length xir_text);
-               ]
-             in
-             let target_name =
-               match !target with Some t -> t | None -> Xcli_env.host_triple ()
-             in
-             let request =
-               Printf.sprintf "backend=native;mode=link;target=%s" target_name
-             in
-             let query = "stage0:build:native:link:" ^ Xcli_env.absolute_path file in
-             Some (root, build_id, query, request, deps)
-           else None
-         in
-         let hit =
-           match cache_ctx with
-           | Some (root, build_id, query, request, deps) when not !force_rebuild ->
-               (try
-                  Xcache.ensure_layout root;
-                  match Xcache.lookup ~root ~build_id ~query ~request ~deps with
-                  | Some h ->
-                      if not !dry_run then
-                        Xcache.copy_hit_to h ~dst:out_file ~mode:0o755;
-                      if g.verbose then
-                        Printf.printf "cache: hit %s\n%!"
-                          (String.sub h.result_key 0 16);
-                      Some h
-                  | None ->
-                      if g.verbose then
-                        Printf.printf "cache: miss %s\n%!"
-                          (String.sub (Xcache.query_key query) 0 16);
-                      None
-                with _ -> None)
-           | _ -> None
-         in
-         (match hit with
-          | Some h ->
-              if g.verbose then
-                Printf.printf
-                  "native %s -> %s (cache hit, %d bytes, key %s)\n%!" file
-                  out_file h.artifact_size (String.sub h.result_key 0 16)
-          | None ->
-              let image, entry_rva = Native_codegen.compile_program xir in
-              if not !dry_run then write_file out_file (Bytes.to_string image);
-              if g.verbose then
-                Printf.printf "native %s -> %s (%d bytes, entry 0x%x)\n%!" file
-                  out_file (Bytes.length image) entry_rva;
-              (match cache_ctx with
-               | Some (root, build_id, query, request, deps)
-                 when not !dry_run -> (
-                   try
-                     match
-                       Xcache.store ~root ~build_id ~query ~request ~deps
-                         ~artifact_path:out_file ~artifact_name:"program.exe"
-                     with
-                     | Some h when g.verbose ->
-                         Printf.printf "cache: store %s\n%!"
-                           (String.sub h.result_key 0 16)
-                     | _ -> ()
-                   with _ -> ())
-               | _ -> ())
-          )
+         let out_file = out_file_for_link () in
+         let image, entry_rva = Native_codegen.compile_program xir in
+         if not !dry_run then write_file out_file (Bytes.to_string image);
+         if g.verbose then
+           Printf.printf "native %s -> %s (%d bytes, entry 0x%x)\n%!" file
+             out_file (Bytes.length image) entry_rva;
+         (match cache_ctx with
+          | Some (root, build_id, query, request, deps) when not !dry_run -> (
+              try
+                match
+                  Xcache.store ~root ~build_id ~query ~request ~deps
+                    ~artifact_path:out_file ~artifact_name:"program.exe"
+                with
+                | Some h when g.verbose ->
+                    Printf.printf "cache: store %s\n%!"
+                      (String.sub h.result_key 0 16)
+                | _ -> ()
+              with _ -> ())
+          | _ -> ())
     in
     (match !emit_kind with
      | Emit_xir ->
@@ -1225,54 +1275,135 @@ let handle_build g rest =
          (match !emit_c with
           | Some p2 when p2 <> p -> write_file p2 c
           | _ -> ())
-     | Emit_exe when !mode = Xcli_env.Link && selected_backend <> Xcli_hooks.Backend_c -> (
-         let llvm_ir =
-           if selected_backend = Xcli_hooks.Backend_llvm then
-             Emit_llvm.emit_program_opt xir
-           else None
-         in
-         match llvm_ir with
-         | Some ir ->
-             (match !emit_c with
-              | Some p ->
-                  if not !dry_run then write_file p (Codegen.emit_program xir)
-              | None -> ());
+     | Emit_exe when selected_backend <> Xcli_hooks.Backend_c -> (
+         match !mode with
+         | Xcli_env.Compile_only ->
              let out_path =
                resolve_output ~create:(not !dry_run) ~cmd:"build" ~out:!out
                  ~base ~ext:output_ext
              in
-             let out_file = actual_executable out_path in
-             let cc = find_clang () in
-             let ir_file = Filename.temp_file "xllvm" ".ll" in
-             if not !dry_run then write_file ir_file ir;
-             let args =
-               ["-x"; "ir"; (if !release then "-O3" else "-O0"); "-Wno-override-module"]
-               @ (if !debug then ["-g"] else [])
-               @ [ir_file; "-o"; out_file]
+             let elf =
+               match !target with
+               | Some t ->
+                   Xcli_toolchain_util.contains ~sub:"linux" t
+                   || Xcli_toolchain_util.contains ~sub:"elf" t
+                   || Xcli_toolchain_util.contains ~sub:"unix" t
+               | None -> not Sys.win32
              in
-             let cmdline = Xcli_util.command_line cc args in
-             if !json then begin
-               if g.verbose || !xflag || !dry_run then
-                 commands := cmdline :: !commands
-             end else if g.verbose then
-               Printf.printf "compile %s: %s\n%!" file cmdline
-             else if !xflag || !dry_run then Printf.printf "%s\n%!" cmdline;
-             let rc = if !dry_run then 0 else run_process cc args in
-             (try Sys.remove ir_file with _ -> ());
-             if rc <> 0 then begin
-               if !json then begin
-                 json_diag_dump ~phase:"build" 0 0
-                   (Printf.sprintf "LLVM compiler exited with status %d" rc);
-                 exit rc
-               end else begin
-                 Printf.eprintf "x: LLVM compiler exited with status %d\n" rc;
-                 exit rc
-               end
+             if not !dry_run then begin
+               match
+                 Xcli_toolchain_pure.compile_xir_to_object ~elf ~xsrc:src xir
+                   out_path
+               with
+               | Ok () -> ()
+               | Error msg ->
+                   if !json then begin
+                     json_diag_dump ~phase:"native" 0 0 msg;
+                     exit 1
+                   end else begin
+                     Printf.eprintf "%s: error: %s\n" file msg;
+                     exit 1
+                   end
              end;
              if g.verbose then
-               Printf.printf "llvm %s -> %s (release=%b, %d bytes IR)\n%!" file
-                 out_file !release (String.length ir)
-         | None -> build_native_executable ())
+               Printf.printf "object %s -> %s (%s, zero-C)\n%!" file out_path
+                 (if elf then "elf64" else "coff")
+         | Xcli_env.Asm -> (
+             let out_path =
+               resolve_output ~create:(not !dry_run) ~cmd:"build" ~out:!out
+                 ~base ~ext:output_ext
+             in
+             match Emit_llvm.emit_program_opt xir with
+             | None ->
+                 let msg =
+                   Printf.sprintf "cannot emit assembly for %s: LLVM IR lowering failed"
+                     file
+                 in
+                 if !json then begin
+                   json_diag_dump ~phase:"native" 0 0 msg;
+                   exit 1
+                 end else begin
+                   Printf.eprintf "%s: error: %s\n" file msg;
+                   exit 1
+                 end
+             | Some ir ->
+                 let cc = find_clang () in
+                 let ir_file = Filename.temp_file "xllvm" ".ll" in
+                 if not !dry_run then write_file ir_file ir;
+                 let args =
+                   [ "-x"; "ir"; "-S"; (if !release then "-O3" else "-O0");
+                     "-Wno-override-module" ]
+                   @ (if !debug then [ "-g" ] else [])
+                   @ [ ir_file; "-o"; out_path ]
+                 in
+                 let cmdline = Xcli_util.command_line cc args in
+                 if !json then begin
+                   if g.verbose || !xflag || !dry_run then
+                     commands := cmdline :: !commands
+                 end else if g.verbose then
+                   Printf.printf "compile %s: %s\n%!" file cmdline
+                 else if !xflag || !dry_run then Printf.printf "%s\n%!" cmdline;
+                 let rc = if !dry_run then 0 else run_process cc args in
+                 (try Sys.remove ir_file with _ -> ());
+                 if rc <> 0 then begin
+                   if !json then begin
+                     json_diag_dump ~phase:"build" 0 0
+                       (Printf.sprintf "LLVM compiler exited with status %d" rc);
+                     exit rc
+                   end else begin
+                     Printf.eprintf "x: LLVM compiler exited with status %d\n" rc;
+                     exit rc
+                   end
+                 end;
+                 if g.verbose then
+                   Printf.printf "asm %s -> %s (release=%b, zero-C)\n%!" file
+                     out_path !release)
+         | Xcli_env.Link -> (
+             if selected_backend = Xcli_hooks.Backend_llvm then begin
+               match Emit_llvm.emit_program_opt xir with
+               | Some ir ->
+                   (match !emit_c with
+                    | Some p ->
+                        if not !dry_run then
+                          write_file p (Codegen.emit_program xir)
+                    | None -> ());
+                   let out_file = out_file_for_link () in
+                   let ir_file = Filename.temp_file "xllvm" ".ll" in
+                   if not !dry_run then write_file ir_file ir;
+                   clang_link_ir_file ir_file out_file;
+                   (match cache_ctx with
+                    | Some (root, build_id, query, request, deps) when not !dry_run -> (
+                        try
+                          match
+                            Xcache.store ~root ~build_id ~query ~request ~deps
+                              ~artifact_path:ir_file ~artifact_name:"program.ll"
+                          with
+                          | Some h when g.verbose ->
+                              Printf.printf "cache: store %s\n%!"
+                                (String.sub h.result_key 0 16)
+                          | _ -> ()
+                        with _ -> ())
+                    | _ -> ());
+                   (try Sys.remove ir_file with _ -> ());
+                   if g.verbose then
+                     Printf.printf "llvm %s -> %s (release=%b, %d bytes IR)\n%!"
+                       file out_file !release (String.length ir)
+               | None ->
+                   let msg =
+                     Printf.sprintf
+                       "LLVM backend failed to lower %s to LLVM IR (release=%b)"
+                       file !release
+                   in
+                   if !json then begin
+                     json_diag_dump ~phase:"native" 0 0 msg;
+                     exit 1
+                   end else begin
+                     Printf.eprintf "%s: error: %s\n" file msg;
+                     exit 1
+                   end
+             end
+             else build_native_executable ())
+     )
      | Emit_exe ->
          let c = Codegen.emit_program xir in
          let out_path =
