@@ -241,11 +241,7 @@ function threadx_condvar_notify_all(cond: Condvar) {
 }
 
 function threadx_condvar_destroy(cond: Condvar) -> Result<unit, Error> {
-    let (status, payload) = _runtime_sync_destroy(cond.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: ())
+    return sync.destroy_handle(cond.handle)
 }
 
 function threadx_fence(order: MemoryOrder = MemoryOrder.sequential) -> Result<unit, Error> {
@@ -257,27 +253,19 @@ function threadx_fence(order: MemoryOrder = MemoryOrder.sequential) -> Result<un
 }
 
 function threadx_atomic_sub(atom: SyncAtomicInteger, delta: integer, order: MemoryOrder = MemoryOrder.sequential) -> Result<integer, Error> {
-    let (status, payload) = _runtime_sync_atomic_int_sub(atom.handle, delta, sync.order_code(order))
-    if status != 0 then { return Result.error(problem: errors.from_runtime(status, payload)) }
-    return Result.ok(value: payload)
+    return sync.atomic_integer_add(atom, 0 - delta, order)
 }
 
 function threadx_atomic_and(atom: SyncAtomicInteger, mask: integer, order: MemoryOrder = MemoryOrder.sequential) -> Result<integer, Error> {
-    let (status, payload) = _runtime_sync_atomic_int_and(atom.handle, mask, sync.order_code(order))
-    if status != 0 then { return Result.error(problem: errors.from_runtime(status, payload)) }
-    return Result.ok(value: payload)
+    return sync.atomic_integer_and(atom, mask, order)
 }
 
 function threadx_atomic_or(atom: SyncAtomicInteger, mask: integer, order: MemoryOrder = MemoryOrder.sequential) -> Result<integer, Error> {
-    let (status, payload) = _runtime_sync_atomic_int_or(atom.handle, mask, sync.order_code(order))
-    if status != 0 then { return Result.error(problem: errors.from_runtime(status, payload)) }
-    return Result.ok(value: payload)
+    return sync.atomic_integer_or(atom, mask, order)
 }
 
 function threadx_atomic_xor(atom: SyncAtomicInteger, mask: integer, order: MemoryOrder = MemoryOrder.sequential) -> Result<integer, Error> {
-    let (status, payload) = _runtime_sync_atomic_int_xor(atom.handle, mask, sync.order_code(order))
-    if status != 0 then { return Result.error(problem: errors.from_runtime(status, payload)) }
-    return Result.ok(value: payload)
+    return sync.atomic_integer_xor(atom, mask, order)
 }
 
 // ---- Barrier ----

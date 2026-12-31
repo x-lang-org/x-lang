@@ -12,6 +12,74 @@ import errors
 import format
 import strings
 import os
+import winffi
+
+record ZigWinApiLibraries {
+    kernel32: integer,
+    advapi32: integer,
+}
+
+constant ZIGWINAPI_LIBRARIES = ZigWinApiLibraries(kernel32: 0, advapi32: 0)
+
+function zigwinapi_store_kernel32(mutable state: ZigWinApiLibraries, handle: integer) {
+    state.kernel32 = handle
+}
+
+function zigwinapi_store_advapi32(mutable state: ZigWinApiLibraries, handle: integer) {
+    state.advapi32 = handle
+}
+
+function zigwinapi_unsupported_error(message: string) -> Error {
+    return errors.new(kind: ErrorKind.unsupported, message: message)
+}
+
+function zigwinapi_api_failure(message: string, code: integer) -> Error {
+    return errors.new(kind: ErrorKind.other, message: message, code: code)
+}
+
+function zigwinapi_kernel32_handle() -> integer {
+    if ZIGWINAPI_LIBRARIES.kernel32 != 0 then { return ZIGWINAPI_LIBRARIES.kernel32 }
+    when winffi.load("kernel32.dll") is {
+        Result.ok(value: handle) => {
+            zigwinapi_store_kernel32(ZIGWINAPI_LIBRARIES, handle)
+            return handle
+        }
+        Result.error(problem: _) => { return 0 }
+    }
+    return 0
+}
+
+function zigwinapi_advapi32_handle() -> integer {
+    if ZIGWINAPI_LIBRARIES.advapi32 != 0 then { return ZIGWINAPI_LIBRARIES.advapi32 }
+    when winffi.load("advapi32.dll") is {
+        Result.ok(value: handle) => {
+            zigwinapi_store_advapi32(ZIGWINAPI_LIBRARIES, handle)
+            return handle
+        }
+        Result.error(problem: _) => { return 0 }
+    }
+    return 0
+}
+
+function zigwinapi_kernel32_proc(name: string) -> integer {
+    let library = zigwinapi_kernel32_handle()
+    if library == 0 then { return 0 }
+    when winffi.lookup(library, name) is {
+        Result.ok(value: address) => { return address }
+        Result.error(problem: _) => { return 0 }
+    }
+    return 0
+}
+
+function zigwinapi_advapi32_proc(name: string) -> integer {
+    let library = zigwinapi_advapi32_handle()
+    if library == 0 then { return 0 }
+    when winffi.lookup(library, name) is {
+        Result.ok(value: address) => { return address }
+        Result.error(problem: _) => { return 0 }
+    }
+    return 0
+}
 
 record ZigWinWsabuf {
     length: integer,
@@ -73,13 +141,31 @@ function zigwinapi_wsabuf(length: integer, buf: Bytes) -> ZigWinWsabuf {
 }
 
 function zigwinapi_console_fill(handle: integer, ch: integer, attr: integer, x: integer, y: integer, count: integer) -> Result<integer, Error> {
-    let (status, payload) = _runtime_win_fill_console(handle, ch, attr, x, y, count)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    if not os.is_windows() then {
+        return Result.error(problem: zigwinapi_unsupported_error("windows.FillConsoleOutputCharacter"))
+    }
+    let address = zigwinapi_kernel32_proc("FillConsoleOutputCharacterW")
+    if address == 0 then { return Result.error(problem: zigwinapi_api_failure("FillConsoleOutputCharacterW lookup failed", 126)) }
+    let written_pointer = winffi.mem_alloc(4)
+    let coord = (x & 65535) | ((y & 65535) << 16)
+    let ok = winffi.call5(address, handle, ch & 65535, count, coord, written_pointer)
+    if ok == 0 then {
+        let code = zigwinapi_get_last_error()
+        winffi.mem_free(written_pointer)
+        return Result.error(problem: zigwinapi_api_failure("FillConsoleOutputCharacterW failed", code))
+    }
+    let written = winffi.mem_read_u32(written_pointer, 0)
+    winffi.mem_free(written_pointer)
+    return Result.ok(value: written)
 }
 
 function zigwinapi_console_get_cp(output: boolean) -> integer {
-    return _runtime_win_console_cp(output)
+    if not os.is_windows() then { return 0 }
+    let mutable name = "GetConsoleCP"
+    if output then { name = "GetConsoleOutputCP" }
+    let address = zigwinapi_kernel32_proc(name)
+    if address == 0 then { return 0 }
+    return winffi.call0(address)
 }
 
 function zigwinapi_console_header_with(request: integer, payload: Bytes) -> ZigWinConsoleRequest {
@@ -105,15 +191,29 @@ function zigwinapi_console_header_with_request(request: ZigWinConsoleRequest) ->
 }
 
 function zigwinapi_console_read_output_character(handle: integer) -> Result<string, Error> {
-    let (status, payload) = _runtime_win_read_console(handle, 1)
-    if status == 0 then {
-        let text = bytes.to_string(payload)
-        when text is {
-            Result.ok(value: s) => { return Result.ok(value: s) }
-            Result.error(problem: e) => { return Result.error(problem: e) }
-        }
+    if not os.is_windows() then {
+        return Result.error(problem: zigwinapi_unsupported_error("windows.ReadConsole"))
     }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    let address = zigwinapi_kernel32_proc("ReadConsoleW")
+    if address == 0 then { return Result.error(problem: zigwinapi_api_failure("ReadConsoleW lookup failed", 126)) }
+    let buffer = winffi.mem_alloc(2)
+    let got_pointer = winffi.mem_alloc(4)
+    let ok = winffi.call5(address, handle, buffer, 1, got_pointer, 0)
+    if ok == 0 then {
+        let code = zigwinapi_get_last_error()
+        winffi.mem_free(buffer)
+        winffi.mem_free(got_pointer)
+        return Result.error(problem: zigwinapi_api_failure("ReadConsoleW failed", code))
+    }
+    let got = winffi.mem_read_u32(got_pointer, 0)
+    winffi.mem_free(got_pointer)
+    if got == 0 then {
+        winffi.mem_free(buffer)
+        return Result.ok(value: "")
+    }
+    let text = winffi.mem_read_wstr_bounded(buffer, got)
+    winffi.mem_free(buffer)
+    return Result.ok(value: text)
 }
 
 function zigwinapi_console_request_init(code: integer, payload: Bytes = bytes.new()) -> ZigWinConsoleRequest {
@@ -121,33 +221,89 @@ function zigwinapi_console_request_init(code: integer, payload: Bytes = bytes.ne
 }
 
 function zigwinapi_console_set_cp(cp: integer, output: boolean) -> Result<unit, Error> {
-    let (status, payload) = _runtime_win_set_console_cp(cp, output)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    if not os.is_windows() then {
+        return Result.error(problem: zigwinapi_unsupported_error("windows.SetConsoleCP"))
+    }
+    let mutable name = "SetConsoleCP"
+    if output then { name = "SetConsoleOutputCP" }
+    let address = zigwinapi_kernel32_proc(name)
+    if address == 0 then { return Result.error(problem: zigwinapi_api_failure("SetConsoleCP lookup failed", 126)) }
+    let ok = winffi.call1(address, cp)
+    if ok == 0 then {
+        let code = zigwinapi_get_last_error()
+        return Result.error(problem: zigwinapi_api_failure("SetConsoleCP failed", code))
+    }
+    return Result.ok(value: ())
 }
 
 function zigwinapi_console_set_cursor_position(handle: integer, x: integer, y: integer) -> Result<unit, Error> {
-    let (status, payload) = _runtime_win_set_cursor_position(handle, x, y)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    if not os.is_windows() then {
+        return Result.error(problem: zigwinapi_unsupported_error("windows.SetConsoleCursorPosition"))
+    }
+    let address = zigwinapi_kernel32_proc("SetConsoleCursorPosition")
+    if address == 0 then { return Result.error(problem: zigwinapi_api_failure("SetConsoleCursorPosition lookup failed", 126)) }
+    let coord = (x & 65535) | ((y & 65535) << 16)
+    let ok = winffi.call2(address, handle, coord)
+    if ok == 0 then {
+        let code = zigwinapi_get_last_error()
+        return Result.error(problem: zigwinapi_api_failure("SetConsoleCursorPosition failed", code))
+    }
+    return Result.ok(value: ())
 }
 
 function zigwinapi_console_set_mode(handle: integer, mode: integer) -> Result<unit, Error> {
-    let (status, payload) = _runtime_win_set_console_mode(handle, mode)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    if not os.is_windows() then {
+        return Result.error(problem: zigwinapi_unsupported_error("windows.SetConsoleMode"))
+    }
+    let address = zigwinapi_kernel32_proc("SetConsoleMode")
+    if address == 0 then { return Result.error(problem: zigwinapi_api_failure("SetConsoleMode lookup failed", 126)) }
+    let ok = winffi.call2(address, handle, mode)
+    if ok == 0 then {
+        let code = zigwinapi_get_last_error()
+        return Result.error(problem: zigwinapi_api_failure("SetConsoleMode failed", code))
+    }
+    return Result.ok(value: ())
 }
 
 function zigwinapi_console_set_text_attribute(handle: integer, attr: integer) -> Result<unit, Error> {
-    let (status, payload) = _runtime_win_set_text_attribute(handle, attr)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    if not os.is_windows() then {
+        return Result.error(problem: zigwinapi_unsupported_error("windows.SetConsoleTextAttribute"))
+    }
+    let address = zigwinapi_kernel32_proc("SetConsoleTextAttribute")
+    if address == 0 then { return Result.error(problem: zigwinapi_api_failure("SetConsoleTextAttribute lookup failed", 126)) }
+    let ok = winffi.call2(address, handle, attr & 65535)
+    if ok == 0 then {
+        let code = zigwinapi_get_last_error()
+        return Result.error(problem: zigwinapi_api_failure("SetConsoleTextAttribute failed", code))
+    }
+    return Result.ok(value: ())
 }
 
 function zigwinapi_console_write(handle: integer, text: string) -> Result<integer, Error> {
-    let (status, payload) = _runtime_win_write_console(handle, text)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    if not os.is_windows() then {
+        return Result.error(problem: zigwinapi_unsupported_error("windows.WriteConsole"))
+    }
+    let address = zigwinapi_kernel32_proc("WriteConsoleW")
+    if address == 0 then { return Result.error(problem: zigwinapi_api_failure("WriteConsoleW lookup failed", 126)) }
+    let mutable units = 0
+    let mutable index = 0
+    while index < text.length() {
+        if (text[index] as integer) >= 65536 then { units += 2 } else { units += 1 }
+        index += 1
+    }
+    let buffer = winffi.mem_alloc_wstr(text)
+    let written_pointer = winffi.mem_alloc(4)
+    let ok = winffi.call5(address, handle, buffer, units, written_pointer, 0)
+    if ok == 0 then {
+        let code = zigwinapi_get_last_error()
+        winffi.mem_free(buffer)
+        winffi.mem_free(written_pointer)
+        return Result.error(problem: zigwinapi_api_failure("WriteConsoleW failed", code))
+    }
+    let written = winffi.mem_read_u32(written_pointer, 0)
+    winffi.mem_free(buffer)
+    winffi.mem_free(written_pointer)
+    return Result.ok(value: written)
 }
 
 function zigwinapi_context_get_regs() -> Result<[integer], Error> {
@@ -173,15 +329,38 @@ function zigwinapi_set_sp(registers: [integer], sp: integer) -> [integer] {
 }
 
 function zigwinapi_close_handle(handle: integer) -> Result<unit, Error> {
-    let (status, payload) = _runtime_win_close_handle(handle)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    if not os.is_windows() then {
+        return Result.error(problem: zigwinapi_unsupported_error("windows.CloseHandle"))
+    }
+    let address = zigwinapi_kernel32_proc("CloseHandle")
+    if address == 0 then { return Result.error(problem: zigwinapi_api_failure("CloseHandle lookup failed", 126)) }
+    let ok = winffi.call1(address, handle)
+    if ok == 0 then {
+        let code = zigwinapi_get_last_error()
+        return Result.error(problem: zigwinapi_api_failure("CloseHandle failed", code))
+    }
+    return Result.ok(value: ())
 }
 
 function zigwinapi_volume_label(root: string) -> Result<string, Error> {
-    let (status, payload) = _runtime_win_volume_label(root)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    if not os.is_windows() then {
+        return Result.error(problem: zigwinapi_unsupported_error("windows.GetVolumeInformation"))
+    }
+    let address = zigwinapi_kernel32_proc("GetVolumeInformationW")
+    if address == 0 then { return Result.error(problem: zigwinapi_api_failure("GetVolumeInformationW lookup failed", 126)) }
+    let root_pointer = winffi.mem_alloc_wstr(root)
+    let label_pointer = winffi.mem_alloc(261 * 2)
+    let ok = winffi.call8(address, root_pointer, label_pointer, 261, 0, 0, 0, 0, 0)
+    if ok == 0 then {
+        let code = zigwinapi_get_last_error()
+        winffi.mem_free(root_pointer)
+        winffi.mem_free(label_pointer)
+        return Result.error(problem: zigwinapi_api_failure("GetVolumeInformationW failed", code))
+    }
+    let label = winffi.mem_read_wstr(label_pointer)
+    winffi.mem_free(root_pointer)
+    winffi.mem_free(label_pointer)
+    return Result.ok(value: label)
 }
 
 function zigwinapi_file_notify_file_name(data: Bytes, offset: integer = 0) -> string {
@@ -201,9 +380,20 @@ function zigwinapi_pipe_wait_for_buffer_to_buffer(name: string) -> Bytes {
 }
 
 function zigwinapi_pipe_wait(name: string, timeout: integer) -> Result<unit, Error> {
-    let (status, payload) = _runtime_win_pipe_wait(name, timeout)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    if not os.is_windows() then {
+        return Result.error(problem: zigwinapi_unsupported_error("windows.WaitNamedPipe"))
+    }
+    let address = zigwinapi_kernel32_proc("WaitNamedPipeW")
+    if address == 0 then { return Result.error(problem: zigwinapi_api_failure("WaitNamedPipeW lookup failed", 126)) }
+    let name_pointer = winffi.mem_alloc_wstr(name)
+    let ok = winffi.call2(address, name_pointer, timeout)
+    if ok == 0 then {
+        let code = zigwinapi_get_last_error()
+        winffi.mem_free(name_pointer)
+        return Result.error(problem: zigwinapi_api_failure("WaitNamedPipeW failed", code))
+    }
+    winffi.mem_free(name_pointer)
+    return Result.ok(value: ())
 }
 
 function zigwinapi_file_rename_information_init(name: string, replace: boolean = false, root_directory: integer = 0) -> Bytes {
@@ -254,9 +444,22 @@ function zigwinapi_file_rename_information_get_file_name(data: Bytes) -> string 
 }
 
 function zigwinapi_file_rename(handle: integer, name: string, replace: boolean = false) -> Result<unit, Error> {
-    let (status, payload) = _runtime_win_rename(handle, name, replace)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    if not os.is_windows() then {
+        return Result.error(problem: zigwinapi_unsupported_error("windows.SetFileInformationByHandle"))
+    }
+    let address = zigwinapi_kernel32_proc("SetFileInformationByHandle")
+    if address == 0 then { return Result.error(problem: zigwinapi_api_failure("SetFileInformationByHandle lookup failed", 126)) }
+    let info = zigwinapi_file_rename_information_init(name, replace)
+    let info_pointer = winffi.mem_alloc(bytes.length(info))
+    let _written = winffi.mem_write(info_pointer, info)
+    let ok = winffi.call4(address, handle, 3, info_pointer, bytes.length(info))
+    if ok == 0 then {
+        let code = zigwinapi_get_last_error()
+        winffi.mem_free(info_pointer)
+        return Result.error(problem: zigwinapi_api_failure("SetFileInformationByHandle failed", code))
+    }
+    winffi.mem_free(info_pointer)
+    return Result.ok(value: ())
 }
 
 function zigwinapi_file_information_iterator_init(entries: [string]) -> ZigWinFileInformationIterator {
@@ -271,9 +474,26 @@ function zigwinapi_file_information_iterator_next(mutable iterator: ZigWinFileIn
 }
 
 function zigwinapi_file_info(handle: integer, class: integer, size: integer) -> Result<Bytes, Error> {
-    let (status, payload) = _runtime_win_file_info(handle, class, size)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    if not os.is_windows() then {
+        return Result.error(problem: zigwinapi_unsupported_error("windows.GetFileInformationByHandleEx"))
+    }
+    if size <= 0 or size > 1048576 then {
+        return Result.error(problem: errors.new(
+            kind: ErrorKind.invalid_input,
+            message: "windows.fileInfo: invalid size"))
+    }
+    let address = zigwinapi_kernel32_proc("GetFileInformationByHandleEx")
+    if address == 0 then { return Result.error(problem: zigwinapi_api_failure("GetFileInformationByHandleEx lookup failed", 126)) }
+    let buffer = winffi.mem_alloc(size)
+    let ok = winffi.call4(address, handle, class, buffer, size)
+    if ok == 0 then {
+        let code = zigwinapi_get_last_error()
+        winffi.mem_free(buffer)
+        return Result.error(problem: zigwinapi_api_failure("GetFileInformationByHandleEx failed", code))
+    }
+    let data = winffi.mem_read(buffer, size)
+    winffi.mem_free(buffer)
+    return Result.ok(value: data)
 }
 
 function zigwinapi_get_last_error() -> integer {
@@ -285,7 +505,10 @@ function zigwinapi_set_last_error(code: integer) {
 }
 
 function zigwinapi_process_heap() -> integer {
-    return _runtime_win_process_heap()
+    if not os.is_windows() then { return 0 }
+    let address = zigwinapi_kernel32_proc("GetProcessHeap")
+    if address == 0 then { return 0 }
+    return winffi.call0(address)
 }
 
 function zigwinapi_io_reparse_tag_cloud() -> integer { return 2415919130 }
@@ -293,13 +516,45 @@ function zigwinapi_io_reparse_tag_wci() -> integer { return 2147483672 }
 function zigwinapi_io_reparse_tag_wci_link() -> integer { return 2147483673 }
 
 function zigwinapi_is_processor_feature_present(feature: integer) -> boolean {
-    return _runtime_win_is_processor_feature_present(feature)
+    if not os.is_windows() then { return false }
+    let address = zigwinapi_kernel32_proc("IsProcessorFeaturePresent")
+    if address == 0 then { return false }
+    return winffi.call1(address, feature) != 0
 }
 
 function zigwinapi_reg_query(subkey: string, value: string) -> Result<Bytes, Error> {
-    let (status, payload) = _runtime_win_reg_query(subkey, value)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    if not os.is_windows() then {
+        return Result.error(problem: zigwinapi_unsupported_error("windows.registry.query"))
+    }
+    let address = zigwinapi_advapi32_proc("RegGetValueW")
+    if address == 0 then { return Result.error(problem: zigwinapi_api_failure("RegGetValueW lookup failed", 126)) }
+    let subkey_pointer = winffi.mem_alloc_wstr(subkey)
+    let value_pointer = winffi.mem_alloc_wstr(value)
+    let size_pointer = winffi.mem_alloc(4)
+    let root = -2147483646
+    let first = winffi.call7(address, root, subkey_pointer, value_pointer, 65535, 0, 0, size_pointer)
+    if first != 0 then {
+        winffi.mem_free(subkey_pointer)
+        winffi.mem_free(value_pointer)
+        winffi.mem_free(size_pointer)
+        return Result.error(problem: zigwinapi_api_failure("RegGetValueW failed", first))
+    }
+    let size = winffi.mem_read_u32(size_pointer, 0)
+    let data_pointer = winffi.mem_alloc(size)
+    let second = winffi.call7(address, root, subkey_pointer, value_pointer, 65535, 0, data_pointer, size_pointer)
+    if second != 0 then {
+        winffi.mem_free(subkey_pointer)
+        winffi.mem_free(value_pointer)
+        winffi.mem_free(size_pointer)
+        winffi.mem_free(data_pointer)
+        return Result.error(problem: zigwinapi_api_failure("RegGetValueW failed", second))
+    }
+    let data = winffi.mem_read(data_pointer, size)
+    winffi.mem_free(subkey_pointer)
+    winffi.mem_free(value_pointer)
+    winffi.mem_free(size_pointer)
+    winffi.mem_free(data_pointer)
+    return Result.ok(value: data)
 }
 
 function zigwinapi_page_from_protection(protection: integer) -> integer {
@@ -355,9 +610,23 @@ function zigwinapi_teb() -> integer {
 }
 
 function zigwinapi_system_directory_wtf16_le() -> Result<Bytes, Error> {
-    let (status, payload) = _runtime_win_system_directory()
-    if status == 0 then {
-        return Result.ok(value: zigwinapi_utf16le_from_string(payload))
+    if not os.is_windows() then {
+        return Result.error(problem: zigwinapi_unsupported_error("windows.GetSystemDirectory"))
     }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    let address = zigwinapi_kernel32_proc("GetSystemDirectoryW")
+    if address == 0 then { return Result.error(problem: zigwinapi_api_failure("GetSystemDirectoryW lookup failed", 126)) }
+    let buffer = winffi.mem_alloc(520 * 2)
+    let length = winffi.call2(address, buffer, 520)
+    if length == 0 or length >= 520 then {
+        let code = zigwinapi_get_last_error()
+        winffi.mem_free(buffer)
+        return Result.error(problem: zigwinapi_api_failure("GetSystemDirectoryW failed", code))
+    }
+    let data = winffi.mem_read(buffer, length * 2)
+    let out = bytes.new()
+    bytes.append_bytes(out, data)
+    bytes.append(out, 0)
+    bytes.append(out, 0)
+    winffi.mem_free(buffer)
+    return Result.ok(value: out)
 }

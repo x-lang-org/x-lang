@@ -13,6 +13,7 @@ import bytes
 import errors
 import os
 import strings
+import winffi
 
 record NetsockSockAddr {
     family_code: integer,
@@ -169,16 +170,21 @@ function netsock_library_name() -> string {
 }
 
 function netsock_symbol_in(library_name: string, symbol: string) -> Result<integer, Error> {
-    let (hstatus, handle) = _runtime_native_ffi_load(library_name)
-    if hstatus != 0 then {
-        return Result.error(problem: errors.from_runtime(hstatus, handle))
+    let loaded = winffi.load(library_name)
+    when loaded is {
+        Result.ok(value: handle) => {
+            let found = winffi.lookup(handle, symbol)
+            when found is {
+                Result.ok(value: address) => { return Result.ok(value: address) }
+                Result.error(problem: e) => {
+                    let _ = winffi.close(handle)
+                    return Result.error(problem: e)
+                }
+            }
+        }
+        Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let (sstatus, address) = _runtime_native_ffi_lookup(handle, symbol)
-    if sstatus != 0 then {
-        let (cstatus, cpayload) = _runtime_native_ffi_close(handle)
-        return Result.error(problem: errors.from_runtime(sstatus, address))
-    }
-    return Result.ok(value: address)
+    return Result.error(problem: netsock_error("netsock: symbol lookup failed"))
 }
 
 function netsock_symbol(symbol: string) -> Result<integer, Error> {
@@ -186,27 +192,34 @@ function netsock_symbol(symbol: string) -> Result<integer, Error> {
 }
 
 function netsock_ffi_alloc(size: integer) -> Result<integer, Error> {
-    let (status, pointer) = _runtime_native_ffi_alloc(size)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, pointer))
+    if size < 0 then {
+        return Result.error(problem: netsock_invalid("ffi.alloc: invalid size"))
     }
-    return Result.ok(value: pointer)
+    return Result.ok(value: winffi.mem_alloc(size))
 }
 
 function netsock_ffi_read(pointer: integer, length: integer) -> Result<Bytes, Error> {
-    let (status, payload) = _runtime_native_ffi_read(pointer, length)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    if pointer == 0 and length > 0 then {
+        return Result.error(problem: netsock_invalid("ffi.read: null pointer"))
     }
-    return Result.ok(value: payload)
+    if length < 0 then {
+        return Result.error(problem: netsock_invalid("ffi.read: invalid length"))
+    }
+    return Result.ok(value: winffi.mem_read(pointer, length))
 }
 
 function netsock_ffi_write(pointer: integer, data: Bytes) -> Result<unit, Error> {
-    let (status, payload) = _runtime_native_ffi_write(pointer, data)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    if pointer == 0 and bytes.length(data) > 0 then {
+        return Result.error(problem: netsock_invalid("ffi.write: null pointer"))
     }
+    let _written = winffi.mem_write(pointer, data)
     return Result.ok(value: ())
+}
+
+function netsock_ffi_free(pointer: integer) {
+    if pointer != 0 then {
+        winffi.mem_free(pointer)
+    }
 }
 
 // ------------------------------------------------------------------ sockaddr
@@ -292,25 +305,75 @@ function netsock_is_ipv4_text(text: string) -> boolean {
     return true
 }
 
+function netsock_socket_getsockname_raw(fd: integer) -> Result<(string, integer), Error> {
+    let (status, payload) = _runtime_socket_getsockname(fd)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    let (host, port) = payload as (string, integer)
+    return Result.ok(value: (host, port))
+}
+
+function netsock_socket_getpeername_raw(fd: integer) -> Result<(string, integer), Error> {
+    let (status, payload) = _runtime_socket_getpeername(fd)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    let (host, port) = payload as (string, integer)
+    return Result.ok(value: (host, port))
+}
+
+function netsock_socket_address_raw(fd: integer, peer: boolean) -> Result<(string, integer), Error> {
+    if peer then {
+        return netsock_socket_getpeername_raw(fd)
+    }
+    return netsock_socket_getsockname_raw(fd)
+}
+
+function netsock_socket_recvfrom(fd: integer, max_bytes: integer) -> Result<(Bytes, string, integer), Error> {
+    let (status, payload) = _runtime_socket_recvfrom(fd, max_bytes)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    let (data, host, port) = payload as (Bytes, string, integer)
+    return Result.ok(value: (data, host, port))
+}
+
+function netsock_socket_get_option(fd: integer, level: integer, option: integer, max_length: integer) -> Result<Bytes, Error> {
+    let (status, payload) = _runtime_socket_get_option(fd, level, option, max_length)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: payload)
+}
+
+function netsock_socket_pair(kind: string) -> Result<[integer], Error> {
+    let (status, payload) = _runtime_socket_pair(kind)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: payload)
+}
+
+function netsock_socket_dup(fd: integer) -> Result<integer, Error> {
+    let (status, payload) = _runtime_socket_dup(fd)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: payload)
+}
+
 function netsock_get_addr(fd: integer, peer: boolean) -> Result<NetsockSockAddr, Error> {
     let mutable host = ""
     let mutable port = 0
-    if peer then {
-        let (status, payload) = _runtime_socket_getpeername(fd)
-        if status != 0 then {
-            return Result.error(problem: errors.from_runtime(status, payload))
+    let consulted = netsock_socket_address_raw(fd, peer)
+    when consulted is {
+        Result.ok(value: pair) => {
+            let (h, p) = pair
+            host = h
+            port = p
         }
-        let (h, p) = payload
-        host = h
-        port = p
-    } else {
-        let (status, payload) = _runtime_socket_getsockname(fd)
-        if status != 0 then {
-            return Result.error(problem: errors.from_runtime(status, payload))
-        }
-        let (h, p) = payload
-        host = h
-        port = p
+        Result.error(problem: e) => { return Result.error(problem: e) }
     }
     let mutable family_code = 0
     let mutable path = ""
@@ -484,7 +547,7 @@ function netsock_shutdown(fd: integer, how: integer) -> Result<unit, Error> {
         Result.ok(value: address) => { symbol = address }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let rc = _runtime_native_ffi_call2(symbol, fd, how)
+    let rc = winffi.call2(symbol, fd, how)
     if rc != 0 then {
         return Result.error(problem: netsock_error("netsock: shutdown failed"))
     }
@@ -509,12 +572,12 @@ function netsock_interface_mtu(name: string, index: integer) -> integer {
         let write_result = netsock_ffi_write(buffer + 512, netsock_le32(index))
         when write_result is {
             Result.error(problem: _) => {
-                _runtime_native_ffi_free(buffer)
+                netsock_ffi_free(buffer)
                 return 0
             }
             Result.ok(value: _) => {}
         }
-        let rc = _runtime_native_ffi_call1(get_if_entry, buffer)
+        let rc = winffi.call1(get_if_entry, buffer)
         let mutable mtu = 0
         if rc == 0 then {
             when netsock_ffi_read(buffer + 520, 4) is {
@@ -522,7 +585,7 @@ function netsock_interface_mtu(name: string, index: integer) -> integer {
                 Result.error(problem: _) => { mtu = 0 }
             }
         }
-        _runtime_native_ffi_free(buffer)
+        netsock_ffi_free(buffer)
         return mtu
     }
     // POSIX: socket(AF_INET, SOCK_DGRAM, 0) + ioctl(SIOCGIFMTU).
@@ -541,28 +604,28 @@ function netsock_interface_mtu(name: string, index: integer) -> integer {
         Result.ok(value: address) => { close_symbol = address }
         Result.error(problem: _) => { return 0 }
     }
-    let fd = _runtime_native_ffi_call3(socket_symbol, 2, 2, 0)
+    let fd = winffi.call3(socket_symbol, 2, 2, 0)
     if fd < 0 or fd > 2147483647 then { return 0 }
     let mutable buffer = 0
     when netsock_ffi_alloc(64) is {
         Result.ok(value: pointer) => { buffer = pointer }
         Result.error(problem: _) => {
-            let ignored = _runtime_native_ffi_call1(close_symbol, fd)
+            let ignored = winffi.call1(close_symbol, fd)
             return 0
         }
     }
     let write_result = netsock_ffi_write(buffer, bytes.from_string(name))
     when write_result is {
         Result.error(problem: _) => {
-            _runtime_native_ffi_free(buffer)
-            let ignored = _runtime_native_ffi_call1(close_symbol, fd)
+            netsock_ffi_free(buffer)
+            let ignored = winffi.call1(close_symbol, fd)
             return 0
         }
         Result.ok(value: _) => {}
     }
     let mutable request = 0x8921
     if os.is_macos() then { request = 0xc0206933 }
-    let rc = _runtime_native_ffi_call3(ioctl_symbol, fd, request, buffer)
+    let rc = winffi.call3(ioctl_symbol, fd, request, buffer)
     let mutable mtu = 0
     if rc == 0 then {
         when netsock_ffi_read(buffer + 16, 4) is {
@@ -570,7 +633,7 @@ function netsock_interface_mtu(name: string, index: integer) -> integer {
             Result.error(problem: _) => { mtu = 0 }
         }
     }
-    _runtime_native_ffi_free(buffer)
-    let ignored_close = _runtime_native_ffi_call1(close_symbol, fd)
+    netsock_ffi_free(buffer)
+    let ignored_close = winffi.call1(close_symbol, fd)
     return mtu
 }

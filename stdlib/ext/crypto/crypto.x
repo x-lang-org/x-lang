@@ -12,6 +12,8 @@ module crypto
 import bytes
 import errors
 import math
+import os
+import winffi
 
 // Digest sizes in bytes and compression block sizes in bytes.
 constant CRYPTO_MD5_SIZE = 16
@@ -386,12 +388,121 @@ function crypto_constant_time_equal(a: Bytes, b: Bytes) -> boolean {
     return difference == 0
 }
 
-function crypto_random_bytes(count: integer) -> Result<Bytes, Error> {
-    let (status, payload) = _runtime_crypto_random_bytes(count)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+function crypto_random_source_error() -> Error {
+    return errors.new(
+        kind: ErrorKind.io_failure,
+        message: "crypto.random_bytes: operating system random source failed")
+}
+
+function crypto_random_bytes_windows(count: integer) -> Result<Bytes, Error> {
+    let mutable lib = 0
+    when winffi.load("bcrypt.dll") is {
+        Result.ok(value: handle) => { lib = handle }
+        Result.error(problem: _) => { return Result.error(problem: crypto_random_source_error()) }
     }
-    return Result.ok(value: payload)
+    let mutable gen = 0
+    when winffi.lookup(lib, "BCryptGenRandom") is {
+        Result.ok(value: address) => { gen = address }
+        Result.error(problem: _) => {
+            let _ = winffi.close(lib)
+            return Result.error(problem: crypto_random_source_error())
+        }
+    }
+    let buffer = winffi.mem_alloc(count)
+    if buffer == 0 then {
+        let _ = winffi.close(lib)
+        return Result.error(problem: crypto_random_source_error())
+    }
+    let status = winffi.call4(gen, 0, buffer, count, 2)
+    if status != 0 then {
+        winffi.mem_free(buffer)
+        let _ = winffi.close(lib)
+        return Result.error(problem: crypto_random_source_error())
+    }
+    let data = winffi.mem_read(buffer, count)
+    winffi.mem_free(buffer)
+    let _ = winffi.close(lib)
+    return Result.ok(value: data)
+}
+
+function crypto_random_bytes_posix(count: integer) -> Result<Bytes, Error> {
+    let mutable lib = 0
+    if os.is_linux() then {
+        when winffi.load("libc.so.6") is {
+            Result.ok(value: handle) => { lib = handle }
+            Result.error(problem: _) => { return Result.error(problem: crypto_random_source_error()) }
+        }
+    } else {
+        when winffi.load_current() is {
+            Result.ok(value: handle) => { lib = handle }
+            Result.error(problem: _) => { return Result.error(problem: crypto_random_source_error()) }
+        }
+    }
+    let mutable open_symbol = 0
+    when winffi.lookup(lib, "open") is {
+        Result.ok(value: address) => { open_symbol = address }
+        Result.error(problem: _) => {
+            let _ = winffi.close(lib)
+            return Result.error(problem: crypto_random_source_error())
+        }
+    }
+    let mutable read_symbol = 0
+    when winffi.lookup(lib, "read") is {
+        Result.ok(value: address) => { read_symbol = address }
+        Result.error(problem: _) => {
+            let _ = winffi.close(lib)
+            return Result.error(problem: crypto_random_source_error())
+        }
+    }
+    let mutable close_symbol = 0
+    when winffi.lookup(lib, "close") is {
+        Result.ok(value: address) => { close_symbol = address }
+        Result.error(problem: _) => {
+            let _ = winffi.close(lib)
+            return Result.error(problem: crypto_random_source_error())
+        }
+    }
+    let path = winffi.mem_alloc_cstr("/dev/urandom")
+    let buffer = winffi.mem_alloc(count)
+    let fd = winffi.call2(open_symbol, path, 0)
+    let mutable failed = false
+    if fd < 0 or fd > 2147483647 then {
+        failed = true
+    } else {
+        let mutable filled = 0
+        while filled < count {
+            let got = winffi.call3(read_symbol, fd, buffer + filled, count - filled)
+            if got <= 0 then {
+                failed = true
+                break
+            }
+            filled += got
+        }
+        let _ = winffi.call1(close_symbol, fd)
+    }
+    winffi.mem_free(path)
+    if failed then {
+        winffi.mem_free(buffer)
+        let _ = winffi.close(lib)
+        return Result.error(problem: crypto_random_source_error())
+    }
+    let data = winffi.mem_read(buffer, count)
+    winffi.mem_free(buffer)
+    let _ = winffi.close(lib)
+    return Result.ok(value: data)
+}
+
+function crypto_random_bytes(count: integer) -> Result<Bytes, Error> {
+    if count < 0 or count > 1073741824 then {
+        return Result.error(problem: errors.new(
+            kind: ErrorKind.invalid_input,
+            message: "crypto.random_bytes: byte count is out of range"))
+    }
+    if count == 0 then { return Result.ok(value: bytes.new()) }
+    if os.is_windows() then {
+        return crypto_random_bytes_windows(count)
+    }
+    return crypto_random_bytes_posix(count)
 }
 
 // Additional general-purpose hash and key-derivation primitives: MD5, SHA-1,

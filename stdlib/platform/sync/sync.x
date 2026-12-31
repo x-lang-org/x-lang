@@ -173,9 +173,10 @@ function sync_atomic_integer_load(atom: SyncAtomicInteger, order: MemoryOrder = 
 }
 
 function sync_atomic_integer_store(atom: SyncAtomicInteger, value: integer, order: MemoryOrder = MemoryOrder.sequential) -> Result<unit, Error> {
-    let (status, payload) = _runtime_sync_atomic_int_store(atom.handle, value, sync_order_code(order))
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    let swapped = sync_atomic_integer_swap(atom, value, order)
+    when swapped is {
+        Result.ok(value: _) => { return Result.ok(value: ()) }
+        Result.error(problem: e) => { return Result.error(problem: e) }
     }
     return Result.ok(value: ())
 }
@@ -189,11 +190,27 @@ function sync_atomic_integer_add(atom: SyncAtomicInteger, delta: integer, order:
 }
 
 function sync_atomic_integer_swap(atom: SyncAtomicInteger, value: integer, order: MemoryOrder = MemoryOrder.sequential) -> Result<integer, Error> {
-    let (status, payload) = _runtime_sync_atomic_int_swap(atom.handle, value, sync_order_code(order))
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    let mutable done = false
+    let mutable previous = 0
+    while not done {
+        let loaded = sync_atomic_integer_load(atom, order)
+        when loaded is {
+            Result.ok(value: current) => {
+                let exchanged = sync_atomic_integer_compare_exchange(atom, current, value, order)
+                when exchanged is {
+                    Result.ok(value: result) => {
+                        if result.swapped then {
+                            previous = current
+                            done = true
+                        }
+                    }
+                    Result.error(problem: e) => { return Result.error(problem: e) }
+                }
+            }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
     }
-    return Result.ok(value: payload)
+    return Result.ok(value: previous)
 }
 
 function sync_atomic_integer_compare_exchange(atom: SyncAtomicInteger, expected: integer, desired: integer, order: MemoryOrder = MemoryOrder.sequential) -> Result<SyncCompareExchange, Error> {
@@ -214,19 +231,36 @@ function sync_atomic_boolean_load(atom: SyncAtomicBoolean, order: MemoryOrder = 
 }
 
 function sync_atomic_boolean_store(atom: SyncAtomicBoolean, value: boolean, order: MemoryOrder = MemoryOrder.sequential) -> Result<unit, Error> {
-    let (status, payload) = _runtime_sync_atomic_bool_store(atom.handle, value, sync_order_code(order))
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    let swapped = sync_atomic_boolean_swap(atom, value, order)
+    when swapped is {
+        Result.ok(value: _) => { return Result.ok(value: ()) }
+        Result.error(problem: e) => { return Result.error(problem: e) }
     }
     return Result.ok(value: ())
 }
 
 function sync_atomic_boolean_swap(atom: SyncAtomicBoolean, value: boolean, order: MemoryOrder = MemoryOrder.sequential) -> Result<boolean, Error> {
-    let (status, payload) = _runtime_sync_atomic_bool_swap(atom.handle, value, sync_order_code(order))
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    let mutable done = false
+    let mutable previous = false
+    while not done {
+        let loaded = sync_atomic_boolean_load(atom, order)
+        when loaded is {
+            Result.ok(value: current) => {
+                let exchanged = sync_atomic_boolean_compare_exchange(atom, current, value, order)
+                when exchanged is {
+                    Result.ok(value: result) => {
+                        if result.swapped then {
+                            previous = current
+                            done = true
+                        }
+                    }
+                    Result.error(problem: e) => { return Result.error(problem: e) }
+                }
+            }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
     }
-    return Result.ok(value: payload)
+    return Result.ok(value: previous)
 }
 
 function sync_atomic_boolean_compare_exchange(atom: SyncAtomicBoolean, expected: boolean, desired: boolean, order: MemoryOrder = MemoryOrder.sequential) -> Result<SyncBoolCompareExchange, Error> {
@@ -278,76 +312,108 @@ function sync_once_finish(once: SyncOnce) -> Result<unit, Error> {
     return Result.ok(value: ())
 }
 
-function sync_mutex_destroy(mutex: SyncMutex) -> Result<unit, Error> {
-    let (status, payload) = _runtime_sync_destroy(mutex.handle)
+function sync_destroy_handle(handle: integer) -> Result<unit, Error> {
+    let (status, payload) = _runtime_sync_destroy(handle)
     if status != 0 then {
         return Result.error(problem: errors.from_runtime(status, payload))
     }
     return Result.ok(value: ())
+}
+
+function sync_mutex_destroy(mutex: SyncMutex) -> Result<unit, Error> {
+    return sync_destroy_handle(mutex.handle)
 }
 
 function sync_rwlock_destroy(lock: SyncRwLock) -> Result<unit, Error> {
-    let (status, payload) = _runtime_sync_destroy(lock.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: ())
+    return sync_destroy_handle(lock.handle)
 }
 
 function sync_atomic_integer_destroy(atom: SyncAtomicInteger) -> Result<unit, Error> {
-    let (status, payload) = _runtime_sync_destroy(atom.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: ())
+    return sync_destroy_handle(atom.handle)
 }
 
 function sync_atomic_boolean_destroy(atom: SyncAtomicBoolean) -> Result<unit, Error> {
-    let (status, payload) = _runtime_sync_destroy(atom.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: ())
+    return sync_destroy_handle(atom.handle)
 }
 
 function sync_wait_group_destroy(group: SyncWaitGroup) -> Result<unit, Error> {
-    let (status, payload) = _runtime_sync_destroy(group.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: ())
+    return sync_destroy_handle(group.handle)
 }
 
 function sync_once_destroy(once: SyncOnce) -> Result<unit, Error> {
-    let (status, payload) = _runtime_sync_destroy(once.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: ())
+    return sync_destroy_handle(once.handle)
 }
 
 function sync_atomic_integer_or(atom: SyncAtomicInteger, mask: integer, order: MemoryOrder = MemoryOrder.sequential) -> Result<integer, Error> {
-    let (status, payload) = _runtime_sync_atomic_int_or(atom.handle, mask, sync_order_code(order))
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    let mutable done = false
+    let mutable previous = 0
+    while not done {
+        let loaded = sync_atomic_integer_load(atom, order)
+        when loaded is {
+            Result.ok(value: current) => {
+                let exchanged = sync_atomic_integer_compare_exchange(atom, current, current | mask, order)
+                when exchanged is {
+                    Result.ok(value: result) => {
+                        if result.swapped then {
+                            previous = current
+                            done = true
+                        }
+                    }
+                    Result.error(problem: e) => { return Result.error(problem: e) }
+                }
+            }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
     }
-    return Result.ok(value: payload)
+    return Result.ok(value: previous)
 }
 
 function sync_atomic_integer_and(atom: SyncAtomicInteger, mask: integer, order: MemoryOrder = MemoryOrder.sequential) -> Result<integer, Error> {
-    let (status, payload) = _runtime_sync_atomic_int_and(atom.handle, mask, sync_order_code(order))
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    let mutable done = false
+    let mutable previous = 0
+    while not done {
+        let loaded = sync_atomic_integer_load(atom, order)
+        when loaded is {
+            Result.ok(value: current) => {
+                let exchanged = sync_atomic_integer_compare_exchange(atom, current, current & mask, order)
+                when exchanged is {
+                    Result.ok(value: result) => {
+                        if result.swapped then {
+                            previous = current
+                            done = true
+                        }
+                    }
+                    Result.error(problem: e) => { return Result.error(problem: e) }
+                }
+            }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
     }
-    return Result.ok(value: payload)
+    return Result.ok(value: previous)
 }
 
 function sync_atomic_integer_xor(atom: SyncAtomicInteger, mask: integer, order: MemoryOrder = MemoryOrder.sequential) -> Result<integer, Error> {
-    let (status, payload) = _runtime_sync_atomic_int_xor(atom.handle, mask, sync_order_code(order))
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    let mutable done = false
+    let mutable previous = 0
+    while not done {
+        let loaded = sync_atomic_integer_load(atom, order)
+        when loaded is {
+            Result.ok(value: current) => {
+                let exchanged = sync_atomic_integer_compare_exchange(atom, current, current ^ mask, order)
+                when exchanged is {
+                    Result.ok(value: result) => {
+                        if result.swapped then {
+                            previous = current
+                            done = true
+                        }
+                    }
+                    Result.error(problem: e) => { return Result.error(problem: e) }
+                }
+            }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
     }
-    return Result.ok(value: payload)
+    return Result.ok(value: previous)
 }
 
 function sync_atomic_integer_add_i32(atom: SyncAtomicInteger, delta: integer, order: MemoryOrder = MemoryOrder.sequential) -> Result<integer, Error> {

@@ -34,22 +34,27 @@ record ExecCmd {
 }
 
 function exec_ext_start_command(command: Command) -> Result<ExecCmd, Error> {
-    let (status, payload) = _runtime_process_spawn(command.program, command.arguments, command.working_directory)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    let started = process.raw_spawn(command.program, command.arguments, command.working_directory)
+    let mutable handle = 0
+    when started is {
+        Result.ok(value: value) => { handle = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let handle = payload
     if bytes.length(command.stdin) > 0 then {
-        let (write_status, write_payload) = _runtime_process_write_stdin(handle, command.stdin)
-        if write_status != 0 then {
-            let (ignored_status, ignored_payload) = _runtime_process_destroy(handle)
-            return Result.error(problem: errors.from_runtime(write_status, write_payload))
+        when process.raw_write_stdin(handle, command.stdin) is {
+            Result.error(problem: e) => {
+                let _ = process.raw_destroy(handle)
+                return Result.error(problem: e)
+            }
+            Result.ok(value: _) => { }
         }
     }
-    let (close_status, close_payload) = _runtime_process_close_stdin(handle)
-    if close_status != 0 then {
-        let (ignored_status, ignored_payload) = _runtime_process_destroy(handle)
-        return Result.error(problem: errors.from_runtime(close_status, close_payload))
+    when process.raw_close_stdin(handle) is {
+        Result.error(problem: e) => {
+            let _ = process.raw_destroy(handle)
+            return Result.error(problem: e)
+        }
+        Result.ok(value: _) => { }
     }
     return Result.ok(value: ExecCmd(
         program: command.program,
@@ -79,27 +84,15 @@ function exec_ext_start_process(program: string, arguments: [string] = [], worki
 }
 
 function exec_ext_pid(cmd: ExecCmd) -> Result<integer, Error> {
-    let (status, payload) = _runtime_process_id(cmd.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: payload)
+    return process.raw_pid(cmd.handle)
 }
 
 function exec_ext_read_stdout(cmd: ExecCmd, max_bytes: integer = 4096) -> Result<Bytes, Error> {
-    let (status, payload) = _runtime_process_read_stdout(cmd.handle, max_bytes)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: payload)
+    return process.raw_read_stdout(cmd.handle, max_bytes)
 }
 
 function exec_ext_read_stderr(cmd: ExecCmd, max_bytes: integer = 4096) -> Result<Bytes, Error> {
-    let (status, payload) = _runtime_process_read_stderr(cmd.handle, max_bytes)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: payload)
+    return process.raw_read_stderr(cmd.handle, max_bytes)
 }
 
 function exec_ext_read_all_stdout(cmd: ExecCmd) -> Result<Bytes, Error> {
@@ -141,19 +134,11 @@ function exec_ext_read_all_stderr(cmd: ExecCmd) -> Result<Bytes, Error> {
 }
 
 function exec_ext_write_stdin(cmd: ExecCmd, data: Bytes) -> Result<integer, Error> {
-    let (status, payload) = _runtime_process_write_stdin(cmd.handle, data)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: payload)
+    return process.raw_write_stdin(cmd.handle, data)
 }
 
 function exec_ext_close_stdin(cmd: ExecCmd) -> Result<unit, Error> {
-    let (status, payload) = _runtime_process_close_stdin(cmd.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: ())
+    return process.raw_close_stdin(cmd.handle)
 }
 
 function exec_ext_wait(mutable cmd: ExecCmd) -> Result<ProcessOutput, Error> {
@@ -169,11 +154,17 @@ function exec_ext_wait(mutable cmd: ExecCmd) -> Result<ProcessOutput, Error> {
         Result.error(problem: e) => { return Result.error(problem: e) }
         Result.ok(value: data) => { err_bytes = data }
     }
-    let (status, payload) = _runtime_process_wait(cmd.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    let waited = process.raw_wait(cmd.handle)
+    let mutable exit_kind = 0
+    let mutable exit_code = 0
+    when waited is {
+        Result.ok(value: result) => {
+            let (kind, code) = result
+            exit_kind = kind
+            exit_code = code
+        }
+        Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let (exit_kind, exit_code) = payload
     cmd.finished = true
     cmd.exit_kind = exit_kind
     cmd.exit_code = exit_code
@@ -185,11 +176,19 @@ function exec_ext_wait(mutable cmd: ExecCmd) -> Result<ProcessOutput, Error> {
 }
 
 function exec_ext_try_wait(mutable cmd: ExecCmd) -> Result<(boolean, integer, integer), Error> {
-    let (status, payload) = _runtime_process_try_wait(cmd.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    let waited = process.raw_try_wait(cmd.handle)
+    let mutable finished = false
+    let mutable exit_kind = 0
+    let mutable exit_code = 0
+    when waited is {
+        Result.ok(value: payload) => {
+            let (done, kind, code) = payload
+            finished = done
+            exit_kind = kind
+            exit_code = code
+        }
+        Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let (finished, exit_kind, exit_code) = payload
     if finished then {
         cmd.finished = true
         cmd.exit_kind = exit_kind
@@ -199,33 +198,34 @@ function exec_ext_try_wait(mutable cmd: ExecCmd) -> Result<(boolean, integer, in
 }
 
 function exec_ext_kill(cmd: ExecCmd) -> Result<unit, Error> {
-    let (status, payload) = _runtime_process_kill(cmd.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: ())
+    return process.raw_kill(cmd.handle)
 }
 
 // Starts the child in its own session/process group (POSIX setsid; Windows
 // CREATE_NEW_PROCESS_GROUP plus a kill-on-close job object) so kill_tree can
 // terminate the child and all descendants.
 function exec_ext_start_new_group(program: string, arguments: [string] = [], working_directory: string = "", stdin: Bytes = bytes.new()) -> Result<ExecCmd, Error> {
-    let (status, payload) = _runtime_process_spawn_ex(program, arguments, working_directory, 15)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    let started = process.raw_spawn_ex(program, arguments, working_directory, 15)
+    let mutable handle = 0
+    when started is {
+        Result.ok(value: value) => { handle = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let handle = payload
     if bytes.length(stdin) > 0 then {
-        let (write_status, write_payload) = _runtime_process_write_stdin(handle, stdin)
-        if write_status != 0 then {
-            let (ignored_status, ignored_payload) = _runtime_process_destroy(handle)
-            return Result.error(problem: errors.from_runtime(write_status, write_payload))
+        when process.raw_write_stdin(handle, stdin) is {
+            Result.error(problem: e) => {
+                let _ = process.raw_destroy(handle)
+                return Result.error(problem: e)
+            }
+            Result.ok(value: _) => { }
         }
     }
-    let (close_status, close_payload) = _runtime_process_close_stdin(handle)
-    if close_status != 0 then {
-        let (ignored_status, ignored_payload) = _runtime_process_destroy(handle)
-        return Result.error(problem: errors.from_runtime(close_status, close_payload))
+    when process.raw_close_stdin(handle) is {
+        Result.error(problem: e) => {
+            let _ = process.raw_destroy(handle)
+            return Result.error(problem: e)
+        }
+        Result.ok(value: _) => { }
     }
     return Result.ok(value: ExecCmd(
         program: program,
@@ -250,50 +250,30 @@ function exec_ext_start_new_group(program: string, arguments: [string] = [], wor
 // when started with exec_ext_start_new_group; Windows job object or
 // parent-child snapshot fallback).
 function exec_ext_kill_tree(cmd: ExecCmd) -> Result<unit, Error> {
-    let (status, payload) = _runtime_process_kill_tree(cmd.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: ())
+    return process.raw_kill_tree(cmd.handle)
 }
 
 // Returns the process group id of a child started with start_new_group (0
 // when it was not isolated).  POSIX only; Windows reports the pid when a job
 // object was created.
 function exec_ext_process_group_leader(cmd: ExecCmd) -> Result<integer, Error> {
-    let (status, payload) = _runtime_process_group_leader(cmd.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: payload)
+    return process.raw_group_leader(cmd.handle)
 }
 
 // Sends a signal to the child's process group (POSIX) or terminates the job
 // (Windows).
 function exec_ext_signal_group(cmd: ExecCmd, signal_number: integer) -> Result<unit, Error> {
-    let (status, payload) = _runtime_process_signal_group(cmd.handle, signal_number)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: ())
+    return process.raw_signal_group(cmd.handle, signal_number)
 }
 
 // Moves the child into a process group (POSIX setpgid; unsupported on
 // Windows).
 function exec_ext_setpgid(cmd: ExecCmd, pgid: integer) -> Result<unit, Error> {
-    let (status, payload) = _runtime_process_setpgid(cmd.handle, pgid)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: ())
+    return process.raw_setpgid(cmd.handle, pgid)
 }
 
 function exec_ext_destroy(cmd: ExecCmd) -> Result<unit, Error> {
-    let (status, payload) = _runtime_process_destroy(cmd.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: ())
+    return process.raw_destroy(cmd.handle)
 }
 
 function exec_ext_exit_code(cmd: ExecCmd) -> integer {
@@ -389,15 +369,17 @@ record CmdWriterPipe {
 }
 
 function exec_ext_start_interactive(program: string, arguments: [string] = [], working_directory: string = "") -> Result<ExecCmd, Error> {
-    let (status, payload) = _runtime_process_spawn(program, arguments, working_directory)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    let started = process.raw_spawn(program, arguments, working_directory)
+    let mutable handle = 0
+    when started is {
+        Result.ok(value: value) => { handle = value }
+        Result.error(problem: e) => { return Result.error(problem: e) }
     }
     return Result.ok(value: ExecCmd(
         program: program,
         arguments: arguments,
         directory: working_directory,
-        handle: payload,
+        handle: handle,
         started: true,
         finished: false,
         exit_kind: 0,
@@ -456,8 +438,7 @@ function exec_ext_command_context(
             let handle = cmd.handle
             let mutable state = ctx
             context.after_func(state, function () -> unit {
-                let (status, payload) = _runtime_process_kill(handle)
-                let mutable ignored = status
+                let _ = process.raw_kill(handle)
             })
             return Result.ok(value: cmd)
         }

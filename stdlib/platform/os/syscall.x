@@ -16,6 +16,7 @@ import sync
 import thread
 import time
 import utf8
+import winffi
 
 // Constants
 constant SYSCALL_AF_INET = 2
@@ -1496,29 +1497,37 @@ function syscall_string_to_utf16(text: string) -> [integer] {
 }
 
 
-// ---- dynamic library loading (runtime dlopen/dlsym/dlclose) ----
+// ---- dynamic library loading (portable winffi FFI wrappers) ----
 
 function syscall_load_library(name: string) -> Result<integer, Error> {
-    let handle = _runtime_os_dlopen(name)
-    if handle == 0 then {
-        return Result.error(problem: errors.new(
-            kind: ErrorKind.not_found,
-            message: "LoadLibrary: {name}: the specified module could not be found"))
+    when winffi.load(name) is {
+        Result.ok(value: handle) => { return Result.ok(value: handle) }
+        Result.error(problem: _) => {
+            return Result.error(problem: errors.new(
+                kind: ErrorKind.not_found,
+                message: "LoadLibrary: {name}: the specified module could not be found"))
+        }
     }
-    return Result.ok(value: handle)
+    return Result.error(problem: errors.new(
+        kind: ErrorKind.not_found,
+        message: "LoadLibrary: {name}: the specified module could not be found"))
 }
 
 function syscall_free_library(handle: integer) -> Result<unit, Error> {
     if handle == 0 then {
         return Result.ok(value: ())
     }
-    let status = _runtime_os_dlclose(handle)
-    if status != 0 then {
-        return Result.error(problem: errors.new(
-            kind: ErrorKind.invalid_input,
-            message: "FreeLibrary: invalid library handle"))
+    when winffi.close(handle) is {
+        Result.ok(value: payload) => { return Result.ok(value: payload) }
+        Result.error(problem: _) => {
+            return Result.error(problem: errors.new(
+                kind: ErrorKind.invalid_input,
+                message: "FreeLibrary: invalid library handle"))
+        }
     }
-    return Result.ok(value: ())
+    return Result.error(problem: errors.new(
+        kind: ErrorKind.invalid_input,
+        message: "FreeLibrary: invalid library handle"))
 }
 
 function syscall_get_proc_address(handle: integer, name: string) -> Result<integer, Error> {
@@ -1527,13 +1536,17 @@ function syscall_get_proc_address(handle: integer, name: string) -> Result<integ
             kind: ErrorKind.invalid_input,
             message: "GetProcAddress: invalid library handle"))
     }
-    let address = _runtime_os_dlsym(handle, name)
-    if address == 0 then {
-        return Result.error(problem: errors.new(
-            kind: ErrorKind.not_found,
-            message: "GetProcAddress: procedure {name} could not be located"))
+    when winffi.lookup(handle, name) is {
+        Result.ok(value: address) => { return Result.ok(value: address) }
+        Result.error(problem: _) => {
+            return Result.error(problem: errors.new(
+                kind: ErrorKind.not_found,
+                message: "GetProcAddress: procedure {name} could not be located"))
+        }
     }
-    return Result.ok(value: address)
+    return Result.error(problem: errors.new(
+        kind: ErrorKind.not_found,
+        message: "GetProcAddress: procedure {name} could not be located"))
 }
 
 function syscall_load_dll(name: string) -> Result<DLL, Error> {

@@ -80,15 +80,68 @@ function os_change_directory(path: string) -> Result<unit, Error> {
 }
 
 function os_home_directory() -> Option<string> {
-    let (found, value) = _runtime_os_home_directory()
-    if found then {
-        return Option.some(value: value)
+    when os_environment("HOME") is {
+        Option.some(value: home) => {
+            if home.length() > 0 then { return Option.some(value: home) }
+        }
+        Option.none => { }
+    }
+    when os_environment("USERPROFILE") is {
+        Option.some(value: home) => {
+            if home.length() > 0 then { return Option.some(value: home) }
+        }
+        Option.none => { }
+    }
+    if os_is_windows() then {
+        let mutable drive = ""
+        let mutable home_path = ""
+        when os_environment("HOMEDRIVE") is {
+            Option.some(value: value) => { drive = value }
+            Option.none => { }
+        }
+        when os_environment("HOMEPATH") is {
+            Option.some(value: value) => { home_path = value }
+            Option.none => { }
+        }
+        if drive.length() > 0 and home_path.length() > 0 then {
+            return Option.some(value: drive + home_path)
+        }
     }
     return Option.none
 }
 
 function os_temporary_directory() -> Result<string, Error> {
-    return Result.ok(value: _runtime_fs_temp_directory())
+    let mutable directory = ""
+    when os_environment("TMPDIR") is {
+        Option.some(value: value) => {
+            if value.length() > 0 then { directory = value }
+        }
+        Option.none => { }
+    }
+    if directory.length() == 0 then {
+        when os_environment("TEMP") is {
+            Option.some(value: value) => {
+                if value.length() > 0 then { directory = value }
+            }
+            Option.none => { }
+        }
+    }
+    if directory.length() == 0 then {
+        when os_environment("TMP") is {
+            Option.some(value: value) => {
+                if value.length() > 0 then { directory = value }
+            }
+            Option.none => { }
+        }
+    }
+    if directory.length() == 0 then {
+        if os_is_windows() then {
+            directory = "."
+        } else {
+            directory = "/tmp"
+        }
+    }
+    return Result.ok(value: directory)
 }
 
 function os_executable_path() -> Result<string, Error> {

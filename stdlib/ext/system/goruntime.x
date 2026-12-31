@@ -54,6 +54,7 @@ import errors
 import os
 import strings
 import time
+import winffi
 
 // ---- public records (Go runtime.Frame / Frames / Func) ----
 
@@ -189,15 +190,23 @@ function goruntime_ensure_symbol_path() {
             if slash > 0 then {
                 directory = exe_path[from 0 until slash]
             }
-            let (load_status, library) = _runtime_native_ffi_load("dbghelp.dll")
-            if load_status != 0 then { return }
-            let (lookup_status, set_path_address) = _runtime_native_ffi_lookup(library, "SymSetSearchPathW")
-            if lookup_status != 0 then { return }
-            let (alloc_status, wide_directory) = _runtime_native_ffi_alloc_wide(directory)
-            if alloc_status != 0 then { return }
+            let loaded = winffi.load("dbghelp.dll")
+            let mutable library = 0
+            when loaded is {
+                Result.ok(value: handle) => { library = handle }
+                Result.error(problem: _) => { return }
+            }
+            let looked = winffi.lookup(library, "SymSetSearchPathW")
+            let mutable set_path_address = 0
+            when looked is {
+                Result.ok(value: address) => { set_path_address = address }
+                Result.error(problem: _) => { return }
+            }
+            let wide_directory = winffi.mem_alloc_wstr(directory)
+            if wide_directory == 0 then { return }
             // GetCurrentProcess() pseudo handle is -1.
-            let _ = _runtime_native_ffi_call2(set_path_address, -1, wide_directory)
-            _runtime_native_ffi_free(wide_directory)
+            let _ = winffi.call2(set_path_address, -1, wide_directory)
+            winffi.mem_free(wide_directory)
         }
         Result.error(problem: e) => {}
     }

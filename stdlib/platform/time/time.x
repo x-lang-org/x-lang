@@ -240,9 +240,16 @@ function time_local_parts(seconds: integer) -> (integer, integer, integer, integ
 }
 
 // UTC civil calendar fields for the given Unix seconds (offset is 0).
-// Single boundary for _runtime_time_utc_parts.
+// Pure X proleptic-Gregorian conversion using the same civil-day helpers as
+// time.from_unix_seconds / time.to_unix_seconds.
 function time_utc_parts(seconds: integer) -> (integer, integer, integer, integer, integer, integer, integer) {
-    return _runtime_time_utc_parts(seconds)
+    let days = time_floor_div(seconds, 86400)
+    let second_of_day = seconds - days * 86400
+    let (year, month, day) = time_civil_from_days(days)
+    let hour = second_of_day / 3600
+    let minute = (second_of_day % 3600) / 60
+    let second = second_of_day % 60
+    return (year, month, day, hour, minute, second, 0)
 }
 
 function time_instant_from_unix_nanoseconds(nanoseconds: integer) -> Instant {

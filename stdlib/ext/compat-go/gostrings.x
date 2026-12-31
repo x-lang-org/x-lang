@@ -304,9 +304,9 @@ function gostrings_to_title_special(cases: [UnicodeCaseRange], s: string) -> str
     return gostrings_map_special(cases, s, 2)
 }
 
-// strings.Builder.Cap: returns the underlying StringBuilder capacity.
+// strings.Builder.Cap: lower-bound capacity of the pure X builder model.
 function gostrings_builder_cap(sb: StringBuilder) -> integer {
-    return _runtime_builder_capacity(sb)
+    return strings.builder_cap(sb)
 }
 
 // strings.Builder.Grow: reserves room for at least n more bytes.
@@ -314,5 +314,5 @@ function gostrings_builder_grow(mutable sb: StringBuilder, n: integer) {
     if n < 0 then {
         errors.panic("strings: negative Builder.Grow count")
     }
-    _runtime_builder_reserve(sb, n)
+    strings.builder_grow(sb, n)
 }

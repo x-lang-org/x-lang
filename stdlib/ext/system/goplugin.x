@@ -15,6 +15,7 @@
 module goplugin
 
 import errors
+import winffi
 
 record GoPlugin {
     handle: integer,
@@ -26,13 +27,17 @@ record GoPluginSymbol {
 }
 
 function goplugin_open(path: string) -> Result<GoPlugin, Error> {
-    let handle = _runtime_os_dlopen(path)
-    if handle == 0 then {
-        return Result.error(problem: errors.new(
-            kind: ErrorKind.not_found,
-            message: "plugin.Open(\"{path}\"): cannot open shared object"))
+    when winffi.load(path) is {
+        Result.ok(value: handle) => { return Result.ok(value: GoPlugin(handle: handle, path: path)) }
+        Result.error(problem: _) => {
+            return Result.error(problem: errors.new(
+                kind: ErrorKind.not_found,
+                message: "plugin.Open(\"{path}\"): cannot open shared object"))
+        }
     }
-    return Result.ok(value: GoPlugin(handle: handle, path: path))
+    return Result.error(problem: errors.new(
+        kind: ErrorKind.not_found,
+        message: "plugin.Open(\"{path}\"): cannot open shared object"))
 }
 
 function goplugin_lookup(plugin: GoPlugin, name: string) -> Result<GoPluginSymbol, Error> {
@@ -41,26 +46,34 @@ function goplugin_lookup(plugin: GoPlugin, name: string) -> Result<GoPluginSymbo
             kind: ErrorKind.invalid_state,
             message: "plugin: plugin is closed"))
     }
-    let address = _runtime_os_dlsym(plugin.handle, name)
-    if address == 0 then {
-        return Result.error(problem: errors.new(
-            kind: ErrorKind.not_found,
-            message: "plugin: symbol {name} not found in plugin {plugin.path}"))
+    when winffi.lookup(plugin.handle, name) is {
+        Result.ok(value: address) => { return Result.ok(value: GoPluginSymbol(address: address)) }
+        Result.error(problem: _) => {
+            return Result.error(problem: errors.new(
+                kind: ErrorKind.not_found,
+                message: "plugin: symbol {name} not found in plugin {plugin.path}"))
+        }
     }
-    return Result.ok(value: GoPluginSymbol(address: address))
+    return Result.error(problem: errors.new(
+        kind: ErrorKind.not_found,
+        message: "plugin: symbol {name} not found in plugin {plugin.path}"))
 }
 
 function goplugin_close(plugin: GoPlugin) -> Result<unit, Error> {
     if plugin.handle == 0 then {
         return Result.ok(value: ())
     }
-    let status = _runtime_os_dlclose(plugin.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.new(
-            kind: ErrorKind.other,
-            message: "plugin: failed to close {plugin.path}"))
+    when winffi.close(plugin.handle) is {
+        Result.ok(value: payload) => { return Result.ok(value: payload) }
+        Result.error(problem: _) => {
+            return Result.error(problem: errors.new(
+                kind: ErrorKind.other,
+                message: "plugin: failed to close {plugin.path}"))
+        }
     }
-    return Result.ok(value: ())
+    return Result.error(problem: errors.new(
+        kind: ErrorKind.other,
+        message: "plugin: failed to close {plugin.path}"))
 }
 
 function goplugin_symbol_address(symbol: GoPluginSymbol) -> integer {
