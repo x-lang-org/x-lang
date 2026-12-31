@@ -1969,3 +1969,262 @@ function stage1_cache_incremental_read_input_meta(cache: Stage1IncrementalCache,
     }
     return stage1_cache_incremental_input_meta_parse(text)
 }
+
+// ---------------------------------------------------------------- backend-aware cache
+//
+// Backend artifact cache helpers used by the stage1 driver when `--cache` is
+// enabled.  Keys isolate every semantic input of the cached artifact:
+// compiler build id, source hash, canonical pipeline, profile, target,
+// backend tag ("native" | "llvm" | "xir" | "legacy-c"), release flag and GC
+// kind, plus an ordered flag list.  `force_rebuild` (`-a`) is a policy switch
+// rather than a key field: a forced rebuild skips the lookup and overwrites
+// the same entry so the next normal build observes the refreshed artifact.
+// Content is stored as raw bytes (`content.bin`) so binary native images and
+// text artifacts (LLVM IR, XIR, C23) share the same verified storage layer
+// without injecting any C23 header.
+
+constant STAGE1_CACHE_BACKEND_DOMAIN = "stage1-backend-v1"
+
+function stage1_cache_normalize_backend_tag(raw: string) -> Option<string> {
+    let tag = strings.to_ascii_lower(strings.trim(raw))
+    if tag == "native" then {
+        return Option.some(value: "native")
+    }
+    if tag == "llvm" or tag == "llvm-ir" or tag == "llvm_ir" then {
+        return Option.some(value: "llvm")
+    }
+    if tag == "xir" then {
+        return Option.some(value: "xir")
+    }
+    if tag == "legacy-c" or tag == "legacy_c" or tag == "c" or tag == "c23" then {
+        return Option.some(value: "legacy-c")
+    }
+    return Option.none
+}
+
+function stage1_cache_bool_text(value: boolean) -> string {
+    if value then {
+        return "true"
+    }
+    return "false"
+}
+
+// Canonical 64-character lowercase hex key for a backend artifact.  Every
+// dimension is a separate length-prefixed field (backend tag, release flag,
+// GC kind, build id, canonical pipeline, profile, target, source hash, flag
+// count, then each flag), so changing any of them (including flag order or
+// boundaries) changes the key.
+function stage1_cache_compute_backend_key(
+    compiler_build_id: string,
+    source_hash: string,
+    pipeline: string,
+    profile: string,
+    target: string,
+    backend_tag: string,
+    release: boolean,
+    gc_kind: string,
+    flags: [string]) -> Result<string, Stage1CacheError> {
+    if compiler_build_id == "" then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_invalid_argument,
+            message: "backend cache key: compiler build id must not be empty"))
+    }
+    when stage1_cache_validate_hash(source_hash) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: _) => {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_invalid_argument,
+                message: "backend cache key: source hash must be "
+                    + string(STAGE1_CACHE_HASH_HEX_SIZE)
+                    + " lowercase hexadecimal characters"))
+        }
+    }
+    if pipeline == "" then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_invalid_argument,
+            message: "backend cache key: pipeline must not be empty"))
+    }
+    if profile == "" then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_invalid_argument,
+            message: "backend cache key: profile must not be empty"))
+    }
+    if target == "" then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_invalid_argument,
+            message: "backend cache key: target must not be empty"))
+    }
+    let mutable normalized = ""
+    when stage1_cache_normalize_backend_tag(backend_tag) is {
+        Option.some(value: tag) => { normalized = tag }
+        Option.none => {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_invalid_argument,
+                message: "backend cache key: backend tag `" + backend_tag
+                    + "` must be one of native, llvm, xir, legacy-c"))
+        }
+    }
+    if gc_kind == "" then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_invalid_argument,
+            message: "backend cache key: gc kind must not be empty"))
+    }
+    let mutable i = 0
+    while i < flags.length() {
+        if flags[i] == "" then {
+            return Result.error(problem: stage1_cache_error(
+                kind: Stage1CacheErrorKind.cache_invalid_argument,
+                message: "backend cache key: flag at index " + string(i)
+                    + " must not be empty"))
+        }
+        i += 1
+    }
+    let mutable fields: [string] = [
+        "backend=" + normalized,
+        "release=" + stage1_cache_bool_text(release),
+        "gc=" + gc_kind,
+        "build=" + compiler_build_id,
+        "pipeline=" + pipeline,
+        "profile=" + profile,
+        "target=" + target,
+        "source=" + source_hash,
+        "flags=" + string(flags.length())]
+    i = 0
+    while i < flags.length() {
+        fields.push("flag=" + flags[i])
+        i += 1
+    }
+    return Result.ok(value: stage1_cache_key_from_fields(STAGE1_CACHE_BACKEND_DOMAIN, fields))
+}
+
+record Stage1CacheBytesLookup {
+    bl_key: string,
+    bl_status: string,
+    bl_message: string,
+    bl_payload: Option<Bytes>,
+    bl_entry_path: string,
+    bl_forced: boolean,
+}
+
+function stage1_cache_backend_entry_dir(root: string, kind: string, key: string) -> string {
+    when stage1_cache_dir(root, kind, key) is {
+        Result.ok(value: dir) => { return dir }
+        Result.error(problem: _) => { return "" }
+    }
+    return ""
+}
+
+// Looks up a raw backend artifact.  Status is one of:
+//   "hit"           verified entry, payload present
+//   "miss"          no entry on disk
+//   "corrupt"       metadata/content/hash verification failed (treated as a
+//                   miss by callers, which then overwrite the entry)
+//   "miss (forced)" `force_rebuild` was set: the lookup is skipped entirely and
+//                   any existing entry is left for the following store to
+//                   overwrite (never reports a hit).
+// Invalid arguments and I/O failures are returned as `Result.error`.
+function stage1_cache_lookup_bytes(
+    root: string,
+    kind: string,
+    key: string,
+    force_rebuild: boolean) -> Result<Stage1CacheBytesLookup, Stage1CacheError> {
+    if root == "" then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_invalid_argument,
+            message: "backend cache lookup: root must not be empty"))
+    }
+    when stage1_cache_validate_kind(kind) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    when stage1_cache_validate_key(key) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    let entry_path = stage1_cache_backend_entry_dir(root, kind, key)
+    if force_rebuild then {
+        return Result.ok(value: Stage1CacheBytesLookup(
+            bl_key: key,
+            bl_status: "miss (forced)",
+            bl_message: "forced rebuild: cache lookup skipped",
+            bl_payload: Option.none,
+            bl_entry_path: entry_path,
+            bl_forced: true))
+    }
+    when stage1_cache_read_bytes(root, kind, key) is {
+        Result.ok(value: data) => {
+            return Result.ok(value: Stage1CacheBytesLookup(
+                bl_key: key,
+                bl_status: "hit",
+                bl_message: "cache hit",
+                bl_payload: Option.some(value: data),
+                bl_entry_path: entry_path,
+                bl_forced: false))
+        }
+        Result.error(problem: e) => {
+            when e.kind is {
+                Stage1CacheErrorKind.cache_invalid_argument => {
+                    return Result.error(problem: e)
+                }
+                Stage1CacheErrorKind.cache_missing => {
+                    return Result.ok(value: Stage1CacheBytesLookup(
+                        bl_key: key,
+                        bl_status: "miss",
+                        bl_message: e.message,
+                        bl_payload: Option.none,
+                        bl_entry_path: entry_path,
+                        bl_forced: false))
+                }
+                Stage1CacheErrorKind.cache_corrupt => {
+                    return Result.ok(value: Stage1CacheBytesLookup(
+                        bl_key: key,
+                        bl_status: "corrupt",
+                        bl_message: e.message,
+                        bl_payload: Option.none,
+                        bl_entry_path: entry_path,
+                        bl_forced: false))
+                }
+                Stage1CacheErrorKind.cache_unsupported_format => {
+                    return Result.ok(value: Stage1CacheBytesLookup(
+                        bl_key: key,
+                        bl_status: "corrupt",
+                        bl_message: e.message,
+                        bl_payload: Option.none,
+                        bl_entry_path: entry_path,
+                        bl_forced: false))
+                }
+                Stage1CacheErrorKind.cache_io_failure => {
+                    return Result.error(problem: e)
+                }
+            }
+            return Result.error(problem: e)
+        }
+    }
+    return Result.error(problem: stage1_cache_error(
+        kind: Stage1CacheErrorKind.cache_io_failure,
+        message: "backend cache lookup: unreachable"))
+}
+
+// Stores raw bytes for a backend artifact, overwriting any existing entry
+// (refresh path for `force_rebuild`).  The entry metadata hash/size are
+// recomputed and published with the content.
+function stage1_cache_store_bytes(
+    root: string,
+    kind: string,
+    key: string,
+    data: Bytes) -> Result<Stage1CacheEntry, Stage1CacheError> {
+    if root == "" then {
+        return Result.error(problem: stage1_cache_error(
+            kind: Stage1CacheErrorKind.cache_invalid_argument,
+            message: "backend cache store: root must not be empty"))
+    }
+    return stage1_cache_write_bytes(root, kind, key, data)
+}
+
+function stage1_cache_store_text(
+    root: string,
+    kind: string,
+    key: string,
+    text: string) -> Result<Stage1CacheEntry, Stage1CacheError> {
+    return stage1_cache_store_bytes(root, kind, key, bytes.from_string(text))
+}

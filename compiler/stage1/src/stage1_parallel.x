@@ -6,30 +6,57 @@
 // graph planner for multi-task compilation units.
 //
 // Stage 0 uses OCaml 5 domains; the pure-X runtime executes X code under a
-// global interpreter lock, so this module is a deterministic *planner* plus
-// an ordered executor: it computes the same schedule fields as Stage 0
-// (`workers`, `total_work`, `largest_first_order`, `parallel`,
-// `parallel_quantum`, `thread_cutoff`, `small_program_work`), runs tasks in
-// largest-first order and returns results in the original input order.
+// global interpreter lock, so this module computes the same schedule fields as
+// Stage 0 (`workers`, `total_work`, `largest_first_order`, `parallel`,
+// `parallel_quantum`, `thread_cutoff`, `small_program_work`) and then really
+// executes the work: when `workers > 1` and there are at least two work items,
+// `map_ordered` starts one OS worker thread per worker (via
+// `_runtime_thread_spawn` / `_runtime_thread_join`), each worker owns a
+// deterministic round-robin slice of the largest-first order, periodically
+// yields the runtime lock so the threads interleave, and results are merged
+// back into the original input order.  Execution statistics are recorded on
+// the returned schedule (`executed_threads` = distinct OS thread ids that ran
+// at least one partition, `partitions` = number of work partitions).  A single
+// worker (`--jobs 1`) takes the zero-overhead serial path on the caller thread.
+//
+// Explicit jobs precedence: an explicit `jobs > 0` (from `--jobs`/`-j`, carried
+// through `X_JOBS_EXPLICIT` or the process arguments) always overrides the
+// `X_JOBS` environment variable:
+//   jobs == 1  -> workers = 1, parallel = false
+//   jobs > 1   -> workers = min(jobs, partition_count) (capped at the runtime
+//                 thread handle limit), parallel = workers > 1.
+// Without an explicit jobs value the policy keeps the Stage 0 work-aware
+// thresholds and reads `X_JOBS`, else `os.available_parallelism()`.
 //
 // Public API (module-qualified calls use the `stage1_parallel.` prefix):
 //   stage1_parallel_default_policy() -> Stage1ParallelPolicy
 //       parallel_quantum=128, thread_cutoff=4, small_program_work=2048,
-//       max_workers = positive X_JOBS env value, else
-//       os.available_parallelism() (at least 1).
+//       max_workers = explicit jobs override, else positive X_JOBS env value,
+//       else os.available_parallelism() (at least 1).
 //   stage1_parallel_default_policy_with_workers(n) -> Stage1ParallelPolicy
-//       default policy with max_workers = max(1, n).
+//       default policy with max_workers = max(1, n) and automatic thresholds.
+//   stage1_parallel_policy_with_jobs(policy, jobs) -> Stage1ParallelPolicy
+//       copy of `policy` with an explicit jobs limit (0 keeps the policy as is).
+//   stage1_parallel_explicit_jobs() -> integer
+//       explicit jobs override (X_JOBS_EXPLICIT, else `-j`/`--jobs` in
+//       os.arguments() before `--`), or 0 when absent.
 //   stage1_parallel_plan(policy, work) -> Stage1ParallelSchedule
 //       `work` is a list of non-negative work estimates (one per item).
 //       total_work = sum(max(0, w)); largest_first_order sorts item indices
-//       by descending work, ties by ascending index; workers is 1 when
-//       n <= 1, max_workers <= 1, total_work < small_program_work,
-//       n < thread_cutoff or total_work < parallel_quantum, otherwise
+//       by descending work, ties by ascending index.  With an explicit jobs
+//       value > 1 and n >= 2, workers = min(jobs, n) (capped at 256); with
+//       jobs == 1 workers = 1.  Otherwise workers is 1 when n <= 1,
+//       max_workers <= 1, total_work < small_program_work, n < thread_cutoff
+//       or total_work < parallel_quantum, else
 //       max(1, min(max_workers, min(n, max(1, total_work / parallel_quantum)))).
+//       `partitions` = n and `executed_threads` = 0 for a plan that has not
+//       been executed yet.
 //   stage1_parallel_map_ordered<T, U>(policy, work, f, items)
 //       -> ([U], Stage1ParallelSchedule)
-//       Applies `f` to every item in largest-first order and returns results
-//       in the original item order together with the schedule.
+//       Applies `f` to every item and returns results in the original item
+//       order together with the schedule; worker threads are started for
+//       workers > 1 and n >= 2 and the returned schedule records the real
+//       `executed_threads` and `partitions`.
 //   stage1_parallel_plan_dag(policy, tasks)
 //       -> Result<Stage1ParallelDagPlan, string>
 //       Plans a dependency graph of `Stage1ParallelTask(name, work, deps)`:
@@ -42,8 +69,11 @@
 //   stage1_parallel_schedule_text(schedule) -> string
 //   stage1_parallel_dag_plan_text(plan) -> string
 //
-// The planner is deterministic and side-effect free; the only environment
-// read is `X_JOBS` in `default_policy`.
+// The planner is deterministic and side-effect free.  `default_policy` reads
+// `X_JOBS_EXPLICIT`/`X_JOBS` and the process arguments (`-j`/`--jobs`) to pick
+// the worker limit; `map_ordered` is deterministic in its results for any
+// worker count (only the recorded `executed_threads` count reflects the real
+// OS threads started).
 
 module stage1_parallel
 
@@ -56,6 +86,7 @@ record Stage1ParallelPolicy {
     thread_cutoff: integer,
     small_program_work: integer,
     max_workers: integer,
+    explicit_jobs: integer,
 }
 
 record Stage1ParallelSchedule {
@@ -66,7 +97,19 @@ record Stage1ParallelSchedule {
     parallel_quantum: integer,
     thread_cutoff: integer,
     small_program_work: integer,
+    executed_threads: integer,
+    partitions: integer,
 }
+
+record Stage1ParallelWorkerResult<T> {
+    wr_thread_id: integer,
+    wr_indices: [integer],
+    wr_values: [T],
+}
+
+constant STAGE1_PARALLEL_JOBS_ENV = "X_JOBS"
+constant STAGE1_PARALLEL_EXPLICIT_JOBS_ENV = "X_JOBS_EXPLICIT"
+constant STAGE1_PARALLEL_MAX_WORKERS_LIMIT = 256
 
 record Stage1ParallelTask {
     pt_name: string,
@@ -114,12 +157,75 @@ function stage1_parallel_parse_positive_int(raw: string) -> Option<integer> {
     return Option.some(value: value)
 }
 
+function stage1_parallel_argv_jobs() -> integer {
+    let args = os.arguments()
+    let mutable result = 0
+    let mutable i = 0
+    while i < args.length() {
+        let token = args[i]
+        if token == "--" then {
+            i = args.length()
+        } else if token == "-j" or token == "--jobs" then {
+            if i + 1 < args.length() then {
+                when stage1_parallel_parse_positive_int(args[i + 1]) is {
+                    Option.some(value: n) => { result = n }
+                    Option.none => { }
+                }
+                i += 2
+            } else {
+                i += 1
+            }
+        } else if strings.starts_with(token, "--jobs=") then {
+            when strings.cut_prefix(token, "--jobs=") is {
+                Option.some(value: raw_value) => {
+                    when stage1_parallel_parse_positive_int(raw_value) is {
+                        Option.some(value: n) => { result = n }
+                        Option.none => { }
+                    }
+                }
+                Option.none => { }
+            }
+            i += 1
+        } else {
+            i += 1
+        }
+    }
+    return result
+}
+
+// Explicit jobs limit: X_JOBS_EXPLICIT (set by the CLI argument parsers) wins,
+// otherwise a `-j`/`--jobs` token still present in the process arguments
+// (for example `x xir --facts ... --jobs N`, where main strips the option
+// after validation).  Returns 0 when no explicit jobs value is present.
+function stage1_parallel_explicit_jobs() -> integer {
+    when os.environment(STAGE1_PARALLEL_EXPLICIT_JOBS_ENV) is {
+        Option.some(value: raw) => {
+            when stage1_parallel_parse_positive_int(raw) is {
+                Option.some(value: n) => { return n }
+                Option.none => { }
+            }
+        }
+        Option.none => { }
+    }
+    return stage1_parallel_argv_jobs()
+}
+
 function stage1_parallel_default_policy() -> Stage1ParallelPolicy {
     let mutable max_workers = os.available_parallelism()
     if max_workers < 1 then {
         max_workers = 1
     }
-    when os.environment("X_JOBS") is {
+    let explicit = stage1_parallel_explicit_jobs()
+    if explicit > 0 then {
+        max_workers = explicit
+        return Stage1ParallelPolicy(
+            parallel_quantum: 128,
+            thread_cutoff: 4,
+            small_program_work: 2048,
+            max_workers: max_workers,
+            explicit_jobs: explicit)
+    }
+    when os.environment(STAGE1_PARALLEL_JOBS_ENV) is {
         Option.some(value: raw) => {
             when stage1_parallel_parse_positive_int(raw) is {
                 Option.some(value: n) => { max_workers = n }
@@ -132,7 +238,8 @@ function stage1_parallel_default_policy() -> Stage1ParallelPolicy {
         parallel_quantum: 128,
         thread_cutoff: 4,
         small_program_work: 2048,
-        max_workers: max_workers)
+        max_workers: max_workers,
+        explicit_jobs: 0)
 }
 
 function stage1_parallel_default_policy_with_workers(n: integer) -> Stage1ParallelPolicy {
@@ -145,7 +252,31 @@ function stage1_parallel_default_policy_with_workers(n: integer) -> Stage1Parall
         parallel_quantum: base.parallel_quantum,
         thread_cutoff: base.thread_cutoff,
         small_program_work: base.small_program_work,
-        max_workers: workers)
+        max_workers: workers,
+        explicit_jobs: 0)
+}
+
+// Copy of `policy` carrying an explicit jobs limit; jobs <= 0 returns the
+// auto-threshold policy unchanged.
+function stage1_parallel_policy_with_jobs(policy: Stage1ParallelPolicy, jobs: integer) -> Stage1ParallelPolicy {
+    if jobs <= 0 then {
+        return Stage1ParallelPolicy(
+            parallel_quantum: policy.parallel_quantum,
+            thread_cutoff: policy.thread_cutoff,
+            small_program_work: policy.small_program_work,
+            max_workers: policy.max_workers,
+            explicit_jobs: policy.explicit_jobs)
+    }
+    let mutable workers = jobs
+    if workers < 1 then {
+        workers = 1
+    }
+    return Stage1ParallelPolicy(
+        parallel_quantum: policy.parallel_quantum,
+        thread_cutoff: policy.thread_cutoff,
+        small_program_work: policy.small_program_work,
+        max_workers: workers,
+        explicit_jobs: jobs)
 }
 
 // ---------------------------------------------------------------- work-aware plan
@@ -194,7 +325,24 @@ function stage1_parallel_plan(policy: Stage1ParallelPolicy, work: [integer]) -> 
     }
     let order = stage1_parallel_largest_first(work)
     let mutable workers = 1
-    if (n > 1 and policy.max_workers > 1 and total_work >= policy.small_program_work
+    if policy.explicit_jobs > 0 then {
+        // Explicit `--jobs`: strict override of X_JOBS and of the automatic
+        // small-program thresholds.  One partition cannot be split, so n <= 1
+        // still forces a single worker.
+        if policy.explicit_jobs > 1 and n >= 2 then {
+            let mutable w = policy.explicit_jobs
+            if n < w then {
+                w = n
+            }
+            if w > STAGE1_PARALLEL_MAX_WORKERS_LIMIT then {
+                w = STAGE1_PARALLEL_MAX_WORKERS_LIMIT
+            }
+            if w < 1 then {
+                w = 1
+            }
+            workers = w
+        }
+    } else if (n > 1 and policy.max_workers > 1 and total_work >= policy.small_program_work
         and n >= policy.thread_cutoff and total_work >= policy.parallel_quantum) then {
         let mutable cap = total_work / policy.parallel_quantum
         if cap < 1 then {
@@ -206,6 +354,9 @@ function stage1_parallel_plan(policy: Stage1ParallelPolicy, work: [integer]) -> 
         }
         if cap < w then {
             w = cap
+        }
+        if w > STAGE1_PARALLEL_MAX_WORKERS_LIMIT then {
+            w = STAGE1_PARALLEL_MAX_WORKERS_LIMIT
         }
         if w < 1 then {
             w = 1
@@ -219,10 +370,59 @@ function stage1_parallel_plan(policy: Stage1ParallelPolicy, work: [integer]) -> 
         parallel: workers > 1,
         parallel_quantum: policy.parallel_quantum,
         thread_cutoff: policy.thread_cutoff,
-        small_program_work: policy.small_program_work)
+        small_program_work: policy.small_program_work,
+        executed_threads: 0,
+        partitions: n)
 }
 
-// Ordered map: run `f` in largest-first order, return results in input order.
+function stage1_parallel_with_execution(schedule: Stage1ParallelSchedule, executed_threads: integer, partitions: integer) -> Stage1ParallelSchedule {
+    return Stage1ParallelSchedule(
+        workers: schedule.workers,
+        total_work: schedule.total_work,
+        largest_first_order: schedule.largest_first_order,
+        parallel: schedule.parallel,
+        parallel_quantum: schedule.parallel_quantum,
+        thread_cutoff: schedule.thread_cutoff,
+        small_program_work: schedule.small_program_work,
+        executed_threads: executed_threads,
+        partitions: partitions)
+}
+
+// Worker body: executes the deterministic round-robin slice `worker mod
+// workers` of the largest-first order.  The thread yields the runtime lock
+// after every partition so OS worker threads interleave.
+function stage1_parallel_worker_run<T, U>(
+    items: [T],
+    f: function(T) -> U,
+    order: [integer],
+    worker: integer,
+    workers: integer) -> Stage1ParallelWorkerResult<U> {
+    let mutable indices: [integer] = []
+    let mutable values: [U] = []
+    let item_count = items.length()
+    let n = order.length()
+    let mutable k = worker
+    while k < n {
+        let idx = order[k]
+        if idx >= 0 and idx < item_count then {
+            indices.push(idx)
+            values.push(f(items[idx]))
+        }
+        _runtime_thread_yield()
+        k += workers
+    }
+    return Stage1ParallelWorkerResult(
+        wr_thread_id: _runtime_thread_current_id(),
+        wr_indices: indices,
+        wr_values: values)
+}
+
+// Ordered map: apply `f` to every item and return results in input order.
+// Serial (caller thread) when workers <= 1 or fewer than two items; otherwise
+// one real OS worker thread per worker via `_runtime_thread_spawn`, joined in
+// spawn order with `_runtime_thread_join`.  Worker results are merged by
+// original index (selection sort) so the output is byte-deterministic for any
+// worker count.
 function stage1_parallel_map_ordered<T, U>(
     policy: Stage1ParallelPolicy,
     work: [integer],
@@ -240,16 +440,90 @@ function stage1_parallel_map_ordered<T, U>(
         i += 1
     }
     let schedule = stage1_parallel_plan(policy, effective_work)
-    let mutable pairs: [(integer, U)] = []
-    let mutable k = 0
-    while k < schedule.largest_first_order.length() {
-        let idx = schedule.largest_first_order[k]
-        if idx >= 0 and idx < n then {
-            pairs.push((idx, f(items[idx])))
-        }
-        k += 1
+    let mutable results: [U] = []
+    if n == 0 then {
+        return (results, stage1_parallel_with_execution(schedule, 0, 0))
     }
-    // Sort results back into original item order (selection sort by index).
+    if schedule.workers <= 1 or n < 2 then {
+        let mutable pairs: [(integer, U)] = []
+        let mutable k = 0
+        while k < schedule.largest_first_order.length() {
+            let idx = schedule.largest_first_order[k]
+            if idx >= 0 and idx < n then {
+                pairs.push((idx, f(items[idx])))
+            }
+            k += 1
+        }
+        // Sort results back into original item order (selection sort by index).
+        let m = pairs.length()
+        let mutable a = 0
+        while a < m {
+            let mutable best = a
+            let mutable b = a + 1
+            while b < m {
+                let (ib, _vb) = pairs[b]
+                let (ibest, _vbest) = pairs[best]
+                if ib < ibest then {
+                    best = b
+                }
+                b += 1
+            }
+            if best != a then {
+                let tmp = pairs[a]
+                pairs[a] = pairs[best]
+                pairs[best] = tmp
+            }
+            a += 1
+        }
+        let mutable r = 0
+        while r < m {
+            let (_idx, value) = pairs[r]
+            results.push(value)
+            r += 1
+        }
+        return (results, stage1_parallel_with_execution(schedule, 1, n))
+    }
+    // Parallel execution: spawn one OS thread per worker.
+    let workers = schedule.workers
+    let order = schedule.largest_first_order
+    let mutable handles: [integer] = []
+    let mutable w = 0
+    while w < workers {
+        let worker_id = w
+        let handle = _runtime_thread_spawn(function() -> Stage1ParallelWorkerResult<U> {
+            return stage1_parallel_worker_run(items, f, order, worker_id, workers)
+        })
+        handles.push(handle)
+        w += 1
+    }
+    let mutable pairs: [(integer, U)] = []
+    let mutable thread_ids: [integer] = []
+    let mutable hi = 0
+    while hi < handles.length() {
+        let (status, part) = _runtime_thread_join(handles[hi])
+        if status == 0 then {
+            let mutable pi = 0
+            while pi < part.wr_indices.length() {
+                pairs.push((part.wr_indices[pi], part.wr_values[pi]))
+                pi += 1
+            }
+            if part.wr_indices.length() > 0 then {
+                let mutable seen = false
+                let mutable ti = 0
+                while ti < thread_ids.length() {
+                    if thread_ids[ti] == part.wr_thread_id then {
+                        seen = true
+                    }
+                    ti += 1
+                }
+                if not seen then {
+                    thread_ids.push(part.wr_thread_id)
+                }
+            }
+        }
+        hi += 1
+    }
+    // Deterministic merge into original item order (selection sort by index).
     let m = pairs.length()
     let mutable a = 0
     while a < m {
@@ -270,14 +544,16 @@ function stage1_parallel_map_ordered<T, U>(
         }
         a += 1
     }
-    let mutable results: [U] = []
     let mutable r = 0
     while r < m {
         let (_idx, value) = pairs[r]
         results.push(value)
         r += 1
     }
-    return (results, schedule)
+    // Truthful execution statistics: distinct OS thread ids that ran at least
+    // one partition.  Every worker owns at least one item when
+    // workers = min(jobs, n), so this equals `workers` in the normal case.
+    return (results, stage1_parallel_with_execution(schedule, thread_ids.length(), n))
 }
 
 // ---------------------------------------------------------------- dependency graph
