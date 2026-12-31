@@ -22,7 +22,8 @@ function main() {
     let data: string = read_stdin_all()
     let total = data.length()
     let mutable pos = 0
-    let mutable line = new_string_builder()
+    let mutable out = new_string_builder()
+    let mutable chunk = 0
 
     while pos < total {
         if data[pos] != '>' then {
@@ -60,19 +61,29 @@ function main() {
         while i >= seq_start {
             let ch = data[i]
             if ch != '\n' and ch != '\r' then {
-                line.append_char(complement(ch))
+                out.append_char(complement(ch))
                 col += 1
                 if col == 60 then {
-                    print(line.to_string())
-                    line.clear()
+                    out.append_char('\n')
                     col = 0
+                    chunk += 61
+                    if chunk >= 131072 then {
+                        write_string(out)
+                        out.clear()
+                        chunk = 0
+                    }
                 }
             }
             i -= 1
         }
         if col > 0 then {
-            print(line.to_string())
-            line.clear()
+            out.append_char('\n')
+            chunk += 1
+        }
+        if chunk > 0 then {
+            write_string(out)
+            out.clear()
+            chunk = 0
         }
         pos = seq_end
     }

@@ -198,7 +198,7 @@ function numx_char_code_ch(code: integer) -> character {
 function numx_char_as_ascii_unchecked(ch: character) -> character {
     let code = ch as integer
     if code < 0 or code > 127 then {
-        _runtime_fail("numx: character is not ASCII")
+        errors.panic("numx: character is not ASCII")
     }
     return ch
 }

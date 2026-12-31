@@ -12,6 +12,8 @@ module amdgpu
 import arch
 import bits
 import math
+import errors
+import thread
 
 // ---- wave/compiler identity helpers ----
 function amdgpu_workitem_id_x(x: integer = 0, y: integer = 0, z: integer = 0) -> integer { return x }
@@ -35,8 +37,8 @@ function amdgpu_s_get_barrier_state() -> integer { return 0 }
 function amdgpu_wave_barrier() -> unit { arch_fence_issue() }
 function amdgpu_sched_barrier() -> unit { arch_fence_issue() }
 function amdgpu_sched_group_barrier(mask: integer = 0, size: integer = 0, id: integer = 0) -> unit { arch_fence_issue() }
-function amdgpu_s_sleep(cycles: integer = 0) -> unit { _runtime_thread_yield() }
-function amdgpu_s_sethalt(code: integer = 0) -> unit { _runtime_fail("amdgpu: s_sethalt") }
+function amdgpu_s_sleep(cycles: integer = 0) -> unit { thread.yield() }
+function amdgpu_s_sethalt(code: integer = 0) -> unit { errors.panic("amdgpu: s_sethalt") }
 function amdgpu_endpgm() -> unit { arch_fence_issue() }
 function amdgpu_s_getpc() -> integer { return 0 }
 function amdgpu_s_memrealtime() -> integer { return 0 }

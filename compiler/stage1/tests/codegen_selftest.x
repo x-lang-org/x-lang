@@ -1822,9 +1822,20 @@ record Stage1AstParam {
     ppos: Stage1AstPos,
 }
 
+// A `where` constraint: `where T: Bound`.  Mirrors OCaml ast.ml
+// `where_constraint`; the parser records every constraint so the interface
+// checker and lowerer can validate it (declared type parameter, non-infer
+// bound, no duplicates, no conflicting narrowing of an outer bound).
+record Stage1AstWhereConstraint {
+    wc_param: string,
+    wc_bound: Stage1AstTyp,
+    wc_pos: Stage1AstPos,
+}
+
 record Stage1AstFuncDecl {
     fname: string,
     ftype_params: [string],
+    fwhere: [Stage1AstWhereConstraint],
     fparams: [Stage1AstParam],
     fret: Option<Stage1AstTyp>,
     fbody: [Stage1AstStmt],
@@ -1850,6 +1861,7 @@ record Stage1AstVariantDecl {
 record Stage1AstRecordDecl {
     rec_name: string,
     rec_type_params: [string],
+    rec_where: [Stage1AstWhereConstraint],
     rec_fields: [Stage1AstFieldDecl],
     rec_methods: [Stage1AstFuncDecl],
     rec_pos: Stage1AstPos,
@@ -1859,6 +1871,7 @@ record Stage1AstRecordDecl {
 record Stage1AstChoiceDecl {
     choice_name: string,
     choice_type_params: [string],
+    choice_where: [Stage1AstWhereConstraint],
     choice_variants: [Stage1AstVariantDecl],
     choice_pos: Stage1AstPos,
     choice_export: boolean,
@@ -1867,6 +1880,7 @@ record Stage1AstChoiceDecl {
 record Stage1AstInterfaceDecl {
     iface_name: string,
     iface_type_params: [string],
+    iface_where: [Stage1AstWhereConstraint],
     iface_methods: [(Stage1AstFuncDecl, Stage1AstPos)],
     iface_pos: Stage1AstPos,
     iface_export: boolean,
@@ -3482,13 +3496,22 @@ function stage1_parser_parse_type_params(mutable p: Stage1ParserState) -> [strin
     return names
 }
 
-function stage1_parser_parse_where_clause(mutable p: Stage1ParserState) {
+// Parses an optional `where T: Bound, U: Bound` clause and returns every
+// constraint with the position of its parameter name (mirrors OCaml
+// parser.ml `parse_where_clause`).
+function stage1_parser_parse_where_clause(mutable p: Stage1ParserState) -> [Stage1AstWhereConstraint] {
+    let mutable constraints: [Stage1AstWhereConstraint] = []
     if stage1_parser_accept_kw(p, "where") then {
         let mutable running = true
         while running {
-            stage1_parser_expect_ident(p)
+            let cpos = stage1_parser_pos_of_token(stage1_parser_peek(p))
+            let param = stage1_parser_expect_ident(p)
             stage1_parser_expect_op(p, ":")
-            stage1_parser_parse_type(p)
+            let bound = stage1_parser_parse_type(p)
+            constraints.push(Stage1AstWhereConstraint(
+                wc_param: param,
+                wc_bound: bound,
+                wc_pos: cpos))
             if stage1_parser_accept_op(p, ",") then {
                 if stage1_parser_is_op(p, "{{") or stage1_parser_is_kw(p, "where") then {
                     running = false
@@ -3498,6 +3521,7 @@ function stage1_parser_parse_where_clause(mutable p: Stage1ParserState) {
             }
         }
     }
+    return constraints
 }
 
 // ---------------------------------------------------------------- expressions
@@ -4730,11 +4754,12 @@ function stage1_parser_parse_function_tail(mutable p: Stage1ParserState, name: s
     if stage1_parser_accept_op(p, "->") then {
         ret = Option.some(value: stage1_parser_parse_type(p))
     }
-    stage1_parser_parse_where_clause(p)
+    let where_clause = stage1_parser_parse_where_clause(p)
     let body = stage1_parser_parse_block(p)
     return Stage1AstFuncDecl(
         fname: name,
         ftype_params: type_params,
+        fwhere: where_clause,
         fparams: params,
         fret: ret,
         fbody: body,
@@ -4758,6 +4783,7 @@ function stage1_parser_make_method(fd: Stage1AstFuncDecl) -> Stage1AstFuncDecl {
     return Stage1AstFuncDecl(
         fname: fd.fname,
         ftype_params: fd.ftype_params,
+        fwhere: fd.fwhere,
         fparams: fd.fparams,
         fret: fd.fret,
         fbody: fd.fbody,
@@ -4773,7 +4799,7 @@ function stage1_parser_parse_record_decl(mutable p: Stage1ParserState, is_export
     stage1_parser_expect_kw(p, "record")
     let name = stage1_parser_expect_ident(p)
     let type_params = stage1_parser_parse_type_params(p)
-    stage1_parser_parse_where_clause(p)
+    let where_clause = stage1_parser_parse_where_clause(p)
     stage1_parser_expect_op(p, "{{")
     stage1_parser_skip_seps_and_commas(p)
     let mutable fields: [Stage1AstFieldDecl] = []
@@ -4803,6 +4829,7 @@ function stage1_parser_parse_record_decl(mutable p: Stage1ParserState, is_export
     return Stage1AstRecordDecl(
         rec_name: name,
         rec_type_params: type_params,
+        rec_where: where_clause,
         rec_fields: fields,
         rec_methods: methods,
         rec_pos: stage1_parser_pos_of_token(t),
@@ -4836,7 +4863,7 @@ function stage1_parser_parse_choice_decl(mutable p: Stage1ParserState, is_export
     stage1_parser_expect_kw(p, "choice")
     let name = stage1_parser_expect_ident(p)
     let type_params = stage1_parser_parse_type_params(p)
-    stage1_parser_parse_where_clause(p)
+    let where_clause = stage1_parser_parse_where_clause(p)
     stage1_parser_expect_op(p, "{{")
     stage1_parser_skip_seps_and_commas(p)
     let mutable variants: [Stage1AstVariantDecl] = []
@@ -4863,6 +4890,7 @@ function stage1_parser_parse_choice_decl(mutable p: Stage1ParserState, is_export
     return Stage1AstChoiceDecl(
         choice_name: name,
         choice_type_params: type_params,
+        choice_where: where_clause,
         choice_variants: variants,
         choice_pos: stage1_parser_pos_of_token(t),
         choice_export: is_exported)
@@ -4873,7 +4901,7 @@ function stage1_parser_parse_interface_decl(mutable p: Stage1ParserState, is_exp
     stage1_parser_expect_kw(p, "interface")
     let name = stage1_parser_expect_ident(p)
     let type_params = stage1_parser_parse_type_params(p)
-    stage1_parser_parse_where_clause(p)
+    let where_clause = stage1_parser_parse_where_clause(p)
     stage1_parser_expect_op(p, "{{")
     stage1_parser_skip_seps_and_commas(p)
     let mutable methods: [(Stage1AstFuncDecl, Stage1AstPos)] = []
@@ -4891,11 +4919,12 @@ function stage1_parser_parse_interface_decl(mutable p: Stage1ParserState, is_exp
         if stage1_parser_accept_op(p, "->") then {
             ret = Option.some(value: stage1_parser_parse_type(p))
         }
-        stage1_parser_parse_where_clause(p)
+        let mwhere = stage1_parser_parse_where_clause(p)
         let empty_body: [Stage1AstStmt] = []
         let m = Stage1AstFuncDecl(
             fname: mname,
             ftype_params: mtps,
+            fwhere: mwhere,
             fparams: params,
             fret: ret,
             fbody: empty_body,
@@ -4911,6 +4940,7 @@ function stage1_parser_parse_interface_decl(mutable p: Stage1ParserState, is_exp
     return Stage1AstInterfaceDecl(
         iface_name: name,
         iface_type_params: type_params,
+        iface_where: where_clause,
         iface_methods: methods,
         iface_pos: stage1_parser_pos_of_token(t),
         iface_export: is_exported)
@@ -6235,7 +6265,7 @@ function stage1_xir_dump_program(program: Stage1XirProgram) -> string {
 // `Runtime_source.source` and `Unicode_data.source` from compiler/lib/*.ml
 // (the characters between the `{xc|` and `|xc}` delimiters), so stage1 codegen
 // emits byte-identical C translation units:
-//   STAGE1_RUNTIME_C: 810221 chars (73 raw-string pieces)
+//   STAGE1_RUNTIME_C: 836647 chars (73 raw-string pieces)
 //   STAGE1_UNICODE_DATA: 253520 chars (1 raw-string pieces)
 // Payloads are ASCII with LF line endings and start with a newline because
 // OCaml's raw string delimiter is followed immediately by a line break.
@@ -6368,8 +6398,9 @@ static inline uint16_t x_tag(XVal v) { return (uint16_t)(v >> 48); }
 static inline bool xv_is_double(XVal v) { return x_tag(v) < XV_TAG_PTR; }
 static inline bool xv_is_ptr(XVal v) { return x_tag(v) == XV_TAG_PTR; }
 static inline XVal x_double_from_bits(uint64_t bits) {
-  if (__builtin_expect((bits & 0x7FF0000000000000ULL) == 0x7FF0000000000000ULL
-      && (bits & 0x000FFFFFFFFFFFFFULL) != 0, 0)) {
+  /* Only NaNs whose sign/exponent/payload top bits collide with the tag
+     range (bits >= 0xFFF8000000000000) must be canonicalized. */
+  if (__builtin_expect(bits >= 0xFFF8000000000000ULL, 0)) {
     return XV_CANONICAL_NAN;
   }
   return bits;
@@ -6446,12 +6477,26 @@ typedef struct XList {
 
 typedef struct XMap {
   XObj h;
+  int64_t *ikeys;
+  int64_t *ivals;
   XVal *keys;
   XVal *vals;
   uint8_t *used;
   size_t cap;
   size_t len;
+  bool int_mode;
+  int64_t cache_ikey;
+  XVal cache_key;
+  size_t cache_slot;
+  bool cache_valid;
 } XMap;
+
+#define X_CHOICE_SINGLETON_CAP 128
+typedef struct XChoiceSingleton {
+  uint64_t key;
+  XVal value;
+} XChoiceSingleton;
+static XChoiceSingleton x_choice_singletons[X_CHOICE_SINGLETON_CAP];
 
 typedef struct XRange {
   XObj h;
@@ -6877,8 +6922,8 @@ static void x_free_payload(XObj *o) {
       free(((XList *)o)->items); ((XList *)o)->items = NULL; break;
     case K_MAP: {
       XMap *m = (XMap *)o;
-      free(m->keys); free(m->vals); free(m->used);
-      m->keys = NULL; m->vals = NULL; m->used = NULL;
+      free(m->ikeys); free(m->ivals); free(m->keys); free(m->vals); free(m->used);
+      m->ikeys = NULL; m->ivals = NULL; m->keys = NULL; m->vals = NULL; m->used = NULL;
       break;
     }
     case K_BUILDER: case K_BYTES:
@@ -6917,8 +6962,10 @@ static void x_mark_obj(XObj *o) {
     }
     case K_MAP: {
       XMap *m = (XMap *)o;
-      for (size_t i = 0; i < m->cap; i++) {
-        if (m->used[i]) { x_mark_val(m->keys[i]); x_mark_val(m->vals[i]); }
+      if (!m->int_mode) {
+        for (size_t i = 0; i < m->cap; i++) {
+          if (m->used[i]) { x_mark_val(m->keys[i]); x_mark_val(m->vals[i]); }
+        }
       }
       break;
     }
@@ -6974,6 +7021,8 @@ static void x_gc(void) {
     if (ts->throw_active) x_mark_val(ts->throw_value);
   }
   for (size_t i = 0; i < x_n_globals; i++) x_mark_val(x_globals[i]);
+  for (int i = 0; i < X_CHOICE_SINGLETON_CAP; i++)
+    if (x_choice_singletons[i].key) x_mark_val(x_choice_singletons[i].value);
   for (int i = 0; i < 32; i++) if (x_ffi_cb_used[i]) x_mark_val(x_ffi_cb_closures[i]);
   for (int i = 0; i < X_MAX_THREAD_HANDLES; i++) {
     if (!x_thread_handles[i].used) continue;
@@ -7075,7 +7124,8 @@ static void *x_alloc_raw(size_t size) {
   } else {
     p = x_bump(aligned);
   }
-  memset(p, 0, aligned);
+  /* Object constructors initialize every field; payload buffers are managed
+     separately, so zeroing the whole allocation is redundant. */
   x_since_gc += aligned;
   x_live_bytes += aligned;
   x_total_alloc_bytes += aligned;
@@ -7561,6 +7611,20 @@ static XVal x_make_string(const char *data, size_t len) {
   return x_ptr_val(s);
 }
 
+static XVal x_make_string_owned(char *buf, size_t len, size_t cap) {
+  if (cap < len + 1) cap = len + 1;
+  buf[len] = '\0';
+  bool ascii = true;
+  for (size_t i = 0; i < len; i++) if ((unsigned char)buf[i] >= 0x80u) { ascii = false; break; }
+  XStr *s = (XStr *)x_obj_alloc(sizeof(XStr));
+  s->h.info = X_INFO(K_STRING, 0);
+  s->data = buf;
+  s->len = len;
+  s->ascii = ascii;
+  x_payload_add(cap);
+  return x_ptr_val(s);
+}
+
 static bool x_try_string(XVal v, XStr **out) {
   if (xv_is_ptr(v)) {
     XObj *o = (XObj *)x_ptr_value(v);
@@ -7881,52 +7945,230 @@ static XVal x_list_item_boxed(XList *l, size_t i) {
 /* Maps                                                                */
 /* ------------------------------------------------------------------ */
 
-static void x_map_rehash(XMap *m, size_t ncap) {
+static inline uint64_t x_map_hash_i64(int64_t key) {
+  return x_mix64((uint64_t)key ^ 0x9e3779b97f4a7c15ULL);
+}
+
+static inline uint64_t x_map_hash_key(XVal key) {
+  if (__builtin_expect(x_tag(key) == XV_TAG_INT, 1))
+    return x_map_hash_i64(x_small_int_value(key));
+  return x_hash_val(key);
+}
+
+static inline bool x_map_key_eq(XVal a, XVal b) {
+  if (__builtin_expect(a == b, 1)) return true;
+  if (x_tag(a) == XV_TAG_INT && x_tag(b) == XV_TAG_INT) return false;
+  return x_equal_val(a, b);
+}
+
+static void x_map_rehash_ii(XMap *m, size_t ncap) {
+  int64_t *nk = (int64_t *)calloc(ncap, sizeof(int64_t));
+  int64_t *nv = (int64_t *)calloc(ncap, sizeof(int64_t));
+  uint8_t *nu = (uint8_t *)calloc(ncap, 1);
+  if (!nk || !nv || !nu) x_panic("out of memory");
+  size_t mask = ncap - 1;
+  for (size_t i = 0; i < m->cap; i++) {
+    if (m->used[i]) {
+      int64_t key = m->ikeys[i];
+      size_t j = (size_t)(x_map_hash_i64(key) & mask);
+      while (nu[j]) j = (j + 1) & mask;
+      nu[j] = 1;
+      nk[j] = key;
+      nv[j] = m->ivals[i];
+    }
+  }
+  size_t old_bytes = m->cap * (2 * sizeof(XVal) + 1);
+  free(m->ikeys); free(m->ivals); free(m->vals); free(m->used);
+  x_payload_sub(old_bytes);
+  m->ikeys = nk; m->ivals = nv; m->keys = NULL; m->vals = NULL; m->used = nu; m->cap = ncap;
+  m->cache_valid = false;
+  m->cache_key = XV_NONE;
+  m->cache_ikey = 0;
+  m->cache_slot = 0;
+  x_payload_add(ncap * (2 * sizeof(XVal) + 1));
+}
+
+static void x_map_rehash_generic(XMap *m, size_t ncap) {
   XVal *nk = (XVal *)calloc(ncap, sizeof(XVal));
   XVal *nv = (XVal *)calloc(ncap, sizeof(XVal));
   uint8_t *nu = (uint8_t *)calloc(ncap, 1);
   if (!nk || !nv || !nu) x_panic("out of memory");
+  size_t mask = ncap - 1;
   for (size_t i = 0; i < m->cap; i++) {
     if (m->used[i]) {
-      size_t mask = ncap - 1;
-      size_t j = (size_t)(x_hash_val(m->keys[i]) & mask);
+      XVal key = m->keys[i];
+      size_t j = (size_t)(x_map_hash_key(key) & mask);
       while (nu[j]) j = (j + 1) & mask;
       nu[j] = 1;
-      nk[j] = m->keys[i];
+      nk[j] = key;
       nv[j] = m->vals[i];
     }
   }
   size_t old_bytes = m->cap * (2 * sizeof(XVal) + 1);
   free(m->keys); free(m->vals); free(m->used);
   x_payload_sub(old_bytes);
-  m->keys = nk; m->vals = nv; m->used = nu; m->cap = ncap;
+  m->keys = nk; m->ikeys = NULL; m->ivals = NULL; m->vals = nv; m->used = nu; m->cap = ncap;
+  m->cache_valid = false;
+  m->cache_key = XV_NONE;
+  m->cache_ikey = 0;
+  m->cache_slot = 0;
   x_payload_add(ncap * (2 * sizeof(XVal) + 1));
 }
 
-static void x_map_put(XMap *m, XVal key, XVal val) {
+static void x_map_convert_to_generic(XMap *m) {
+  XVal *nk = (XVal *)calloc(m->cap ? m->cap : 1, sizeof(XVal));
+  XVal *nv = (XVal *)calloc(m->cap ? m->cap : 1, sizeof(XVal));
+  if (!nk || !nv) x_panic("out of memory");
+  bool old_suppress = x_gc_suppress;
+  x_gc_suppress = true;
+  for (size_t i = 0; i < m->cap; i++) {
+    if (m->used[i]) {
+      nk[i] = x_int(m->ikeys[i]);
+      nv[i] = x_int(m->ivals[i]);
+    }
+  }
+  x_gc_suppress = old_suppress;
+  free(m->ikeys);
+  free(m->ivals);
+  m->ikeys = NULL;
+  m->ivals = NULL;
+  m->keys = nk;
+  m->vals = nv;
+  m->int_mode = false;
+  m->cache_valid = false;
+  m->cache_key = XV_NONE;
+  m->cache_ikey = 0;
+  m->cache_slot = 0;
+}
+
+static void x_map_put_generic(XMap *m, XVal key, XVal val) {
   if (m->cap == 0 || (m->len + 1) * 2 > m->cap) {
     size_t ncap = m->cap ? m->cap * 2 : 16;
     while ((m->len + 1) * 2 > ncap) ncap *= 2;
-    x_map_rehash(m, ncap);
+    x_map_rehash_generic(m, ncap);
+  }
+  if (__builtin_expect(m->cache_valid && m->cache_key == key, 1)) {
+    size_t s = m->cache_slot;
+    if (__builtin_expect(m->used[s] && x_map_key_eq(m->keys[s], key), 1)) {
+      m->vals[s] = val;
+      return;
+    }
+    m->cache_valid = false;
   }
   size_t mask = m->cap - 1;
-  size_t i = (size_t)(x_hash_val(key) & mask);
+  size_t i = (size_t)(x_map_hash_key(key) & mask);
   while (m->used[i]) {
-    if (x_equal_val(m->keys[i], key)) { m->vals[i] = val; return; }
+    if (x_map_key_eq(m->keys[i], key)) {
+      m->vals[i] = val;
+      m->cache_valid = true;
+      m->cache_key = key;
+      m->cache_slot = i;
+      return;
+    }
     i = (i + 1) & mask;
   }
   m->used[i] = 1;
   m->keys[i] = key;
   m->vals[i] = val;
   m->len++;
+  m->cache_valid = true;
+  m->cache_key = key;
+  m->cache_slot = i;
+}
+
+X_FORCE_INLINE void x_map_put_ii(XMap *m, int64_t key, int64_t val) {
+  if (__builtin_expect(!m->int_mode, 0)) {
+    x_map_put_generic(m, x_int(key), x_int(val));
+    return;
+  }
+  if (m->cap == 0 || (m->len + 1) * 2 > m->cap) {
+    size_t ncap = m->cap ? m->cap * 2 : 16;
+    while ((m->len + 1) * 2 > ncap) ncap *= 2;
+    x_map_rehash_ii(m, ncap);
+  }
+  if (__builtin_expect(m->cache_valid && m->cache_ikey == key, 1)) {
+    m->ivals[m->cache_slot] = val;
+    return;
+  }
+  size_t mask = m->cap - 1;
+  size_t i = (size_t)(x_map_hash_i64(key) & mask);
+  while (m->used[i]) {
+    if (m->ikeys[i] == key) {
+      m->ivals[i] = val;
+      m->cache_valid = true;
+      m->cache_ikey = key;
+      m->cache_slot = i;
+      return;
+    }
+    i = (i + 1) & mask;
+  }
+  m->used[i] = 1;
+  m->ikeys[i] = key;
+  m->ivals[i] = val;
+  m->len++;
+  m->cache_valid = true;
+  m->cache_ikey = key;
+  m->cache_slot = i;
+}
+
+static void x_map_put(XMap *m, XVal key, XVal val) {
+  if (__builtin_expect(m->int_mode, 1)) {
+    int64_t ik, iv;
+    if (__builtin_expect(x_try_int(key, &ik) && x_try_int(val, &iv), 1)) {
+      x_map_put_ii(m, ik, iv);
+      return;
+    }
+    x_map_convert_to_generic(m);
+  }
+  x_map_put_generic(m, key, val);
+}
+
+X_FORCE_INLINE size_t x_map_find_ii(XMap *m, int64_t key, bool *found) {
+  if (m->cap == 0) { *found = false; return 0; }
+  if (__builtin_expect(m->cache_valid && m->cache_ikey == key, 1)) {
+    *found = true;
+    return m->cache_slot;
+  }
+  size_t mask = m->cap - 1;
+  size_t i = (size_t)(x_map_hash_i64(key) & mask);
+  while (m->used[i]) {
+    if (m->ikeys[i] == key) {
+      *found = true;
+      m->cache_valid = true;
+      m->cache_ikey = key;
+      m->cache_slot = i;
+      return i;
+    }
+    i = (i + 1) & mask;
+  }
+  *found = false;
+  return i;
 }
 
 static size_t x_map_find(XMap *m, XVal key, bool *found) {
+  if (__builtin_expect(m->int_mode, 1)) {
+    int64_t ik;
+    if (__builtin_expect(x_try_int(key, &ik), 1)) {
+      return x_map_find_ii(m, ik, found);
+    }
+    *found = false;
+    return 0;
+  }
   if (m->cap == 0) { *found = false; return 0; }
+  if (__builtin_expect(m->cache_valid && m->cache_key == key, 1)) {
+    *found = true;
+    return m->cache_slot;
+  }
   size_t mask = m->cap - 1;
-  size_t i = (size_t)(x_hash_val(key) & mask);
+  size_t i = (size_t)(x_map_hash_key(key) & mask);
   while (m->used[i]) {
-    if (x_equal_val(m->keys[i], key)) { *found = true; return i; }
+    if (x_map_key_eq(m->keys[i], key)) {
+      *found = true;
+      m->cache_valid = true;
+      m->cache_key = key;
+      m->cache_slot = i;
+      return i;
+    }
     i = (i + 1) & mask;
   }
   *found = false;
@@ -7936,10 +8178,12 @@ static size_t x_map_find(XMap *m, XVal key, bool *found) {
 static XVal x_make_map(int n, const XVal *keys, const XVal *vals) {
   XMap *m = (XMap *)x_obj_alloc(sizeof(XMap));
   m->h.info = X_INFO(K_MAP, 0);
-  m->keys = NULL; m->vals = NULL; m->used = NULL; m->cap = 0; m->len = 0;
+  m->ikeys = NULL; m->ivals = NULL; m->keys = NULL; m->vals = NULL; m->used = NULL; m->cap = 0; m->len = 0;
+  m->int_mode = true;
+  m->cache_ikey = 0; m->cache_key = XV_NONE; m->cache_slot = 0; m->cache_valid = false;
   size_t want = 16;
   while (want < (size_t)(n * 2 + 2)) want *= 2;
-  x_map_rehash(m, want);
+  x_map_rehash_ii(m, want);
   for (int i = 0; i < n; i++) x_map_put(m, keys[i], vals[i]);
   return x_ptr_val(m);
 }
@@ -7987,6 +8231,23 @@ static XVal x_record_new(int type_id, int n, const XVal *vals) {
 }
 
 static XVal x_choice_new(int type_id, int variant, int n, const XVal *vals) {
+  if (n == 0) {
+    uint64_t raw = (((uint64_t)(uint32_t)type_id) << 32) | (uint32_t)variant;
+    uint64_t key = raw + 1ULL;
+    size_t mask = X_CHOICE_SINGLETON_CAP - 1;
+    size_t h = (size_t)((key * 11400714819323198485ULL) >> 57) & mask;
+    while (x_choice_singletons[h].key != 0) {
+      if (x_choice_singletons[h].key == key) return x_choice_singletons[h].value;
+      h = (h + 1) & mask;
+    }
+    XObj *so = x_obj_alloc(sizeof(XObj));
+    so->info = X_INFO(K_CHOICE, variant);
+    x_set_obj_type_id(so, (uint32_t)type_id);
+    XVal sv = x_ptr_val(so);
+    x_choice_singletons[h].key = key;
+    x_choice_singletons[h].value = sv;
+    return sv;
+  }
   XObj *o = x_obj_alloc(sizeof(XObj) + (size_t)n * sizeof(XVal));
   o->info = X_INFO(K_CHOICE, variant);
   x_set_obj_type_id(o, (uint32_t)type_id);
@@ -8136,7 +8397,6 @@ static int64_t x_require_index(XVal v, const char *where) {
 
 static XVal x_index_get_slow(XVal objv, XVal idxv) {
   if (!xv_is_ptr(objv)) x_panic("indexing needs a list, map, or string");
-  objv = x_list_genericize(objv);
   XObj *o = (XObj *)x_ptr_value(objv);
   switch (X_KIND(o)) {
     case K_LIST: {
@@ -8145,12 +8405,36 @@ static XVal x_index_get_slow(XVal objv, XVal idxv) {
       if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
       return l->items[(size_t)i];
     }
+    case K_ILIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      return x_int(((int64_t *)l->items)[(size_t)i]);
+    }
+    case K_FLIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      return x_double(((double *)l->items)[(size_t)i]);
+    }
+    case K_CLIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      return x_char(((uint32_t *)l->items)[(size_t)i]);
+    }
+    case K_BLIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      return x_bool(((uint8_t *)l->items)[(size_t)i] != 0);
+    }
     case K_MAP: {
       XMap *m = (XMap *)o;
       bool found = false;
       size_t slot = x_map_find(m, idxv, &found);
       if (!found) x_panic("map has no such key");
-      return m->vals[slot];
+      return m->int_mode ? x_int(m->ivals[slot]) : m->vals[slot];
     }
     case K_STRING: {
       XStr *s = (XStr *)o;
@@ -8184,14 +8468,18 @@ X_FORCE_INLINE XVal x_index_get(XVal objv, XVal idxv) {
       XStr *s = (XStr *)o;
       if (__builtin_expect(s->ascii && (uint64_t)i < (uint64_t)s->len, 1))
         return x_char((uint32_t)(uint8_t)s->data[(size_t)i]);
+    } else if (__builtin_expect(k == K_MAP, 0)) {
+      XMap *m = (XMap *)o;
+      bool found = false;
+      size_t slot = x_map_find(m, idxv, &found);
+      if (__builtin_expect(found, 1)) return m->int_mode ? x_int(m->ivals[slot]) : m->vals[slot];
     }
   }
   return x_index_get_slow(objv, idxv);
 }
 
-static XVal x_index_set_slow(XVal objv, XVal idxv, XVal v) {
+static void x_index_set_slow_v(XVal objv, XVal idxv, XVal v) {
   if (!xv_is_ptr(objv)) x_panic("indexed assignment needs a list or map");
-  objv = x_list_genericize(objv);
   XObj *o = (XObj *)x_ptr_value(objv);
   switch (X_KIND(o)) {
     case K_LIST: {
@@ -8199,28 +8487,73 @@ static XVal x_index_set_slow(XVal objv, XVal idxv, XVal v) {
       int64_t i = x_require_index(idxv, "a list index must be an integer");
       if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
       l->items[(size_t)i] = v;
-      return XV_UNIT;
+      return;
+    }
+    case K_ILIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      int64_t iv;
+      if (x_try_int(v, &iv)) { ((int64_t *)l->items)[(size_t)i] = iv; return; }
+      x_list_to_generic(l);
+      l->items[(size_t)i] = v;
+      return;
+    }
+    case K_FLIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      if (xv_is_double(v)) { ((double *)l->items)[(size_t)i] = x_double_value(v); return; }
+      x_list_to_generic(l);
+      l->items[(size_t)i] = v;
+      return;
+    }
+    case K_CLIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      if (x_tag(v) == XV_TAG_CHAR) { ((uint32_t *)l->items)[(size_t)i] = x_char_value(v); return; }
+      x_list_to_generic(l);
+      l->items[(size_t)i] = v;
+      return;
+    }
+    case K_BLIST: {
+      XList *l = (XList *)o;
+      int64_t i = x_require_index(idxv, "a list index must be an integer");
+      if (i < 0 || (size_t)i >= l->len) x_panic("list index is out of range");
+      if (x_tag(v) == XV_TAG_BOOL) { ((uint8_t *)l->items)[(size_t)i] = (uint8_t)(v & 1ULL); return; }
+      x_list_to_generic(l);
+      l->items[(size_t)i] = v;
+      return;
     }
     case K_MAP: {
       XMap *m = (XMap *)o;
       x_map_put(m, idxv, v);
-      return XV_UNIT;
+      return;
     }
     default:
       x_panic("indexed assignment needs a list or map");
   }
 }
+static XVal x_index_set_slow(XVal objv, XVal idxv, XVal v) {
+  x_index_set_slow_v(objv, idxv, v);
+  return XV_UNIT;
+}
 
 X_FORCE_INLINE void x_index_set(XVal objv, XVal idxv, XVal v) {
   if (__builtin_expect(xv_is_ptr(objv) && x_tag(idxv) == XV_TAG_INT, 1)) {
     XObj *o = (XObj *)x_ptr_value(objv);
-    if (__builtin_expect(X_KIND(o) == K_LIST, 1)) {
+    int k = (int)X_KIND(o);
+    if (__builtin_expect(k == K_LIST, 1)) {
       XList *l = (XList *)o;
       int64_t i = x_small_int_value(idxv);
       if (__builtin_expect((uint64_t)i < (uint64_t)l->len, 1)) {
         l->items[(size_t)i] = v;
         return;
       }
+    } else if (__builtin_expect(k == K_MAP, 0)) {
+      x_map_put((XMap *)o, idxv, v);
+      return;
     }
   }
   (void)x_index_set_slow(objv, idxv, v);
@@ -8418,14 +8751,29 @@ X_FORCE_INLINE XVal x_string_get_i64(XVal objv, int64_t i) {
   return x_string_get_i64_slow(objv, i);
 }
 
+static uint32_t x_string_get_char_i64_slow(XVal objv, int64_t i) {
+  return x_char_value(x_string_get_i64(objv, i));
+}
+
+X_FORCE_INLINE uint32_t x_string_get_char_i64(XVal objv, int64_t i) {
+  if (__builtin_expect(xv_is_ptr(objv), 1)) {
+    XObj *o = (XObj *)x_ptr_value(objv);
+    if (__builtin_expect(X_KIND(o) == K_STRING, 1)) {
+      XStr *s = (XStr *)o;
+      if (__builtin_expect(s->ascii && (uint64_t)i < (uint64_t)s->len, 1))
+        return (uint32_t)(uint8_t)s->data[(size_t)i];
+    }
+  }
+  return x_string_get_char_i64_slow(objv, i);
+}
+
 static XVal x_slice_get(XVal objv, XVal startv, XVal stopv, int stop_kind) {
   if (!xv_is_ptr(objv)) x_panic("slicing needs a list or string");
-  objv = x_list_genericize(objv);
   XObj *o = (XObj *)x_ptr_value(objv);
   int kind = (int)X_KIND(o);
-  if (kind != K_LIST && kind != K_STRING) x_panic("slicing needs a list or string");
+  if (!X_IS_LIST_KIND(kind) && kind != K_STRING) x_panic("slicing needs a list or string");
   size_t total;
-  if (kind == K_LIST) total = ((XList *)o)->len;
+  if (X_IS_LIST_KIND(kind)) total = ((XList *)o)->len;
   else {
     XStr *sx = (XStr *)o;
     total = sx->ascii ? sx->len : x_utf8_len(sx->data, sx->len);
@@ -8451,11 +8799,25 @@ static XVal x_slice_get(XVal objv, XVal startv, XVal stopv, int stop_kind) {
       end = (size_t)e + 1;
     }
   }
-  if (kind == K_LIST) {
+  if (X_IS_LIST_KIND(kind)) {
     XList *l = (XList *)o;
     if (start > end || end > l->len) x_panic("slice bounds are out of range");
     size_t n = end - start;
-    return x_make_list((int)n, n ? l->items + start : NULL);
+    if (kind == K_LIST) return x_make_list((int)n, n ? l->items + start : NULL);
+    size_t es = x_list_elem_size(kind);
+    void *buf = NULL;
+    if (n > 0) {
+      buf = malloc(n * es);
+      if (!buf) x_panic("out of memory");
+      memcpy(buf, (char *)l->items + start * es, n * es);
+    }
+    XList *out = (XList *)x_obj_alloc(sizeof(XList));
+    out->h.info = X_INFO(kind, 0);
+    out->items = (XVal *)buf;
+    out->len = n;
+    out->cap = n;
+    if (n > 0) x_payload_add(n * es);
+    return x_ptr_val(out);
   } else {
     XStr *s = (XStr *)o;
     size_t b0 = s->ascii ? start : x_utf8_offset(s->data, s->len, start);
@@ -8469,7 +8831,14 @@ static XVal x_make_iter(XVal src);
 
 static XVal x_in_op(XVal left, XVal right) {
   if (!xv_is_ptr(right)) x_panic("` + "`" + `in` + "`" + ` needs a list, map, string, or range on the right");
-  right = x_list_genericize(right);
+  {
+    XObj *ro = (XObj *)x_ptr_value(right);
+    if (__builtin_expect(X_KIND(ro) == K_MAP, 0)) {
+      bool found = false;
+      x_map_find((XMap *)ro, left, &found);
+      return x_bool(found);
+    }
+  }
   XObj *o = (XObj *)x_ptr_value(right);
   switch (X_KIND(o)) {
     case K_RANGE: {
@@ -8484,6 +8853,38 @@ static XVal x_in_op(XVal left, XVal right) {
       XList *l = (XList *)o;
       for (size_t i = 0; i < l->len; i++)
         if (x_equal_val(l->items[i], left)) return XV_TRUE;
+      return XV_FALSE;
+    }
+    case K_ILIST: {
+      XList *l = (XList *)o;
+      int64_t iv;
+      if (!x_try_int(left, &iv)) return XV_FALSE;
+      int64_t *items = (int64_t *)l->items;
+      for (size_t i = 0; i < l->len; i++) if (items[i] == iv) return XV_TRUE;
+      return XV_FALSE;
+    }
+    case K_FLIST: {
+      XList *l = (XList *)o;
+      double dv;
+      if (!x_try_double(left, &dv)) return XV_FALSE;
+      double *items = (double *)l->items;
+      for (size_t i = 0; i < l->len; i++) if (items[i] == dv) return XV_TRUE;
+      return XV_FALSE;
+    }
+    case K_CLIST: {
+      XList *l = (XList *)o;
+      if (x_tag(left) != XV_TAG_CHAR) return XV_FALSE;
+      uint32_t cv = x_char_value(left);
+      uint32_t *items = (uint32_t *)l->items;
+      for (size_t i = 0; i < l->len; i++) if (items[i] == cv) return XV_TRUE;
+      return XV_FALSE;
+    }
+    case K_BLIST: {
+      XList *l = (XList *)o;
+      if (x_tag(left) != XV_TAG_BOOL) return XV_FALSE;
+      uint8_t bv = (uint8_t)(left & 1ULL);
+      uint8_t *items = (uint8_t *)l->items;
+      for (size_t i = 0; i < l->len; i++) if (items[i] == bv) return XV_TRUE;
       return XV_FALSE;
     }
     case K_MAP: {
@@ -8505,6 +8906,128 @@ static XVal x_in_op(XVal left, XVal right) {
       x_panic("` + "`" + `in` + "`" + ` needs a list, map, string, or range on the right");
   }
   return XV_FALSE;
+}
+
+// Fast raw-int-key operations used by codegen when key/index is a scalar integer
+// and the container slot is boxed.  They avoid temporary XVal keys and frames.
+X_FORCE_INLINE bool x_in_op_i64_bool(int64_t left, XVal right) {
+  if (__builtin_expect(xv_is_ptr(right), 1)) {
+    XObj *ro = (XObj *)x_ptr_value(right);
+    if (__builtin_expect(X_KIND(ro) == K_MAP, 1)) {
+      XMap *m = (XMap *)ro;
+      if (__builtin_expect(m->int_mode, 1)) {
+        bool found = false;
+        x_map_find_ii(m, left, &found);
+        return found;
+      }
+      bool found = false;
+      x_map_find(m, x_int(left), &found);
+      return found;
+    }
+  }
+  return x_in_op(x_int(left), right) == XV_TRUE;
+}
+
+X_FORCE_INLINE int64_t x_index_get_i64_i64(XVal objv, int64_t idx) {
+  if (__builtin_expect(xv_is_ptr(objv), 1)) {
+    XObj *o = (XObj *)x_ptr_value(objv);
+    int k = (int)X_KIND(o);
+    if (k == K_MAP) {
+      XMap *m = (XMap *)o;
+      if (__builtin_expect(m->int_mode, 1)) {
+        bool found = false;
+        size_t slot = x_map_find_ii(m, idx, &found);
+        if (__builtin_expect(found, 1)) return m->ivals[slot];
+        x_panic("map has no such key");
+      }
+    } else if (__builtin_expect(k == K_LIST, 1)) {
+      XList *l = (XList *)o;
+      if (__builtin_expect((uint64_t)idx < (uint64_t)l->len, 1))
+        return x_unbox_i64(l->items[(size_t)idx]);
+    } else if (__builtin_expect(k == K_ILIST, 1)) {
+      XList *l = (XList *)o;
+      if (__builtin_expect((uint64_t)idx < (uint64_t)l->len, 1))
+        return ((int64_t *)l->items)[(size_t)idx];
+    }
+  }
+  return x_unbox_i64(x_index_get(objv, x_int(idx)));
+}
+
+X_FORCE_INLINE XVal x_index_get_i64_key(XVal objv, int64_t idx) {
+  if (__builtin_expect(xv_is_ptr(objv), 1)) {
+    XObj *o = (XObj *)x_ptr_value(objv);
+    int k = (int)X_KIND(o);
+    if (k == K_MAP) {
+      XMap *m = (XMap *)o;
+      if (__builtin_expect(m->int_mode, 1)) {
+        bool found = false;
+        size_t slot = x_map_find_ii(m, idx, &found);
+        if (__builtin_expect(found, 1)) return x_int(m->ivals[slot]);
+        x_panic("map has no such key");
+      }
+    } else if (__builtin_expect(k == K_LIST, 1)) {
+      XList *l = (XList *)o;
+      if (__builtin_expect((uint64_t)idx < (uint64_t)l->len, 1))
+        return l->items[(size_t)idx];
+    } else if (__builtin_expect(k == K_ILIST, 1)) {
+      XList *l = (XList *)o;
+      if (__builtin_expect((uint64_t)idx < (uint64_t)l->len, 1))
+        return x_int(((int64_t *)l->items)[(size_t)idx]);
+    } else if (k == K_STRING) {
+      XStr *s = (XStr *)o;
+      if (__builtin_expect(s->ascii && (uint64_t)idx < (uint64_t)s->len, 1))
+        return x_char((uint32_t)(uint8_t)s->data[(size_t)idx]);
+    }
+  }
+  return x_index_get(objv, x_int(idx));
+}
+
+X_FORCE_INLINE void x_index_set_i64_key(XVal objv, int64_t idx, XVal v) {
+  if (__builtin_expect(xv_is_ptr(objv), 1)) {
+    XObj *o = (XObj *)x_ptr_value(objv);
+    int k = (int)X_KIND(o);
+    if (k == K_MAP) {
+      XMap *m = (XMap *)o;
+      if (__builtin_expect(m->int_mode, 1)) {
+        int64_t iv;
+        if (__builtin_expect(x_try_int(v, &iv), 1)) {
+          x_map_put_ii(m, idx, iv);
+          return;
+        }
+        x_map_convert_to_generic(m);
+        x_map_put_generic(m, x_int(idx), v);
+        return;
+      }
+    } else if (__builtin_expect(k == K_LIST, 1)) {
+      XList *l = (XList *)o;
+      if (__builtin_expect((uint64_t)idx < (uint64_t)l->len, 1)) {
+        l->items[(size_t)idx] = v;
+        return;
+      }
+    }
+  }
+  x_index_set(objv, x_int(idx), v);
+}
+
+X_FORCE_INLINE void x_index_set_i64_i64(XVal objv, int64_t idx, int64_t val) {
+  if (__builtin_expect(xv_is_ptr(objv), 1)) {
+    XObj *o = (XObj *)x_ptr_value(objv);
+    int k = (int)X_KIND(o);
+    if (k == K_MAP) {
+      XMap *m = (XMap *)o;
+      if (__builtin_expect(m->int_mode, 1)) {
+        x_map_put_ii(m, idx, val);
+        return;
+      }
+    } else if (__builtin_expect(k == K_LIST, 1)) {
+      XList *l = (XList *)o;
+      if (__builtin_expect((uint64_t)idx < (uint64_t)l->len, 1)) {
+        l->items[(size_t)idx] = x_int(val);
+        return;
+      }
+    }
+  }
+  x_index_set(objv, x_int(idx), x_int(val));
 }
 
 /* ------------------------------------------------------------------ */
@@ -8558,7 +9081,19 @@ static XVal x_iter_step(XVal iter_v, XVal *key, XVal *val) {
       while ((size_t)it->pos < m->cap) {
         size_t p = (size_t)it->pos;
         it->pos++;
-        if (m->used[p]) { *key = m->keys[p]; *val = m->vals[p]; return XV_TRUE; }
+        if (m->used[p]) {
+          if (m->int_mode) {
+            bool old_suppress = x_gc_suppress;
+            x_gc_suppress = true;
+            *key = x_int(m->ikeys[p]);
+            *val = x_int(m->ivals[p]);
+            x_gc_suppress = old_suppress;
+          } else {
+            *key = m->keys[p];
+            *val = m->vals[p];
+          }
+          return XV_TRUE;
+        }
       }
       return XV_FALSE;
     }
@@ -8706,9 +9241,50 @@ static void x_format_value(XBuf *b, XVal v) {
         xbuf_putn(b, s->data, s->len);
         return;
       }
-      case K_ILIST: case K_FLIST: case K_CLIST: case K_BLIST: {
-        (void)x_list_genericize(v);
-        x_format_value(b, v);
+      case K_ILIST: {
+        XList *l = (XList *)o;
+        int64_t *items = (int64_t *)l->items;
+        xbuf_putc(b, '[');
+        for (size_t i = 0; i < l->len; i++) {
+          if (i) xbuf_puts(b, ", ");
+          char tmp[32];
+          int n = snprintf(tmp, sizeof tmp, "%lld", (long long)items[i]);
+          if (n > 0) xbuf_putn(b, tmp, (size_t)n);
+        }
+        xbuf_putc(b, ']');
+        return;
+      }
+      case K_FLIST: {
+        XList *l = (XList *)o;
+        double *items = (double *)l->items;
+        xbuf_putc(b, '[');
+        for (size_t i = 0; i < l->len; i++) {
+          if (i) xbuf_puts(b, ", ");
+          x_format_value(b, x_double(items[i]));
+        }
+        xbuf_putc(b, ']');
+        return;
+      }
+      case K_CLIST: {
+        XList *l = (XList *)o;
+        uint32_t *items = (uint32_t *)l->items;
+        xbuf_putc(b, '[');
+        for (size_t i = 0; i < l->len; i++) {
+          if (i) xbuf_puts(b, ", ");
+          x_format_value(b, x_char(items[i]));
+        }
+        xbuf_putc(b, ']');
+        return;
+      }
+      case K_BLIST: {
+        XList *l = (XList *)o;
+        uint8_t *items = (uint8_t *)l->items;
+        xbuf_putc(b, '[');
+        for (size_t i = 0; i < l->len; i++) {
+          if (i) xbuf_puts(b, ", ");
+          x_format_value(b, x_bool(items[i] != 0));
+        }
+        xbuf_putc(b, ']');
         return;
       }
       case K_LIST: {
@@ -8729,9 +9305,21 @@ static void x_format_value(XBuf *b, XVal v) {
           if (m->used[i]) {
             if (!first) xbuf_puts(b, ", ");
             first = false;
-            x_format_value(b, m->keys[i]);
+            if (m->int_mode) {
+              char tmp[32];
+              int n = snprintf(tmp, sizeof tmp, "%lld", (long long)m->ikeys[i]);
+              if (n > 0) xbuf_putn(b, tmp, (size_t)n);
+            } else {
+              x_format_value(b, m->keys[i]);
+            }
             xbuf_puts(b, ": ");
-            x_format_value(b, m->vals[i]);
+            if (m->int_mode) {
+              char tmpv[32];
+              int nv = snprintf(tmpv, sizeof tmpv, "%lld", (long long)m->ivals[i]);
+              if (nv > 0) xbuf_putn(b, tmpv, (size_t)nv);
+            } else {
+              x_format_value(b, m->vals[i]);
+            }
           }
         }
         xbuf_putc(b, '}');
@@ -8850,14 +9438,13 @@ static XVal x_concat_strings(XVal a, XVal b) {
   XStr *sa = x_require_string(a, "string concatenation needs strings");
   XStr *sb = x_require_string(b, "string concatenation needs strings");
   size_t n = sa->len + sb->len;
+  if (n + 1 < sa->len) x_panic("string too large");
   char *tmp = (char *)malloc(n + 1);
   if (!tmp) x_panic("out of memory");
   if (sa->len) memcpy(tmp, sa->data, sa->len);
   if (sb->len) memcpy(tmp + sa->len, sb->data, sb->len);
   tmp[n] = '\0';
-  XVal out = x_make_string(tmp, n);
-  free(tmp);
-  return out;
+  return x_make_string_owned(tmp, n, n + 1);
 }
 
 /* ------------------------------------------------------------------ */
@@ -9348,6 +9935,15 @@ static XVal x_builtin_print(int n, const XVal *args) {
       fputc('\n', stdout);
       return XV_UNIT;
     }
+    if (xv_is_ptr(args[0])) {
+      XObj *o = (XObj *)x_ptr_value(args[0]);
+      if (X_KIND(o) == K_BUILDER) {
+        XBuilder *bb = (XBuilder *)o;
+        if (bb->len) fwrite(bb->data, 1, bb->len, stdout);
+        fputc('\n', stdout);
+        return XV_UNIT;
+      }
+    }
   }
   XBuf b = {0};
   for (int i = 0; i < n; i++) {
@@ -9361,6 +9957,14 @@ static XVal x_builtin_print(int n, const XVal *args) {
 }
 
 static XVal x_builtin_write_string(XVal v) {
+  if (xv_is_ptr(v)) {
+    XObj *o = (XObj *)x_ptr_value(v);
+    if (X_KIND(o) == K_BUILDER) {
+      XBuilder *bb = (XBuilder *)o;
+      if (bb->len) fwrite(bb->data, 1, bb->len, stdout);
+      return XV_UNIT;
+    }
+  }
   XStr *s = x_require_string(v, "write_string needs a string");
   if (s->len) fwrite(s->data, 1, s->len, stdout);
   return XV_UNIT;
@@ -9472,24 +10076,47 @@ static XVal x_builtin_argument_string(XVal idx_v, XVal fallback) {
 }
 
 static XVal x_builtin_read_stdin_all(void) {
-  size_t cap = 65536;
+  size_t hint = 0;
+  bool is_regular = false;
+#ifdef _WIN32
+  struct _stat64 st;
+  if (_fstat64(_fileno(stdin), &st) == 0 && (st.st_mode & _S_IFREG)) {
+    is_regular = true;
+    if (st.st_size > 0) hint = (size_t)st.st_size;
+  }
+#else
+  struct stat st;
+  if (fstat(fileno(stdin), &st) == 0 && S_ISREG(st.st_mode)) {
+    is_regular = true;
+    if (st.st_size > 0) hint = (size_t)st.st_size;
+  }
+#endif
+  size_t cap = is_regular ? hint + 1 : 65536;
+  if (cap < 16) cap = 16;
   size_t len = 0;
   char *buf = (char *)malloc(cap);
   if (!buf) x_panic("out of memory");
   for (;;) {
-    if (len == cap) {
-      cap *= 2;
-      char *nb = (char *)realloc(buf, cap);
+    if (is_regular && len >= hint) break;
+    if (len + 1 >= cap) {
+      size_t ncap = cap < 65536 ? 65536 : cap * 2;
+      char *nb = (char *)realloc(buf, ncap);
       if (!nb) { free(buf); x_panic("out of memory"); }
       buf = nb;
+      cap = ncap;
     }
-    size_t got = fread(buf + len, 1, cap - len, stdin);
+    size_t want = cap - len - 1;
+    if (is_regular && want > hint - len) want = hint - len;
+    size_t got = fread(buf + len, 1, want, stdin);
     len += got;
     if (got == 0) break;
+    if (got < want) break;
   }
-  XVal s = x_make_string(buf, len);
-  free(buf);
-  return s;
+  if (cap != len + 1) {
+    char *nb = (char *)realloc(buf, len + 1);
+    if (nb) { buf = nb; cap = len + 1; }
+  }
+  return x_make_string_owned(buf, len, cap);
 }
 
 static XVal x_builtin_pad_left(XVal text_v, XVal width_v, XVal pad_v) {
@@ -10391,6 +11018,9 @@ static XVal x_method_call_id(XVal recv, int id, int nargs, const XVal *args) {
       XMap *m = (XMap *)o;
       for (size_t i = 0; i < m->cap; i++) m->used[i] = 0;
       m->len = 0;
+      m->cache_valid = false;
+      m->cache_ikey = 0;
+      m->cache_key = XV_NONE;
       return XV_UNIT;
     }
     x_panic("clear needs a list, map, or string builder");
@@ -10446,7 +11076,6 @@ static XVal x_method_call_id(XVal recv, int id, int nargs, const XVal *args) {
           XBuilder *b = (XBuilder *)o;
           if (__builtin_expect(b->len + 2 <= b->cap, 1)) {
             b->data[b->len++] = (char)(unsigned char)iv;
-            b->data[b->len] = '\0';
           } else {
             char c = (char)(unsigned char)iv;
             x_builder_append_bytes(b, &c, 1);
@@ -10468,8 +11097,13 @@ static XVal x_method_call_id(XVal recv, int id, int nargs, const XVal *args) {
     XVal *tmp = (XVal *)malloc((m->len ? m->len : 1) * sizeof(XVal));
     if (!tmp) x_panic("out of memory");
     size_t k = 0;
-    for (size_t i = 0; i < m->cap; i++) if (m->used[i]) tmp[k++] = m->keys[i];
+    bool old_suppress = x_gc_suppress;
+    if (m->int_mode) x_gc_suppress = true;
+    for (size_t i = 0; i < m->cap; i++) {
+      if (m->used[i]) tmp[k++] = m->int_mode ? x_int(m->ikeys[i]) : m->keys[i];
+    }
     XVal out = x_make_list((int)k, tmp);
+    x_gc_suppress = old_suppress;
     free(tmp);
     return out;
   }
@@ -10479,8 +11113,13 @@ static XVal x_method_call_id(XVal recv, int id, int nargs, const XVal *args) {
     XVal *tmp = (XVal *)malloc((m->len ? m->len : 1) * sizeof(XVal));
     if (!tmp) x_panic("out of memory");
     size_t k = 0;
-    for (size_t i = 0; i < m->cap; i++) if (m->used[i]) tmp[k++] = m->vals[i];
+    bool old_suppress = x_gc_suppress;
+    if (m->int_mode) x_gc_suppress = true;
+    for (size_t i = 0; i < m->cap; i++) {
+      if (m->used[i]) tmp[k++] = m->int_mode ? x_int(m->ivals[i]) : m->vals[i];
+    }
     XVal out = x_make_list((int)k, tmp);
+    x_gc_suppress = old_suppress;
     free(tmp);
     return out;
   }
@@ -10531,12 +11170,10 @@ X_FORCE_INLINE void x_builder_append_code(XBuilder *b, uint32_t cp) {
   if (__builtin_expect(cp < 128U, 1)) {
     if (__builtin_expect(b->len + 2 <= b->cap, 1)) {
       b->data[b->len++] = (char)cp;
-      b->data[b->len] = '\0';
       return;
     }
     x_builder_reserve(b, 1);
     b->data[b->len++] = (char)cp;
-    b->data[b->len] = '\0';
     return;
   }
   char tmp[4];
@@ -18913,6 +19550,108 @@ static XVal x_builtin_ffi_call8(XVal addr_v, XVal a1, XVal a2, XVal a3, XVal a4,
   union { uintptr_t u; x_ffi_fn8_t f; } c; c.u = addr;
   return x_int((int64_t)c.f(v1, v2, v3, v4, v5, v6, v7, v8));
 }
+typedef int64_t (*x_ffi_fn9_t)(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t);
+static XVal x_builtin_ffi_call9(XVal addr_v, XVal a1, XVal a2, XVal a3, XVal a4, XVal a5, XVal a6, XVal a7, XVal a8, XVal a9) {
+  uintptr_t addr = X_FFI_ADDR(addr_v, "ffi.call9 address");
+  if (!addr) return x_int(0);
+  int64_t v1 = x_int_arg(a1, "ffi.call9 argument");
+  int64_t v2 = x_int_arg(a2, "ffi.call9 argument");
+  int64_t v3 = x_int_arg(a3, "ffi.call9 argument");
+  int64_t v4 = x_int_arg(a4, "ffi.call9 argument");
+  int64_t v5 = x_int_arg(a5, "ffi.call9 argument");
+  int64_t v6 = x_int_arg(a6, "ffi.call9 argument");
+  int64_t v7 = x_int_arg(a7, "ffi.call9 argument");
+  int64_t v8 = x_int_arg(a8, "ffi.call9 argument");
+  int64_t v9 = x_int_arg(a9, "ffi.call9 argument");
+  union { uintptr_t u; x_ffi_fn9_t f; } c; c.u = addr;
+  return x_int((int64_t)c.f(v1, v2, v3, v4, v5, v6, v7, v8, v9));
+}
+typedef int64_t (*x_ffi_fn10_t)(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t);
+static XVal x_builtin_ffi_call10(XVal addr_v, XVal a1, XVal a2, XVal a3, XVal a4, XVal a5, XVal a6, XVal a7, XVal a8, XVal a9, XVal a10) {
+  uintptr_t addr = X_FFI_ADDR(addr_v, "ffi.call10 address");
+  if (!addr) return x_int(0);
+  int64_t v1 = x_int_arg(a1, "ffi.call10 argument");
+  int64_t v2 = x_int_arg(a2, "ffi.call10 argument");
+  int64_t v3 = x_int_arg(a3, "ffi.call10 argument");
+  int64_t v4 = x_int_arg(a4, "ffi.call10 argument");
+  int64_t v5 = x_int_arg(a5, "ffi.call10 argument");
+  int64_t v6 = x_int_arg(a6, "ffi.call10 argument");
+  int64_t v7 = x_int_arg(a7, "ffi.call10 argument");
+  int64_t v8 = x_int_arg(a8, "ffi.call10 argument");
+  int64_t v9 = x_int_arg(a9, "ffi.call10 argument");
+  int64_t v10 = x_int_arg(a10, "ffi.call10 argument");
+  union { uintptr_t u; x_ffi_fn10_t f; } c; c.u = addr;
+  return x_int((int64_t)c.f(v1, v2, v3, v4, v5, v6, v7, v8, v9, v10));
+}
+typedef int64_t (*x_ffi_fn12_t)(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t);
+static XVal x_builtin_ffi_call12(XVal addr_v, XVal a1, XVal a2, XVal a3, XVal a4, XVal a5, XVal a6, XVal a7, XVal a8, XVal a9, XVal a10, XVal a11, XVal a12) {
+  uintptr_t addr = X_FFI_ADDR(addr_v, "ffi.call12 address");
+  if (!addr) return x_int(0);
+  int64_t v1 = x_int_arg(a1, "ffi.call12 argument");
+  int64_t v2 = x_int_arg(a2, "ffi.call12 argument");
+  int64_t v3 = x_int_arg(a3, "ffi.call12 argument");
+  int64_t v4 = x_int_arg(a4, "ffi.call12 argument");
+  int64_t v5 = x_int_arg(a5, "ffi.call12 argument");
+  int64_t v6 = x_int_arg(a6, "ffi.call12 argument");
+  int64_t v7 = x_int_arg(a7, "ffi.call12 argument");
+  int64_t v8 = x_int_arg(a8, "ffi.call12 argument");
+  int64_t v9 = x_int_arg(a9, "ffi.call12 argument");
+  int64_t v10 = x_int_arg(a10, "ffi.call12 argument");
+  int64_t v11 = x_int_arg(a11, "ffi.call12 argument");
+  int64_t v12 = x_int_arg(a12, "ffi.call12 argument");
+  union { uintptr_t u; x_ffi_fn12_t f; } c; c.u = addr;
+  return x_int((int64_t)c.f(v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12));
+}
+typedef int64_t (*x_ffi_fn15_t)(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t);
+static XVal x_builtin_ffi_call15(XVal addr_v, XVal a1, XVal a2, XVal a3, XVal a4, XVal a5, XVal a6, XVal a7, XVal a8, XVal a9, XVal a10, XVal a11, XVal a12, XVal a13, XVal a14, XVal a15) {
+  uintptr_t addr = X_FFI_ADDR(addr_v, "ffi.call15 address");
+  if (!addr) return x_int(0);
+  int64_t v1 = x_int_arg(a1, "ffi.call15 argument");
+  int64_t v2 = x_int_arg(a2, "ffi.call15 argument");
+  int64_t v3 = x_int_arg(a3, "ffi.call15 argument");
+  int64_t v4 = x_int_arg(a4, "ffi.call15 argument");
+  int64_t v5 = x_int_arg(a5, "ffi.call15 argument");
+  int64_t v6 = x_int_arg(a6, "ffi.call15 argument");
+  int64_t v7 = x_int_arg(a7, "ffi.call15 argument");
+  int64_t v8 = x_int_arg(a8, "ffi.call15 argument");
+  int64_t v9 = x_int_arg(a9, "ffi.call15 argument");
+  int64_t v10 = x_int_arg(a10, "ffi.call15 argument");
+  int64_t v11 = x_int_arg(a11, "ffi.call15 argument");
+  int64_t v12 = x_int_arg(a12, "ffi.call15 argument");
+  int64_t v13 = x_int_arg(a13, "ffi.call15 argument");
+  int64_t v14 = x_int_arg(a14, "ffi.call15 argument");
+  int64_t v15 = x_int_arg(a15, "ffi.call15 argument");
+  union { uintptr_t u; x_ffi_fn15_t f; } c; c.u = addr;
+  return x_int((int64_t)c.f(v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15));
+}
+typedef int64_t (*x_ffi_fn18_t)(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t);
+static XVal x_builtin_ffi_call18(XVal addr_v, XVal a1, XVal a2, XVal a3, XVal a4, XVal a5, XVal a6, XVal a7, XVal a8, XVal a9, XVal a10, XVal a11, XVal a12, XVal a13, XVal a14, XVal a15, XVal a16, XVal a17, XVal a18) {
+  uintptr_t addr = X_FFI_ADDR(addr_v, "ffi.call18 address");
+  if (!addr) return x_int(0);
+  int64_t v1 = x_int_arg(a1, "ffi.call18 argument");
+  int64_t v2 = x_int_arg(a2, "ffi.call18 argument");
+  int64_t v3 = x_int_arg(a3, "ffi.call18 argument");
+  int64_t v4 = x_int_arg(a4, "ffi.call18 argument");
+  int64_t v5 = x_int_arg(a5, "ffi.call18 argument");
+  int64_t v6 = x_int_arg(a6, "ffi.call18 argument");
+  int64_t v7 = x_int_arg(a7, "ffi.call18 argument");
+  int64_t v8 = x_int_arg(a8, "ffi.call18 argument");
+  int64_t v9 = x_int_arg(a9, "ffi.call18 argument");
+  int64_t v10 = x_int_arg(a10, "ffi.call18 argument");
+  int64_t v11 = x_int_arg(a11, "ffi.call18 argument");
+  int64_t v12 = x_int_arg(a12, "ffi.call18 argument");
+  int64_t v13 = x_int_arg(a13, "ffi.call18 argument");
+  int64_t v14 = x_int_arg(a14, "ffi.call18 argument");
+  int64_t v15 = x_int_arg(a15, "ffi.call18 argument");
+  int64_t v16 = x_int_arg(a16, "ffi.call18 argument");
+  int64_t v17 = x_int_arg(a17, "ffi.call18 argument");
+  int64_t v18 = x_int_arg(a18, "ffi.call18 argument");
+  union { uintptr_t u; x_ffi_fn18_t f; } c; c.u = addr;
+  return x_int((int64_t)c.f(v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18));
+}
+static XVal x_builtin_ffi_last_r2(void) {
+  return x_int(0);
+}
 #undef X_FFI_ADDR
 
 /* ---- stack backtrace capture and symbolization ---- */
@@ -20839,6 +21578,13 @@ static XVal x_builtin_mem_write(XVal ptr_v, XVal bytes_v) {
   if (!ptr) return x_int(0);
   if (b->len > 0) memcpy((void *)ptr, b->data, b->len);
   return x_int((int64_t)b->len);
+}
+
+static XVal x_builtin_mem_write_u32(XVal ptr_v, XVal val_v) {
+  uintptr_t ptr = (uintptr_t)x_int_arg(ptr_v, "mem.writeU32 pointer");
+  uint32_t v = (uint32_t)x_int_arg(val_v, "mem.writeU32 value");
+  if (ptr) memcpy((void *)ptr, &v, sizeof v);
+  return x_int(4);
 }
 
 static XVal x_builtin_mem_read_cstr(XVal ptr_v) {
@@ -30006,6 +30752,7 @@ function stage1_stdlib_loader_tag_func(fd: Stage1AstFuncDecl, module_name: strin
     return Stage1AstFuncDecl(
         fname: fd.fname,
         ftype_params: fd.ftype_params,
+        fwhere: fd.fwhere,
         fparams: fd.fparams,
         fret: fd.fret,
         fbody: fd.fbody,
@@ -30031,6 +30778,7 @@ function stage1_stdlib_loader_tag_decl(module_name: string, decl: Stage1AstDecl)
             let tagged = Stage1AstRecordDecl(
                 rec_name: rd.rec_name,
                 rec_type_params: rd.rec_type_params,
+                rec_where: rd.rec_where,
                 rec_fields: rd.rec_fields,
                 rec_methods: methods,
                 rec_pos: rd.rec_pos,
@@ -30444,7 +31192,14 @@ function stage1_stdlib_loader_load_imports_result_with_dirs(program: Stage1AstPr
 //     convention: a record named `<I>Impl` claims to implement an interface
 //     `<I>` declared in the same program.  Records ending in `Impl` with no
 //     matching interface are ignored so legacy modules such as `TraitImpl`
-//     remain unaffected.
+//     remain unaffected;
+//   - generic declaration checks mirroring compiler/lib/interface_check.ml
+//     `check_decl_type_params`: unique type parameters per declaration; every
+//     `where T: Bound` constraint must name a declared type parameter (or an
+//     enclosing record/interface type parameter for methods), must have a
+//     non-`_` bound that names a type/interface/type parameter, may appear at
+//     most once per parameter, and a method constraint on an outer type
+//     parameter may not narrow it to an incompatible bound.
 //
 // Type comparisons use the AST type structure.  Signatures that mention
 // generic type parameters (`<T>` / method `<U>`), aliases, `Self`, `any` or
@@ -31092,12 +31847,174 @@ function stage1_interface_check_record_impl(
     }
 }
 
+// ---------------------------------------------------------------- generic declaration and where checks
+
+// A `where` bound must name a type, an interface, or a declared type
+// parameter: list/map/tuple/union/function/channel forms are rejected.  Unknown
+// named bounds stay conservative (they may be interfaces or imported types).
+function stage1_interface_check_valid_where_bound(ty: Stage1AstTyp) -> boolean {
+    when ty is {
+        Stage1AstTyp.basic(name: _n) => { return true }
+        Stage1AstTyp.named(name: _n, args: _a) => { return true }
+        _ => { return false }
+    }
+    return false
+}
+
+function stage1_interface_check_find_outer_where(
+    items: [Stage1AstWhereConstraint],
+    param: string) -> Option<Stage1AstWhereConstraint> {
+    let mutable i = 0
+    while i < items.length() {
+        if items[i].wc_param == param then {
+            return Option.some(value: items[i])
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+// Mirrors OCaml interface_check.ml `check_type_params_and_where`.
+function stage1_interface_check_check_type_params_and_where(
+    aliases: {string: boolean},
+    outer_params: [string],
+    outer_where: [Stage1AstWhereConstraint],
+    outer_context: string,
+    context: string,
+    params: [string],
+    where_list: [Stage1AstWhereConstraint],
+    pos: Stage1AstPos) {
+    stage1_interface_check_unique_type_params(context, params, pos)
+    let mutable allowed: [string] = []
+    let mutable ai = 0
+    while ai < params.length() {
+        allowed.push(params[ai])
+        ai += 1
+    }
+    ai = 0
+    while ai < outer_params.length() {
+        allowed.push(outer_params[ai])
+        ai += 1
+    }
+    let mutable seen: {string: boolean} = {}
+    let mutable i = 0
+    while i < where_list.length() {
+        let wc = where_list[i]
+        if not stage1_interface_check_list_contains(allowed, wc.wc_param) then {
+            stage1_interface_check_fail(wc.wc_pos,
+                context + " has a `where` constraint for `" + wc.wc_param
+                + "`, but `" + wc.wc_param + "` is not one of its type parameters")
+            return
+        }
+        when wc.wc_bound is {
+            Stage1AstTyp.infer => {
+                stage1_interface_check_fail(wc.wc_pos,
+                    context + " has a `where " + wc.wc_param
+                    + ":` constraint with no bound type; name a type, an interface, or a declared type parameter")
+                return
+            }
+            _ => { }
+        }
+        if not stage1_interface_check_valid_where_bound(wc.wc_bound) then {
+            stage1_interface_check_fail(wc.wc_pos,
+                context + " has a `where " + wc.wc_param + ":` constraint with bound `"
+                + stage1_interface_check_type_text(wc.wc_bound)
+                + "`; a constraint bound must be a basic type, an interface, a declared type, or a type parameter")
+            return
+        }
+        if wc.wc_param in seen then {
+            stage1_interface_check_fail(wc.wc_pos,
+                context + " has more than one `where` constraint for `" + wc.wc_param + "`")
+            return
+        }
+        seen[wc.wc_param] = true
+        // Method-local type parameters shadow same-named outer parameters, so
+        // only constraints on an outer parameter can conflict with it.
+        if outer_context != "" and not stage1_interface_check_list_contains(params, wc.wc_param) then {
+            when stage1_interface_check_find_outer_where(outer_where, wc.wc_param) is {
+                Option.some(value: outer_wc) => {
+                    if not stage1_interface_check_types_compatible(aliases, allowed,
+                            outer_wc.wc_bound, wc.wc_bound) then {
+                        stage1_interface_check_fail(wc.wc_pos,
+                            context + " has a `where` constraint for `" + wc.wc_param
+                            + "` with bound `" + stage1_interface_check_type_text(wc.wc_bound)
+                            + "`, conflicting with the `where " + wc.wc_param + ": "
+                            + stage1_interface_check_type_text(outer_wc.wc_bound)
+                            + "` constraint on " + outer_context)
+                        return
+                    }
+                }
+                Option.none => { }
+            }
+        }
+        i += 1
+    }
+}
+
+function stage1_interface_check_decl_where(
+    aliases: {string: boolean},
+    decl: Stage1AstDecl) {
+    let mutable no_constraints: [Stage1AstWhereConstraint] = []
+    let mutable no_params: [string] = []
+    when decl is {
+        Stage1AstDecl.d_function(value: fd) => {
+            stage1_interface_check_check_type_params_and_where(
+                aliases, no_params, no_constraints, "",
+                "function `" + fd.fname + "`",
+                fd.ftype_params, fd.fwhere, fd.fpos)
+        }
+        Stage1AstDecl.d_record(value: rd) => {
+            let rctx = "record `" + rd.rec_name + "`"
+            stage1_interface_check_check_type_params_and_where(
+                aliases, no_params, no_constraints, "",
+                rctx, rd.rec_type_params, rd.rec_where, rd.rec_pos)
+            let mutable i = 0
+            while i < rd.rec_methods.length() {
+                let m = rd.rec_methods[i]
+                stage1_interface_check_check_type_params_and_where(
+                    aliases, rd.rec_type_params, rd.rec_where, rctx,
+                    rctx + " method `" + m.fname + "`",
+                    m.ftype_params, m.fwhere, m.fpos)
+                i += 1
+            }
+        }
+        Stage1AstDecl.d_choice(value: cd) => {
+            stage1_interface_check_check_type_params_and_where(
+                aliases, no_params, no_constraints, "",
+                "choice `" + cd.choice_name + "`",
+                cd.choice_type_params, cd.choice_where, cd.choice_pos)
+        }
+        Stage1AstDecl.d_interface(value: idf) => {
+            let ictx = "interface `" + idf.iface_name + "`"
+            stage1_interface_check_check_type_params_and_where(
+                aliases, no_params, no_constraints, "",
+                ictx, idf.iface_type_params, idf.iface_where, idf.iface_pos)
+            let mutable i = 0
+            while i < idf.iface_methods.length() {
+                let entry = idf.iface_methods[i]
+                let (m, mpos) = entry
+                stage1_interface_check_check_type_params_and_where(
+                    aliases, idf.iface_type_params, idf.iface_where, ictx,
+                    ictx + " method `" + m.fname + "`",
+                    m.ftype_params, m.fwhere, mpos)
+                i += 1
+            }
+        }
+        _ => { }
+    }
+}
+
 // ---------------------------------------------------------------- program entry
 
 // Throwing checker: raises Stage1InterfaceError on the first problem found.
 function stage1_interface_check_program_or_throw(program: Stage1AstProgram) {
     let decls = program.declarations
     let aliases = stage1_interface_check_collect_aliases(decls)
+    let mutable wi = 0
+    while wi < decls.length() {
+        stage1_interface_check_decl_where(aliases, decls[wi])
+        wi += 1
+    }
     let mutable interfaces: {string: Stage1AstInterfaceDecl} = {}
     let mutable seen_interfaces: {string: Stage1AstPos} = {}
     let mutable i = 0
@@ -31176,6 +32093,8 @@ record Stage1LowerError {
 record Stage1LowerRecordEntry {
     re_name: string,
     re_id: integer,
+    re_type_params: [string],
+    re_where: [Stage1AstWhereConstraint],
     re_fields: [Stage1AstFieldDecl],
     re_methods: {string: Stage1AstFuncDecl},
 }
@@ -31189,6 +32108,8 @@ record Stage1LowerChoiceVariant {
 record Stage1LowerChoiceEntry {
     ce_name: string,
     ce_id: integer,
+    ce_type_params: [string],
+    ce_where: [Stage1AstWhereConstraint],
     ce_variants: {string: Stage1LowerChoiceVariant},
     ce_list: [Stage1LowerChoiceVariant],
 }
@@ -31225,6 +32146,7 @@ record Stage1LowerInfo {
     choices_meta: [Stage1XirChoiceMeta],
     extra_functions: [Stage1LowerExtraFunc],
     lambda_counter: integer,
+    interfaces: {string: boolean},
 }
 
 record Stage1LowerBinding {
@@ -31264,6 +32186,8 @@ record Stage1LowerCtx {
     ret_type: Option<Stage1AstTyp>,
     fname: string,
     type_params: [string],
+    where_bounds: [(string, Stage1AstTyp)],
+    interfaces: {string: boolean},
     module_name: Option<string>,
     handlers: [integer],
     try_cleanups: [Stage1LowerTryCleanup],
@@ -31865,6 +32789,51 @@ constant STAGE1_LOWER_RUNTIME_BUILTIN_ARITIES: [(string, integer)] = [
     ("_runtime_x86_tile_dpbuud", 3),
     ("_runtime_builder_capacity", 1),
     ("_runtime_builder_reserve", 2),
+    // Native-backend aliases and extra entries mirroring compiler/lib/lower.ml
+    // (`_runtime_ffi_*` -> `_runtime_native_ffi_*`, `_runtime_mem_*` ->
+    // `_runtime_native_mem_*`, plus the extended-arity FFI calls and
+    // `_runtime_native_bytes_get` / `_runtime_native_mem_write_u32`).
+    ("_runtime_native_ffi_load", 1),
+    ("_runtime_native_ffi_lookup", 2),
+    ("_runtime_native_ffi_lookup_ordinal", 2),
+    ("_runtime_native_ffi_close", 1),
+    ("_runtime_native_ffi_call0", 1),
+    ("_runtime_native_ffi_call1", 2),
+    ("_runtime_native_ffi_call2", 3),
+    ("_runtime_native_ffi_call3", 4),
+    ("_runtime_native_ffi_call4", 5),
+    ("_runtime_native_ffi_call5", 6),
+    ("_runtime_native_ffi_call6", 7),
+    ("_runtime_native_ffi_call7", 8),
+    ("_runtime_native_ffi_call8", 9),
+    ("_runtime_native_ffi_alloc", 1),
+    ("_runtime_native_ffi_free", 1),
+    ("_runtime_native_ffi_read", 2),
+    ("_runtime_native_ffi_write", 2),
+    ("_runtime_native_ffi_alloc_utf8", 1),
+    ("_runtime_native_ffi_alloc_wide", 1),
+    ("_runtime_native_ffi_read_utf8", 2),
+    ("_runtime_native_ffi_read_wide", 2),
+    ("_runtime_native_mem_alloc", 1),
+    ("_runtime_native_mem_free", 1),
+    ("_runtime_native_mem_read", 2),
+    ("_runtime_native_mem_write", 2),
+    ("_runtime_native_mem_read_cstr", 1),
+    ("_runtime_native_mem_read_wstr", 1),
+    ("_runtime_native_mem_write_cstr", 2),
+    ("_runtime_native_mem_write_wstr", 2),
+    ("_runtime_native_mem_alloc_wstr", 1),
+    ("_runtime_native_mem_alloc_cstr", 1),
+    ("_runtime_native_ffi_callback", 2),
+    ("_runtime_native_ffi_callback_release", 1),
+    ("_runtime_native_bytes_get", 2),
+    ("_runtime_native_ffi_call9", 10),
+    ("_runtime_native_ffi_call10", 11),
+    ("_runtime_native_ffi_call12", 13),
+    ("_runtime_native_ffi_call15", 16),
+    ("_runtime_native_ffi_call18", 19),
+    ("_runtime_native_ffi_last_r2", 0),
+    ("_runtime_native_mem_write_u32", 2),
 ]
 
 // ---------------------------------------------------------------- error helpers
@@ -32755,15 +33724,253 @@ function stage1_lower_check_basic_types(pos: Stage1AstPos, what: string, expecte
     }
 }
 
+// ---------------------------------------------------------------- `where` generic constraint solving
+//
+// X generics are erased at runtime, so a `where T: Bound` constraint is
+// checked statically wherever the source gives concrete evidence (mirrors
+// compiler/lib/lower.ml):
+//   - inside a declaration body a type parameter with `where T: Bound` is
+//     bound to that bound: a value of type `T` is checked and inferred as the
+//     bound type (so `a >= b` on `T where T: integer` infers a boolean
+//     comparison and `return a` matches the bound); an unconstrained `T` keeps
+//     the dynamic fallback;
+//   - a call/construction of a generic function, record, choice variant or
+//     method with a concrete argument type `A` solves `T := A` and requires
+//     `A` to satisfy the bound: a basic bound must equal `A`; a declared
+//     interface bound requires `A` to be `<Interface>Impl` (or, for a marker
+//     interface with no methods such as `Ordered`, an ordered basic type);
+//     unknown named bounds stay conservative.
+
+function stage1_lower_typ_mentions_var(vars: [string], ty: Stage1AstTyp) -> boolean {
+    when ty is {
+        Stage1AstTyp.infer => { return true }
+        Stage1AstTyp.basic(name: _n) => { return false }
+        Stage1AstTyp.named(name: n, args: args) => {
+            if stage1_lower_list_contains_string(vars, n) then {
+                return true
+            }
+            let mutable i = 0
+            while i < args.length() {
+                if stage1_lower_typ_mentions_var(vars, args[i]) then {
+                    return true
+                }
+                i += 1
+            }
+            return false
+        }
+        Stage1AstTyp.list_of(elem: e) => { return stage1_lower_typ_mentions_var(vars, e) }
+        Stage1AstTyp.array_of(elem: e, length: _n) => { return stage1_lower_typ_mentions_var(vars, e) }
+        Stage1AstTyp.map_of(key: k, value: v) => {
+            return stage1_lower_typ_mentions_var(vars, k) or stage1_lower_typ_mentions_var(vars, v)
+        }
+        Stage1AstTyp.tuple_of(items: items) => {
+            let mutable i = 0
+            while i < items.length() {
+                if stage1_lower_typ_mentions_var(vars, items[i]) then {
+                    return true
+                }
+                i += 1
+            }
+            return false
+        }
+        Stage1AstTyp.union_of(items: items) => {
+            let mutable i = 0
+            while i < items.length() {
+                if stage1_lower_typ_mentions_var(vars, items[i]) then {
+                    return true
+                }
+                i += 1
+            }
+            return false
+        }
+        Stage1AstTyp.func_of(args: args, ret: ret) => {
+            let mutable i = 0
+            while i < args.length() {
+                if stage1_lower_typ_mentions_var(vars, args[i]) then {
+                    return true
+                }
+                i += 1
+            }
+            return stage1_lower_typ_mentions_var(vars, ret)
+        }
+        Stage1AstTyp.channel_of(elem: e, direction: _d) => { return stage1_lower_typ_mentions_var(vars, e) }
+    }
+    return false
+}
+
+function stage1_lower_where_bound_of(where_list: [Stage1AstWhereConstraint], param: string) -> Option<Stage1AstTyp> {
+    let mutable i = 0
+    while i < where_list.length() {
+        if where_list[i].wc_param == param then {
+            return Option.some(value: where_list[i].wc_bound)
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+// Resolve a type parameter to its `where` bound, if any.
+function stage1_lower_resolve_where_type(ctx: Stage1LowerCtx, ty: Stage1AstTyp) -> Stage1AstTyp {
+    when ty is {
+        Stage1AstTyp.named(name: n, args: args) => {
+            if args.length() == 0 then {
+                let mutable i = 0
+                while i < ctx.where_bounds.length() {
+                    let (wname, wbound) = ctx.where_bounds[i]
+                    if wname == n then {
+                        return wbound
+                    }
+                    i += 1
+                }
+            }
+        }
+        _ => { }
+    }
+    return ty
+}
+
+function stage1_lower_satisfies_where_bound(
+    interfaces: {string: boolean},
+    vars: [string],
+    param: string,
+    bound: Stage1AstTyp,
+    actual: Stage1AstTyp) -> boolean {
+    let mutable all_vars: [string] = [param]
+    let mutable vi = 0
+    while vi < vars.length() {
+        all_vars.push(vars[vi])
+        vi += 1
+    }
+    if stage1_lower_typ_mentions_var(all_vars, actual) then {
+        return true
+    }
+    when bound is {
+        Stage1AstTyp.infer => { return true }
+        Stage1AstTyp.basic(name: b) => {
+            when actual is {
+                Stage1AstTyp.basic(name: a) => { return a == b }
+                _ => { return false }
+            }
+        }
+        Stage1AstTyp.named(name: iname, args: iargs) => {
+            if iargs.length() != 0 then {
+                return true
+            }
+            if maps.contains_key(interfaces, iname) then {
+                let marker = maps.get(interfaces, iname)
+                when actual is {
+                    Stage1AstTyp.named(name: aname, args: _aargs) => {
+                        return aname == iname + "Impl" or aname == iname
+                    }
+                    Stage1AstTyp.basic(name: b) => {
+                        when marker is {
+                            Option.some(value: is_marker) => {
+                                if is_marker and (b == "integer" or b == "float" or b == "string" or b == "character") then {
+                                    return true
+                                }
+                            }
+                            Option.none => { }
+                        }
+                        return false
+                    }
+                    _ => { return false }
+                }
+            }
+            if stage1_lower_list_contains_string(vars, iname) then {
+                return true
+            }
+            return true
+        }
+        _ => { return true }
+    }
+    return true
+}
+
+// Solve `where T: Bound` constraints at a call/construction site.
+function stage1_lower_check_where_constraints(
+    ctx: Stage1LowerCtx,
+    pos: Stage1AstPos,
+    what: string,
+    type_params: [string],
+    where_list: [Stage1AstWhereConstraint],
+    params: [Stage1LowerParamSpec],
+    slots: [integer]) {
+    if where_list.length() == 0 then {
+        return
+    }
+    let mutable vars: [string] = []
+    let mutable ti = 0
+    while ti < ctx.type_params.length() {
+        vars.push(ctx.type_params[ti])
+        ti += 1
+    }
+    ti = 0
+    while ti < type_params.length() {
+        vars.push(type_params[ti])
+        ti += 1
+    }
+    let mutable wi = 0
+    while wi < where_list.length() {
+        let wc = where_list[wi]
+        let mutable found = false
+        let mutable actual_opt: Option<Stage1AstTyp> = Option.none
+        let mutable pi = 0
+        while pi < params.length() and not found {
+            let ptype = params[pi].ps_type
+            let mutable matches = false
+            when ptype is {
+                Stage1AstTyp.named(name: pn, args: pargs) => {
+                    if pn == wc.wc_param and pargs.length() == 0 then {
+                        matches = true
+                    }
+                }
+                _ => { }
+            }
+            if matches and pi < slots.length() then {
+                when stage1_lower_slot_type(ctx, slots[pi]) is {
+                    Option.some(value: at) => {
+                        actual_opt = Option.some(value: at)
+                        found = true
+                    }
+                    Option.none => { }
+                }
+            }
+            pi += 1
+        }
+        when actual_opt is {
+            Option.some(value: actual) => {
+                let mutable check_vars: [string] = [wc.wc_param]
+                let mutable ci = 0
+                while ci < vars.length() {
+                    check_vars.push(vars[ci])
+                    ci += 1
+                }
+                if not stage1_lower_typ_mentions_var(check_vars, actual) then {
+                    if not stage1_lower_satisfies_where_bound(ctx.interfaces, vars, wc.wc_param, wc.wc_bound, actual) then {
+                        stage1_lower_fail(pos,
+                            what + ": type argument `" + wc.wc_param + "` = `"
+                            + stage1_ast_type_text(actual) + "` does not satisfy `where "
+                            + wc.wc_param + ": " + stage1_ast_type_text(wc.wc_bound) + "`")
+                    }
+                }
+            }
+            Option.none => { }
+        }
+        wi += 1
+    }
+}
+
 function stage1_lower_check_slot_expected(ctx: Stage1LowerCtx, pos: Stage1AstPos, what: string, expected: Stage1AstTyp, slot: integer) {
     when expected is {
         Stage1AstTyp.infer => { return }
         _ => { }
     }
+    let resolved_expected = stage1_lower_resolve_where_type(ctx, expected)
     when stage1_lower_slot_type(ctx, slot) is {
         Option.none => { return }
         Option.some(value: actual) => {
-            stage1_lower_check_basic_types(pos, what, expected, actual)
+            let resolved_actual = stage1_lower_resolve_where_type(ctx, actual)
+            stage1_lower_check_basic_types(pos, what, resolved_expected, resolved_actual)
         }
     }
 }
@@ -32999,11 +34206,13 @@ function stage1_lower_infer_instr(mutable ctx: Stage1LowerCtx, instr: Stage1XirI
                 stage1_lower_set_slot_type(ctx, p.dst, stage1_lower_typ_basic("boolean"))
             } else if p.op == "+" then {
                 when stage1_lower_slot_type(ctx, p.left) is {
-                    Option.some(value: lt) => {
+                    Option.some(value: lt_raw) => {
+                        let lt = stage1_lower_resolve_where_type(ctx, lt_raw)
                         when lt is {
                             Stage1AstTyp.basic(name: ln) => {
                                 when stage1_lower_slot_type(ctx, p.right) is {
-                                    Option.some(value: rt) => {
+                                    Option.some(value: rt_raw) => {
+                                        let rt = stage1_lower_resolve_where_type(ctx, rt_raw)
                                         when rt is {
                                             Stage1AstTyp.basic(name: rn) => {
                                                 if ln == rn and (ln == "float" or ln == "integer" or ln == "string") then {
@@ -33023,11 +34232,13 @@ function stage1_lower_infer_instr(mutable ctx: Stage1LowerCtx, instr: Stage1XirI
                 }
             } else if (p.op == "-" or p.op == "*" or p.op == "/" or p.op == "%") then {
                 when stage1_lower_slot_type(ctx, p.left) is {
-                    Option.some(value: lt) => {
+                    Option.some(value: lt_raw) => {
+                        let lt = stage1_lower_resolve_where_type(ctx, lt_raw)
                         when lt is {
                             Stage1AstTyp.basic(name: ln) => {
                                 when stage1_lower_slot_type(ctx, p.right) is {
-                                    Option.some(value: rt) => {
+                                    Option.some(value: rt_raw) => {
+                                        let rt = stage1_lower_resolve_where_type(ctx, rt_raw)
                                         when rt is {
                                             Stage1AstTyp.basic(name: rn) => {
                                                 if ln == rn and (ln == "float" or ln == "integer") then {
@@ -34992,6 +36203,7 @@ function stage1_lower_lower_anon_func(
     let lifted = Stage1AstFuncDecl(
         fname: lname,
         ftype_params: fd.ftype_params,
+        fwhere: fd.fwhere,
         fparams: stage1_lower_concat_params(hidden_params, fd.fparams),
         fret: fd.fret,
         fbody: fd.fbody,
@@ -35288,7 +36500,7 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                             Option.none => { }
                         }
                         let mutable fd = Stage1AstFuncDecl(
-                            fname: "", ftype_params: [], fparams: [],
+                            fname: "", ftype_params: [], fwhere: [], fparams: [],
                             fret: Option.none, fbody: [], fmethod: false,
                             fexport: false, fnaked: false,
                             fpos: e.pos, fmodule: Option.none)
@@ -35300,6 +36512,8 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                         let mutable empty_prefix: [(string, integer)] = []
                         let slots = stage1_lower_resolve_call_args(ctx, e.pos,
                             "function `" + name + "`", empty_prefix, params, args)
+                        stage1_lower_check_where_constraints(ctx, e.pos,
+                            "function `" + name + "`", fd.ftype_params, fd.fwhere, params, slots)
                         let d = stage1_lower_new_slot(ctx)
                         stage1_lower_emit(ctx, Stage1XirInstr.i_call(payload: Stage1XirCall(
                             dst: d, name: name, args: slots)))
@@ -35313,7 +36527,8 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                             Option.none => { }
                         }
                         let mutable re = Stage1LowerRecordEntry(
-                            re_name: name, re_id: 0, re_fields: [], re_methods: {})
+                            re_name: name, re_id: 0, re_type_params: [], re_where: [],
+                            re_fields: [], re_methods: {})
                         when re_opt is {
                             Option.some(value: rev) => { re = rev }
                             Option.none => { }
@@ -35322,6 +36537,8 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                         let mutable empty_prefix: [(string, integer)] = []
                         let slots = stage1_lower_resolve_call_args(ctx, e.pos,
                             "record `" + name + "`", empty_prefix, params, args)
+                        stage1_lower_check_where_constraints(ctx, e.pos,
+                            "record `" + name + "`", re.re_type_params, re.re_where, params, slots)
                         let d = stage1_lower_new_slot(ctx)
                         stage1_lower_emit(ctx, Stage1XirInstr.i_record_new(payload: Stage1XirRecordNew(
                             dst: d, record_id: re.re_id, fields: slots)))
@@ -35372,6 +36589,9 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                             let mutable empty_prefix: [(string, integer)] = []
                             let slots = stage1_lower_resolve_call_args(ctx, e.pos,
                                 "variant `" + ce.ce_name + "." + name + "`", empty_prefix, params, args)
+                            stage1_lower_check_where_constraints(ctx, e.pos,
+                                "variant `" + ce.ce_name + "." + name + "`",
+                                ce.ce_type_params, ce.ce_where, params, slots)
                             let d = stage1_lower_new_slot(ctx)
                             stage1_lower_emit(ctx, Stage1XirInstr.i_choice_new(payload: Stage1XirChoiceNew(
                                 dst: d, choice_id: ce.ce_id, variant_id: cv.cv_id, fields: slots)))
@@ -35391,7 +36611,8 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                             Option.none => { }
                         }
                         let mutable ce = Stage1LowerChoiceEntry(
-                            ce_name: tname, ce_id: 0, ce_variants: {}, ce_list: [])
+                            ce_name: tname, ce_id: 0, ce_type_params: [], ce_where: [],
+                            ce_variants: {}, ce_list: [])
                         when ce_opt is {
                             Option.some(value: cev) => { ce = cev }
                             Option.none => { }
@@ -35406,6 +36627,9 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                                 let mutable empty_prefix: [(string, integer)] = []
                                 let slots = stage1_lower_resolve_call_args(ctx, e.pos,
                                     "variant `" + tname + "." + name + "`", empty_prefix, params, args)
+                                stage1_lower_check_where_constraints(ctx, e.pos,
+                                    "variant `" + tname + "." + name + "`",
+                                    ce.ce_type_params, ce.ce_where, params, slots)
                                 let d = stage1_lower_new_slot(ctx)
                                 stage1_lower_emit(ctx, Stage1XirInstr.i_choice_new(payload: Stage1XirChoiceNew(
                                     dst: d, choice_id: ce.ce_id, variant_id: cv.cv_id, fields: slots)))
@@ -35424,7 +36648,7 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                                     Option.none => { }
                                 }
                                 let mutable fd = Stage1AstFuncDecl(
-                                    fname: "", ftype_params: [], fparams: [],
+                                    fname: "", ftype_params: [], fwhere: [], fparams: [],
                                     fret: Option.none, fbody: [], fmethod: false,
                                     fexport: false, fnaked: false,
                                     fpos: e.pos, fmodule: Option.none)
@@ -35436,6 +36660,8 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                                 let mutable empty_prefix: [(string, integer)] = []
                                 let slots = stage1_lower_resolve_call_args(ctx, e.pos,
                                     "function `" + fname + "`", empty_prefix, params, args)
+                                stage1_lower_check_where_constraints(ctx, e.pos,
+                                    "function `" + fname + "`", fd.ftype_params, fd.fwhere, params, slots)
                                 let d = stage1_lower_new_slot(ctx)
                                 stage1_lower_emit(ctx, Stage1XirInstr.i_call(payload: Stage1XirCall(
                                     dst: d, name: fname, args: slots)))
@@ -35451,6 +36677,8 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                                         let mutable empty_prefix: [(string, integer)] = []
                                         let slots = stage1_lower_resolve_call_args(ctx, e.pos,
                                             "record `" + name + "`", empty_prefix, params, args)
+                                        stage1_lower_check_where_constraints(ctx, e.pos,
+                                            "record `" + name + "`", re.re_type_params, re.re_where, params, slots)
                                         let d = stage1_lower_new_slot(ctx)
                                         stage1_lower_emit(ctx, Stage1XirInstr.i_record_new(payload: Stage1XirRecordNew(
                                             dst: d, record_id: re.re_id, fields: slots)))
@@ -35597,6 +36825,31 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                             let resolved = stage1_lower_resolve_call_args(ctx, e.pos,
                                 "method `" + name + "` of record `" + re.re_name + "`",
                                 scope_prefix, params, args)
+                            let mutable method_type_params: [string] = []
+                            let mutable method_where: [Stage1AstWhereConstraint] = []
+                            let mutable mti = 0
+                            while mti < mfd.ftype_params.length() {
+                                method_type_params.push(mfd.ftype_params[mti])
+                                mti += 1
+                            }
+                            mti = 0
+                            while mti < re.re_type_params.length() {
+                                method_type_params.push(re.re_type_params[mti])
+                                mti += 1
+                            }
+                            mti = 0
+                            while mti < mfd.fwhere.length() {
+                                method_where.push(mfd.fwhere[mti])
+                                mti += 1
+                            }
+                            mti = 0
+                            while mti < re.re_where.length() {
+                                method_where.push(re.re_where[mti])
+                                mti += 1
+                            }
+                            stage1_lower_check_where_constraints(ctx, e.pos,
+                                "method `" + name + "` of record `" + re.re_name + "`",
+                                method_type_params, method_where, params, resolved)
                             let mutable full_slots: [integer] = []
                             let mutable ri = 0
                             pi = 0
@@ -35697,7 +36950,8 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                             Option.none => { }
                         }
                         let mutable ce = Stage1LowerChoiceEntry(
-                            ce_name: tname, ce_id: 0, ce_variants: {}, ce_list: [])
+                            ce_name: tname, ce_id: 0, ce_type_params: [], ce_where: [],
+                            ce_variants: {}, ce_list: [])
                         when ce_opt is {
                             Option.some(value: cev) => { ce = cev }
                             Option.none => { }
@@ -36298,7 +37552,8 @@ function stage1_lower_compile_pattern(
                 Option.none => { }
             }
             let mutable ce = Stage1LowerChoiceEntry(
-                ce_name: tname, ce_id: 0, ce_variants: {}, ce_list: [])
+                ce_name: tname, ce_id: 0, ce_type_params: [], ce_where: [],
+                ce_variants: {}, ce_list: [])
             when ce_opt is {
                 Option.some(value: cev) => { ce = cev }
                 Option.none => { }
@@ -37170,6 +38425,7 @@ function stage1_lower_lower_stmt(mutable ctx: Stage1LowerCtx, s: Stage1AstStmt) 
             let fd = Stage1AstFuncDecl(
                 fname: "",
                 ftype_params: [],
+                fwhere: [],
                 fparams: [],
                 fret: Option.some(value: Stage1AstTyp.basic(name: "unit")),
                 fbody: body,
@@ -37212,7 +38468,8 @@ function stage1_lower_make_ctx(
     box_mutable_locals: boolean,
     in_naked: boolean,
     fname: string,
-    type_params: [string]) -> Stage1LowerCtx {
+    type_params: [string],
+    where_bounds: [(string, Stage1AstTyp)]) -> Stage1LowerCtx {
     let mutable imports = maps.copy(stage1_lower_imports_for_module(info, module_name))
     when module_name is {
         Option.some(value: m) => {
@@ -37243,6 +38500,8 @@ function stage1_lower_make_ctx(
         ret_type: ret_type,
         fname: fname,
         type_params: type_params,
+        where_bounds: where_bounds,
+        interfaces: info.interfaces,
         module_name: module_name,
         handlers: handlers,
         try_cleanups: try_cleanups,
@@ -37284,6 +38543,7 @@ function stage1_lower_func_with_name(fd: Stage1AstFuncDecl, new_name: string) ->
     return Stage1AstFuncDecl(
         fname: new_name,
         ftype_params: fd.ftype_params,
+        fwhere: fd.fwhere,
         fparams: fd.fparams,
         fret: fd.fret,
         fbody: fd.fbody,
@@ -37311,6 +38571,7 @@ function stage1_lower_collect_info(program: Stage1AstProgram) -> Stage1LowerInfo
     let mutable records_meta: [Stage1XirRecordMeta] = []
     let mutable choices_meta: [Stage1XirChoiceMeta] = []
     let mutable extra_functions: [Stage1LowerExtraFunc] = []
+    let mutable interfaces: {string: boolean} = {}
     let mutable info = Stage1LowerInfo(
         funcs: funcs,
         records: records,
@@ -37329,7 +38590,8 @@ function stage1_lower_collect_info(program: Stage1AstProgram) -> Stage1LowerInfo
         records_meta: records_meta,
         choices_meta: choices_meta,
         extra_functions: extra_functions,
-        lambda_counter: 0)
+        lambda_counter: 0,
+        interfaces: interfaces)
     let mutable i = 0
     while i < program.module_imports.length() {
         let (mname, pairs) = program.module_imports[i]
@@ -37423,6 +38685,8 @@ function stage1_lower_collect_info(program: Stage1AstProgram) -> Stage1LowerInfo
                 let re = Stage1LowerRecordEntry(
                     re_name: rd.rec_name,
                     re_id: id,
+                    re_type_params: rd.rec_type_params,
+                    re_where: rd.rec_where,
                     re_fields: rd.rec_fields,
                     re_methods: methods)
                 maps.set(info.records, rd.rec_name, re)
@@ -37471,6 +38735,8 @@ function stage1_lower_collect_info(program: Stage1AstProgram) -> Stage1LowerInfo
                 let ce = Stage1LowerChoiceEntry(
                     ce_name: cd.choice_name,
                     ce_id: id,
+                    ce_type_params: cd.choice_type_params,
+                    ce_where: cd.choice_where,
                     ce_variants: vt,
                     ce_list: variants)
                 maps.set(info.choices, cd.choice_name, ce)
@@ -37493,6 +38759,7 @@ function stage1_lower_collect_info(program: Stage1AstProgram) -> Stage1LowerInfo
             }
             Stage1AstDecl.d_interface(value: idf) => {
                 stage1_lower_check_decl_name(info, idf.iface_pos, idf.iface_name)
+                maps.set(info.interfaces, idf.iface_name, idf.iface_methods.length() == 0)
             }
             Stage1AstDecl.d_newtype(name: name, type_params: _tps, ty: ty, pos: pos) => {
                 stage1_lower_check_decl_name(info, pos, name)
@@ -37795,8 +39062,9 @@ function stage1_lower_const_refs_expr(
 
 function stage1_lower_lower_constants(info: Stage1LowerInfo) -> (integer, [Stage1XirInstr]) {
     let mutable empty_params: [string] = []
+    let mutable empty_bounds: [(string, Stage1AstTyp)] = []
     let mutable ctx = stage1_lower_make_ctx(
-        info, Option.none, Option.none, false, false, "$init", empty_params)
+        info, Option.none, Option.none, false, false, "$init", empty_params, empty_bounds)
     let mutable defined: {string: boolean} = {}
     let mutable i = 0
     while i < info.constant_order.length() {
@@ -38648,6 +39916,7 @@ function stage1_lower_lower_function(
     let nfd = Stage1AstFuncDecl(
         fname: fd.fname,
         ftype_params: fd.ftype_params,
+        fwhere: fd.fwhere,
         fparams: nparams,
         fret: nret,
         fbody: fd.fbody,
@@ -38658,9 +39927,19 @@ function stage1_lower_lower_function(
         fmodule: fd.fmodule)
     let box_mutable_locals =
         stage1_lower_block_has_anon(nfd.fbody) or stage1_lower_block_has_concurrently(nfd.fbody)
+    let mutable where_bounds: [(string, Stage1AstTyp)] = []
+    let mutable wbi = 0
+    while wbi < nfd.fwhere.length() {
+        let wc = nfd.fwhere[wbi]
+        when wc.wc_bound is {
+            Stage1AstTyp.infer => { }
+            _ => { where_bounds.push((wc.wc_param, wc.wc_bound)) }
+        }
+        wbi += 1
+    }
     let mutable ctx = stage1_lower_make_ctx(
         info, nfd.fmodule, nret, box_mutable_locals, nfd.fnaked,
-        nfd.fname, nfd.ftype_params)
+        nfd.fname, nfd.ftype_params, where_bounds)
     if nfd.fnaked then {
         if nfd.fbody.length() == 0 then {
             stage1_lower_fail(nfd.fpos, "a naked function needs at least one asm statement")
@@ -38940,6 +40219,940 @@ record Stage1CodegenError {
 
 function stage1_codegen_fail(message: string) {
     throw Stage1CodegenError(message: message)
+}
+
+choice Stage1CodegenConstScalar {
+    cs_unknown,
+    cs_int(value: integer),
+    cs_float(bits: integer),
+    cs_bool(value: boolean),
+    cs_char(value: integer),
+    cs_str(text: string),
+}
+
+record Stage1CodegenGlobalInit {
+    name: string,
+    count: integer,
+    value: Stage1CodegenConstScalar,
+}
+
+record Stage1CodegenGlobalConst {
+    index: integer,
+    value: Stage1CodegenConstScalar,
+}
+
+record Stage1CodegenConstString {
+    name: string,
+    index: integer,
+    text: string,
+}
+
+record Stage1CodegenStrAlias {
+    slot: integer,
+    index: integer,
+    text: string,
+}
+
+record Stage1CodegenConstAnalysis {
+    const_globals: [Stage1CodegenGlobalConst],
+    const_string_globals: [Stage1CodegenConstString],
+    program_may_throw: boolean,
+}
+
+function stage1_codegen_const_code(c: Stage1CodegenConstScalar) -> integer {
+    when c is {
+        Stage1CodegenConstScalar.cs_unknown => { return 0 }
+        Stage1CodegenConstScalar.cs_int(value: _v) => { return 1 }
+        Stage1CodegenConstScalar.cs_float(bits: _b) => { return 2 }
+        Stage1CodegenConstScalar.cs_bool(value: _b) => { return 3 }
+        Stage1CodegenConstScalar.cs_char(value: _c) => { return 4 }
+        Stage1CodegenConstScalar.cs_str(text: _t) => { return 5 }
+    }
+    return 0
+}
+
+function stage1_codegen_list_contains_string(items: [string], value: string) -> boolean {
+    let mutable i = 0
+    while i < items.length() {
+        if items[i] == value then {
+            return true
+        }
+        i += 1
+    }
+    return false
+}
+
+function stage1_codegen_string_starts_with(text: string, prefix: string) -> boolean {
+    let plen = prefix.length()
+    if text.length() < plen then {
+        return false
+    }
+    let mutable i = 0
+    while i < plen {
+        if text[i] != prefix[i] then {
+            return false
+        }
+        i += 1
+    }
+    return true
+}
+
+function stage1_codegen_int64_min() -> integer {
+    return -9223372036854775807 - 1
+}
+
+function stage1_codegen_checked_add(a: integer, b: integer) -> Option<integer> {
+    let min = stage1_codegen_int64_min()
+    let max = 9223372036854775807
+    if b > 0 then {
+        if a > max - b then {
+            return Option.none
+        }
+    } else if b < 0 then {
+        if a < min - b then {
+            return Option.none
+        }
+    }
+    return Option.some(value: a + b)
+}
+
+function stage1_codegen_checked_sub(a: integer, b: integer) -> Option<integer> {
+    let min = stage1_codegen_int64_min()
+    let max = 9223372036854775807
+    if b > 0 then {
+        if a < min + b then {
+            return Option.none
+        }
+    } else if b < 0 then {
+        if a > max + b then {
+            return Option.none
+        }
+    }
+    return Option.some(value: a - b)
+}
+
+function stage1_codegen_checked_mul(a: integer, b: integer) -> Option<integer> {
+    let min = stage1_codegen_int64_min()
+    let max = 9223372036854775807
+    if a == 0 or b == 0 then {
+        return Option.some(value: 0)
+    }
+    if b == 1 then {
+        return Option.some(value: a)
+    }
+    if a == 1 then {
+        return Option.some(value: b)
+    }
+    if b == -1 then {
+        if a == min then {
+            return Option.none
+        }
+        return Option.some(value: -a)
+    }
+    if a == -1 then {
+        if b == min then {
+            return Option.none
+        }
+        return Option.some(value: -b)
+    }
+    if b > 0 then {
+        if a > max / b or a < min / b then {
+            return Option.none
+        }
+    } else {
+        if a > min / b or a < max / b then {
+            return Option.none
+        }
+    }
+    return Option.some(value: a * b)
+}
+
+function stage1_codegen_checked_neg(a: integer) -> Option<integer> {
+    if a == stage1_codegen_int64_min() then {
+        return Option.none
+    }
+    return Option.some(value: -a)
+}
+
+function stage1_codegen_float_from_bits(bits: integer) -> float {
+    return _runtime_binary_f64_from_bits(bits) as float
+}
+
+function stage1_codegen_float_to_bits(value: float) -> integer {
+    return _runtime_binary_f64_bits_from_double(value) as integer
+}
+
+function stage1_codegen_cs_float_bin(op: string, a: integer, b: integer) -> Stage1CodegenConstScalar {
+    let x = stage1_codegen_float_from_bits(a)
+    let y = stage1_codegen_float_from_bits(b)
+    if op == "+" then {
+        let r = x + y
+        if r != r then { return Stage1CodegenConstScalar.cs_unknown }
+        return Stage1CodegenConstScalar.cs_float(bits: stage1_codegen_float_to_bits(r))
+    } else if op == "-" then {
+        let r = x - y
+        if r != r then { return Stage1CodegenConstScalar.cs_unknown }
+        return Stage1CodegenConstScalar.cs_float(bits: stage1_codegen_float_to_bits(r))
+    } else if op == "*" then {
+        let r = x * y
+        if r != r then { return Stage1CodegenConstScalar.cs_unknown }
+        return Stage1CodegenConstScalar.cs_float(bits: stage1_codegen_float_to_bits(r))
+    } else if op == "/" then {
+        let r = x / y
+        if r != r then { return Stage1CodegenConstScalar.cs_unknown }
+        return Stage1CodegenConstScalar.cs_float(bits: stage1_codegen_float_to_bits(r))
+    }
+    return Stage1CodegenConstScalar.cs_unknown
+}
+
+function stage1_codegen_cs_fold_binary(op: string, a: Stage1CodegenConstScalar, b: Stage1CodegenConstScalar) -> Stage1CodegenConstScalar {
+    when a is {
+        Stage1CodegenConstScalar.cs_int(value: x) => {
+            when b is {
+                Stage1CodegenConstScalar.cs_int(value: y) => {
+                    if op == "+" then {
+                        when stage1_codegen_checked_add(x, y) is {
+                            Option.some(value: r) => { return Stage1CodegenConstScalar.cs_int(value: r) }
+                            Option.none => { return Stage1CodegenConstScalar.cs_unknown }
+                        }
+                    } else if op == "-" then {
+                        when stage1_codegen_checked_sub(x, y) is {
+                            Option.some(value: r) => { return Stage1CodegenConstScalar.cs_int(value: r) }
+                            Option.none => { return Stage1CodegenConstScalar.cs_unknown }
+                        }
+                    } else if op == "*" then {
+                        when stage1_codegen_checked_mul(x, y) is {
+                            Option.some(value: r) => { return Stage1CodegenConstScalar.cs_int(value: r) }
+                            Option.none => { return Stage1CodegenConstScalar.cs_unknown }
+                        }
+                    } else if op == "/" then {
+                        if y == 0 or (x == stage1_codegen_int64_min() and y == -1) then {
+                            return Stage1CodegenConstScalar.cs_unknown
+                        }
+                        return Stage1CodegenConstScalar.cs_int(value: x / y)
+                    }
+                    return Stage1CodegenConstScalar.cs_unknown
+                }
+                _ => { return Stage1CodegenConstScalar.cs_unknown }
+            }
+        }
+        Stage1CodegenConstScalar.cs_float(bits: xb) => {
+            when b is {
+                Stage1CodegenConstScalar.cs_float(bits: yb) => {
+                    if op == "+" or op == "-" or op == "*" or op == "/" then {
+                        return stage1_codegen_cs_float_bin(op, xb, yb)
+                    }
+                    return Stage1CodegenConstScalar.cs_unknown
+                }
+                _ => { return Stage1CodegenConstScalar.cs_unknown }
+            }
+        }
+        Stage1CodegenConstScalar.cs_bool(value: xb) => {
+            when b is {
+                Stage1CodegenConstScalar.cs_bool(value: yb) => {
+                    if op == "and" then {
+                        return Stage1CodegenConstScalar.cs_bool(value: xb and yb)
+                    } else if op == "or" then {
+                        return Stage1CodegenConstScalar.cs_bool(value: xb or yb)
+                    } else if op == "==" then {
+                        return Stage1CodegenConstScalar.cs_bool(value: xb == yb)
+                    } else if op == "!=" then {
+                        return Stage1CodegenConstScalar.cs_bool(value: xb != yb)
+                    }
+                    return Stage1CodegenConstScalar.cs_unknown
+                }
+                _ => { return Stage1CodegenConstScalar.cs_unknown }
+            }
+        }
+        _ => { return Stage1CodegenConstScalar.cs_unknown }
+    }
+    return Stage1CodegenConstScalar.cs_unknown
+}
+
+function stage1_codegen_find_global_init(items: [Stage1CodegenGlobalInit], name: string) -> Option<Stage1CodegenGlobalInit> {
+    let mutable i = 0
+    while i < items.length() {
+        if items[i].name == name then {
+            return Option.some(value: items[i])
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+function stage1_codegen_set_global_init(items: [Stage1CodegenGlobalInit], name: string, count: integer, value: Stage1CodegenConstScalar) -> [Stage1CodegenGlobalInit] {
+    let mutable out: [Stage1CodegenGlobalInit] = []
+    let mutable found = false
+    let mutable i = 0
+    while i < items.length() {
+        if items[i].name == name then {
+            if not found then {
+                out.push(Stage1CodegenGlobalInit(name: name, count: count, value: value))
+                found = true
+            }
+        } else {
+            out.push(items[i])
+        }
+        i += 1
+    }
+    if not found then {
+        out.push(Stage1CodegenGlobalInit(name: name, count: count, value: value))
+    }
+    return out
+}
+
+function stage1_codegen_find_global_const(items: [Stage1CodegenGlobalConst], index: integer) -> Option<Stage1CodegenGlobalConst> {
+    let mutable i = 0
+    while i < items.length() {
+        if items[i].index == index then {
+            return Option.some(value: items[i])
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+function stage1_codegen_find_const_string(items: [Stage1CodegenConstString], name: string) -> Option<Stage1CodegenConstString> {
+    let mutable i = 0
+    while i < items.length() {
+        if items[i].name == name then {
+            return Option.some(value: items[i])
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+function stage1_codegen_string_is_ascii(text: string) -> boolean {
+    let n = text.length()
+    let mutable i = 0
+    while i < n {
+        if (text[i] as integer) >= 128 then {
+            return false
+        }
+        i += 1
+    }
+    return true
+}
+
+function stage1_codegen_analyze_program(prog: Stage1XirProgram) -> Stage1CodegenConstAnalysis {
+    let mutable assigned_in_funcs: [string] = []
+    let mutable may_throw = false
+    let mutable i = 0
+    while i < prog.init_body.length() {
+        when prog.init_body[i] is {
+            Stage1XirInstr.i_throw(src: _src) => { may_throw = true }
+            Stage1XirInstr.i_set_throw(src: _src) => { may_throw = true }
+            _ => { }
+        }
+        i += 1
+    }
+    i = 0
+    while i < prog.functions.length() {
+        let f = prog.functions[i]
+        let mutable j = 0
+        while j < f.xbody.length() {
+            when f.xbody[j] is {
+                Stage1XirInstr.i_set_global(payload: p) => {
+                    if not stage1_codegen_list_contains_string(assigned_in_funcs, p.name) then {
+                        assigned_in_funcs.push(p.name)
+                    }
+                }
+                Stage1XirInstr.i_throw(src: _src) => { may_throw = true }
+                Stage1XirInstr.i_set_throw(src: _src) => { may_throw = true }
+                Stage1XirInstr.i_builtin(payload: p) => {
+                    if stage1_codegen_string_starts_with(p.name, "_runtime_task_") or stage1_codegen_string_starts_with(p.name, "_runtime_thread_") then {
+                        may_throw = true
+                    }
+                }
+                _ => { }
+            }
+            j += 1
+        }
+        i += 1
+    }
+    let mutable init_n = prog.init_slots
+    if init_n < 1 then {
+        init_n = 1
+    }
+    let mutable slot_cs: [Stage1CodegenConstScalar] = []
+    i = 0
+    while i < init_n {
+        slot_cs.push(Stage1CodegenConstScalar.cs_unknown)
+        i += 1
+    }
+    let mutable init_vals: [Stage1CodegenGlobalInit] = []
+    i = 0
+    while i < prog.init_body.length() {
+        let instr = prog.init_body[i]
+        let ud = stage1_codegen_uses_defs(instr)
+        let mutable di = 0
+        while di < ud.defs.length() {
+            let s = ud.defs[di]
+            if s >= 0 and s < init_n then {
+                slot_cs[s] = Stage1CodegenConstScalar.cs_unknown
+            }
+            di += 1
+        }
+        when instr is {
+            Stage1XirInstr.i_const_int(payload: p) => {
+                if p.dst >= 0 and p.dst < init_n then {
+                    slot_cs[p.dst] = Stage1CodegenConstScalar.cs_int(value: p.value)
+                }
+            }
+            Stage1XirInstr.i_const_float_bits(payload: p) => {
+                if p.dst >= 0 and p.dst < init_n then {
+                    slot_cs[p.dst] = Stage1CodegenConstScalar.cs_float(bits: p.bits)
+                }
+            }
+            Stage1XirInstr.i_const_bool(payload: p) => {
+                if p.dst >= 0 and p.dst < init_n then {
+                    slot_cs[p.dst] = Stage1CodegenConstScalar.cs_bool(value: p.value)
+                }
+            }
+            Stage1XirInstr.i_const_char(payload: p) => {
+                if p.dst >= 0 and p.dst < init_n then {
+                    slot_cs[p.dst] = Stage1CodegenConstScalar.cs_char(value: p.value)
+                }
+            }
+            Stage1XirInstr.i_const_string(payload: p) => {
+                if p.dst >= 0 and p.dst < init_n then {
+                    slot_cs[p.dst] = Stage1CodegenConstScalar.cs_str(text: p.text)
+                }
+            }
+            Stage1XirInstr.i_move(payload: p) => {
+                if p.dst >= 0 and p.dst < init_n then {
+                    if p.src >= 0 and p.src < init_n then {
+                        slot_cs[p.dst] = slot_cs[p.src]
+                    } else {
+                        slot_cs[p.dst] = Stage1CodegenConstScalar.cs_unknown
+                    }
+                }
+            }
+            Stage1XirInstr.i_get_global(payload: p) => {
+                if p.dst >= 0 and p.dst < init_n then {
+                    when stage1_codegen_find_global_init(init_vals, p.name) is {
+                        Option.some(value: entry) => { slot_cs[p.dst] = entry.value }
+                        Option.none => { slot_cs[p.dst] = Stage1CodegenConstScalar.cs_unknown }
+                    }
+                }
+            }
+            Stage1XirInstr.i_unary(payload: p) => {
+                if p.dst >= 0 and p.dst < init_n then {
+                    let mutable v = Stage1CodegenConstScalar.cs_unknown
+                    if p.src >= 0 and p.src < init_n then {
+                        v = slot_cs[p.src]
+                    }
+                    when v is {
+                        Stage1CodegenConstScalar.cs_int(value: x) => {
+                            if p.op == "-" then {
+                                when stage1_codegen_checked_neg(x) is {
+                                    Option.some(value: r) => { slot_cs[p.dst] = Stage1CodegenConstScalar.cs_int(value: r) }
+                                    Option.none => { slot_cs[p.dst] = Stage1CodegenConstScalar.cs_unknown }
+                                }
+                            } else if p.op == "+" then {
+                                slot_cs[p.dst] = v
+                            } else {
+                                slot_cs[p.dst] = Stage1CodegenConstScalar.cs_unknown
+                            }
+                        }
+                        Stage1CodegenConstScalar.cs_float(bits: b) => {
+                            if p.op == "-" then {
+                                slot_cs[p.dst] = Stage1CodegenConstScalar.cs_float(bits: b ^ stage1_codegen_int64_min())
+                            } else if p.op == "+" then {
+                                slot_cs[p.dst] = v
+                            } else {
+                                slot_cs[p.dst] = Stage1CodegenConstScalar.cs_unknown
+                            }
+                        }
+                        _ => { slot_cs[p.dst] = Stage1CodegenConstScalar.cs_unknown }
+                    }
+                }
+            }
+            Stage1XirInstr.i_binary(payload: p) => {
+                if p.dst >= 0 and p.dst < init_n then {
+                    let mutable va = Stage1CodegenConstScalar.cs_unknown
+                    let mutable vb = Stage1CodegenConstScalar.cs_unknown
+                    if p.left >= 0 and p.left < init_n then {
+                        va = slot_cs[p.left]
+                    }
+                    if p.right >= 0 and p.right < init_n then {
+                        vb = slot_cs[p.right]
+                    }
+                    slot_cs[p.dst] = stage1_codegen_cs_fold_binary(p.op, va, vb)
+                }
+            }
+            Stage1XirInstr.i_set_global(payload: p) => {
+                let mutable v = Stage1CodegenConstScalar.cs_unknown
+                if p.src >= 0 and p.src < init_n then {
+                    v = slot_cs[p.src]
+                }
+                when stage1_codegen_find_global_init(init_vals, p.name) is {
+                    Option.some(value: prev) => {
+                        init_vals = stage1_codegen_set_global_init(init_vals, p.name, prev.count + 1, v)
+                    }
+                    Option.none => {
+                        init_vals = stage1_codegen_set_global_init(init_vals, p.name, 1, v)
+                    }
+                }
+            }
+            _ => { }
+        }
+        i += 1
+    }
+    let mutable const_globals: [Stage1CodegenGlobalConst] = []
+    i = 0
+    while i < prog.globals.length() {
+        let name = prog.globals[i]
+        let gk = stage1_codegen_global_kind_at(prog.global_kinds, i)
+        if not stage1_codegen_list_contains_string(assigned_in_funcs, name) then {
+            when stage1_codegen_find_global_init(init_vals, name) is {
+                Option.some(value: entry) => {
+                    if entry.count == 1 then {
+                        let vc = stage1_codegen_const_code(entry.value)
+                        let gkc = stage1_codegen_kind_code(gk)
+                        let ok = (vc == 1 and gkc == 1) or (vc == 2 and gkc == 2) or (vc == 3 and gkc == 3) or (vc == 4 and gkc == 4) or (vc == 5 and gkc == 0)
+                        if ok then {
+                            const_globals.push(Stage1CodegenGlobalConst(index: i, value: entry.value))
+                        }
+                    }
+                }
+                Option.none => { }
+            }
+        }
+        i += 1
+    }
+    let mutable const_string_globals: [Stage1CodegenConstString] = []
+    i = 0
+    while i < prog.globals.length() {
+        let name = prog.globals[i]
+        when stage1_codegen_find_global_const(const_globals, i) is {
+            Option.some(value: gc) => {
+                when gc.value is {
+                    Stage1CodegenConstScalar.cs_str(text: txt) => {
+                        if stage1_codegen_string_is_ascii(txt) then {
+                            const_string_globals.push(Stage1CodegenConstString(name: name, index: i, text: txt))
+                        }
+                    }
+                    _ => { }
+                }
+            }
+            Option.none => { }
+        }
+        i += 1
+    }
+    return Stage1CodegenConstAnalysis(
+        const_globals: const_globals,
+        const_string_globals: const_string_globals,
+        program_may_throw: may_throw)
+}
+
+function stage1_codegen_sort_ints(items: [integer]) -> [integer] {
+    let mutable arr: [integer] = []
+    let mutable i = 0
+    while i < items.length() {
+        arr.push(items[i])
+        i += 1
+    }
+    i = 1
+    while i < arr.length() {
+        let key = arr[i]
+        let mutable j = i - 1
+        while j >= 0 and arr[j] > key {
+            arr[j + 1] = arr[j]
+            j -= 1
+        }
+        arr[j + 1] = key
+        i += 1
+    }
+    return arr
+}
+
+function stage1_codegen_string_cache_slots_for(kinds: [Stage1XirScalarKind], body: [Stage1XirInstr]) -> [integer] {
+    let mutable used: [integer] = []
+    let mutable i = 0
+    while i < body.length() {
+        when body[i] is {
+            Stage1XirInstr.i_typed_string_get(payload: p) => {
+                let ok = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.obj)) == 0 and stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.index)) == 1
+                if ok and not stage1_codegen_list_contains_int(used, p.obj) then {
+                    used.push(p.obj)
+                }
+            }
+            _ => { }
+        }
+        i += 1
+    }
+    return stage1_codegen_sort_ints(used)
+}
+
+record Stage1CodegenMutator {
+    name: string,
+    mutates: boolean,
+}
+
+record Stage1CodegenListCacheEntry {
+    slot: integer,
+    kind: integer,
+}
+
+record Stage1CodegenLabelPos {
+    label: integer,
+    index: integer,
+}
+
+function stage1_codegen_mutator_find(items: [Stage1CodegenMutator], name: string) -> Option<Stage1CodegenMutator> {
+    let mutable i = 0
+    while i < items.length() {
+        if items[i].name == name then {
+            return Option.some(value: items[i])
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+function stage1_codegen_mutator_set(items: [Stage1CodegenMutator], name: string, mutates: boolean) -> [Stage1CodegenMutator] {
+    let mutable out: [Stage1CodegenMutator] = []
+    let mutable found = false
+    let mutable i = 0
+    while i < items.length() {
+        if items[i].name == name then {
+            if not found then {
+                out.push(Stage1CodegenMutator(name: name, mutates: mutates))
+                found = true
+            }
+        } else {
+            out.push(items[i])
+        }
+        i += 1
+    }
+    if not found then {
+        out.push(Stage1CodegenMutator(name: name, mutates: mutates))
+    }
+    return out
+}
+
+function stage1_codegen_label_pos_find(items: [Stage1CodegenLabelPos], label: integer) -> Option<integer> {
+    let mutable i = 0
+    while i < items.length() {
+        if items[i].label == label then {
+            return Option.some(value: items[i].index)
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+function stage1_codegen_instr_direct_structural_mutator(instr: Stage1XirInstr, mutators: [Stage1CodegenMutator]) -> boolean {
+    when instr is {
+        Stage1XirInstr.i_method_call(payload: p) => {
+            return p.name == "push" or p.name == "pop" or p.name == "clear"
+        }
+        Stage1XirInstr.i_index_set(payload: _p) => { return true }
+        Stage1XirInstr.i_typed_index_set(payload: _p) => { return true }
+        Stage1XirInstr.i_iter_new(payload: _p) => { return true }
+        Stage1XirInstr.i_iter_step(payload: _p) => { return true }
+        Stage1XirInstr.i_inline_asm(payload: _p) => { return true }
+        Stage1XirInstr.i_call_closure(payload: _p) => { return true }
+        Stage1XirInstr.i_call(payload: p) => {
+            when stage1_codegen_mutator_find(mutators, p.name) is {
+                Option.some(value: entry) => { return entry.mutates }
+                Option.none => { return true }
+            }
+        }
+        _ => { return false }
+    }
+    return false
+}
+
+function stage1_codegen_compute_mutators(prog: Stage1XirProgram) -> [Stage1CodegenMutator] {
+    let mutable mutators: [Stage1CodegenMutator] = []
+    let mutable i = 0
+    while i < prog.functions.length() {
+        mutators.push(Stage1CodegenMutator(name: prog.functions[i].xname, mutates: false))
+        i += 1
+    }
+    let mutable changed = true
+    while changed {
+        changed = false
+        i = 0
+        while i < prog.functions.length() {
+            let f = prog.functions[i]
+            let mutable m = false
+            let mutable j = 0
+            while j < f.xbody.length() {
+                if stage1_codegen_instr_direct_structural_mutator(f.xbody[j], mutators) then {
+                    m = true
+                }
+                j += 1
+            }
+            when stage1_codegen_mutator_find(mutators, f.xname) is {
+                Option.some(value: entry) => {
+                    if entry.mutates != m then {
+                        mutators = stage1_codegen_mutator_set(mutators, f.xname, m)
+                        changed = true
+                    }
+                }
+                Option.none => {
+                    mutators = stage1_codegen_mutator_set(mutators, f.xname, m)
+                    changed = true
+                }
+            }
+            i += 1
+        }
+    }
+    return mutators
+}
+
+function stage1_codegen_instr_invalidates_lists(instr: Stage1XirInstr, mutators: [Stage1CodegenMutator]) -> boolean {
+    when instr is {
+        Stage1XirInstr.i_method_call(payload: p) => {
+            return p.name == "push" or p.name == "pop" or p.name == "clear"
+        }
+        Stage1XirInstr.i_index_set(payload: _p) => { return true }
+        Stage1XirInstr.i_iter_new(payload: _p) => { return true }
+        Stage1XirInstr.i_iter_step(payload: _p) => { return true }
+        Stage1XirInstr.i_inline_asm(payload: _p) => { return true }
+        Stage1XirInstr.i_call_closure(payload: _p) => { return true }
+        Stage1XirInstr.i_call(payload: p) => {
+            when stage1_codegen_mutator_find(mutators, p.name) is {
+                Option.some(value: entry) => { return entry.mutates }
+                Option.none => { return true }
+            }
+        }
+        _ => { return false }
+    }
+    return false
+}
+
+function stage1_codegen_list_entry_add(mutable entries: [Stage1CodegenListCacheEntry], mutable conflicts: [integer], slot: integer, kind: integer) {
+    let mutable found = -1
+    let mutable i = 0
+    while i < entries.length() {
+        if entries[i].slot == slot then {
+            found = i
+            break
+        }
+        i += 1
+    }
+    if found < 0 then {
+        entries.push(Stage1CodegenListCacheEntry(slot: slot, kind: kind))
+    } else if entries[found].kind != kind and not stage1_codegen_list_contains_int(conflicts, slot) then {
+        conflicts.push(slot)
+    }
+}
+
+function stage1_codegen_list_cache_entries_for(kinds: [Stage1XirScalarKind], body: [Stage1XirInstr], mutators: [Stage1CodegenMutator]) -> [Stage1CodegenListCacheEntry] {
+    let n = body.length()
+    let mutable label_pos: [Stage1CodegenLabelPos] = []
+    let mutable i = 0
+    while i < n {
+        when body[i] is {
+            Stage1XirInstr.i_label(label: label) => {
+                label_pos.push(Stage1CodegenLabelPos(label: label, index: i))
+            }
+            _ => { }
+        }
+        i += 1
+    }
+    let mutable in_loop: [boolean] = []
+    i = 0
+    while i < n {
+        in_loop.push(false)
+        i += 1
+    }
+    i = 0
+    while i < n {
+        let mutable target_label = -1
+        when body[i] is {
+            Stage1XirInstr.i_jump(label: label) => { target_label = label }
+            Stage1XirInstr.i_jump_if_false(payload: p) => { target_label = p.label }
+            Stage1XirInstr.i_jump_if_true(payload: p) => { target_label = p.label }
+            Stage1XirInstr.i_jump_if_throw(label: label) => { target_label = label }
+            _ => { }
+        }
+        if target_label >= 0 then {
+            when stage1_codegen_label_pos_find(label_pos, target_label) is {
+                Option.some(value: t) => {
+                    if t <= i then {
+                        let mutable k = t
+                        while k <= i {
+                            in_loop[k] = true
+                            k += 1
+                        }
+                    }
+                }
+                Option.none => { }
+            }
+        }
+        i += 1
+    }
+    let mutable has_call_in_loop = false
+    i = 0
+    while i < n {
+        if in_loop[i] then {
+            when body[i] is {
+                Stage1XirInstr.i_call(payload: p) => {
+                    when stage1_codegen_mutator_find(mutators, p.name) is {
+                        Option.some(value: entry) => {
+                            if entry.mutates then { has_call_in_loop = true }
+                        }
+                        Option.none => { has_call_in_loop = true }
+                    }
+                }
+                Stage1XirInstr.i_call_closure(payload: _p) => { has_call_in_loop = true }
+                _ => { }
+            }
+        }
+        i += 1
+    }
+    if has_call_in_loop then { return [] }
+    let mutable entries: [Stage1CodegenListCacheEntry] = []
+    let mutable conflicts: [integer] = []
+    i = 0
+    while i < n {
+        when body[i] is {
+            Stage1XirInstr.i_typed_index_get(payload: p) => {
+                let ok = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.obj)) == 0 and stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.index)) == 1 and stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.dst)) != 0
+                if ok then {
+                    stage1_codegen_list_entry_add(entries, conflicts, p.obj, stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.dst)))
+                }
+            }
+            Stage1XirInstr.i_typed_index_set(payload: p) => {
+                let ok = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.obj)) == 0 and stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.index)) == 1 and stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.value)) != 0
+                if ok then {
+                    stage1_codegen_list_entry_add(entries, conflicts, p.obj, stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.value)))
+                }
+            }
+            _ => { }
+        }
+        i += 1
+    }
+    let mutable arr: [Stage1CodegenListCacheEntry] = []
+    i = 0
+    while i < entries.length() {
+        if not stage1_codegen_list_contains_int(conflicts, entries[i].slot) then {
+            arr.push(entries[i])
+        }
+        i += 1
+    }
+    i = 1
+    while i < arr.length() {
+        let key = arr[i]
+        let mutable j = i - 1
+        while j >= 0 and arr[j].slot > key.slot {
+            arr[j + 1] = arr[j]
+            j -= 1
+        }
+        arr[j + 1] = key
+        i += 1
+    }
+    return arr
+}
+
+function stage1_codegen_list_cache_slots_for(kinds: [Stage1XirScalarKind], body: [Stage1XirInstr], mutators: [Stage1CodegenMutator]) -> [integer] {
+    let entries = stage1_codegen_list_cache_entries_for(kinds, body, mutators)
+    let mutable out: [integer] = []
+    let mutable i = 0
+    while i < entries.length() {
+        out.push(entries[i].slot)
+        i += 1
+    }
+    return out
+}
+
+function stage1_codegen_builder_cache_slots_for(kinds: [Stage1XirScalarKind], body: [Stage1XirInstr]) -> [integer] {
+    let mutable used: [integer] = []
+    let mutable i = 0
+    while i < body.length() {
+        when body[i] is {
+            Stage1XirInstr.i_typed_builder_clear(payload: p) => {
+                if stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.obj)) == 0 and not stage1_codegen_list_contains_int(used, p.obj) then {
+                    used.push(p.obj)
+                }
+            }
+            Stage1XirInstr.i_typed_builder_to_string(payload: p) => {
+                if stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.obj)) == 0 and not stage1_codegen_list_contains_int(used, p.obj) then {
+                    used.push(p.obj)
+                }
+            }
+            Stage1XirInstr.i_typed_builder_append_char(payload: p) => {
+                let o = p.obj
+                let vk = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.value))
+                let ok = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, o)) == 0 and (vk == 4 or vk == 1)
+                if ok and not stage1_codegen_list_contains_int(used, o) then {
+                    used.push(o)
+                }
+            }
+            _ => { }
+        }
+        i += 1
+    }
+    return stage1_codegen_sort_ints(used)
+}
+
+function stage1_codegen_emit_cache_decls(mutable out: StringBuilder, kinds: [Stage1XirScalarKind], body: [Stage1XirInstr], mutators: [Stage1CodegenMutator]) {
+    let strings = stage1_codegen_string_cache_slots_for(kinds, body)
+    let mutable i = 0
+    while i < strings.length() {
+        let s = string(strings[i])
+        stage1_codegen_line(out, "  XVal xstrv_" + s + " = XV_NONE; const char *xstrd_" + s + " = NULL; size_t xstrl_" + s + " = 0;")
+        i += 1
+    }
+    let builders = stage1_codegen_builder_cache_slots_for(kinds, body)
+    i = 0
+    while i < builders.length() {
+        let s = string(builders[i])
+        stage1_codegen_line(out, "  XVal xbuildv_" + s + " = XV_NONE; XBuilder *xbuildp_" + s + " = NULL;")
+        i += 1
+    }
+    let lists = stage1_codegen_list_cache_slots_for(kinds, body, mutators)
+    i = 0
+    while i < lists.length() {
+        let s = string(lists[i])
+        stage1_codegen_line(out, "  XList *xlc_p_" + s + " = NULL; size_t xlc_len_" + s + " = 0; void *xlc_data_" + s + " = NULL;")
+        i += 1
+    }
+}
+
+function stage1_codegen_list_inv_all(slots: [integer]) -> string {
+    let mutable parts: [string] = []
+    let mutable i = 0
+    while i < slots.length() {
+        parts.push("xlc_p_" + string(slots[i]) + " = NULL;")
+        i += 1
+    }
+    return stage1_codegen_join_strings(parts, " ")
+}
+
+function stage1_codegen_str_alias_find(items: [Stage1CodegenStrAlias], slot: integer) -> Option<Stage1CodegenStrAlias> {
+    let mutable i = 0
+    while i < items.length() {
+        if items[i].slot == slot then {
+            return Option.some(value: items[i])
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+function stage1_codegen_str_alias_remove(items: [Stage1CodegenStrAlias], slot: integer) -> [Stage1CodegenStrAlias] {
+    let mutable out: [Stage1CodegenStrAlias] = []
+    let mutable i = 0
+    while i < items.length() {
+        if items[i].slot != slot then {
+            out.push(items[i])
+        }
+        i += 1
+    }
+    return out
+}
+
+function stage1_codegen_str_alias_put(items: [Stage1CodegenStrAlias], item: Stage1CodegenStrAlias) -> [Stage1CodegenStrAlias] {
+    let mutable out = stage1_codegen_str_alias_remove(items, item.slot)
+    out.push(item)
+    return out
 }
 
 // ---------------------------------------------------------------- scalar kinds
@@ -40217,6 +42430,12 @@ record Stage1CodegenState {
     globals: [string],
     global_kinds: [Stage1XirScalarKind],
     lit_counter: integer,
+    const_globals: [Stage1CodegenGlobalConst],
+    const_string_globals: [Stage1CodegenConstString],
+    program_may_throw: boolean,
+    str_alias: [Stage1CodegenStrAlias],
+    list_slots: [integer],
+    mutators: [Stage1CodegenMutator],
 }
 
 function stage1_codegen_lookup_func_index(functions: [Stage1XirFunc], name: string) -> Option<integer> {
@@ -40336,8 +42555,19 @@ function stage1_codegen_rooted_close(mutable out: StringBuilder, exprs: [string]
 }
 
 function stage1_codegen_emit_instr(mutable st: Stage1CodegenState, mutable out: StringBuilder, kinds: [Stage1XirScalarKind], ret_kind: Stage1XirScalarKind, has_frame: boolean, field_slots: Stage1CodegenFieldTable, dead_after: [integer], instr: Stage1XirInstr) {
+    let ud = stage1_codegen_uses_defs(instr)
+    let xdefs = ud.defs
+    let mutable sa = st.str_alias
+    let mutable sdi = 0
+    while sdi < xdefs.length() {
+        sa = stage1_codegen_str_alias_remove(sa, xdefs[sdi])
+        sdi += 1
+    }
+    st.str_alias = sa
+    let all_list_inv = stage1_codegen_list_inv_all(st.list_slots)
     when instr is {
         Stage1XirInstr.i_label(label: label) => {
+            st.str_alias = []
             stage1_codegen_line(out, "L" + string(label) + ": ;")
         }
         Stage1XirInstr.i_const_int(payload: p) => {
@@ -40410,6 +42640,14 @@ function stage1_codegen_emit_instr(mutable st: Stage1CodegenState, mutable out: 
         Stage1XirInstr.i_move(payload: p) => {
             let sk = stage1_codegen_kind_at(kinds, p.src)
             stage1_codegen_assign_value(out, kinds, p.dst, sk, stage1_codegen_storage_of(sk, p.src))
+            when stage1_codegen_str_alias_find(st.str_alias, p.src) is {
+                Option.some(value: al) => {
+                    st.str_alias = stage1_codegen_str_alias_put(st.str_alias, Stage1CodegenStrAlias(slot: p.dst, index: al.index, text: al.text))
+                }
+                Option.none => {
+                    st.str_alias = stage1_codegen_str_alias_remove(st.str_alias, p.dst)
+                }
+            }
         }
         Stage1XirInstr.i_unary(payload: p) => {
             let d = p.dst
@@ -40476,7 +42714,10 @@ function stage1_codegen_emit_instr(mutable st: Stage1CodegenState, mutable out: 
             let op = p.op
             let is_cmp = op == "==" or op == "!=" or op == "<" or op == "<=" or op == ">" or op == ">="
             let mutable handled = false
-            if both_int and kdc == 3 and is_cmp then {
+            if op == "in" and kac == 1 and kbc == 0 then {
+                stage1_codegen_assign_value(out, kinds, d, Stage1XirScalarKind.sk_bool, "x_in_op_i64_bool(ti[" + sa + "], t[" + sb + "])")
+                handled = true
+            } else if both_int and kdc == 3 and is_cmp then {
                 stage1_codegen_line(out, "  tb[" + sd + "] = (ti[" + sa + "] " + op + " ti[" + sb + "]);")
                 handled = true
             } else if both_float and kdc == 3 and is_cmp then {
@@ -40517,6 +42758,12 @@ function stage1_codegen_emit_instr(mutable st: Stage1CodegenState, mutable out: 
                     stage1_codegen_line(out, "  {{ int64_t xb = ti[" + sb + "]; if (__builtin_expect(xb < 0 || xb >= 64, 0)) x_panic(\"shift amount must be between 0 and 63\"); ti[" + sd + "] = ti[" + sa + "] >> (unsigned)xb; }}")
                     handled = true
                 }
+            } else if kac == 4 and kbc == 4 and kdc == 3 and is_cmp then {
+                stage1_codegen_line(out, "  tb[" + sd + "] = (tc[" + sa + "] " + op + " tc[" + sb + "]);")
+                handled = true
+            } else if kac == 3 and kbc == 3 and kdc == 3 and is_cmp then {
+                stage1_codegen_line(out, "  tb[" + sd + "] = (tb[" + sa + "] " + op + " tb[" + sb + "]);")
+                handled = true
             } else if kac == 3 and kbc == 3 and kdc == 3 and (op == "and" or op == "or") then {
                 let mutable cop = ""
                 if op == "and" then {
@@ -40622,18 +42869,34 @@ function stage1_codegen_emit_instr(mutable st: Stage1CodegenState, mutable out: 
             let kd = stage1_codegen_kind_at(kinds, d)
             let kac = stage1_codegen_kind_code(ka)
             let kdc = stage1_codegen_kind_code(kd)
+            let sd = string(d)
+            let ss = string(s)
             if code == 2 and kac == 2 and kdc == 2 then {
-                stage1_codegen_line(out, "  tf[" + string(d) + "] = tf[" + string(s) + "];")
+                stage1_codegen_line(out, "  tf[" + sd + "] = tf[" + ss + "];")
+            } else if code == 2 and kac == 1 and kdc == 2 then {
+                stage1_codegen_line(out, "  tf[" + sd + "] = (double)ti[" + ss + "];")
             } else if code == 2 and kac == 2 and kdc == 0 then {
-                stage1_codegen_line(out, "  t[" + string(d) + "] = x_double(tf[" + string(s) + "]);")
+                stage1_codegen_line(out, "  t[" + sd + "] = x_double(tf[" + ss + "]);")
+            } else if code == 2 and kac == 1 and kdc == 0 then {
+                stage1_codegen_line(out, "  t[" + sd + "] = x_double((double)ti[" + ss + "]);")
             } else if code == 1 and kac == 1 and kdc == 1 then {
-                stage1_codegen_line(out, "  ti[" + string(d) + "] = ti[" + string(s) + "];")
+                stage1_codegen_line(out, "  ti[" + sd + "] = ti[" + ss + "];")
             } else if code == 1 and kac == 1 and kdc == 0 then {
-                stage1_codegen_line(out, "  t[" + string(d) + "] = x_int(ti[" + string(s) + "]);")
+                stage1_codegen_line(out, "  t[" + sd + "] = x_int(ti[" + ss + "]);")
+            } else if code == 1 and kac == 4 and kdc == 1 then {
+                stage1_codegen_line(out, "  ti[" + sd + "] = (int64_t)tc[" + ss + "];")
+            } else if code == 1 and kac == 4 and kdc == 0 then {
+                stage1_codegen_line(out, "  t[" + sd + "] = x_int((int64_t)tc[" + ss + "]);")
+            } else if code == 1 and kac == 2 and kdc == 1 then {
+                stage1_codegen_line(out, "  {{ double xv = tf[" + ss + "]; if (__builtin_expect(!(xv >= -9223372036854775808.0 && xv < 9223372036854775808.0), 0)) x_panic(\"float cannot be converted to integer: out of range\"); ti[" + sd + "] = (int64_t)xv; }}")
+            } else if code == 1 and kac == 2 and kdc == 0 then {
+                stage1_codegen_line(out, "  {{ double xv = tf[" + ss + "]; if (__builtin_expect(!(xv >= -9223372036854775808.0 && xv < 9223372036854775808.0), 0)) x_panic(\"float cannot be converted to integer: out of range\"); t[" + sd + "] = x_int((int64_t)xv); }}")
             } else if code == 4 and kac == 4 and kdc == 4 then {
-                stage1_codegen_line(out, "  tc[" + string(d) + "] = tc[" + string(s) + "];")
+                stage1_codegen_line(out, "  tc[" + sd + "] = tc[" + ss + "];")
             } else if code == 4 and kac == 4 and kdc == 0 then {
-                stage1_codegen_line(out, "  t[" + string(d) + "] = x_char(tc[" + string(s) + "]);")
+                stage1_codegen_line(out, "  t[" + sd + "] = x_char(tc[" + ss + "]);")
+            } else if code == 4 and kac == 1 and kdc == 4 then {
+                stage1_codegen_line(out, "  {{ int64_t xv = ti[" + ss + "]; if (__builtin_expect(xv < 0 || xv > 0x10FFFF || (xv >= 0xD800 && xv <= 0xDFFF), 0)) x_panic(\"integer is not a valid character code\"); tc[" + sd + "] = (uint32_t)xv; }}")
             } else {
                 let mutable exprs: [string] = []
                 exprs.push(stage1_codegen_slot_boxed(kinds, s))
@@ -40701,102 +42964,295 @@ function stage1_codegen_emit_instr(mutable st: Stage1CodegenState, mutable out: 
             stage1_codegen_rooted_close(out, exprs)
         }
         Stage1XirInstr.i_index_get(payload: p) => {
-            let mutable exprs: [string] = []
-            exprs.push(stage1_codegen_slot_boxed(kinds, p.obj))
-            exprs.push(stage1_codegen_slot_boxed(kinds, p.index))
-            let arr = stage1_codegen_rooted_open(out, exprs)
-            stage1_codegen_assign_xval(out, kinds, p.dst, "x_index_get(" + arr + "[0], " + arr + "[1])")
-            stage1_codegen_rooted_close(out, exprs)
+            let o = p.obj
+            let idx = p.index
+            let so = string(o)
+            let si = string(idx)
+            let i_is_int = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, idx)) == 1
+            let o_is_unknown = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, o)) == 0
+            if i_is_int and o_is_unknown then {
+                if stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.dst)) == 1 then {
+                    stage1_codegen_line(out, "  ti[" + string(p.dst) + "] = x_index_get_i64_i64(t[" + so + "], ti[" + si + "]);")
+                } else {
+                    stage1_codegen_assign_value(out, kinds, p.dst, Stage1XirScalarKind.sk_unknown, "x_index_get_i64_key(t[" + so + "], ti[" + si + "])")
+                }
+            } else {
+                let mutable exprs: [string] = []
+                exprs.push(stage1_codegen_slot_boxed(kinds, o))
+                exprs.push(stage1_codegen_slot_boxed(kinds, idx))
+                let arr = stage1_codegen_rooted_open(out, exprs)
+                stage1_codegen_assign_xval(out, kinds, p.dst, "x_index_get(" + arr + "[0], " + arr + "[1])")
+                stage1_codegen_rooted_close(out, exprs)
+            }
         }
         Stage1XirInstr.i_index_set(payload: p) => {
-            let mutable exprs: [string] = []
-            exprs.push(stage1_codegen_slot_boxed(kinds, p.obj))
-            exprs.push(stage1_codegen_slot_boxed(kinds, p.index))
-            exprs.push(stage1_codegen_slot_boxed(kinds, p.value))
-            let arr = stage1_codegen_rooted_open(out, exprs)
-            stage1_codegen_line(out, "  x_index_set(" + arr + "[0], " + arr + "[1], " + arr + "[2]);")
-            stage1_codegen_rooted_close(out, exprs)
+            let o = p.obj
+            let idx = p.index
+            let v = p.value
+            let so = string(o)
+            let si = string(idx)
+            let sv = string(v)
+            let i_is_int = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, idx)) == 1
+            let o_is_unknown = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, o)) == 0
+            if i_is_int and o_is_unknown then {
+                let vkc = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, v))
+                if vkc == 1 then {
+                    stage1_codegen_line(out, "  x_index_set_i64_i64(t[" + so + "], ti[" + si + "], ti[" + sv + "]);")
+                } else if vkc == 0 then {
+                    stage1_codegen_line(out, "  x_index_set_i64_key(t[" + so + "], ti[" + si + "], t[" + sv + "]);")
+                } else if vkc == 2 then {
+                    stage1_codegen_line(out, "  x_index_set_i64_key(t[" + so + "], ti[" + si + "], x_double(tf[" + sv + "]));")
+                } else if vkc == 4 then {
+                    stage1_codegen_line(out, "  x_index_set_i64_key(t[" + so + "], ti[" + si + "], x_char(tc[" + sv + "]));")
+                } else {
+                    stage1_codegen_line(out, "  x_index_set_i64_key(t[" + so + "], ti[" + si + "], x_bool(tb[" + sv + "]));")
+                }
+            } else {
+                let mutable exprs: [string] = []
+                exprs.push(stage1_codegen_slot_boxed(kinds, o))
+                exprs.push(stage1_codegen_slot_boxed(kinds, idx))
+                exprs.push(stage1_codegen_slot_boxed(kinds, v))
+                let arr = stage1_codegen_rooted_open(out, exprs)
+                stage1_codegen_line(out, "  x_index_set(" + arr + "[0], " + arr + "[1], " + arr + "[2]);")
+                stage1_codegen_rooted_close(out, exprs)
+            }
         }
         Stage1XirInstr.i_typed_index_get(payload: p) => {
             let d = p.dst
             let o = p.obj
             let idx = p.index
-            if stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, idx)) == 1 and stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, o)) == 0 then {
+            let si = string(idx)
+            let sd = string(d)
+            let so = string(o)
+            let i_is_int = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, idx)) == 1
+            let o_is_unknown = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, o)) == 0
+            if i_is_int and o_is_unknown then {
                 let dk = stage1_codegen_kind_at(kinds, d)
                 let kdc = stage1_codegen_kind_code(dk)
-                let mutable expr = ""
-                if kdc == 1 then {
-                    expr = "x_list_tget_int(t[" + string(o) + "], ti[" + string(idx) + "])"
-                } else if kdc == 2 then {
-                    expr = "x_list_tget_f64(t[" + string(o) + "], ti[" + string(idx) + "])"
-                } else if kdc == 4 then {
-                    expr = "x_list_tget_char(t[" + string(o) + "], ti[" + string(idx) + "])"
-                } else if kdc == 3 then {
-                    expr = "x_list_tget_bool(t[" + string(o) + "], ti[" + string(idx) + "])"
+                if kdc >= 1 and kdc <= 4 then {
+                    let mutable expected_kind = ""
+                    let mutable expr = ""
+                    let mutable slow_expr = ""
+                    let mutable store = ""
+                    if kdc == 1 then {
+                        expected_kind = "K_ILIST"
+                        expr = "((int64_t *)xlc_data_" + so + ")[(size_t)ti[" + si + "]]"
+                        slow_expr = "x_list_tget_int(t[" + so + "], ti[" + si + "])"
+                        store = "ti"
+                    } else if kdc == 2 then {
+                        expected_kind = "K_FLIST"
+                        expr = "((double *)xlc_data_" + so + ")[(size_t)ti[" + si + "]]"
+                        slow_expr = "x_list_tget_f64(t[" + so + "], ti[" + si + "])"
+                        store = "tf"
+                    } else if kdc == 4 then {
+                        expected_kind = "K_CLIST"
+                        expr = "((uint32_t *)xlc_data_" + so + ")[(size_t)ti[" + si + "]]"
+                        slow_expr = "x_list_tget_char(t[" + so + "], ti[" + si + "])"
+                        store = "tc"
+                    } else {
+                        expected_kind = "K_BLIST"
+                        expr = "(((uint8_t *)xlc_data_" + so + ")[(size_t)ti[" + si + "]] != 0)"
+                        slow_expr = "x_list_tget_bool(t[" + so + "], ti[" + si + "])"
+                        store = "tb"
+                    }
+                    if stage1_codegen_list_contains_int(st.list_slots, o) then {
+                        stage1_codegen_line(out, "  {{ if (__builtin_expect(xlc_p_" + so + " == NULL, 0)) {{ XVal xv_l = t[" + so + "]; if (xv_is_ptr(xv_l)) {{ XObj *lo = (XObj *)x_ptr_value(xv_l); if (X_KIND(lo) == " + expected_kind + ") {{ XList *ll = (XList *)lo; xlc_p_" + so + " = ll; xlc_len_" + so + " = ll->len; xlc_data_" + so + " = (void *)ll->items; }} }} }}")
+                        stage1_codegen_line(out, "    if (__builtin_expect(xlc_p_" + so + " != NULL && (uint64_t)ti[" + si + "] < (uint64_t)xlc_len_" + so + ", 1)) {{ " + store + "[" + sd + "] = " + expr + "; }} else {{ " + all_list_inv + " " + store + "[" + sd + "] = " + slow_expr + "; }} }}")
+                    } else {
+                        stage1_codegen_assign_value(out, kinds, d, dk, slow_expr)
+                    }
                 } else {
-                    expr = "x_list_get_i64(t[" + string(o) + "], ti[" + string(idx) + "])"
+                    let expr = "x_list_get_i64(t[" + so + "], ti[" + si + "])"
+                    stage1_codegen_assign_value(out, kinds, d, dk, expr)
+                    if all_list_inv != "" then {
+                        stage1_codegen_line(out, "  " + all_list_inv)
+                    }
                 }
-                stage1_codegen_assign_value(out, kinds, d, dk, expr)
             } else {
                 stage1_codegen_assign_xval(out, kinds, d, "x_index_get(" + stage1_codegen_slot_boxed(kinds, o) + ", " + stage1_codegen_slot_boxed(kinds, idx) + ")")
+                if all_list_inv != "" then {
+                    stage1_codegen_line(out, "  " + all_list_inv)
+                }
             }
         }
         Stage1XirInstr.i_typed_index_set(payload: p) => {
             let o = p.obj
             let idx = p.index
             let v = p.value
-            if stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, idx)) == 1 and stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, o)) == 0 then {
+            let so = string(o)
+            let si = string(idx)
+            let sv = string(v)
+            let i_is_int = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, idx)) == 1
+            let o_is_unknown = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, o)) == 0
+            if i_is_int and o_is_unknown then {
                 let vk = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, v))
-                if vk == 1 then {
-                    stage1_codegen_line(out, "  x_list_tset_int(t[" + string(o) + "], ti[" + string(idx) + "], ti[" + string(v) + "]);")
-                } else if vk == 2 then {
-                    stage1_codegen_line(out, "  x_list_tset_f64(t[" + string(o) + "], ti[" + string(idx) + "], tf[" + string(v) + "]);")
-                } else if vk == 4 then {
-                    stage1_codegen_line(out, "  x_list_tset_char(t[" + string(o) + "], ti[" + string(idx) + "], tc[" + string(v) + "]);")
-                } else if vk == 3 then {
-                    stage1_codegen_line(out, "  x_list_tset_bool(t[" + string(o) + "], ti[" + string(idx) + "], tb[" + string(v) + "]);")
+                if vk >= 1 and vk <= 4 then {
+                    let mutable expected_kind = ""
+                    let mutable expr = ""
+                    let mutable slow_expr = ""
+                    if vk == 1 then {
+                        expected_kind = "K_ILIST"
+                        expr = "((int64_t *)xlc_data_" + so + ")[(size_t)ti[" + si + "]] = ti[" + sv + "]"
+                        slow_expr = "x_list_tset_int(t[" + so + "], ti[" + si + "], ti[" + sv + "])"
+                    } else if vk == 2 then {
+                        expected_kind = "K_FLIST"
+                        expr = "((double *)xlc_data_" + so + ")[(size_t)ti[" + si + "]] = tf[" + sv + "]"
+                        slow_expr = "x_list_tset_f64(t[" + so + "], ti[" + si + "], tf[" + sv + "])"
+                    } else if vk == 4 then {
+                        expected_kind = "K_CLIST"
+                        expr = "((uint32_t *)xlc_data_" + so + ")[(size_t)ti[" + si + "]] = tc[" + sv + "]"
+                        slow_expr = "x_list_tset_char(t[" + so + "], ti[" + si + "], tc[" + sv + "])"
+                    } else {
+                        expected_kind = "K_BLIST"
+                        expr = "((uint8_t *)xlc_data_" + so + ")[(size_t)ti[" + si + "]] = (uint8_t)(tb[" + sv + "] ? 1 : 0)"
+                        slow_expr = "x_list_tset_bool(t[" + so + "], ti[" + si + "], tb[" + sv + "])"
+                    }
+                    if stage1_codegen_list_contains_int(st.list_slots, o) then {
+                        stage1_codegen_line(out, "  {{ if (__builtin_expect(xlc_p_" + so + " == NULL, 0)) {{ XVal xv_l = t[" + so + "]; if (xv_is_ptr(xv_l)) {{ XObj *lo = (XObj *)x_ptr_value(xv_l); if (X_KIND(lo) == " + expected_kind + ") {{ XList *ll = (XList *)lo; xlc_p_" + so + " = ll; xlc_len_" + so + " = ll->len; xlc_data_" + so + " = (void *)ll->items; }} }} }}")
+                        stage1_codegen_line(out, "    if (__builtin_expect(xlc_p_" + so + " != NULL && (uint64_t)ti[" + si + "] < (uint64_t)xlc_len_" + so + ", 1)) {{ " + expr + "; }} else {{ " + all_list_inv + " " + slow_expr + "; }} }}")
+                    } else {
+                        stage1_codegen_line(out, "  " + slow_expr + ";")
+                        if all_list_inv != "" then {
+                            stage1_codegen_line(out, "  " + all_list_inv)
+                        }
+                    }
                 } else {
-                    stage1_codegen_line(out, "  x_list_set_i64(t[" + string(o) + "], ti[" + string(idx) + "], " + stage1_codegen_slot_boxed(kinds, v) + ");")
+                    stage1_codegen_line(out, "  x_list_set_i64(t[" + so + "], ti[" + si + "], " + stage1_codegen_slot_boxed(kinds, v) + ");")
+                    if all_list_inv != "" then {
+                        stage1_codegen_line(out, "  " + all_list_inv)
+                    }
                 }
             } else {
                 stage1_codegen_line(out, "  x_index_set(" + stage1_codegen_slot_boxed(kinds, o) + ", " + stage1_codegen_slot_boxed(kinds, idx) + ", " + stage1_codegen_slot_boxed(kinds, v) + ");")
+                if all_list_inv != "" then {
+                    stage1_codegen_line(out, "  " + all_list_inv)
+                }
             }
         }
         Stage1XirInstr.i_typed_string_get(payload: p) => {
             let o = p.obj
             let idx = p.index
-            if stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, idx)) == 1 and stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, o)) == 0 then {
-                stage1_codegen_assign_xval(out, kinds, p.dst, "x_string_get_i64(t[" + string(o) + "], ti[" + string(idx) + "])")
-            } else {
-                stage1_codegen_assign_xval(out, kinds, p.dst, "x_index_get(" + stage1_codegen_slot_boxed(kinds, o) + ", " + stage1_codegen_slot_boxed(kinds, idx) + ")")
+            let d = p.dst
+            let so = string(o)
+            let si = string(idx)
+            let sd = string(d)
+            let i_is_int = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, idx)) == 1
+            let o_is_unknown = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, o)) == 0
+            let kdc = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, d))
+            let mutable handled_alias = false
+            when stage1_codegen_str_alias_find(st.str_alias, o) is {
+                Option.some(value: al) => {
+                    let n = al.text.length()
+                    let gi = string(al.index)
+                    if i_is_int and kdc == 4 then {
+                        stage1_codegen_line(out, "  {{ int64_t xsi_" + sd + " = ti[" + si + "]; if (__builtin_expect((uint64_t)xsi_" + sd + " < " + string(n) + "ULL, 1)) tc[" + sd + "] = (uint32_t)x_gconst_s_" + gi + "[xsi_" + sd + "]; else x_panic(\"string index is out of range\"); }}")
+                        handled_alias = true
+                    } else if i_is_int and kdc == 0 then {
+                        stage1_codegen_line(out, "  {{ int64_t xsi_" + sd + " = ti[" + si + "]; if (__builtin_expect((uint64_t)xsi_" + sd + " < " + string(n) + "ULL, 1)) t[" + sd + "] = x_char((uint32_t)x_gconst_s_" + gi + "[xsi_" + sd + "]); else x_panic(\"string index is out of range\"); }}")
+                        handled_alias = true
+                    }
+                }
+                Option.none => { }
+            }
+            if not handled_alias then {
+                if i_is_int and o_is_unknown and (kdc == 4 or kdc == 0) then {
+                    let mutable fast_store = ""
+                    let mutable slow_store = ""
+                    if kdc == 4 then {
+                        fast_store = "tc[" + sd + "] = (uint32_t)(uint8_t)xstrd_" + so + "[ti[" + si + "]];"
+                        slow_store = "tc[" + sd + "] = x_string_get_char_i64(xv_s, ti[" + si + "]);"
+                    } else {
+                        fast_store = "t[" + sd + "] = x_char((uint32_t)(uint8_t)xstrd_" + so + "[ti[" + si + "]]);"
+                        slow_store = "t[" + sd + "] = x_string_get_i64(xv_s, ti[" + si + "]);"
+                    }
+                    stage1_codegen_line(out, "  {{ XVal xv_s = t[" + so + "];")
+                    stage1_codegen_line(out, "    if (__builtin_expect(xv_s != xstrv_" + so + ", 0)) {{ xstrv_" + so + " = xv_s; xstrd_" + so + " = NULL; xstrl_" + so + " = 0; if (xv_is_ptr(xv_s)) {{ XObj *so = (XObj *)x_ptr_value(xv_s); if (X_KIND(so) == K_STRING) {{ XStr *ss = (XStr *)so; if (ss->ascii) {{ xstrd_" + so + " = ss->data; xstrl_" + so + " = ss->len; }} }} }} }}")
+                    stage1_codegen_line(out, "    if (__builtin_expect(xstrd_" + so + " != NULL && (uint64_t)ti[" + si + "] < (uint64_t)xstrl_" + so + ", 1)) {{ " + fast_store + " }} else {{ " + slow_store + " }} }}")
+                } else if i_is_int and o_is_unknown then {
+                    if kdc == 4 then {
+                        stage1_codegen_line(out, "  tc[" + sd + "] = x_string_get_char_i64(t[" + so + "], ti[" + si + "]);")
+                    } else {
+                        stage1_codegen_assign_xval(out, kinds, d, "x_string_get_i64(t[" + so + "], ti[" + si + "])")
+                    }
+                } else {
+                    stage1_codegen_assign_xval(out, kinds, d, "x_index_get(" + stage1_codegen_slot_boxed(kinds, o) + ", " + stage1_codegen_slot_boxed(kinds, idx) + ")")
+                }
             }
         }
         Stage1XirInstr.i_typed_list_length(payload: p) => {
             stage1_codegen_assign_value(out, kinds, p.dst, Stage1XirScalarKind.sk_int, "x_list_length_i64(" + stage1_codegen_slot_boxed(kinds, p.obj) + ")")
         }
         Stage1XirInstr.i_typed_builder_clear(payload: p) => {
-            stage1_codegen_line(out, "  x_builder_clear_fast(" + stage1_codegen_slot_boxed(kinds, p.obj) + ");")
-            stage1_codegen_assign_xval(out, kinds, p.dst, "XV_UNIT")
+            let o = p.obj
+            let d = p.dst
+            let so = string(o)
+            let o_is_unknown = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, o)) == 0
+            if o_is_unknown then {
+                stage1_codegen_line(out, "  {{ XVal xv_b = t[" + so + "]; if (__builtin_expect(xv_b != xbuildv_" + so + ", 0)) {{ xbuildv_" + so + " = xv_b; xbuildp_" + so + " = NULL; if (xv_is_ptr(xv_b)) {{ XObj *bo = (XObj *)x_ptr_value(xv_b); if (X_KIND(bo) == K_BUILDER) xbuildp_" + so + " = (XBuilder *)bo; }} }}")
+                stage1_codegen_line(out, "    if (__builtin_expect(xbuildp_" + so + " != NULL, 1)) {{ xbuildp_" + so + "->len = 0; if (xbuildp_" + so + "->data) xbuildp_" + so + "->data[0] = '\\0'; }} else {{ x_builder_clear_fast(xv_b); }} }}")
+            } else {
+                stage1_codegen_line(out, "  x_builder_clear_fast(" + stage1_codegen_slot_boxed(kinds, o) + ");")
+            }
+            if not stage1_codegen_list_contains_int(dead_after, d) then {
+                stage1_codegen_assign_xval(out, kinds, d, "XV_UNIT")
+            }
         }
         Stage1XirInstr.i_typed_builder_append_char(payload: p) => {
-            let obj_expr = stage1_codegen_slot_boxed(kinds, p.obj)
-            let vk = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, p.value))
+            let db = p.dst
+            let o = p.obj
+            let v = p.value
+            let so = string(o)
+            let sv = string(v)
+            let obj_expr = stage1_codegen_slot_boxed(kinds, o)
+            let vk = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, v))
+            let o_is_unknown = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, o)) == 0
             if vk == 4 then {
-                stage1_codegen_line(out, "  x_builder_append_char_fast(" + obj_expr + ", tc[" + string(p.value) + "]);")
-                stage1_codegen_assign_xval(out, kinds, p.dst, "XV_UNIT")
+                if o_is_unknown then {
+                    stage1_codegen_line(out, "  {{ XVal xv_b = t[" + so + "]; if (__builtin_expect(xv_b != xbuildv_" + so + ", 0)) {{ xbuildv_" + so + " = xv_b; xbuildp_" + so + " = NULL; if (xv_is_ptr(xv_b)) {{ XObj *bo = (XObj *)x_ptr_value(xv_b); if (X_KIND(bo) == K_BUILDER) xbuildp_" + so + " = (XBuilder *)bo; }} }}")
+                    stage1_codegen_line(out, "    if (__builtin_expect(xbuildp_" + so + " != NULL, 1)) {{ x_builder_append_code(xbuildp_" + so + ", tc[" + sv + "]); }} else {{ x_builder_append_char_slow(xv_b, tc[" + sv + "]); }} }}")
+                    if not stage1_codegen_list_contains_int(dead_after, db) then {
+                        stage1_codegen_assign_xval(out, kinds, db, "XV_UNIT")
+                    }
+                } else {
+                    stage1_codegen_line(out, "  x_builder_append_char_fast(" + obj_expr + ", tc[" + sv + "]);")
+                    if not stage1_codegen_list_contains_int(dead_after, db) then {
+                        stage1_codegen_assign_xval(out, kinds, db, "XV_UNIT")
+                    }
+                }
             } else if vk == 1 then {
-                stage1_codegen_line(out, "  x_builder_append_int_fast(" + obj_expr + ", ti[" + string(p.value) + "]);")
-                stage1_codegen_assign_xval(out, kinds, p.dst, "XV_UNIT")
+                if o_is_unknown then {
+                    stage1_codegen_line(out, "  {{ XVal xv_b = t[" + so + "]; if (__builtin_expect(xv_b != xbuildv_" + so + ", 0)) {{ xbuildv_" + so + " = xv_b; xbuildp_" + so + " = NULL; if (xv_is_ptr(xv_b)) {{ XObj *bo = (XObj *)x_ptr_value(xv_b); if (X_KIND(bo) == K_BUILDER) xbuildp_" + so + " = (XBuilder *)bo; }} }}")
+                    stage1_codegen_line(out, "    if (__builtin_expect(xbuildp_" + so + " != NULL && (uint64_t)ti[" + sv + "] < 128ULL, 1)) {{ x_builder_append_code(xbuildp_" + so + ", (uint32_t)ti[" + sv + "]); }} else {{ x_builder_append_int_fast(xv_b, ti[" + sv + "]); }} }}")
+                    if not stage1_codegen_list_contains_int(dead_after, db) then {
+                        stage1_codegen_assign_xval(out, kinds, db, "XV_UNIT")
+                    }
+                } else {
+                    stage1_codegen_line(out, "  x_builder_append_int_fast(" + obj_expr + ", ti[" + sv + "]);")
+                    if not stage1_codegen_list_contains_int(dead_after, db) then {
+                        stage1_codegen_assign_xval(out, kinds, db, "XV_UNIT")
+                    }
+                }
             } else {
                 let mutable exprs: [string] = []
-                exprs.push(stage1_codegen_slot_boxed(kinds, p.value))
+                exprs.push(stage1_codegen_slot_boxed(kinds, v))
                 let arr = stage1_codegen_rooted_open(out, exprs)
-                stage1_codegen_assign_xval(out, kinds, p.dst, "x_method_call_id(" + obj_expr + ", 8, 1, " + arr + ")")
+                stage1_codegen_assign_xval(out, kinds, db, "x_method_call_id(" + obj_expr + ", 8, 1, " + arr + ")")
                 stage1_codegen_rooted_close(out, exprs)
             }
         }
         Stage1XirInstr.i_typed_builder_to_string(payload: p) => {
-            stage1_codegen_assign_xval(out, kinds, p.dst, "x_builder_to_string_fast(" + stage1_codegen_slot_boxed(kinds, p.obj) + ")")
+            let o = p.obj
+            let d = p.dst
+            let so = string(o)
+            let sd = string(d)
+            let o_is_unknown = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, o)) == 0
+            let d_is_unknown = stage1_codegen_kind_code(stage1_codegen_kind_at(kinds, d)) == 0
+            if o_is_unknown and d_is_unknown then {
+                stage1_codegen_line(out, "  {{ XVal xv_b = t[" + so + "]; if (__builtin_expect(xv_b != xbuildv_" + so + ", 0)) {{ xbuildv_" + so + " = xv_b; xbuildp_" + so + " = NULL; if (xv_is_ptr(xv_b)) {{ XObj *bo = (XObj *)x_ptr_value(xv_b); if (X_KIND(bo) == K_BUILDER) xbuildp_" + so + " = (XBuilder *)bo; }} }}")
+                stage1_codegen_line(out, "    if (__builtin_expect(xbuildp_" + so + " != NULL, 1)) {{ t[" + sd + "] = x_make_string(xbuildp_" + so + "->data ? xbuildp_" + so + "->data : \"\", xbuildp_" + so + "->len); }} else {{ t[" + sd + "] = x_builder_to_string_fast(xv_b); }} }}")
+            } else {
+                stage1_codegen_assign_xval(out, kinds, d, "x_builder_to_string_fast(" + stage1_codegen_slot_boxed(kinds, o) + ")")
+            }
         }
         Stage1XirInstr.i_slice_get(payload: p) => {
             let mutable exprs: [string] = []
@@ -41094,16 +43550,51 @@ function stage1_codegen_emit_instr(mutable st: Stage1CodegenState, mutable out: 
             let gk = stage1_codegen_global_kind_at(st.global_kinds, gi)
             let gkc = stage1_codegen_kind_code(gk)
             let sgi = string(gi)
-            if gkc == 1 then {
-                stage1_codegen_assign_value(out, kinds, p.dst, Stage1XirScalarKind.sk_int, "x_user_gint[" + sgi + "]")
-            } else if gkc == 2 then {
-                stage1_codegen_assign_value(out, kinds, p.dst, Stage1XirScalarKind.sk_float, "x_user_gfloat[" + sgi + "]")
-            } else if gkc == 3 then {
-                stage1_codegen_assign_value(out, kinds, p.dst, Stage1XirScalarKind.sk_bool, "x_user_gbool[" + sgi + "]")
-            } else if gkc == 4 then {
-                stage1_codegen_assign_value(out, kinds, p.dst, Stage1XirScalarKind.sk_char, "x_user_gchar[" + sgi + "]")
-            } else {
-                stage1_codegen_assign_xval(out, kinds, p.dst, "x_user_globals[" + sgi + "]")
+            let mutable sa = stage1_codegen_str_alias_remove(st.str_alias, p.dst)
+            when stage1_codegen_find_const_string(st.const_string_globals, p.name) is {
+                Option.some(value: cs) => {
+                    sa = stage1_codegen_str_alias_put(sa, Stage1CodegenStrAlias(slot: p.dst, index: cs.index, text: cs.text))
+                }
+                Option.none => { }
+            }
+            st.str_alias = sa
+            let mutable handled = false
+            when stage1_codegen_find_global_const(st.const_globals, gi) is {
+                Option.some(value: gc) => {
+                    when gc.value is {
+                        Stage1CodegenConstScalar.cs_int(value: _iv) => {
+                            stage1_codegen_assign_value(out, kinds, p.dst, Stage1XirScalarKind.sk_int, "x_gconst_i_" + sgi)
+                            handled = true
+                        }
+                        Stage1CodegenConstScalar.cs_float(bits: _fb) => {
+                            stage1_codegen_assign_value(out, kinds, p.dst, Stage1XirScalarKind.sk_float, "x_double_value(x_gconst_f_" + sgi + ")")
+                            handled = true
+                        }
+                        Stage1CodegenConstScalar.cs_bool(value: _bv) => {
+                            stage1_codegen_assign_value(out, kinds, p.dst, Stage1XirScalarKind.sk_bool, "x_gconst_b_" + sgi)
+                            handled = true
+                        }
+                        Stage1CodegenConstScalar.cs_char(value: _cv) => {
+                            stage1_codegen_assign_value(out, kinds, p.dst, Stage1XirScalarKind.sk_char, "x_gconst_c_" + sgi)
+                            handled = true
+                        }
+                        _ => { }
+                    }
+                }
+                Option.none => { }
+            }
+            if not handled then {
+                if gkc == 1 then {
+                    stage1_codegen_assign_value(out, kinds, p.dst, Stage1XirScalarKind.sk_int, "x_user_gint[" + sgi + "]")
+                } else if gkc == 2 then {
+                    stage1_codegen_assign_value(out, kinds, p.dst, Stage1XirScalarKind.sk_float, "x_user_gfloat[" + sgi + "]")
+                } else if gkc == 3 then {
+                    stage1_codegen_assign_value(out, kinds, p.dst, Stage1XirScalarKind.sk_bool, "x_user_gbool[" + sgi + "]")
+                } else if gkc == 4 then {
+                    stage1_codegen_assign_value(out, kinds, p.dst, Stage1XirScalarKind.sk_char, "x_user_gchar[" + sgi + "]")
+                } else {
+                    stage1_codegen_assign_xval(out, kinds, p.dst, "x_user_globals[" + sgi + "]")
+                }
             }
         }
         Stage1XirInstr.i_set_global(payload: p) => {
@@ -41266,7 +43757,9 @@ function stage1_codegen_emit_instr(mutable st: Stage1CodegenState, mutable out: 
             stage1_codegen_assign_xval(out, kinds, dst, "x_get_throw()")
         }
         Stage1XirInstr.i_jump_if_throw(label: label) => {
-            stage1_codegen_line(out, "  if (x_has_throw()) goto L" + string(label) + ";")
+            if st.program_may_throw then {
+                stage1_codegen_line(out, "  if (x_has_throw()) goto L" + string(label) + ";")
+            }
         }
         Stage1XirInstr.i_throw(src: src) => {
             let mutable restore = ""
@@ -41296,11 +43789,9 @@ function stage1_codegen_emit_instr(mutable st: Stage1CodegenState, mutable out: 
         }
     }
     if field_slots.count > 0 then {
-        let ud = stage1_codegen_uses_defs(instr)
-        let defs = ud.defs
         let mutable i = 0
-        while i < defs.length() {
-            let slot = defs[i]
+        while i < xdefs.length() {
+            let slot = xdefs[i]
             when stage1_codegen_cached_tid(field_slots, slot) is {
                 Option.some(value: _tid) => {
                     stage1_codegen_line(out, "  xrc_" + string(slot) + " = NULL;")
@@ -41308,6 +43799,24 @@ function stage1_codegen_emit_instr(mutable st: Stage1CodegenState, mutable out: 
                 Option.none => { }
             }
             i += 1
+        }
+    }
+    if st.list_slots.length() > 0 then {
+        let mutable inv_parts: [string] = []
+        let mutable i = 0
+        while i < xdefs.length() {
+            let slot = xdefs[i]
+            if stage1_codegen_list_contains_int(st.list_slots, slot) then {
+                inv_parts.push("xlc_p_" + string(slot) + " = NULL;")
+            }
+            i += 1
+        }
+        let inv_defs = stage1_codegen_join_strings(inv_parts, " ")
+        if inv_defs != "" then {
+            stage1_codegen_line(out, "  " + inv_defs)
+        }
+        if stage1_codegen_instr_invalidates_lists(instr, st.mutators) then {
+            stage1_codegen_line(out, "  " + all_list_inv)
         }
     }
     let mutable di = 0
@@ -41352,7 +43861,18 @@ function stage1_codegen_emit_program(prog: Stage1XirProgram) -> string {
         }
         stage1_codegen_line(out, "")
     }
-    let mutable st = Stage1CodegenState(functions: prog.functions, globals: prog.globals, global_kinds: prog.global_kinds, lit_counter: 0)
+    let analysis = stage1_codegen_analyze_program(prog)
+    let mutable st = Stage1CodegenState(
+        functions: prog.functions,
+        globals: prog.globals,
+        global_kinds: prog.global_kinds,
+        lit_counter: 0,
+        const_globals: analysis.const_globals,
+        const_string_globals: analysis.const_string_globals,
+        program_may_throw: analysis.program_may_throw,
+        str_alias: [],
+        list_slots: [],
+        mutators: stage1_codegen_compute_mutators(prog))
     let nglobals = prog.globals.length()
     let mutable nglobals_max = nglobals
     if nglobals_max < 1 then {
@@ -41364,6 +43884,51 @@ function stage1_codegen_emit_program(prog: Stage1XirProgram) -> string {
         stage1_codegen_line(out, "static double x_user_gfloat[" + string(nglobals) + "];")
         stage1_codegen_line(out, "static bool x_user_gbool[" + string(nglobals) + "];")
         stage1_codegen_line(out, "static uint32_t x_user_gchar[" + string(nglobals) + "];")
+    }
+    let mutable cgi = 0
+    while cgi < prog.globals.length() {
+        when stage1_codegen_find_global_const(analysis.const_globals, cgi) is {
+            Option.some(value: gc) => {
+                let sgi = string(cgi)
+                when gc.value is {
+                    Stage1CodegenConstScalar.cs_int(value: iv) => {
+                        stage1_codegen_line(out, "static const int64_t x_gconst_i_" + sgi + " = " + stage1_codegen_c_int64(iv) + ";")
+                    }
+                    Stage1CodegenConstScalar.cs_float(bits: fb) => {
+                        stage1_codegen_line(out, "static const uint64_t x_gconst_f_" + sgi + " = UINT64_C(0x" + stage1_codegen_int64_hex(fb) + ");")
+                    }
+                    Stage1CodegenConstScalar.cs_bool(value: bv) => {
+                        stage1_codegen_line(out, "static const bool x_gconst_b_" + sgi + " = " + stage1_codegen_bool_text(bv) + ";")
+                    }
+                    Stage1CodegenConstScalar.cs_char(value: cv) => {
+                        stage1_codegen_line(out, "static const uint32_t x_gconst_c_" + sgi + " = " + string(cv) + "U;")
+                    }
+                    Stage1CodegenConstScalar.cs_str(text: txt) => {
+                        let data = bytes.from_string(txt)
+                        let n = bytes.length(data)
+                        if n == 0 then {
+                            stage1_codegen_line(out, "static const unsigned char x_gconst_s_" + sgi + "[1] = {{0}};")
+                        } else {
+                            let hex = "0123456789abcdef"
+                            let mutable bs = new_string_builder()
+                            let mutable bi = 0
+                            while bi < n {
+                                if bi > 0 then { bs.append_char(',') }
+                                bs.append("0x")
+                                let byte_value = stage1_codegen_byte_at(data, bi)
+                                bs.append_char(hex[(byte_value >> 4) & 15])
+                                bs.append_char(hex[byte_value & 15])
+                                bi += 1
+                            }
+                            stage1_codegen_line(out, "static const unsigned char x_gconst_s_" + sgi + "[" + string(n) + "] = {{ " + bs.to_string() + " }};")
+                        }
+                    }
+                    _ => { }
+                }
+            }
+            Option.none => { }
+        }
+        cgi += 1
     }
     stage1_codegen_line(out, "")
     // prototypes
@@ -41383,7 +43948,7 @@ function stage1_codegen_emit_program(prog: Stage1XirProgram) -> string {
         if f.xnaked then {
             stage1_codegen_line(out, "static __attribute__((naked,noinline)) " + stage1_codegen_c_type_of_kind(f.xret_kind) + " x_fn_" + string(i) + "(" + params + ");")
         } else {
-            stage1_codegen_line(out, "static __attribute__((noinline)) " + stage1_codegen_c_type_of_kind(f.xret_kind) + " x_fn_" + string(i) + "(" + params + ");")
+            stage1_codegen_line(out, "static " + stage1_codegen_c_type_of_kind(f.xret_kind) + " x_fn_" + string(i) + "(" + params + ");")
         }
         i += 1
     }
@@ -41437,6 +44002,9 @@ function stage1_codegen_emit_program(prog: Stage1XirProgram) -> string {
         init_kinds.push(Stage1XirScalarKind.sk_unknown)
         k += 1
     }
+    stage1_codegen_emit_cache_decls(out, init_kinds, prog.init_body, st.mutators)
+    st.str_alias = []
+    st.list_slots = stage1_codegen_list_cache_slots_for(init_kinds, prog.init_body, st.mutators)
     let mutable init_field_slots = stage1_codegen_field_table_new()
     i = 0
     while i < prog.init_body.length() {
@@ -41491,7 +44059,7 @@ function stage1_codegen_emit_program(prog: Stage1XirProgram) -> string {
                 }
                 j += 1
             }
-            stage1_codegen_line(out, "static __attribute__((noinline)) " + stage1_codegen_c_type_of_kind(f.xret_kind) + " x_fn_" + string(i) + "(" + params + ") {{")
+            stage1_codegen_line(out, "static " + stage1_codegen_c_type_of_kind(f.xret_kind) + " x_fn_" + string(i) + "(" + params + ") {{")
             stage1_codegen_line(out, "  int64_t ti[" + string(n) + "]; double tf[" + string(n) + "]; bool tb[" + string(n) + "]; uint32_t tc[" + string(n) + "];")
             if has_boxed then {
                 stage1_codegen_line(out, "  XVal t[" + string(n) + "] = {{0}};")
@@ -41513,6 +44081,9 @@ function stage1_codegen_emit_program(prog: Stage1XirProgram) -> string {
                 }
                 b += 1
             }
+            stage1_codegen_emit_cache_decls(out, f.xslot_kinds, f.xbody, st.mutators)
+            st.str_alias = []
+            st.list_slots = stage1_codegen_list_cache_slots_for(f.xslot_kinds, f.xbody, st.mutators)
             j = 0
             while j < f.xparams.length() {
                 let slot = f.xparams[j]
@@ -41588,7 +44159,9 @@ function stage1_codegen_emit_program(prog: Stage1XirProgram) -> string {
     stage1_codegen_line(out, "  x_register_globals(x_user_globals, " + string(nglobals) + ");")
     stage1_codegen_line(out, "  x_init_program();")
     stage1_codegen_line(out, "  (void)" + main_cname + "();")
-    stage1_codegen_line(out, "  if (x_has_throw()) x_unhandled_throw();")
+    if st.program_may_throw then {
+        stage1_codegen_line(out, "  if (x_has_throw()) x_unhandled_throw();")
+    }
     stage1_codegen_line(out, "  fflush(stdout);")
     stage1_codegen_line(out, "  x_rt_stop_main();")
     stage1_codegen_line(out, "  return 0;")
@@ -41679,14 +44252,14 @@ function codegen_test_meta_program() -> Stage1XirProgram {
 }
 
 function codegen_test_runtime_payload() {
-    testing.equal(STAGE1_RUNTIME_C.length(), 810221, "runtime payload length")
+    testing.equal(STAGE1_RUNTIME_C.length(), 836647, "runtime payload length")
     testing.equal(STAGE1_UNICODE_DATA.length(), 253520, "unicode payload length")
-    testing.equal(codegen_test_djb2(STAGE1_RUNTIME_C), 1410984061, "runtime payload hash")
+    testing.equal(codegen_test_djb2(STAGE1_RUNTIME_C), 2048595896, "runtime payload hash")
     testing.equal(codegen_test_djb2(STAGE1_UNICODE_DATA), 1413362468, "unicode payload hash")
     testing.equal(STAGE1_RUNTIME_C[from 0 until 30], "\n/* X language runtime (C23). ", "runtime payload start")
     testing.equal(STAGE1_UNICODE_DATA[from 0 until 30], "\n/* Unicode 16.0.0 tables (gen", "unicode payload start")
     // A backtick-containing C message crosses one of the X split pieces.
-    testing.equal(STAGE1_RUNTIME_C[from 30950 until 30980], "ptr(closure_v)) x_panic(\"`conc", "runtime backtick split piece")
+    testing.equal(STAGE1_RUNTIME_C[from 31694 until 31724], "ptr(closure_v)) x_panic(\"`conc", "runtime backtick split piece")
 }
 
 function codegen_test_metadata() {
@@ -41721,7 +44294,7 @@ const int x_ntype_descs = 0;
 
 static XVal x_user_globals[1];
 
-static __attribute__((noinline)) XVal x_fn_0(void);
+static XVal x_fn_0(void);
 
 static XVal x_wrap_0(XVal *xcap, int x_nargs, const XVal *x_args);
 static const XClosureDesc x_desc_0 = { x_wrap_0, 0, 0, NULL };
@@ -41732,7 +44305,7 @@ static void x_init_program(void) {
   x_frames = fr.prev;
 }
 
-static __attribute__((noinline)) XVal x_fn_0(void) {
+static XVal x_fn_0(void) {
   int64_t ti[1]; double tf[1]; bool tb[1]; uint32_t tc[1];
   ti[0] = INT64_C(1);
   return x_int(ti[0]);
@@ -41755,7 +44328,6 @@ int main(int argc, char **argv) {
   x_register_globals(x_user_globals, 0);
   x_init_program();
   (void)x_fn_0();
-  if (x_has_throw()) x_unhandled_throw();
   fflush(stdout);
   x_rt_stop_main();
   return 0;
@@ -41763,7 +44335,7 @@ int main(int argc, char **argv) {
 `
     let expected = prefix + expected_suffix
     testing.equal(c, expected, "simple program exact C output")
-    testing.equal(c.length(), 1065064, "simple program C length")
+    testing.equal(c.length(), 1091396, "simple program C length")
     testing.equal(stage1_codegen_emit_program(prog), c, "emit_program deterministic")
 }
 

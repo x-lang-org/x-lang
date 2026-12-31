@@ -398,7 +398,7 @@ function bstr_select_nth_unstable(items: [integer], index: integer) -> (integer,
 function bstr_shift_left<T>(mutable items: [T], mid: integer) {
     let size = items.length()
     if mid < 0 or mid > size then {
-        _runtime_fail("bstr.shift_left: mid out of range")
+        errors.panic("bstr.shift_left: mid out of range")
     }
     let mutable index = 0
     while index < size - mid {
@@ -410,7 +410,7 @@ function bstr_shift_left<T>(mutable items: [T], mid: integer) {
 function bstr_shift_right<T>(mutable items: [T], mid: integer) {
     let size = items.length()
     if mid < 0 or mid > size then {
-        _runtime_fail("bstr.shift_right: mid out of range")
+        errors.panic("bstr.shift_right: mid out of range")
     }
     let mutable index = size - 1
     while index >= mid {
@@ -462,7 +462,7 @@ function bstr_ascii_char_at(data: Bytes, index: integer) -> Option<integer> {
 
 function bstr_string_insert(text: string, index: integer, ch: character) -> string {
     let size = text.length()
-    if index < 0 or index > size then { _runtime_fail("bstr.string_insert: index out of range") }
+    if index < 0 or index > size then { errors.panic("bstr.string_insert: index out of range") }
     let mutable out = new_string_builder()
     let mutable i = 0
     while i < size {
@@ -476,7 +476,7 @@ function bstr_string_insert(text: string, index: integer, ch: character) -> stri
 
 function bstr_string_insert_str(text: string, index: integer, insert: string) -> string {
     let size = text.length()
-    if index < 0 or index > size then { _runtime_fail("bstr.string_insert_str: index out of range") }
+    if index < 0 or index > size then { errors.panic("bstr.string_insert_str: index out of range") }
     let mutable out = new_string_builder()
     out.append(bstr_slice_chars(text, 0, index))
     out.append(insert)
@@ -494,7 +494,7 @@ function bstr_string_pop(text: string) -> (string, Option<character>) {
 
 function bstr_string_remove(text: string, index: integer) -> (string, character) {
     let size = text.length()
-    if index < 0 or index >= size then { _runtime_fail("bstr.string_remove: index out of range") }
+    if index < 0 or index >= size then { errors.panic("bstr.string_remove: index out of range") }
     let mutable out = new_string_builder()
     let mutable i = 0
     while i < size {
@@ -511,7 +511,7 @@ function bstr_string_remove_matches(text: string, pattern: string) -> string {
 function bstr_string_replace_range(text: string, start: integer, end: integer, replacement: string) -> string {
     let size = text.length()
     if start < 0 or end < start or end > size then {
-        _runtime_fail("bstr.string_replace_range: range out of bounds")
+        errors.panic("bstr.string_replace_range: range out of bounds")
     }
     let mutable out = new_string_builder()
     out.append(bstr_slice_chars(text, 0, start))
@@ -534,7 +534,7 @@ function bstr_string_retain(text: string, predicate: function(character) -> bool
 function bstr_string_drain(text: string, start: integer, end: integer) -> (string, string) {
     let size = text.length()
     if start < 0 or end < start or end > size then {
-        _runtime_fail("bstr.string_drain: range out of bounds")
+        errors.panic("bstr.string_drain: range out of bounds")
     }
     return (bstr_slice_chars(text, 0, start) + bstr_slice_chars(text, end, size), bstr_slice_chars(text, start, end))
 }
@@ -618,7 +618,7 @@ function bstr_pop_byte_if(data: Bytes, predicate: function(integer) -> boolean) 
 
 function bstr_insert_byte(data: Bytes, index: integer, value: integer) {
     let size = bytes.length(data)
-    if index < 0 or index > size then { _runtime_fail("bstr.insert_byte: index out of range") }
+    if index < 0 or index > size then { errors.panic("bstr.insert_byte: index out of range") }
     let prefix = bytes.slice(data, 0, index)
     let suffix = bytes.slice(data, index, size)
     bytes.clear(data)
@@ -641,7 +641,7 @@ function bstr_remove_byte(data: Bytes, index: integer) -> Option<integer> {
 
 function bstr_resize_bytes(data: Bytes, length: integer, value: integer) {
     let size = bytes.length(data)
-    if length < 0 then { _runtime_fail("bstr.resize_bytes: negative length") }
+    if length < 0 then { errors.panic("bstr.resize_bytes: negative length") }
     if length < size then {
         bytes.truncate(data, length)
     } else if length > size then {
@@ -656,7 +656,7 @@ function bstr_resize_bytes(data: Bytes, length: integer, value: integer) {
 function bstr_extend_from_within(data: Bytes, start: integer, end: integer) {
     let size = bytes.length(data)
     if start < 0 or end < start or end > size then {
-        _runtime_fail("bstr.extend_from_within: range out of bounds")
+        errors.panic("bstr.extend_from_within: range out of bounds")
     }
     bytes.append_bytes(data, bytes.slice(data, start, end))
 }
@@ -664,7 +664,7 @@ function bstr_extend_from_within(data: Bytes, start: integer, end: integer) {
 function bstr_drain_bytes(data: Bytes, start: integer, end: integer) -> Bytes {
     let size = bytes.length(data)
     if start < 0 or end < start or end > size then {
-        _runtime_fail("bstr.drain_bytes: range out of bounds")
+        errors.panic("bstr.drain_bytes: range out of bounds")
     }
     let removed = bytes.slice(data, start, end)
     let prefix = bytes.slice(data, 0, start)
@@ -695,7 +695,7 @@ function bstr_retain_bytes(data: Bytes, predicate: function(integer) -> boolean)
 
 function bstr_split_off_bytes(data: Bytes, at: integer) -> Bytes {
     let size = bytes.length(data)
-    if at < 0 or at > size then { _runtime_fail("bstr.split_off_bytes: index out of range") }
+    if at < 0 or at > size then { errors.panic("bstr.split_off_bytes: index out of range") }
     let tail = bytes.slice(data, at, size)
     bytes.truncate(data, at)
     return tail
@@ -725,7 +725,7 @@ function bstr_rsplitn_bytes(data: Bytes, separator: Bytes, count: integer) -> [B
 
 function bstr_split_at_bytes(data: Bytes, at: integer) -> (Bytes, Bytes) {
     let size = bytes.length(data)
-    if at < 0 or at > size then { _runtime_fail("bstr.split_at_bytes: index out of range") }
+    if at < 0 or at > size then { errors.panic("bstr.split_at_bytes: index out of range") }
     return (bytes.slice(data, 0, at), bytes.slice(data, at, size))
 }
 

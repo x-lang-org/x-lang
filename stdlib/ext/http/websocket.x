@@ -262,9 +262,9 @@ function websocket_mask_bytes(payload: Bytes, mask: Bytes) -> Bytes {
         let mutable m = 0
         let idx = i % 4
         if idx < mlen then {
-            m = _runtime_bytes_get(mask, idx) & 255
+            m = bytes.at(mask, idx) & 255
         }
-        bytes.append(out, (_runtime_bytes_get(payload, i) & 255) ^ m)
+        bytes.append(out, (bytes.at(payload, i) & 255) ^ m)
         i += 1
     }
     return out
@@ -316,8 +316,8 @@ function websocket_encode_close_frame(code: integer, reason: string, mask: Bytes
 function websocket_parse_frame(data: Bytes, expect_masked: boolean) -> Result<(WsFrame, integer), Error> {
     let total = bytes.length(data)
     if total < 2 then { return Result.ok(value: (WsFrame(fin: false, opcode: 0, masked: false, mask: bytes.new(), payload: bytes.new()), 0)) }
-    let b0 = _runtime_bytes_get(data, 0) & 255
-    let b1 = _runtime_bytes_get(data, 1) & 255
+    let b0 = bytes.at(data, 0) & 255
+    let b1 = bytes.at(data, 1) & 255
     if (b0 & 112) != 0 then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "websocket: reserved bits set"))
     }
@@ -340,17 +340,17 @@ function websocket_parse_frame(data: Bytes, expect_masked: boolean) -> Result<(W
     let mutable pos = 2
     if length == 126 then {
         if total < pos + 2 then { return Result.ok(value: (WsFrame(fin: false, opcode: 0, masked: false, mask: bytes.new(), payload: bytes.new()), 0)) }
-        length = ((_runtime_bytes_get(data, pos) & 255) << 8) | (_runtime_bytes_get(data, pos + 1) & 255)
+        length = ((bytes.at(data, pos) & 255) << 8) | (bytes.at(data, pos + 1) & 255)
         pos += 2
     } else if length == 127 then {
         if total < pos + 8 then { return Result.ok(value: (WsFrame(fin: false, opcode: 0, masked: false, mask: bytes.new(), payload: bytes.new()), 0)) }
-        if (_runtime_bytes_get(data, pos) & 128) != 0 then {
+        if (bytes.at(data, pos) & 128) != 0 then {
             return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "websocket: frame length exceeds supported range"))
         }
         length = 0
         let mutable k = 0
         while k < 8 {
-            length = (length << 8) | (_runtime_bytes_get(data, pos + k) & 255)
+            length = (length << 8) | (bytes.at(data, pos + k) & 255)
             k += 1
         }
         pos += 8
@@ -651,7 +651,7 @@ function websocket_conn_read(conn: WsConn, max_bytes: integer = 1048576) -> Resu
                     let mutable code = 1005
                     let mutable reason = ""
                     if bytes.length(frame.payload) >= 2 then {
-                        code = ((_runtime_bytes_get(frame.payload, 0) & 255) << 8) | (_runtime_bytes_get(frame.payload, 1) & 255)
+                        code = ((bytes.at(frame.payload, 0) & 255) << 8) | (bytes.at(frame.payload, 1) & 255)
                         if bytes.length(frame.payload) > 2 then {
                             when bytes.to_string(bytes.slice(frame.payload, 2, bytes.length(frame.payload))) is {
                                 Result.ok(value: text) => { reason = text }

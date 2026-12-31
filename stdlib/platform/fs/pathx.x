@@ -105,20 +105,23 @@ function pathx_has_trailing_sep(path: string) -> boolean {
     return pathx_is_sep(path[n - 1])
 }
 
-function pathx_push_trailing_sep(path: string) -> string {
-    if path == "" then { return "" }
-    if pathx_has_trailing_sep(path) then { return path }
-    return path + "/"
+// Trailing-separator helpers use the portable '/' separator on every
+// platform (the documented pathx contract; pathx_is_sep still recognizes
+// both '/' and '\\' on input).
+function pathx_push_trailing_sep(value: string) -> string {
+    if value == "" then { return "" }
+    if pathx_has_trailing_sep(value) then { return value }
+    return value + "/"
 }
 
-function pathx_pop_trailing_sep(path: string) -> string {
-    let n = path.length()
-    if n == 0 then { return path }
-    if pathx_has_trailing_sep(path) then {
+function pathx_pop_trailing_sep(value: string) -> string {
+    let n = value.length()
+    if n == 0 then { return value }
+    if pathx_has_trailing_sep(value) then {
         if n == 1 then { return "/" }
-        return path[from 0 until n - 1]
+        return value[from 0 until n - 1]
     }
-    return path
+    return value
 }
 
 function pathx_set_trailing_sep(path: string, trailing: boolean) -> string {

@@ -3,7 +3,9 @@
 // Callback-driven capability records implementing hash.Hash / Hash32 /
 // Hash64 / XOF / Cloner over the streaming hash state (FNV-1a 64 by default,
 // 32-bit truncated for Hash32).  Each state accumulates bytes and produces the
-// standard Sum / Sum32 / Sum64 results and writes into a caller buffer.
+// standard Sum / Sum32 / Sum64 results and writes into a caller buffer; XOF
+// reads extend beyond 8 bytes by hashing data with a little-endian block
+// counter (block 0 remains the plain FNV-1a 64 digest).
 
 module hashif
 
@@ -122,16 +124,37 @@ function hashif_xof_write(mutable state: XofState, data: Bytes) -> Result<intege
     bytes.append_bytes(state.data, data)
     return Result.ok(value: bytes.length(data))
 }
+
+// Block 0 is the FNV-1a 64 digest of the written data (preserving the
+// historical 8-byte output); later blocks re-hash the data with an appended
+// little-endian block counter so XOF reads can extend to any length.
+function hashif_xof_block(state: XofState, block_index: integer) -> integer {
+    if block_index == 0 then { return hash_fnv1a_64_value(state.data) }
+    let combined = bytes.copy(state.data)
+    let mutable value = block_index
+    let mutable index = 0
+    while index < 8 {
+        bytes.append(combined, value & 255)
+        value = value >> 8
+        index += 1
+    }
+    return hash_fnv1a_64_value(combined)
+}
+
 function hashif_xof_read(mutable state: XofState, out: Bytes) -> Result<integer, Error> {
-    let digest = hash_fnv1a_64_value(state.data)
-    let mutable count = bytes.length(out)
-    if count > 8 then { count = 8 }
-    let mutable offset = state.read_pos % 8
-    if offset < 0 then { offset += 8 }
+    let count = bytes.length(out)
     let mutable i = 0
+    let mutable current_block = -1
+    let mutable digest = 0
     while i < count {
-        let stream_pos = (offset + i) % 8
-        _runtime_bytes_set(out, i, (digest >> (8 * stream_pos)) & 255)
+        let stream_pos = state.read_pos + i
+        let block = stream_pos / 8
+        let offset = stream_pos % 8
+        if block != current_block then {
+            current_block = block
+            digest = hashif_xof_block(state, block)
+        }
+        bytes.set(out, i, (digest >> (8 * offset)) & 255)
         i += 1
     }
     state.read_pos += count

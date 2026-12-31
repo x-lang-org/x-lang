@@ -13,7 +13,7 @@ constant HASHX_DEFAULT_SEED = 0xc70f6907
 constant HASHX_MASK32 = 0xffffffff
 
 function hashx_byte(data: Bytes, offset: integer) -> integer {
-    return _runtime_bytes_get(data, offset)
+    return bytes.at(data, offset)
 }
 
 function hashx_load_le32(data: Bytes, offset: integer) -> integer {

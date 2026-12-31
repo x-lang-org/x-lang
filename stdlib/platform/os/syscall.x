@@ -1491,7 +1491,7 @@ function syscall_string_to_utf16(text: string) -> [integer] {
     let converted = syscall_utf16_from_string(text)
     when converted is {
         Result.ok(value: units) => { return units }
-        Result.error(problem: e) => { _runtime_fail(e.message) }
+        Result.error(problem: e) => { errors.panic(e.message) }
     }
 }
 
@@ -1550,7 +1550,7 @@ function syscall_must_load_dll(name: string) -> DLL {
     let loaded = syscall_load_dll(name)
     when loaded is {
         Result.ok(value: dll) => { return dll }
-        Result.error(problem: e) => { _runtime_fail(e.message) }
+        Result.error(problem: e) => { errors.panic(e.message) }
     }
 }
 
@@ -1568,7 +1568,7 @@ function syscall_dll_must_find_proc(dll: DLL, name: string) -> Proc {
     let found = syscall_dll_find_proc(dll, name)
     when found is {
         Result.ok(value: proc) => { return proc }
-        Result.error(problem: e) => { _runtime_fail(e.message) }
+        Result.error(problem: e) => { errors.panic(e.message) }
     }
 }
 
@@ -1580,7 +1580,7 @@ function syscall_proc_addr(proc: Proc) -> integer {
     let found = syscall_get_proc_address(proc.dll, proc.name)
     when found is {
         Result.ok(value: address) => { return address }
-        Result.error(problem: e) => { _runtime_fail(e.message) }
+        Result.error(problem: e) => { errors.panic(e.message) }
     }
 }
 
@@ -1615,7 +1615,7 @@ function syscall_lazy_dll_handle(mutable dll: LazyDLL) -> integer {
     let loaded = syscall_lazy_dll_load(dll)
     when loaded is {
         Result.ok(value: _) => { return dll.handle }
-        Result.error(problem: e) => { _runtime_fail(e.message) }
+        Result.error(problem: e) => { errors.panic(e.message) }
     }
 }
 
@@ -1658,7 +1658,7 @@ function syscall_lazy_proc_addr(mutable proc: LazyProc) -> integer {
     let found = syscall_lazy_proc_find(proc)
     when found is {
         Result.ok(value: _) => { return proc.address }
-        Result.error(problem: e) => { _runtime_fail(e.message) }
+        Result.error(problem: e) => { errors.panic(e.message) }
     }
 }
 

@@ -3,7 +3,8 @@
 // Numbers keep their original decimal text so precision is not lost through a
 // float conversion.  Duplicate object keys are rejected.  Parsing never
 // accepts comments, trailing commas, leading zeros, NaN/Infinity or lone
-// surrogates.  Serialization emits compact or two-space pretty output.
+// surrogates.  Serialization emits compact or two-space pretty output and
+// escapes <, >, &, U+2028 and U+2029 like Go's encoding/json default.
 
 module json
 
@@ -401,7 +402,7 @@ function json_hex_code(value: integer) -> character {
     return (97 + value - 10) as character
 }
 
-function json_write_string(text: string, mutable out: StringBuilder) {
+function json_write_string_mode(text: string, escape_html: boolean, escape_js: boolean, mutable out: StringBuilder) {
     out.append_char('"')
     let mutable index = 0
     while index < text.length() {
@@ -421,6 +422,16 @@ function json_write_string(text: string, mutable out: StringBuilder) {
             out.append("\\b")
         } else if code == 12 then {
             out.append("\\f")
+        } else if escape_html and ch == '<' then {
+            out.append("\\u003c")
+        } else if escape_html and ch == '>' then {
+            out.append("\\u003e")
+        } else if escape_html and ch == '&' then {
+            out.append("\\u0026")
+        } else if escape_js and code == 8232 then {
+            out.append("\\u2028")
+        } else if escape_js and code == 8233 then {
+            out.append("\\u2029")
         } else if code < 32 then {
             out.append("\\u00")
             out.append_char(json_hex_code(code / 16))
@@ -433,15 +444,57 @@ function json_write_string(text: string, mutable out: StringBuilder) {
     out.append_char('"')
 }
 
-function json_write_indent(depth: integer, mutable out: StringBuilder) {
+function json_write_string(text: string, mutable out: StringBuilder) {
+    json_write_string_mode(text, true, true, out)
+}
+
+function json_write_indent_mode(depth: integer, prefix: string, indent: string, mutable out: StringBuilder) {
+    if prefix.length() > 0 then {
+        out.append(prefix)
+    }
     let mutable index = 0
-    while index < depth * 2 {
-        out.append(" ")
+    while index < depth {
+        out.append(indent)
         index += 1
     }
 }
 
-function json_emit_value(value: JsonValue, pretty: boolean, depth: integer, mutable out: StringBuilder) {
+function json_write_indent(depth: integer, mutable out: StringBuilder) {
+    json_write_indent_mode(depth, "", "  ", out)
+}
+
+function json_sorted_fields(fields: [JsonField]) -> [JsonField] {
+    let mutable result: [JsonField] = []
+    let mutable i = 0
+    while i < fields.length() {
+        result.push(fields[i])
+        i += 1
+    }
+    let mutable index = 1
+    while index < result.length() {
+        let current = result[index]
+        let mutable j = index
+        while j > 0 and current.name < result[j - 1].name {
+            result[j] = result[j - 1]
+            j -= 1
+        }
+        result[j] = current
+        index += 1
+    }
+    return result
+}
+
+function json_emit_value_options(
+    value: JsonValue,
+    pretty: boolean,
+    depth: integer,
+    prefix: string,
+    indent: string,
+    escape_html: boolean,
+    escape_js: boolean,
+    sort_keys: boolean,
+    stringify_numbers: boolean,
+    mutable out: StringBuilder) {
     when value is {
         JsonValue.json_null => {
             out.append("null")
@@ -454,10 +507,14 @@ function json_emit_value(value: JsonValue, pretty: boolean, depth: integer, muta
             }
         }
         JsonValue.json_number(value: number) => {
-            out.append(number.text)
+            if stringify_numbers then {
+                json_write_string_mode(number.text, escape_html, escape_js, out)
+            } else {
+                out.append(number.text)
+            }
         }
         JsonValue.json_string(value: text) => {
-            json_write_string(text, out)
+            json_write_string_mode(text, escape_html, escape_js, out)
         }
         JsonValue.json_array(items: items) => {
             if items.length() == 0 then {
@@ -471,14 +528,14 @@ function json_emit_value(value: JsonValue, pretty: boolean, depth: integer, muta
                     }
                     if pretty then {
                         out.append("\n")
-                        json_write_indent(depth + 1, out)
+                        json_write_indent_mode(depth + 1, prefix, indent, out)
                     }
-                    json_emit_value(items[index], pretty, depth + 1, out)
+                    json_emit_value_options(items[index], pretty, depth + 1, prefix, indent, escape_html, escape_js, sort_keys, stringify_numbers, out)
                     index += 1
                 }
                 if pretty then {
                     out.append("\n")
-                    json_write_indent(depth, out)
+                    json_write_indent_mode(depth, prefix, indent, out)
                 }
                 out.append("]")
             }
@@ -487,28 +544,32 @@ function json_emit_value(value: JsonValue, pretty: boolean, depth: integer, muta
             if fields.length() == 0 then {
                 out.append("{{}}")
             } else {
+                let mutable ordered = fields
+                if sort_keys then {
+                    ordered = json_sorted_fields(fields)
+                }
                 out.append("{{")
                 let mutable index = 0
-                while index < fields.length() {
+                while index < ordered.length() {
                     if index > 0 then {
                         out.append(",")
                     }
                     if pretty then {
                         out.append("\n")
-                        json_write_indent(depth + 1, out)
+                        json_write_indent_mode(depth + 1, prefix, indent, out)
                     }
-                    json_write_string(fields[index].name, out)
+                    json_write_string_mode(ordered[index].name, escape_html, escape_js, out)
                     if pretty then {
                         out.append(": ")
                     } else {
                         out.append(":")
                     }
-                    json_emit_value(fields[index].value, pretty, depth + 1, out)
+                    json_emit_value_options(ordered[index].value, pretty, depth + 1, prefix, indent, escape_html, escape_js, sort_keys, stringify_numbers, out)
                     index += 1
                 }
                 if pretty then {
                     out.append("\n")
-                    json_write_indent(depth, out)
+                    json_write_indent_mode(depth, prefix, indent, out)
                 }
                 out.append("}}")
             }
@@ -516,10 +577,26 @@ function json_emit_value(value: JsonValue, pretty: boolean, depth: integer, muta
     }
 }
 
-function json_stringify(value: JsonValue, pretty: boolean = false) -> string {
+function json_emit_value(value: JsonValue, pretty: boolean, depth: integer, mutable out: StringBuilder) {
+    json_emit_value_options(value, pretty, depth, "", "  ", true, true, false, false, out)
+}
+
+function json_stringify_ext(
+    value: JsonValue,
+    pretty: boolean,
+    escape_html: boolean,
+    escape_js: boolean,
+    prefix: string,
+    indent: string,
+    sort_keys: boolean,
+    stringify_numbers: boolean) -> string {
     let mutable out = new_string_builder()
-    json_emit_value(value, pretty, 0, out)
+    json_emit_value_options(value, pretty, 0, prefix, indent, escape_html, escape_js, sort_keys, stringify_numbers, out)
     return out.to_string()
+}
+
+function json_stringify(value: JsonValue, pretty: boolean = false) -> string {
+    return json_stringify_ext(value, pretty, true, true, "", "  ", false, false)
 }
 
 function json_number_text(number: JsonNumber) -> string {

@@ -240,10 +240,10 @@ function netdns_reverse_name(addr: string) -> Result<string, Error> {
         octets = netip.addr_as_slice(unmap)
     }
     if bytes.length(octets) == 4 then {
-        let o0 = _runtime_bytes_get(octets, 0) & 255
-        let o1 = _runtime_bytes_get(octets, 1) & 255
-        let o2 = _runtime_bytes_get(octets, 2) & 255
-        let o3 = _runtime_bytes_get(octets, 3) & 255
+        let o0 = bytes.at(octets, 0) & 255
+        let o1 = bytes.at(octets, 1) & 255
+        let o2 = bytes.at(octets, 2) & 255
+        let o3 = bytes.at(octets, 3) & 255
         return Result.ok(value: string(o3) + "." + string(o2) + "." + string(o1) + "." + string(o0) + ".in-addr.arpa")
     }
     if bytes.length(octets) == 16 then {
@@ -251,7 +251,7 @@ function netdns_reverse_name(addr: string) -> Result<string, Error> {
         let mutable sb = new_string_builder()
         let mutable i = 15
         while i >= 0 {
-            let value = _runtime_bytes_get(octets, i) & 255
+            let value = bytes.at(octets, i) & 255
             sb.append_char(digits[value & 15])
             sb.append_char('.')
             sb.append_char(digits[(value >> 4) & 15])

@@ -57,6 +57,8 @@ record StrSearcher {
     pattern_text: string,
     position: [integer],
     matched: [boolean],
+    back_position: [integer],
+    back_matched: [boolean],
 }
 
 interface RSplit {
@@ -110,15 +112,15 @@ interface Utf8PatternType {
 function str2x_string_reserve(text: string, additional: integer) {
     // X strings are immutable GC values without observable capacity; reject
     // negative reservations like Rust's reserve capacity calculation does.
-    if additional < 0 then { _runtime_fail("str2x.string_reserve: negative additional capacity") }
+    if additional < 0 then { errors.panic("str2x.string_reserve: negative additional capacity") }
 }
 
 function str2x_string_reserve_exact(text: string, additional: integer) {
-    if additional < 0 then { _runtime_fail("str2x.string_reserve_exact: negative additional capacity") }
+    if additional < 0 then { errors.panic("str2x.string_reserve_exact: negative additional capacity") }
 }
 
 function str2x_string_shrink_to(text: string, min_capacity: integer) {
-    if min_capacity < 0 then { _runtime_fail("str2x.string_shrink_to: negative min capacity") }
+    if min_capacity < 0 then { errors.panic("str2x.string_shrink_to: negative min capacity") }
 }
 
 function str2x_string_shrink_to_fit(text: string) {
@@ -258,7 +260,12 @@ function str2x_pattern_strip_suffix_of(pattern: string, text: string) -> string 
 function str2x_pattern_into_searcher(pattern: string, text: string) -> StrSearcher {
     let mutable position: [integer] = [0]
     let mutable matched: [boolean] = [false]
-    return StrSearcher(haystack_text: text, pattern_text: pattern, position: position, matched: matched)
+    // Reverse cursor: exclusive upper bound (in scalars) for the next match
+    // start; starts at the haystack length so the first next_back finds the
+    // last match.
+    let mutable back_position: [integer] = [text.length()]
+    let mutable back_matched: [boolean] = [false]
+    return StrSearcher(haystack_text: text, pattern_text: pattern, position: position, matched: matched, back_position: back_position, back_matched: back_matched)
 }
 
 function str2x_searcher_haystack(searcher: StrSearcher) -> string {
@@ -291,16 +298,46 @@ function str2x_searcher_next_reject(searcher: StrSearcher) -> Option<integer> {
     return str2x_searcher_next(searcher)
 }
 
+// Reverse search (Rust DoubleEndedSearcher::next_back): yields match start
+// positions from the end of the haystack backwards, non-overlapping.
 function str2x_reverse_searcher_next_back(searcher: StrSearcher) -> Option<integer> {
+    let mutable back_position = searcher.back_position
+    let mutable back_matched = searcher.back_matched
+    if back_matched[0] then { return Option.none }
+    let haystack = searcher.haystack_text
+    let pattern = searcher.pattern_text
+    let haystack_length = haystack.length()
+    let pattern_length = pattern.length()
+    let limit = back_position[0]
+    if pattern_length == 0 then {
+        if limit < 0 then {
+            back_matched[0] = true
+            return Option.none
+        }
+        back_position[0] = limit - 1
+        return Option.some(value: limit)
+    }
+    let mutable start = limit - pattern_length
+    if start > haystack_length - pattern_length then {
+        start = haystack_length - pattern_length
+    }
+    while start >= 0 {
+        if strings.matches_at(haystack, pattern, start, haystack_length, pattern_length) then {
+            back_position[0] = start
+            return Option.some(value: start)
+        }
+        start -= 1
+    }
+    back_matched[0] = true
     return Option.none
 }
 
 function str2x_reverse_searcher_next_match_back(searcher: StrSearcher) -> Option<integer> {
-    return Option.none
+    return str2x_reverse_searcher_next_back(searcher)
 }
 
 function str2x_reverse_searcher_next_reject_back(searcher: StrSearcher) -> Option<integer> {
-    return Option.none
+    return str2x_reverse_searcher_next_back(searcher)
 }
 
 function str2x_search_step_done() -> SearchStep { return SearchStep.done }

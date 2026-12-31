@@ -79,7 +79,7 @@ function asn1_syntax_error_message(e: Asn1SyntaxError) -> string {
 
 function asn1_u8(data: Bytes, offset: integer) -> integer {
     if offset < 0 or offset >= bytes.length(data) then { return 0 }
-    return _runtime_bytes_get(data, offset) & 255
+    return bytes.at(data, offset) & 255
 }
 
 function asn1_null_bytes() -> Bytes {

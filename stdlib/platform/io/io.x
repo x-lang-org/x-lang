@@ -189,7 +189,7 @@ function io_copy(reader: integer, writer: integer) -> Result<integer, Error> {
 
 function io_buffered_reader(handle: integer, capacity: integer = 65536) -> BufferedReader {
     if capacity <= 0 then {
-        _runtime_fail("io.buffered_reader: capacity must be positive")
+        errors.panic("io.buffered_reader: capacity must be positive")
     }
     return BufferedReader(
         handle: handle,
@@ -200,7 +200,7 @@ function io_buffered_reader(handle: integer, capacity: integer = 65536) -> Buffe
 
 function io_buffered_read(mutable reader: BufferedReader, max_bytes: integer) -> Result<Bytes, Error> {
     if max_bytes <= 0 then {
-        _runtime_fail("io.buffered_read: max_bytes must be positive")
+        errors.panic("io.buffered_read: max_bytes must be positive")
     }
     let available = bytes.length(reader.buffer) - reader.position
     if available <= 0 then {
@@ -239,7 +239,7 @@ function io_buffered_read_line(mutable reader: BufferedReader) -> Result<Option<
                 if bytes.length(data) == 0 then {
                     done = true
                 } else {
-                    let byte = _runtime_bytes_get(data, 0)
+                    let byte = bytes.at(data, 0)
                     bytes.append(line, byte)
                     if byte == 10 then {
                         done = true
@@ -255,9 +255,9 @@ function io_buffered_read_line(mutable reader: BufferedReader) -> Result<Option<
     if count == 0 then {
         return Result.ok(value: Option.none)
     }
-    if _runtime_bytes_get(line, count - 1) == 10 then {
+    if bytes.at(line, count - 1) == 10 then {
         count -= 1
-        if count > 0 and _runtime_bytes_get(line, count - 1) == 13 then {
+        if count > 0 and bytes.at(line, count - 1) == 13 then {
             count -= 1
         }
     }
@@ -275,7 +275,7 @@ function io_buffered_read_line(mutable reader: BufferedReader) -> Result<Option<
 
 function io_buffered_writer(handle: integer, capacity: integer = 65536) -> BufferedWriter {
     if capacity <= 0 then {
-        _runtime_fail("io.buffered_writer: capacity must be positive")
+        errors.panic("io.buffered_writer: capacity must be positive")
     }
     return BufferedWriter(
         handle: handle,
@@ -526,4 +526,20 @@ function io_buffered_read_exact(mutable reader: BufferedReader, count: integer) 
 
 function io_buffered_write_line(mutable writer: BufferedWriter, text: string) -> Result<unit, Error> {
     return io_buffered_write_text(writer, text + "\n")
+}
+
+function io_from_fd(fd_value: integer) -> Result<integer, Error> {
+    let (status, payload) = _runtime_io_from_fd(fd_value)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: payload)
+}
+
+function io_fd(handle: integer) -> Result<integer, Error> {
+    let (status, payload) = _runtime_io_fd(handle)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: payload)
 }

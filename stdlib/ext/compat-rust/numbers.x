@@ -76,7 +76,7 @@ function numbers_nonzero_new_unchecked(value: integer) -> integer {
 
 function numbers_nonzero_get(value: integer) -> integer {
     if value == 0 then {
-        _runtime_fail("numbers.nonzero_get: value is zero")
+        errors.panic("numbers.nonzero_get: value is zero")
     }
     return value
 }

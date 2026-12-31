@@ -396,7 +396,16 @@ function http_parse_url(text: string) -> Result<Url, Error> {
         }
         cursor += 1
     }
-    let authority = rest[from 0 until authority_end]
+    let mutable authority = rest[from 0 until authority_end]
+    // Accept RFC 3986 userinfo (user:password@host) by stripping it before
+    // host/port validation; the base Url record has no userinfo field (the
+    // full net/url model lives in neturl/gurlx).
+    when strings.last_index_char(authority, '@') is {
+        Option.some(value: at_pos) => {
+            authority = authority[from at_pos + 1 until authority.length()]
+        }
+        Option.none => { }
+    }
     let parsed_authority = http_parse_authority(authority)
     let mutable host = ""
     let mutable port = 0
@@ -754,7 +763,7 @@ function http_find_crlf_from(data: Bytes, position: integer) -> integer {
     let total = bytes.length(data)
     let mutable index = position
     while index + 1 < total {
-        if _runtime_bytes_get(data, index) == 13 and _runtime_bytes_get(data, index + 1) == 10 then {
+        if bytes.at(data, index) == 13 and bytes.at(data, index + 1) == 10 then {
             return index
         }
         index += 1
@@ -805,7 +814,7 @@ function http_chunked_scan(data: Bytes, start: integer) -> Result<integer, Error
         if position + chunk_size + 2 > total then {
             return Result.ok(value: -1)
         }
-        if _runtime_bytes_get(data, position + chunk_size) != 13 or _runtime_bytes_get(data, position + chunk_size + 1) != 10 then {
+        if bytes.at(data, position + chunk_size) != 13 or bytes.at(data, position + chunk_size + 1) != 10 then {
             return Result.error(problem: http_data_error("http: chunk data is not followed by CRLF"))
         }
         position += chunk_size + 2
@@ -854,7 +863,7 @@ function http_chunked_scan_prefix(data: Bytes, start: integer) -> Result<integer
         if position + chunk_size + 2 > total then {
             return Result.ok(value: -1)
         }
-        if _runtime_bytes_get(data, position + chunk_size) != 13 or _runtime_bytes_get(data, position + chunk_size + 1) != 10 then {
+        if bytes.at(data, position + chunk_size) != 13 or bytes.at(data, position + chunk_size + 1) != 10 then {
             return Result.error(problem: http_data_error("http: chunk data is not followed by CRLF"))
         }
         position += chunk_size + 2
@@ -2107,7 +2116,7 @@ function http_percent_encode(text: string, keep_slash: boolean) -> string {
     let mutable index = 0
     let count = bytes.length(raw)
     while index < count {
-        let code = _runtime_bytes_get(raw, index)
+        let code = bytes.at(raw, index)
         let unreserved = (code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or code == 45 or code == 95 or code == 46 or code == 126
         let keep = unreserved or (keep_slash and code == 47)
         if keep then {

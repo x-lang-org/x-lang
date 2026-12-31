@@ -97,7 +97,7 @@ function tls_session_read_u8(mutable r: TlsSessionReader) -> Result<integer, Err
     if r.pos + 1 > bytes.length(r.data) then {
         return Result.error(problem: tls_session_error("tls: invalid session encoding"))
     }
-    let value = _runtime_bytes_get(r.data, r.pos) & 255
+    let value = bytes.at(r.data, r.pos) & 255
     r.pos += 1
     return Result.ok(value: value)
 }
@@ -106,7 +106,7 @@ function tls_session_read_u16(mutable r: TlsSessionReader) -> Result<integer, Er
     if r.pos + 2 > bytes.length(r.data) then {
         return Result.error(problem: tls_session_error("tls: invalid session encoding"))
     }
-    let value = ((_runtime_bytes_get(r.data, r.pos) & 255) << 8) | (_runtime_bytes_get(r.data, r.pos + 1) & 255)
+    let value = ((bytes.at(r.data, r.pos) & 255) << 8) | (bytes.at(r.data, r.pos + 1) & 255)
     r.pos += 2
     return Result.ok(value: value)
 }
@@ -115,7 +115,7 @@ function tls_session_read_u24(mutable r: TlsSessionReader) -> Result<integer, Er
     if r.pos + 3 > bytes.length(r.data) then {
         return Result.error(problem: tls_session_error("tls: invalid session encoding"))
     }
-    let value = ((_runtime_bytes_get(r.data, r.pos) & 255) << 16) | ((_runtime_bytes_get(r.data, r.pos + 1) & 255) << 8) | (_runtime_bytes_get(r.data, r.pos + 2) & 255)
+    let value = ((bytes.at(r.data, r.pos) & 255) << 16) | ((bytes.at(r.data, r.pos + 1) & 255) << 8) | (bytes.at(r.data, r.pos + 2) & 255)
     r.pos += 3
     return Result.ok(value: value)
 }
@@ -124,7 +124,7 @@ function tls_session_read_u32(mutable r: TlsSessionReader) -> Result<integer, Er
     if r.pos + 4 > bytes.length(r.data) then {
         return Result.error(problem: tls_session_error("tls: invalid session encoding"))
     }
-    let value = ((_runtime_bytes_get(r.data, r.pos) & 255) << 24) | ((_runtime_bytes_get(r.data, r.pos + 1) & 255) << 16) | ((_runtime_bytes_get(r.data, r.pos + 2) & 255) << 8) | (_runtime_bytes_get(r.data, r.pos + 3) & 255)
+    let value = ((bytes.at(r.data, r.pos) & 255) << 24) | ((bytes.at(r.data, r.pos + 1) & 255) << 16) | ((bytes.at(r.data, r.pos + 2) & 255) << 8) | (bytes.at(r.data, r.pos + 3) & 255)
     r.pos += 4
     return Result.ok(value: value)
 }
@@ -133,8 +133,8 @@ function tls_session_read_u64(mutable r: TlsSessionReader) -> Result<integer, Er
     if r.pos + 8 > bytes.length(r.data) then {
         return Result.error(problem: tls_session_error("tls: invalid session encoding"))
     }
-    let hi = ((_runtime_bytes_get(r.data, r.pos) & 255) << 24) | ((_runtime_bytes_get(r.data, r.pos + 1) & 255) << 16) | ((_runtime_bytes_get(r.data, r.pos + 2) & 255) << 8) | (_runtime_bytes_get(r.data, r.pos + 3) & 255)
-    let lo = ((_runtime_bytes_get(r.data, r.pos + 4) & 255) << 24) | ((_runtime_bytes_get(r.data, r.pos + 5) & 255) << 16) | ((_runtime_bytes_get(r.data, r.pos + 6) & 255) << 8) | (_runtime_bytes_get(r.data, r.pos + 7) & 255)
+    let hi = ((bytes.at(r.data, r.pos) & 255) << 24) | ((bytes.at(r.data, r.pos + 1) & 255) << 16) | ((bytes.at(r.data, r.pos + 2) & 255) << 8) | (bytes.at(r.data, r.pos + 3) & 255)
+    let lo = ((bytes.at(r.data, r.pos + 4) & 255) << 24) | ((bytes.at(r.data, r.pos + 5) & 255) << 16) | ((bytes.at(r.data, r.pos + 6) & 255) << 8) | (bytes.at(r.data, r.pos + 7) & 255)
     r.pos += 8
     return Result.ok(value: (hi << 32) | lo)
 }

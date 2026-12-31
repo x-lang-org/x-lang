@@ -49,13 +49,13 @@ function timex_duration_new(secs: integer, nanos: integer) -> Duration {
             when total is {
                 Option.some(value: value) => { return time.nanoseconds(value) }
                 Option.none => {
-                    _runtime_fail("timex.duration_new: duration overflow")
+                    errors.panic("timex.duration_new: duration overflow")
                     return time.nanoseconds(0)
                 }
             }
         }
         Option.none => {
-            _runtime_fail("timex.duration_new: duration overflow")
+            errors.panic("timex.duration_new: duration overflow")
             return time.nanoseconds(0)
         }
     }
@@ -65,7 +65,7 @@ function timex_duration_from_days(days: integer) -> Duration {
     when math.checked_mul(days, 86400000000000) is {
         Option.some(value: nanos) => { return time.nanoseconds(nanos) }
         Option.none => {
-            _runtime_fail("timex.duration_from_days: duration overflow")
+            errors.panic("timex.duration_from_days: duration overflow")
             return time.nanoseconds(0)
         }
     }
@@ -75,7 +75,7 @@ function timex_duration_from_weeks(weeks: integer) -> Duration {
     when math.checked_mul(weeks, 604800000000000) is {
         Option.some(value: nanos) => { return time.nanoseconds(nanos) }
         Option.none => {
-            _runtime_fail("timex.duration_from_weeks: duration overflow")
+            errors.panic("timex.duration_from_weeks: duration overflow")
             return time.nanoseconds(0)
         }
     }
@@ -85,7 +85,7 @@ function timex_duration_from_micros(micros: integer) -> Duration {
     when math.checked_mul(micros, 1000) is {
         Option.some(value: nanos) => { return time.nanoseconds(nanos) }
         Option.none => {
-            _runtime_fail("timex.duration_from_micros: duration overflow")
+            errors.panic("timex.duration_from_micros: duration overflow")
             return time.nanoseconds(0)
         }
     }
@@ -147,10 +147,10 @@ function timex_duration_mul_f64(duration: Duration, factor: float) -> Duration {
     let nanos = time.duration_nanoseconds(duration)
     let result = nanos as float * factor
     if math.is_nan(result) or math.is_infinite(result) then {
-        _runtime_fail("timex.duration_mul_f64: non-finite result")
+        errors.panic("timex.duration_mul_f64: non-finite result")
     }
     if result < limits.INTEGER_MIN as float or result > limits.INTEGER_MAX as float then {
-        _runtime_fail("timex.duration_mul_f64: duration overflow")
+        errors.panic("timex.duration_mul_f64: duration overflow")
     }
     return time.nanoseconds(math.trunc(result) as integer)
 }
@@ -163,10 +163,10 @@ function timex_duration_div_f64(duration: Duration, divisor: float) -> Duration 
     let nanos = time.duration_nanoseconds(duration)
     let result = nanos as float / divisor
     if math.is_nan(result) or math.is_infinite(result) then {
-        _runtime_fail("timex.duration_div_f64: non-finite result")
+        errors.panic("timex.duration_div_f64: non-finite result")
     }
     if result < limits.INTEGER_MIN as float or result > limits.INTEGER_MAX as float then {
-        _runtime_fail("timex.duration_div_f64: duration overflow")
+        errors.panic("timex.duration_div_f64: duration overflow")
     }
     return time.nanoseconds(math.trunc(result) as integer)
 }
@@ -188,14 +188,14 @@ function timex_duration_div_duration_f32(a: Duration, b: Duration) -> float {
 function timex_duration_div_duration_floor(a: Duration, b: Duration) -> integer {
     let left = time.duration_nanoseconds(a)
     let right = time.duration_nanoseconds(b)
-    if right == 0 then { _runtime_fail("timex.duration_div_duration_floor: division by zero") }
+    if right == 0 then { errors.panic("timex.duration_div_duration_floor: division by zero") }
     return timex_floor_div(left, right)
 }
 
 function timex_duration_div_duration_ceil(a: Duration, b: Duration) -> integer {
     let left = time.duration_nanoseconds(a)
     let right = time.duration_nanoseconds(b)
-    if right == 0 then { _runtime_fail("timex.duration_div_duration_ceil: division by zero") }
+    if right == 0 then { errors.panic("timex.duration_div_duration_ceil: division by zero") }
     let quotient = left / right
     let remainder = left % right
     if remainder != 0 and ((remainder > 0) == (right > 0)) then { return quotient + 1 }
@@ -268,7 +268,7 @@ function timex_unix_epoch() -> DateTime {
     when created is {
         Result.ok(value: value) => { return value }
         Result.error(problem: e) => {
-            _runtime_fail("timex: unix epoch unavailable")
+            errors.panic("timex: unix epoch unavailable")
             return time.now_utc()
         }
     }

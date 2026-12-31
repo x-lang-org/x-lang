@@ -22,6 +22,7 @@ import path
 import pathx
 import process
 import time
+import winffi
 
 // ---- BorrowedBuf / BorrowedCursor ----
 
@@ -436,17 +437,17 @@ function plat3x_cstr_as_ptr(text: CString) -> integer {
         Result.ok(value: s) => {
             let end = cstr.content_end(bytes.from_string(s))
             when bytes.to_string(bytes.slice(bytes.from_string(s), 0, end)) is {
-                Result.ok(value: body) => { return _runtime_mem_alloc_cstr(body) }
-                Result.error(problem: e) => { _runtime_fail("plat3x.cstr_as_ptr: invalid cstring") }
+                Result.ok(value: body) => { return winffi.mem_alloc_cstr(body) }
+                Result.error(problem: e) => { errors.panic("plat3x.cstr_as_ptr: invalid cstring") }
             }
         }
-        Result.error(problem: e) => { _runtime_fail("plat3x.cstr_as_ptr: invalid cstring") }
+        Result.error(problem: e) => { errors.panic("plat3x.cstr_as_ptr: invalid cstring") }
     }
     return 0
 }
 
 function plat3x_cstr_from_raw(pointer: integer) -> CString {
-    let body = _runtime_mem_read_cstr(pointer)
+    let body = winffi.mem_read_cstr(pointer)
     let data = bytes.from_string(body)
     let out = bytes.new(0)
     bytes.append_bytes(out, data)
@@ -485,15 +486,15 @@ function plat3x_osstring_leak(text: OsString) -> string {
 }
 
 function plat3x_osstring_reserve(text: OsString, additional: integer) {
-    if additional < 0 then { _runtime_fail("plat3x.osstring_reserve: negative additional capacity") }
+    if additional < 0 then { errors.panic("plat3x.osstring_reserve: negative additional capacity") }
 }
 
 function plat3x_osstring_reserve_exact(text: OsString, additional: integer) {
-    if additional < 0 then { _runtime_fail("plat3x.osstring_reserve_exact: negative additional capacity") }
+    if additional < 0 then { errors.panic("plat3x.osstring_reserve_exact: negative additional capacity") }
 }
 
 function plat3x_osstring_shrink_to(text: OsString, min_capacity: integer) {
-    if min_capacity < 0 then { _runtime_fail("plat3x.osstring_shrink_to: negative min capacity") }
+    if min_capacity < 0 then { errors.panic("plat3x.osstring_shrink_to: negative min capacity") }
 }
 
 function plat3x_osstring_shrink_to_fit(text: OsString) {

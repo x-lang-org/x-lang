@@ -16,6 +16,7 @@ import limits
 import math
 import parse
 import strings
+import errors
 
 constant INTOPS_U128_BITS = 128
 constant INTOPS_I128_BITS = 128
@@ -523,7 +524,7 @@ function intops_strict_add(a: integer, b: integer, width: integer, signed: boole
     let result = intops_checked_add(a, b, width, signed)
     when result is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("intops.strict_add: overflow"); return 0 }
+        Option.none => { errors.panic("intops.strict_add: overflow"); return 0 }
     }
 }
 
@@ -531,7 +532,7 @@ function intops_strict_sub(a: integer, b: integer, width: integer, signed: boole
     let result = intops_checked_sub(a, b, width, signed)
     when result is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("intops.strict_sub: overflow"); return 0 }
+        Option.none => { errors.panic("intops.strict_sub: overflow"); return 0 }
     }
 }
 
@@ -539,7 +540,7 @@ function intops_strict_mul(a: integer, b: integer, width: integer, signed: boole
     let result = intops_checked_mul(a, b, width, signed)
     when result is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("intops.strict_mul: overflow"); return 0 }
+        Option.none => { errors.panic("intops.strict_mul: overflow"); return 0 }
     }
 }
 
@@ -547,7 +548,7 @@ function intops_strict_neg(a: integer, width: integer, signed: boolean) -> integ
     let result = intops_checked_neg(a, width, signed)
     when result is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("intops.strict_neg: overflow"); return 0 }
+        Option.none => { errors.panic("intops.strict_neg: overflow"); return 0 }
     }
 }
 
@@ -555,7 +556,7 @@ function intops_strict_abs(a: integer, width: integer, signed: boolean) -> integ
     let result = intops_checked_abs(a, width, signed)
     when result is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("intops.strict_abs: overflow"); return 0 }
+        Option.none => { errors.panic("intops.strict_abs: overflow"); return 0 }
     }
 }
 
@@ -563,7 +564,7 @@ function intops_strict_div(a: integer, b: integer, width: integer, signed: boole
     let result = intops_checked_div(a, b, width, signed)
     when result is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("intops.strict_div: division error"); return 0 }
+        Option.none => { errors.panic("intops.strict_div: division error"); return 0 }
     }
 }
 
@@ -571,7 +572,7 @@ function intops_strict_rem(a: integer, b: integer, width: integer, signed: boole
     let result = intops_checked_rem(a, b, width, signed)
     when result is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("intops.strict_rem: division error"); return 0 }
+        Option.none => { errors.panic("intops.strict_rem: division error"); return 0 }
     }
 }
 
@@ -579,7 +580,7 @@ function intops_strict_pow(base: integer, exponent: integer, width: integer, sig
     let result = intops_checked_pow(base, exponent, width, signed)
     when result is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("intops.strict_pow: overflow"); return 0 }
+        Option.none => { errors.panic("intops.strict_pow: overflow"); return 0 }
     }
 }
 
@@ -587,7 +588,7 @@ function intops_strict_shl(a: integer, shift: integer, width: integer, signed: b
     let result = intops_checked_shl(a, shift, width, signed)
     when result is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("intops.strict_shl: shift out of range"); return 0 }
+        Option.none => { errors.panic("intops.strict_shl: shift out of range"); return 0 }
     }
 }
 
@@ -595,7 +596,7 @@ function intops_strict_shr(a: integer, shift: integer, width: integer, signed: b
     let result = intops_checked_shr(a, shift, width, signed)
     when result is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("intops.strict_shr: shift out of range"); return 0 }
+        Option.none => { errors.panic("intops.strict_shr: shift out of range"); return 0 }
     }
 }
 
@@ -830,7 +831,7 @@ function intops_strict_cast(a: integer, width: integer, signed: boolean) -> inte
     let result = intops_checked_cast(a, width, signed)
     when result is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("intops.strict_cast: value out of range"); return 0 }
+        Option.none => { errors.panic("intops.strict_cast: value out of range"); return 0 }
     }
 }
 
@@ -968,7 +969,7 @@ function intops_strict_div_euclid(a: integer, b: integer, width: integer, signed
     let result = intops_checked_div_euclid(a, b, width, signed)
     when result is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("intops.strict_div_euclid: division error"); return 0 }
+        Option.none => { errors.panic("intops.strict_div_euclid: division error"); return 0 }
     }
 }
 
@@ -976,7 +977,7 @@ function intops_strict_rem_euclid(a: integer, b: integer, width: integer, signed
     let result = intops_checked_rem_euclid(a, b, width, signed)
     when result is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("intops.strict_rem_euclid: division error"); return 0 }
+        Option.none => { errors.panic("intops.strict_rem_euclid: division error"); return 0 }
     }
 }
 
@@ -1005,9 +1006,9 @@ function intops_div_ceil(a: integer, b: integer, width: integer, signed: boolean
 function intops_div_exact(a: integer, b: integer, width: integer, signed: boolean) -> integer {
     let x = intops_normalize(a, width, signed)
     let y = intops_normalize(b, width, signed)
-    if y == 0 then { _runtime_fail("intops.div_exact: division by zero") }
+    if y == 0 then { errors.panic("intops.div_exact: division by zero") }
     let r = intops_wrapping_rem(x, y, width, signed)
-    if r != 0 then { _runtime_fail("intops.div_exact: not exactly divisible") }
+    if r != 0 then { errors.panic("intops.div_exact: not exactly divisible") }
     return intops_wrapping_div(x, y, width, signed)
 }
 

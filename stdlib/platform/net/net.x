@@ -488,7 +488,7 @@ function net_ip_mask(ip: NetIP, mask: NetIPMask) -> Result<NetIP, Error> {
     let mutable out: [integer] = []
     let mutable i = 0
     while i < ip_octets.length() {
-        out.push(ip_octets[i] & (_runtime_bytes_get(mask.octets, i) & 255))
+        out.push(ip_octets[i] & (bytes.at(mask.octets, i) & 255))
         i += 1
     }
     if mask_length == 4 then {
@@ -549,7 +549,7 @@ function net_ip_mask_size(mask: NetIPMask) -> (integer, integer) {
     let mutable seen_zero = false
     let mutable i = 0
     while i < bytes.length(mask.octets) {
-        let b = _runtime_bytes_get(mask.octets, i) & 255
+        let b = bytes.at(mask.octets, i) & 255
         let mutable bit = 7
         while bit >= 0 {
             if (b & (1 << bit)) != 0 then {

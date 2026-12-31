@@ -44,7 +44,7 @@ function dsa_err_invalid_public_key() -> Error {
 function dsa_from_hex(text: string) -> BigInt {
     when bigint.parse_base(text, 16) is {
         Result.ok(value: v) => { return v }
-        Result.error(problem: e) => { _runtime_fail("dsa: invalid hex constant") }
+        Result.error(problem: e) => { errors.panic("dsa: invalid hex constant") }
     }
     return bigint_from_integer(0)
 }

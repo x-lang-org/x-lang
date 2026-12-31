@@ -23,6 +23,7 @@ module rmetrics
 
 import os
 import math
+import errors
 
 alias GoMetricsValueKind = integer
 
@@ -81,26 +82,26 @@ function rmetrics_value_kind(value: GoMetricsValue) -> GoMetricsValueKind {
 
 function rmetrics_value_uint64(value: GoMetricsValue) -> integer {
     if value.kind != 1 then {
-        _runtime_fail("rmetrics: called Uint64 on non-uint64 metric value")
+        errors.panic("rmetrics: called Uint64 on non-uint64 metric value")
     }
     return value.uint_value
 }
 
 function rmetrics_value_float64(value: GoMetricsValue) -> float {
     if value.kind != 2 then {
-        _runtime_fail("rmetrics: called Float64 on non-float64 metric value")
+        errors.panic("rmetrics: called Float64 on non-float64 metric value")
     }
     return value.float_value
 }
 
 function rmetrics_value_float64_histogram(value: GoMetricsValue) -> GoMetricsFloat64Histogram {
     if value.kind != 3 then {
-        _runtime_fail("rmetrics: called Float64Histogram on non-histogram metric value")
+        errors.panic("rmetrics: called Float64Histogram on non-histogram metric value")
     }
     when value.histogram is {
         Option.some(value: hist) => { return hist }
         Option.none => {
-            _runtime_fail("rmetrics: missing histogram")
+            errors.panic("rmetrics: missing histogram")
         }
     }
     return GoMetricsFloat64Histogram(counts: [], buckets: [])

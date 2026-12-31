@@ -37,6 +37,9 @@ function cstddef_alignof<T>() -> integer {
 }
 
 function cstddef_alignof_value<T>(value: T) -> integer {
+    if value is boolean then { return 1 }
+    if value is character then { return 4 }
+    if value is string then { return 8 }
     return CSTDDEF_MAX_ALIGNMENT
 }
 

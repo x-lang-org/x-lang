@@ -177,11 +177,11 @@ function gobx_parse_value(data: Bytes, mutable cursor: GobCursor) -> Result<GobV
     if cursor.offset >= bytes.length(data) then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "gob: unexpected end of stream"))
     }
-    let tag = _runtime_bytes_get(data, cursor.offset) & 255
+    let tag = bytes.at(data, cursor.offset) & 255
     cursor.offset += 1
     if tag == 0 then { return Result.ok(value: GobValue.gob_null) }
     if tag == 1 then {
-        let b = _runtime_bytes_get(data, cursor.offset) & 255
+        let b = bytes.at(data, cursor.offset) & 255
         cursor.offset += 1
         return Result.ok(value: GobValue.gob_bool(value: b != 0))
     }

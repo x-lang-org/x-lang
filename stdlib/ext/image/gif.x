@@ -30,7 +30,7 @@ function gif_options_default() -> GIFOptions {
 }
 
 function gif_u16_le(data: Bytes, offset: integer) -> integer {
-    return (_runtime_bytes_get(data, offset) & 255) | ((_runtime_bytes_get(data, offset + 1) & 255) << 8)
+    return (bytes.at(data, offset) & 255) | ((bytes.at(data, offset + 1) & 255) << 8)
 }
 
 function gif_append_u16_le(out: Bytes, value: integer) {
@@ -43,14 +43,14 @@ function gif_read_subblocks(data: Bytes, mutable offset: integer) -> (Bytes, int
     let total = bytes.length(data)
     let mutable running = true
     while running and offset < total {
-        let size = _runtime_bytes_get(data, offset) & 255
+        let size = bytes.at(data, offset) & 255
         offset += 1
         if size == 0 then {
             running = false
         } else {
             let mutable j = 0
             while j < size and offset + j < total {
-                bytes.append(out, _runtime_bytes_get(data, offset + j))
+                bytes.append(out, bytes.at(data, offset + j))
                 j += 1
             }
             offset += size
@@ -69,7 +69,7 @@ function gif_write_subblocks(out: Bytes, data: Bytes) {
         bytes.append(out, chunk)
         let mutable j = 0
         while j < chunk {
-            bytes.append(out, _runtime_bytes_get(data, pos + j))
+            bytes.append(out, bytes.at(data, pos + j))
             j += 1
         }
         pos += chunk
@@ -110,7 +110,7 @@ function gif_clear_rect(canvas: ImageRGBA, left: integer, top: integer, width: i
 
 function gif_decode_full(data: Bytes) -> Result<GIFDecoded, Error> {
     let total = bytes.length(data)
-    if total < 13 or _runtime_bytes_get(data, 0) != 71 or _runtime_bytes_get(data, 1) != 73 or _runtime_bytes_get(data, 2) != 70 or _runtime_bytes_get(data, 3) != 56 or (_runtime_bytes_get(data, 4) != 55 and _runtime_bytes_get(data, 4) != 57) or _runtime_bytes_get(data, 5) != 97 then {
+    if total < 13 or bytes.at(data, 0) != 71 or bytes.at(data, 1) != 73 or bytes.at(data, 2) != 70 or bytes.at(data, 3) != 56 or (bytes.at(data, 4) != 55 and bytes.at(data, 4) != 57) or bytes.at(data, 5) != 97 then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "gif: not a GIF file"))
     }
     let screen_w = gif_u16_le(data, 6)
@@ -118,8 +118,8 @@ function gif_decode_full(data: Bytes) -> Result<GIFDecoded, Error> {
     if screen_w <= 0 or screen_h <= 0 then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "gif: invalid logical screen dimensions"))
     }
-    let packed = _runtime_bytes_get(data, 10) & 255
-    let background_index = _runtime_bytes_get(data, 11) & 255
+    let packed = bytes.at(data, 10) & 255
+    let background_index = bytes.at(data, 11) & 255
     let mutable pos = 13
     let mutable global_table: [integer] = []
     if (packed & 128) != 0 then {
@@ -129,7 +129,7 @@ function gif_decode_full(data: Bytes) -> Result<GIFDecoded, Error> {
         }
         let mutable i = 0
         while i < entries {
-            global_table.push((_runtime_bytes_get(data, pos) & 255) << 16 | (_runtime_bytes_get(data, pos + 1) & 255) << 8 | (_runtime_bytes_get(data, pos + 2) & 255))
+            global_table.push((bytes.at(data, pos) & 255) << 16 | (bytes.at(data, pos + 1) & 255) << 8 | (bytes.at(data, pos + 2) & 255))
             pos += 3
             i += 1
         }
@@ -160,7 +160,7 @@ function gif_decode_full(data: Bytes) -> Result<GIFDecoded, Error> {
     let mutable have_prev = false
     let mutable running = true
     while running and pos < total {
-        let block = _runtime_bytes_get(data, pos) & 255
+        let block = bytes.at(data, pos) & 255
         pos += 1
         if block == 0x3B then {
             running = false
@@ -168,19 +168,19 @@ function gif_decode_full(data: Bytes) -> Result<GIFDecoded, Error> {
             if pos >= total then {
                 return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "gif: truncated extension"))
             }
-            let label = _runtime_bytes_get(data, pos) & 255
+            let label = bytes.at(data, pos) & 255
             pos += 1
             if label == 0xF9 then {
                 if pos >= total then {
                     return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "gif: truncated graphic control extension"))
                 }
-                let size = _runtime_bytes_get(data, pos) & 255
+                let size = bytes.at(data, pos) & 255
                 if size == 4 and pos + 6 <= total then {
-                    let gce_packed = _runtime_bytes_get(data, pos + 1) & 255
+                    let gce_packed = bytes.at(data, pos + 1) & 255
                     disposal = (gce_packed >> 2) & 7
                     delay = gif_u16_le(data, pos + 2)
                     if (gce_packed & 1) != 0 then {
-                        transparent = _runtime_bytes_get(data, pos + 4) & 255
+                        transparent = bytes.at(data, pos + 4) & 255
                     } else {
                         transparent = -1
                     }
@@ -193,12 +193,12 @@ function gif_decode_full(data: Bytes) -> Result<GIFDecoded, Error> {
             } else if label == 0xFF then {
                 let (app_data, next) = gif_read_subblocks(data, pos)
                 pos = next
-                if bytes.length(app_data) >= 14 and (_runtime_bytes_get(app_data, 11) & 255) == 1 then {
+                if bytes.length(app_data) >= 14 and (bytes.at(app_data, 11) & 255) == 1 then {
                     let mut_id = bytes.slice(app_data, 0, 11)
                     let netscape = bytes.from_string("NETSCAPE2.0")
                     let animexts = bytes.from_string("ANIMEXTS1.0")
                     if bytes.equal(mut_id, netscape) or bytes.equal(mut_id, animexts) then {
-                        loop_count = (_runtime_bytes_get(app_data, 12) & 255) | ((_runtime_bytes_get(app_data, 13) & 255) << 8)
+                        loop_count = (bytes.at(app_data, 12) & 255) | ((bytes.at(app_data, 13) & 255) << 8)
                     }
                 }
             } else {
@@ -214,7 +214,7 @@ function gif_decode_full(data: Bytes) -> Result<GIFDecoded, Error> {
             let top = gif_u16_le(data, pos + 2)
             let width = gif_u16_le(data, pos + 4)
             let height = gif_u16_le(data, pos + 6)
-            let img_packed = _runtime_bytes_get(data, pos + 8) & 255
+            let img_packed = bytes.at(data, pos + 8) & 255
             pos += 9
             let mutable table: [integer] = []
             if (img_packed & 128) != 0 then {
@@ -224,7 +224,7 @@ function gif_decode_full(data: Bytes) -> Result<GIFDecoded, Error> {
                 }
                 let mutable i = 0
                 while i < entries {
-                    table.push(((_runtime_bytes_get(data, pos) & 255) << 16) | ((_runtime_bytes_get(data, pos + 1) & 255) << 8) | (_runtime_bytes_get(data, pos + 2) & 255))
+                    table.push(((bytes.at(data, pos) & 255) << 16) | ((bytes.at(data, pos + 1) & 255) << 8) | (bytes.at(data, pos + 2) & 255))
                     pos += 3
                     i += 1
                 }
@@ -235,7 +235,7 @@ function gif_decode_full(data: Bytes) -> Result<GIFDecoded, Error> {
             if pos >= total then {
                 return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "gif: missing LZW minimum code size"))
             }
-            let min_code = _runtime_bytes_get(data, pos) & 255
+            let min_code = bytes.at(data, pos) & 255
             pos += 1
             let (compressed, next) = gif_read_subblocks(data, pos)
             pos = next
@@ -284,7 +284,7 @@ function gif_decode_full(data: Bytes) -> Result<GIFDecoded, Error> {
                 while x < width {
                     let pindex = row_index * width + x
                     if pindex < bytes.length(pixels) and left + x < screen_w and target_y < screen_h then {
-                        let index = _runtime_bytes_get(pixels, pindex) & 255
+                        let index = bytes.at(pixels, pindex) & 255
                         if index != transparent and index < table.length() then {
                             let rgb = table[index]
                             image_rgba_set(canvas, left + x, target_y, image_rgba_color((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255))
@@ -348,7 +348,7 @@ function gif_decode(data: Bytes) -> Result<ImageRGBA, Error> {
 
 function gif_decode_config(data: Bytes) -> Result<ImageConfig, Error> {
     let total = bytes.length(data)
-    if total < 13 or _runtime_bytes_get(data, 0) != 71 or _runtime_bytes_get(data, 1) != 73 or _runtime_bytes_get(data, 2) != 70 or _runtime_bytes_get(data, 3) != 56 or (_runtime_bytes_get(data, 4) != 55 and _runtime_bytes_get(data, 4) != 57) or _runtime_bytes_get(data, 5) != 97 then {
+    if total < 13 or bytes.at(data, 0) != 71 or bytes.at(data, 1) != 73 or bytes.at(data, 2) != 70 or bytes.at(data, 3) != 56 or (bytes.at(data, 4) != 55 and bytes.at(data, 4) != 57) or bytes.at(data, 5) != 97 then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "gif: not a GIF file"))
     }
     return Result.ok(value: ImageConfig(width: gif_u16_le(data, 6), height: gif_u16_le(data, 8), color_type: 2))

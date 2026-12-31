@@ -115,14 +115,14 @@ function gorand_rand_int(mutable r: GoRand) -> integer {
 
 function gorand_rand_int63n(mutable r: GoRand, n: integer) -> integer {
     if n <= 0 then {
-        _runtime_fail("gorand: Int63n requires n > 0")
+        errors.panic("gorand: Int63n requires n > 0")
     }
     return random.next_below_wide(r.source.state, n)
 }
 
 function gorand_rand_int31n(mutable r: GoRand, n: integer) -> integer {
     if n <= 0 then {
-        _runtime_fail("gorand: Int31n requires n > 0")
+        errors.panic("gorand: Int31n requires n > 0")
     }
     if n <= 1 then {
         return 0
@@ -141,7 +141,7 @@ function gorand_rand_int31n(mutable r: GoRand, n: integer) -> integer {
 
 function gorand_rand_intn(mutable r: GoRand, n: integer) -> integer {
     if n <= 0 then {
-        _runtime_fail("gorand: Intn requires n > 0")
+        errors.panic("gorand: Intn requires n > 0")
     }
     if n <= 2147483648 then {
         return gorand_rand_int31n(r, n)
@@ -204,7 +204,7 @@ function gorand_rand_read(mutable r: GoRand, data: Bytes) -> Result<integer, Err
 
 function gorand_rand_perm(mutable r: GoRand, n: integer) -> [integer] {
     if n < 0 then {
-        _runtime_fail("gorand: Perm requires n >= 0")
+        errors.panic("gorand: Perm requires n >= 0")
     }
     return random.perm(r.source.state, n)
 }

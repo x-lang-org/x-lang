@@ -91,7 +91,7 @@ function chacha_xor(key: Bytes, counter: integer, nonce: Bytes, input: Bytes) ->
             Result.ok(value: keystream) => {
                 let mutable i = 0
                 while i < 64 and offset + i < bytes.length(input) {
-                    let b = (_runtime_bytes_get(input, offset + i) ^ _runtime_bytes_get(keystream, i)) & 255
+                    let b = (bytes.at(input, offset + i) ^ bytes.at(keystream, i)) & 255
                     bytes.append(out, b)
                     i += 1
                 }
@@ -109,7 +109,7 @@ function chacha_le_to_big(data: Bytes, offset: integer, length: integer) -> BigI
     let factor = bigint_from_integer(256)
     let mutable i = length - 1
     while i >= 0 {
-        let b = _runtime_bytes_get(data, offset + i) & 255
+        let b = bytes.at(data, offset + i) & 255
         value = bigint_add(bigint_mul(value, factor), bigint_from_integer(b))
         i -= 1
     }
@@ -135,13 +135,13 @@ function chacha_poly1305(key: Bytes, message: Bytes) -> Result<Bytes, Error> {
         return Result.error(problem: chacha_error("poly1305: key must be 32 bytes"))
     }
     let r_bytes = bytes.copy(bytes.slice(key, 0, 16))
-    bytes.set(r_bytes, 3, (_runtime_bytes_get(r_bytes, 3) & 255) & 15)
-    bytes.set(r_bytes, 7, (_runtime_bytes_get(r_bytes, 7) & 255) & 15)
-    bytes.set(r_bytes, 11, (_runtime_bytes_get(r_bytes, 11) & 255) & 15)
-    bytes.set(r_bytes, 15, (_runtime_bytes_get(r_bytes, 15) & 255) & 15)
-    bytes.set(r_bytes, 4, (_runtime_bytes_get(r_bytes, 4) & 255) & 252)
-    bytes.set(r_bytes, 8, (_runtime_bytes_get(r_bytes, 8) & 255) & 252)
-    bytes.set(r_bytes, 12, (_runtime_bytes_get(r_bytes, 12) & 255) & 252)
+    bytes.set(r_bytes, 3, (bytes.at(r_bytes, 3) & 255) & 15)
+    bytes.set(r_bytes, 7, (bytes.at(r_bytes, 7) & 255) & 15)
+    bytes.set(r_bytes, 11, (bytes.at(r_bytes, 11) & 255) & 15)
+    bytes.set(r_bytes, 15, (bytes.at(r_bytes, 15) & 255) & 15)
+    bytes.set(r_bytes, 4, (bytes.at(r_bytes, 4) & 255) & 252)
+    bytes.set(r_bytes, 8, (bytes.at(r_bytes, 8) & 255) & 252)
+    bytes.set(r_bytes, 12, (bytes.at(r_bytes, 12) & 255) & 252)
     let r = chacha_le_to_big(r_bytes, 0, 16)
     let s = chacha_le_to_big(key, 16, 16)
     let two = bigint_from_integer(2)

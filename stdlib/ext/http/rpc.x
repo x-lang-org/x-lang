@@ -280,7 +280,7 @@ function rpc_message_end(buffer: Bytes, start: integer) -> integer {
     let mutable root_string = false
     let mutable i = start
     while i < n {
-        let ch = _runtime_bytes_get(buffer, i) & 255
+        let ch = bytes.at(buffer, i) & 255
         let ws = ch == 32 or ch == 9 or ch == 10 or ch == 13
         if in_string then {
             if escaped then { escaped = false }
@@ -316,7 +316,7 @@ function rpc_trim_leading_ws(buffer: Bytes) -> integer {
     let n = bytes.length(buffer)
     let mutable i = 0
     while i < n {
-        let ch = _runtime_bytes_get(buffer, i) & 255
+        let ch = bytes.at(buffer, i) & 255
         if ch != 32 and ch != 9 and ch != 10 and ch != 13 then { return i }
         i += 1
     }

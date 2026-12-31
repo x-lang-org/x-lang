@@ -12,12 +12,15 @@ import bytes
 import errors
 import goregexp
 import regex
+import strings
 
 choice RSubExpr {
     rsub_empty,
     rsub_set(set: RegexSet),
     rsub_bol,
     rsub_eol,
+    rsub_mbol,
+    rsub_meol,
     rsub_seq(parts: [RSubExpr]),
     rsub_alt(parts: [RSubExpr]),
     rsub_repeat(child: RSubExpr, minimum: integer, maximum: integer, lazy: boolean),
@@ -28,6 +31,9 @@ record RSubParser {
     pattern: string,
     pos: integer,
     groups: integer,
+    case_insensitive: boolean,
+    multiline: boolean,
+    dotall: boolean,
 }
 
 record RSubInst {
@@ -58,6 +64,8 @@ constant RSUB_OP_EOL = 5
 constant RSUB_OP_MARK = 6
 constant RSUB_OP_CHECK = 7
 constant RSUB_OP_MATCH = 8
+constant RSUB_OP_MBOL = 9
+constant RSUB_OP_MEOL = 10
 
 function rsub_dummy_set() -> RegexSet {
     return regex.set_single(0)
@@ -87,6 +95,12 @@ function rsub_emit_node(mutable comp: RSubCompiler, node: RSubExpr) {
         }
         RSubExpr.rsub_eol => {
             rsub_emit(comp, RSUB_OP_EOL, dummy, 0, 0, 0)
+        }
+        RSubExpr.rsub_mbol => {
+            rsub_emit(comp, RSUB_OP_MBOL, dummy, 0, 0, 0)
+        }
+        RSubExpr.rsub_meol => {
+            rsub_emit(comp, RSUB_OP_MEOL, dummy, 0, 0, 0)
         }
         RSubExpr.rsub_set(set) => {
             rsub_emit(comp, RSUB_OP_CHAR, set, 0, 0, 0)
@@ -209,11 +223,17 @@ function rsub_parse_atom(mutable p: RSubParser) -> RSubExpr {
     if ch == '(' then {
         p.pos += 1
         let mutable capture_index = -1
+        let mutable scoped = false
+        let saved_ci = p.case_insensitive
+        let saved_ml = p.multiline
+        let saved_dot = p.dotall
         if p.pos < total and pattern[p.pos] == '?' then {
             p.pos += 1
-            if p.pos < total and pattern[p.pos] == ':' then {
+            if p.pos >= total then { return RSubExpr.rsub_set(set: regex.set_empty()) }
+            let kind = pattern[p.pos]
+            if kind == ':' then {
                 p.pos += 1
-            } else if p.pos + 1 < total and pattern[p.pos] == 'P' and pattern[p.pos + 1] == '<' then {
+            } else if kind == 'P' and p.pos + 1 < total and pattern[p.pos + 1] == '<' then {
                 p.pos += 2
                 while p.pos < total and pattern[p.pos] != '>' {
                     p.pos += 1
@@ -221,12 +241,50 @@ function rsub_parse_atom(mutable p: RSubParser) -> RSubExpr {
                 if p.pos < total then { p.pos += 1 }
                 p.groups += 1
                 capture_index = p.groups
-            } else {
-                while p.pos < total and pattern[p.pos] != ':' and pattern[p.pos] != ')' {
+            } else if kind == '=' or kind == '!' or kind == '>' or kind == '#' or (kind == '<' and p.pos + 1 < total and (pattern[p.pos + 1] == '=' or pattern[p.pos + 1] == '!')) then {
+                let mutable depth = 1
+                while p.pos < total and depth > 0 {
+                    if pattern[p.pos] == '\\' and p.pos + 1 < total then {
+                        p.pos += 2
+                        continue
+                    }
+                    if pattern[p.pos] == '(' then { depth += 1 }
+                    else if pattern[p.pos] == ')' then {
+                        depth -= 1
+                        if depth == 0 then { p.pos += 1; break }
+                    }
                     p.pos += 1
                 }
-                if p.pos < total and pattern[p.pos] == ':' then {
-                    p.pos += 1
+                return RSubExpr.rsub_set(set: regex.set_empty())
+            } else {
+                let mutable negate = false
+                let mutable scanning = true
+                while p.pos < total and scanning {
+                    let flag = pattern[p.pos]
+                    if flag == ':' then {
+                        p.pos += 1
+                        scoped = true
+                        scanning = false
+                    } else if flag == ')' then {
+                        p.pos += 1
+                        return RSubExpr.rsub_empty
+                    } else if flag == '-' then {
+                        negate = true
+                        p.pos += 1
+                    } else if flag == 'i' then {
+                        p.case_insensitive = not negate
+                        p.pos += 1
+                    } else if flag == 'm' then {
+                        p.multiline = not negate
+                        p.pos += 1
+                    } else if flag == 's' then {
+                        p.dotall = not negate
+                        p.pos += 1
+                    } else if flag == 'U' or flag == 'u' then {
+                        p.pos += 1
+                    } else {
+                        return RSubExpr.rsub_set(set: regex.set_empty())
+                    }
                 }
             }
         } else {
@@ -237,6 +295,11 @@ function rsub_parse_atom(mutable p: RSubParser) -> RSubExpr {
         if p.pos < total and pattern[p.pos] == ')' then {
             p.pos += 1
         }
+        if scoped then {
+            p.case_insensitive = saved_ci
+            p.multiline = saved_ml
+            p.dotall = saved_dot
+        }
         if capture_index >= 0 then {
             return RSubExpr.rsub_capture(index: capture_index, child: inner)
         }
@@ -245,18 +308,23 @@ function rsub_parse_atom(mutable p: RSubParser) -> RSubExpr {
     if ch == '[' then {
         let parsed = regex.parse_class(pattern, p.pos)
         p.pos = parsed.next_pos
-        return RSubExpr.rsub_set(set: parsed.set)
+        let mutable set = parsed.set
+        if p.case_insensitive then { set = regex.fold_ascii_set(set) }
+        return RSubExpr.rsub_set(set: set)
     }
     if ch == '.' then {
         p.pos += 1
+        if p.dotall then { return RSubExpr.rsub_set(set: regex.set_all_scalars()) }
         return RSubExpr.rsub_set(set: regex.set_dot())
     }
     if ch == '^' then {
         p.pos += 1
+        if p.multiline then { return RSubExpr.rsub_mbol }
         return RSubExpr.rsub_bol
     }
     if ch == '$' then {
         p.pos += 1
+        if p.multiline then { return RSubExpr.rsub_meol }
         return RSubExpr.rsub_eol
     }
     if ch == '\\' then {
@@ -265,22 +333,44 @@ function rsub_parse_atom(mutable p: RSubParser) -> RSubExpr {
             return RSubExpr.rsub_set(set: regex.set_single(92))
         }
         let esc = pattern[p.pos]
+        if esc == 'p' or esc == 'P' then {
+            let parsed = regex.parse_property_escape(pattern, p.pos + 1, esc == 'P')
+            p.pos = parsed.next_pos
+            when parsed.node is {
+                RegexNode.regex_set_node(set) => {
+                    let mutable out_set = set
+                    if p.case_insensitive then { out_set = regex.fold_ascii_set(out_set) }
+                    return RSubExpr.rsub_set(set: out_set)
+                }
+                _ => { return RSubExpr.rsub_set(set: regex.set_empty()) }
+            }
+        }
+        if esc >= '1' and esc <= '9' then {
+            p.pos += 1
+            return RSubExpr.rsub_set(set: regex.set_empty())
+        }
         p.pos += 1
         if esc == 'd' or esc == 'D' or esc == 'w' or esc == 'W' or esc == 's' or esc == 'S' then {
-            return RSubExpr.rsub_set(set: regex.set_shorthand(esc))
+            let mutable set = regex.set_shorthand(esc)
+            if p.case_insensitive then { set = regex.fold_ascii_set(set) }
+            return RSubExpr.rsub_set(set: set)
         }
         if esc == 'n' then { return RSubExpr.rsub_set(set: regex.set_single(10)) }
         if esc == 'r' then { return RSubExpr.rsub_set(set: regex.set_single(13)) }
         if esc == 't' then { return RSubExpr.rsub_set(set: regex.set_single(9)) }
         if esc == 'f' then { return RSubExpr.rsub_set(set: regex.set_single(12)) }
         if esc == 'v' then { return RSubExpr.rsub_set(set: regex.set_single(11)) }
-        return RSubExpr.rsub_set(set: regex.set_single(esc as integer))
+        let mutable set = regex.set_single(esc as integer)
+        if p.case_insensitive then { set = regex.fold_ascii_set(set) }
+        return RSubExpr.rsub_set(set: set)
     }
     if ch == ')' or ch == '|' then {
         return RSubExpr.rsub_empty
     }
     p.pos += 1
-    return RSubExpr.rsub_set(set: regex.set_single(ch as integer))
+    let mutable set = regex.set_single(ch as integer)
+    if p.case_insensitive then { set = regex.fold_ascii_set(set) }
+    return RSubExpr.rsub_set(set: set)
 }
 
 function rsub_parse_repeat(mutable p: RSubParser) -> RSubExpr {
@@ -368,7 +458,7 @@ function rsub_parse_alternation(mutable p: RSubParser) -> RSubExpr {
 }
 
 function rsub_compile_pattern(pattern: string) -> RSubProgram {
-    let mutable parser = RSubParser(pattern: pattern, pos: 0, groups: 0)
+    let mutable parser = RSubParser(pattern: pattern, pos: 0, groups: 0, case_insensitive: false, multiline: false, dotall: false)
     let node = rsub_parse_alternation(parser)
     return rsub_compile_ast(node, parser.groups)
 }
@@ -427,6 +517,10 @@ function rsub_run_at(program: RSubProgram, text: string, text_length: integer, s
                 if pos == 0 then { pc += 1 } else { failed = true }
             } else if op == RSUB_OP_EOL then {
                 if pos == text_length then { pc += 1 } else { failed = true }
+            } else if op == RSUB_OP_MBOL then {
+                if pos == 0 or text[pos - 1] == '\n' then { pc += 1 } else { failed = true }
+            } else if op == RSUB_OP_MEOL then {
+                if pos == text_length or text[pos] == '\n' then { pc += 1 } else { failed = true }
             } else if op == RSUB_OP_MARK then {
                 trail_kind.push(1)
                 trail_index.push(inst.loop_id)

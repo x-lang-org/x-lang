@@ -80,7 +80,7 @@ function gurlx_percent_encode_userinfo(text: string) -> string {
             }
             let mutable j = 0
             while j < bytes.length(raw_bytes) {
-                let b = _runtime_bytes_get(raw_bytes, j) & 255
+                let b = bytes.at(raw_bytes, j) & 255
                 out.append_char('%')
                 out.append_char(gurlx_hex_char((b >> 4) & 15))
                 out.append_char(gurlx_hex_char(b & 15))

@@ -106,7 +106,7 @@ function tar_header_error(message: string) -> Error {
 
 function tar_u8(data: Bytes, offset: integer) -> integer {
     if offset < 0 or offset >= bytes.length(data) then { return 0 }
-    return _runtime_bytes_get(data, offset) & 255
+    return bytes.at(data, offset) & 255
 }
 
 function tar_field_string(data: Bytes, offset: integer, width: integer) -> string {

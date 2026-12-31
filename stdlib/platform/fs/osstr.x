@@ -50,7 +50,7 @@ function osstr_into_boxed_os_str(data: Bytes) -> Bytes {
 function osstr_split_at(data: Bytes, index: integer) -> (Bytes, Bytes) {
     let size = bytes.length(data)
     if index < 0 or index > size then {
-        _runtime_fail("osstr.split_at: index out of range")
+        errors.panic("osstr.split_at: index out of range")
     }
     return (bytes.slice(data, 0, index), bytes.slice(data, index, size))
 }

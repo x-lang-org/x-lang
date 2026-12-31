@@ -618,13 +618,22 @@ function stage1_parser_parse_type_params(mutable p: Stage1ParserState) -> [strin
     return names
 }
 
-function stage1_parser_parse_where_clause(mutable p: Stage1ParserState) {
+// Parses an optional `where T: Bound, U: Bound` clause and returns every
+// constraint with the position of its parameter name (mirrors OCaml
+// parser.ml `parse_where_clause`).
+function stage1_parser_parse_where_clause(mutable p: Stage1ParserState) -> [Stage1AstWhereConstraint] {
+    let mutable constraints: [Stage1AstWhereConstraint] = []
     if stage1_parser_accept_kw(p, "where") then {
         let mutable running = true
         while running {
-            stage1_parser_expect_ident(p)
+            let cpos = stage1_parser_pos_of_token(stage1_parser_peek(p))
+            let param = stage1_parser_expect_ident(p)
             stage1_parser_expect_op(p, ":")
-            stage1_parser_parse_type(p)
+            let bound = stage1_parser_parse_type(p)
+            constraints.push(Stage1AstWhereConstraint(
+                wc_param: param,
+                wc_bound: bound,
+                wc_pos: cpos))
             if stage1_parser_accept_op(p, ",") then {
                 if stage1_parser_is_op(p, "{{") or stage1_parser_is_kw(p, "where") then {
                     running = false
@@ -634,6 +643,7 @@ function stage1_parser_parse_where_clause(mutable p: Stage1ParserState) {
             }
         }
     }
+    return constraints
 }
 
 // ---------------------------------------------------------------- expressions
@@ -1866,11 +1876,12 @@ function stage1_parser_parse_function_tail(mutable p: Stage1ParserState, name: s
     if stage1_parser_accept_op(p, "->") then {
         ret = Option.some(value: stage1_parser_parse_type(p))
     }
-    stage1_parser_parse_where_clause(p)
+    let where_clause = stage1_parser_parse_where_clause(p)
     let body = stage1_parser_parse_block(p)
     return Stage1AstFuncDecl(
         fname: name,
         ftype_params: type_params,
+        fwhere: where_clause,
         fparams: params,
         fret: ret,
         fbody: body,
@@ -1894,6 +1905,7 @@ function stage1_parser_make_method(fd: Stage1AstFuncDecl) -> Stage1AstFuncDecl {
     return Stage1AstFuncDecl(
         fname: fd.fname,
         ftype_params: fd.ftype_params,
+        fwhere: fd.fwhere,
         fparams: fd.fparams,
         fret: fd.fret,
         fbody: fd.fbody,
@@ -1909,7 +1921,7 @@ function stage1_parser_parse_record_decl(mutable p: Stage1ParserState, is_export
     stage1_parser_expect_kw(p, "record")
     let name = stage1_parser_expect_ident(p)
     let type_params = stage1_parser_parse_type_params(p)
-    stage1_parser_parse_where_clause(p)
+    let where_clause = stage1_parser_parse_where_clause(p)
     stage1_parser_expect_op(p, "{{")
     stage1_parser_skip_seps_and_commas(p)
     let mutable fields: [Stage1AstFieldDecl] = []
@@ -1939,6 +1951,7 @@ function stage1_parser_parse_record_decl(mutable p: Stage1ParserState, is_export
     return Stage1AstRecordDecl(
         rec_name: name,
         rec_type_params: type_params,
+        rec_where: where_clause,
         rec_fields: fields,
         rec_methods: methods,
         rec_pos: stage1_parser_pos_of_token(t),
@@ -1972,7 +1985,7 @@ function stage1_parser_parse_choice_decl(mutable p: Stage1ParserState, is_export
     stage1_parser_expect_kw(p, "choice")
     let name = stage1_parser_expect_ident(p)
     let type_params = stage1_parser_parse_type_params(p)
-    stage1_parser_parse_where_clause(p)
+    let where_clause = stage1_parser_parse_where_clause(p)
     stage1_parser_expect_op(p, "{{")
     stage1_parser_skip_seps_and_commas(p)
     let mutable variants: [Stage1AstVariantDecl] = []
@@ -1999,6 +2012,7 @@ function stage1_parser_parse_choice_decl(mutable p: Stage1ParserState, is_export
     return Stage1AstChoiceDecl(
         choice_name: name,
         choice_type_params: type_params,
+        choice_where: where_clause,
         choice_variants: variants,
         choice_pos: stage1_parser_pos_of_token(t),
         choice_export: is_exported)
@@ -2009,7 +2023,7 @@ function stage1_parser_parse_interface_decl(mutable p: Stage1ParserState, is_exp
     stage1_parser_expect_kw(p, "interface")
     let name = stage1_parser_expect_ident(p)
     let type_params = stage1_parser_parse_type_params(p)
-    stage1_parser_parse_where_clause(p)
+    let where_clause = stage1_parser_parse_where_clause(p)
     stage1_parser_expect_op(p, "{{")
     stage1_parser_skip_seps_and_commas(p)
     let mutable methods: [(Stage1AstFuncDecl, Stage1AstPos)] = []
@@ -2027,11 +2041,12 @@ function stage1_parser_parse_interface_decl(mutable p: Stage1ParserState, is_exp
         if stage1_parser_accept_op(p, "->") then {
             ret = Option.some(value: stage1_parser_parse_type(p))
         }
-        stage1_parser_parse_where_clause(p)
+        let mwhere = stage1_parser_parse_where_clause(p)
         let empty_body: [Stage1AstStmt] = []
         let m = Stage1AstFuncDecl(
             fname: mname,
             ftype_params: mtps,
+            fwhere: mwhere,
             fparams: params,
             fret: ret,
             fbody: empty_body,
@@ -2047,6 +2062,7 @@ function stage1_parser_parse_interface_decl(mutable p: Stage1ParserState, is_exp
     return Stage1AstInterfaceDecl(
         iface_name: name,
         iface_type_params: type_params,
+        iface_where: where_clause,
         iface_methods: methods,
         iface_pos: stage1_parser_pos_of_token(t),
         iface_export: is_exported)

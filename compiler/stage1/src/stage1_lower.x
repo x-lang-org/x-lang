@@ -15,6 +15,14 @@
 //
 // Inline assembly (`asm`/`naked_asm`) and top-level `asm` declarations are
 // lowered like OCaml lower.ml's EInlineAsm / DGlobalAsm.
+//
+// Native `__x_*` intrinsics: the module carries a pure-X table of the Stage 0
+// `lower.ml` native intrinsics (68 entries plus `__x_linux_syscall`, total
+// 69 `(name, arity, return_type)` triples) and lowers calls to them as
+// internal `i_builtin` calls with the same name/arity, inferring integer /
+// boolean / unit result slot kinds from the table (matching Stage 0
+// `native_codegen.ml`'s intrinsic signatures).  The table is exposed through
+// `stage1_lower_native_intrinsic_lookup(name)`.
 
 module stage1_lower
 
@@ -32,6 +40,8 @@ record Stage1LowerError {
 record Stage1LowerRecordEntry {
     re_name: string,
     re_id: integer,
+    re_type_params: [string],
+    re_where: [Stage1AstWhereConstraint],
     re_fields: [Stage1AstFieldDecl],
     re_methods: {string: Stage1AstFuncDecl},
 }
@@ -45,6 +55,8 @@ record Stage1LowerChoiceVariant {
 record Stage1LowerChoiceEntry {
     ce_name: string,
     ce_id: integer,
+    ce_type_params: [string],
+    ce_where: [Stage1AstWhereConstraint],
     ce_variants: {string: Stage1LowerChoiceVariant},
     ce_list: [Stage1LowerChoiceVariant],
 }
@@ -66,6 +78,8 @@ record Stage1LowerInfo {
     funcs: {string: Stage1AstFuncDecl},
     records: {string: Stage1LowerRecordEntry},
     choices: {string: Stage1LowerChoiceEntry},
+    records_by_id: {integer: Stage1LowerRecordEntry},
+    choices_by_id: {integer: Stage1LowerChoiceEntry},
     aliases: {string: Stage1AstTyp},
     newtypes: {string: Stage1AstTyp},
     constants: {string: Stage1LowerConstEntry},
@@ -81,6 +95,7 @@ record Stage1LowerInfo {
     choices_meta: [Stage1XirChoiceMeta],
     extra_functions: [Stage1LowerExtraFunc],
     lambda_counter: integer,
+    interfaces: {string: boolean},
 }
 
 record Stage1LowerBinding {
@@ -120,6 +135,8 @@ record Stage1LowerCtx {
     ret_type: Option<Stage1AstTyp>,
     fname: string,
     type_params: [string],
+    where_bounds: [(string, Stage1AstTyp)],
+    interfaces: {string: boolean},
     module_name: Option<string>,
     handlers: [integer],
     try_cleanups: [Stage1LowerTryCleanup],
@@ -721,6 +738,140 @@ constant STAGE1_LOWER_RUNTIME_BUILTIN_ARITIES: [(string, integer)] = [
     ("_runtime_x86_tile_dpbuud", 3),
     ("_runtime_builder_capacity", 1),
     ("_runtime_builder_reserve", 2),
+    // Native-backend aliases and extra entries mirroring compiler/lib/lower.ml
+    // (`_runtime_ffi_*` -> `_runtime_native_ffi_*`, `_runtime_mem_*` ->
+    // `_runtime_native_mem_*`, plus the extended-arity FFI calls and
+    // `_runtime_native_bytes_get` / `_runtime_native_mem_write_u32`).
+    ("_runtime_native_ffi_load", 1),
+    ("_runtime_native_ffi_lookup", 2),
+    ("_runtime_native_ffi_lookup_ordinal", 2),
+    ("_runtime_native_ffi_close", 1),
+    ("_runtime_native_ffi_call0", 1),
+    ("_runtime_native_ffi_call1", 2),
+    ("_runtime_native_ffi_call2", 3),
+    ("_runtime_native_ffi_call3", 4),
+    ("_runtime_native_ffi_call4", 5),
+    ("_runtime_native_ffi_call5", 6),
+    ("_runtime_native_ffi_call6", 7),
+    ("_runtime_native_ffi_call7", 8),
+    ("_runtime_native_ffi_call8", 9),
+    ("_runtime_native_ffi_alloc", 1),
+    ("_runtime_native_ffi_free", 1),
+    ("_runtime_native_ffi_read", 2),
+    ("_runtime_native_ffi_write", 2),
+    ("_runtime_native_ffi_alloc_utf8", 1),
+    ("_runtime_native_ffi_alloc_wide", 1),
+    ("_runtime_native_ffi_read_utf8", 2),
+    ("_runtime_native_ffi_read_wide", 2),
+    ("_runtime_native_mem_alloc", 1),
+    ("_runtime_native_mem_free", 1),
+    ("_runtime_native_mem_read", 2),
+    ("_runtime_native_mem_write", 2),
+    ("_runtime_native_mem_read_cstr", 1),
+    ("_runtime_native_mem_read_wstr", 1),
+    ("_runtime_native_mem_write_cstr", 2),
+    ("_runtime_native_mem_write_wstr", 2),
+    ("_runtime_native_mem_alloc_wstr", 1),
+    ("_runtime_native_mem_alloc_cstr", 1),
+    ("_runtime_native_ffi_callback", 2),
+    ("_runtime_native_ffi_callback_release", 1),
+    ("_runtime_native_bytes_get", 2),
+    ("_runtime_native_ffi_call9", 10),
+    ("_runtime_native_ffi_call10", 11),
+    ("_runtime_native_ffi_call12", 13),
+    ("_runtime_native_ffi_call15", 16),
+    ("_runtime_native_ffi_call18", 19),
+    ("_runtime_native_ffi_last_r2", 0),
+    ("_runtime_native_mem_write_u32", 2),
+]
+
+// Native-backend intrinsics used by the pure-X native runtime
+// (`compiler/lib/native_runtime.x`).  Mirrors `native_intrinsics` in
+// `compiler/lib/lower.ml`: (name, arity, result type).  Result types are
+// "integer", "boolean", "unit", "float" or "any"; the type inference below
+// mirrors lower.ml (integer/boolean/unit set a static slot type, float/any
+// stay unknown).  `__x_win_*` names are Win32 ANSI APIs lowered by the native
+// backend to direct kernel32 imports; `__x_linux_syscall` takes
+// (nr, a1..a6) and returns the raw syscall result.
+constant STAGE1_LOWER_NATIVE_INTRINSICS: [(string, integer, string)] = [
+    ("__x_addr_of", 1, "integer"),
+    ("__x_ptr_of", 1, "any"),
+    ("__x_tag", 1, "integer"),
+    ("__x_payload", 1, "integer"),
+    ("__x_unbox_int", 1, "integer"),
+    ("__x_hi32", 1, "integer"),
+    ("__x_lo32", 1, "integer"),
+    ("__x_bits_to_float", 1, "float"),
+    ("__x_sqrt_raw", 1, "float"),
+    ("__x_float_abs", 1, "float"),
+    ("__x_i64_to_float", 1, "float"),
+    ("__x_i64_neg", 1, "integer"),
+    ("__x_i64_not", 1, "integer"),
+    ("__x_alloc", 1, "integer"),
+    ("__x_load_s64", 2, "integer"),
+    ("__x_store_s64", 3, "unit"),
+    ("__x_load_u64v", 2, "any"),
+    ("__x_store_u64v", 3, "unit"),
+    ("__x_load_u8", 2, "integer"),
+    ("__x_store_u8", 3, "unit"),
+    ("__x_load_u32", 2, "integer"),
+    ("__x_store_u32", 3, "unit"),
+    ("__x_write_stdout", 2, "unit"),
+    ("__x_write_stderr", 1, "unit"),
+    ("__x_exit", 1, "unit"),
+    ("__x_ctx_switch", 2, "unit"),
+    ("__x_trampoline_addr", 0, "integer"),
+    ("__x_invoke_closure_raw", 3, "any"),
+    ("__x_state_addr", 1, "integer"),
+    ("__x_bits_eq", 2, "boolean"),
+    ("__x_char_of_int", 1, "any"),
+    ("__x_i64_cmp", 2, "integer"),
+    ("__x_ft_hi", 1, "integer"),
+    ("__x_ft_lo", 1, "integer"),
+    ("__x_rt_none", 0, "any"),
+    ("__x_ft_to_ns", 1, "any"),
+    ("__x_win_GetStdHandle", 1, "integer"),
+    ("__x_win_WriteFile", 5, "integer"),
+    ("__x_win_ReadFile", 5, "integer"),
+    ("__x_win_CloseHandle", 1, "integer"),
+    ("__x_win_SetHandleInformation", 3, "integer"),
+    ("__x_win_GetLastError", 0, "integer"),
+    ("__x_win_CreateFileA", 7, "integer"),
+    ("__x_win_GetFileSize", 2, "integer"),
+    ("__x_win_SetFilePointer", 4, "integer"),
+    ("__x_win_SetEndOfFile", 1, "integer"),
+    ("__x_win_DeleteFileA", 1, "integer"),
+    ("__x_win_CreateDirectoryA", 2, "integer"),
+    ("__x_win_RemoveDirectoryA", 1, "integer"),
+    ("__x_win_GetFileAttributesA", 1, "integer"),
+    ("__x_win_GetFileAttributesExA", 3, "integer"),
+    ("__x_win_SetFileAttributesA", 2, "integer"),
+    ("__x_win_SetFileTime", 4, "integer"),
+    ("__x_win_GetFullPathNameA", 4, "integer"),
+    ("__x_win_GetTempPathA", 2, "integer"),
+    ("__x_win_CreateHardLinkA", 3, "integer"),
+    ("__x_win_GetCurrentProcessId", 0, "integer"),
+    ("__x_win_GetCommandLineA", 0, "integer"),
+    ("__x_win_QueryPerformanceFrequency", 1, "integer"),
+    ("__x_win_QueryPerformanceCounter", 1, "integer"),
+    ("__x_win_GetSystemTimeAsFileTime", 1, "integer"),
+    ("__x_win_SetCurrentDirectoryA", 1, "integer"),
+    ("__x_win_GetModuleFileNameA", 3, "integer"),
+    ("__x_win_FindFirstFileA", 2, "integer"),
+    ("__x_win_FindNextFileA", 2, "integer"),
+    ("__x_win_FindClose", 1, "integer"),
+    ("__x_win_GetComputerNameA", 2, "integer"),
+    ("__x_win_GetSystemInfo", 1, "integer"),
+    ("__x_win_GetEnvironmentVariableA", 3, "integer"),
+    ("__x_win_SetEnvironmentVariableA", 2, "integer"),
+    ("__x_win_GetEnvironmentStringsA", 0, "integer"),
+    ("__x_win_FreeEnvironmentStringsA", 1, "integer"),
+    ("__x_win_CreateProcessA", 10, "integer"),
+    ("__x_win_CreatePipe", 4, "integer"),
+    ("__x_win_WaitForSingleObject", 2, "integer"),
+    ("__x_win_GetExitCodeProcess", 2, "integer"),
+    ("__x_win_TerminateProcess", 2, "integer"),
+    ("__x_linux_syscall", 7, "integer"),
 ]
 
 // ---------------------------------------------------------------- error helpers
@@ -1201,12 +1352,28 @@ function stage1_lower_runtime_builtin_arity(name: string) -> Option<integer> {
     return Option.none
 }
 
+function stage1_lower_native_intrinsic_lookup(name: string) -> Option<(integer, string)> {
+    let mutable i = 0
+    while i < STAGE1_LOWER_NATIVE_INTRINSICS.length() {
+        let (bname, arity, ret) = STAGE1_LOWER_NATIVE_INTRINSICS[i]
+        if bname == name then {
+            return Option.some(value: (arity, ret))
+        }
+        i += 1
+    }
+    return Option.none
+}
+
 function stage1_lower_is_builtin_name(name: string) -> boolean {
     if stage1_lower_list_contains_string(STAGE1_LOWER_FIXED_BUILTIN_NAMES, name) then {
         return true
     }
     when stage1_lower_runtime_builtin_arity(name) is {
         Option.some(value: _arity) => { return true }
+        Option.none => { }
+    }
+    when stage1_lower_native_intrinsic_lookup(name) is {
+        Option.some(value: _info) => { return true }
         Option.none => { return false }
     }
     return false
@@ -1504,27 +1671,13 @@ function stage1_lower_record_field_info(info: Stage1LowerInfo, ty: Stage1AstTyp,
 }
 
 function stage1_lower_record_by_id(info: Stage1LowerInfo, tid: integer) -> Option<Stage1LowerRecordEntry> {
-    let all = maps.values(info.records)
-    let mutable i = 0
-    while i < all.length() {
-        let re = all[i]
-        if re.re_id == tid then {
-            return Option.some(value: re)
-        }
-        i += 1
-    }
-    return Option.none
+    return maps.get(info.records_by_id, tid)
 }
 
 function stage1_lower_choice_name_by_id(info: Stage1LowerInfo, cid: integer) -> Option<string> {
-    let all = maps.values(info.choices)
-    let mutable i = 0
-    while i < all.length() {
-        let ce = all[i]
-        if ce.ce_id == cid then {
-            return Option.some(value: ce.ce_name)
-        }
-        i += 1
+    when maps.get(info.choices_by_id, cid) is {
+        Option.some(value: ce) => { return Option.some(value: ce.ce_name) }
+        Option.none => { return Option.none }
     }
     return Option.none
 }
@@ -1611,15 +1764,253 @@ function stage1_lower_check_basic_types(pos: Stage1AstPos, what: string, expecte
     }
 }
 
+// ---------------------------------------------------------------- `where` generic constraint solving
+//
+// X generics are erased at runtime, so a `where T: Bound` constraint is
+// checked statically wherever the source gives concrete evidence (mirrors
+// compiler/lib/lower.ml):
+//   - inside a declaration body a type parameter with `where T: Bound` is
+//     bound to that bound: a value of type `T` is checked and inferred as the
+//     bound type (so `a >= b` on `T where T: integer` infers a boolean
+//     comparison and `return a` matches the bound); an unconstrained `T` keeps
+//     the dynamic fallback;
+//   - a call/construction of a generic function, record, choice variant or
+//     method with a concrete argument type `A` solves `T := A` and requires
+//     `A` to satisfy the bound: a basic bound must equal `A`; a declared
+//     interface bound requires `A` to be `<Interface>Impl` (or, for a marker
+//     interface with no methods such as `Ordered`, an ordered basic type);
+//     unknown named bounds stay conservative.
+
+function stage1_lower_typ_mentions_var(vars: [string], ty: Stage1AstTyp) -> boolean {
+    when ty is {
+        Stage1AstTyp.infer => { return true }
+        Stage1AstTyp.basic(name: _n) => { return false }
+        Stage1AstTyp.named(name: n, args: args) => {
+            if stage1_lower_list_contains_string(vars, n) then {
+                return true
+            }
+            let mutable i = 0
+            while i < args.length() {
+                if stage1_lower_typ_mentions_var(vars, args[i]) then {
+                    return true
+                }
+                i += 1
+            }
+            return false
+        }
+        Stage1AstTyp.list_of(elem: e) => { return stage1_lower_typ_mentions_var(vars, e) }
+        Stage1AstTyp.array_of(elem: e, length: _n) => { return stage1_lower_typ_mentions_var(vars, e) }
+        Stage1AstTyp.map_of(key: k, value: v) => {
+            return stage1_lower_typ_mentions_var(vars, k) or stage1_lower_typ_mentions_var(vars, v)
+        }
+        Stage1AstTyp.tuple_of(items: items) => {
+            let mutable i = 0
+            while i < items.length() {
+                if stage1_lower_typ_mentions_var(vars, items[i]) then {
+                    return true
+                }
+                i += 1
+            }
+            return false
+        }
+        Stage1AstTyp.union_of(items: items) => {
+            let mutable i = 0
+            while i < items.length() {
+                if stage1_lower_typ_mentions_var(vars, items[i]) then {
+                    return true
+                }
+                i += 1
+            }
+            return false
+        }
+        Stage1AstTyp.func_of(args: args, ret: ret) => {
+            let mutable i = 0
+            while i < args.length() {
+                if stage1_lower_typ_mentions_var(vars, args[i]) then {
+                    return true
+                }
+                i += 1
+            }
+            return stage1_lower_typ_mentions_var(vars, ret)
+        }
+        Stage1AstTyp.channel_of(elem: e, direction: _d) => { return stage1_lower_typ_mentions_var(vars, e) }
+    }
+    return false
+}
+
+function stage1_lower_where_bound_of(where_list: [Stage1AstWhereConstraint], param: string) -> Option<Stage1AstTyp> {
+    let mutable i = 0
+    while i < where_list.length() {
+        if where_list[i].wc_param == param then {
+            return Option.some(value: where_list[i].wc_bound)
+        }
+        i += 1
+    }
+    return Option.none
+}
+
+// Resolve a type parameter to its `where` bound, if any.
+function stage1_lower_resolve_where_type(ctx: Stage1LowerCtx, ty: Stage1AstTyp) -> Stage1AstTyp {
+    when ty is {
+        Stage1AstTyp.named(name: n, args: args) => {
+            if args.length() == 0 then {
+                let mutable i = 0
+                while i < ctx.where_bounds.length() {
+                    let (wname, wbound) = ctx.where_bounds[i]
+                    if wname == n then {
+                        return wbound
+                    }
+                    i += 1
+                }
+            }
+        }
+        _ => { }
+    }
+    return ty
+}
+
+function stage1_lower_satisfies_where_bound(
+    interfaces: {string: boolean},
+    vars: [string],
+    param: string,
+    bound: Stage1AstTyp,
+    actual: Stage1AstTyp) -> boolean {
+    let mutable all_vars: [string] = [param]
+    let mutable vi = 0
+    while vi < vars.length() {
+        all_vars.push(vars[vi])
+        vi += 1
+    }
+    if stage1_lower_typ_mentions_var(all_vars, actual) then {
+        return true
+    }
+    when bound is {
+        Stage1AstTyp.infer => { return true }
+        Stage1AstTyp.basic(name: b) => {
+            when actual is {
+                Stage1AstTyp.basic(name: a) => { return a == b }
+                _ => { return false }
+            }
+        }
+        Stage1AstTyp.named(name: iname, args: iargs) => {
+            if iargs.length() != 0 then {
+                return true
+            }
+            if maps.contains_key(interfaces, iname) then {
+                let marker = maps.get(interfaces, iname)
+                when actual is {
+                    Stage1AstTyp.named(name: aname, args: _aargs) => {
+                        return aname == iname + "Impl" or aname == iname
+                    }
+                    Stage1AstTyp.basic(name: b) => {
+                        when marker is {
+                            Option.some(value: is_marker) => {
+                                if is_marker and (b == "integer" or b == "float" or b == "string" or b == "character") then {
+                                    return true
+                                }
+                            }
+                            Option.none => { }
+                        }
+                        return false
+                    }
+                    _ => { return false }
+                }
+            }
+            if stage1_lower_list_contains_string(vars, iname) then {
+                return true
+            }
+            return true
+        }
+        _ => { return true }
+    }
+    return true
+}
+
+// Solve `where T: Bound` constraints at a call/construction site.
+function stage1_lower_check_where_constraints(
+    ctx: Stage1LowerCtx,
+    pos: Stage1AstPos,
+    what: string,
+    type_params: [string],
+    where_list: [Stage1AstWhereConstraint],
+    params: [Stage1LowerParamSpec],
+    slots: [integer]) {
+    if where_list.length() == 0 then {
+        return
+    }
+    let mutable vars: [string] = []
+    let mutable ti = 0
+    while ti < ctx.type_params.length() {
+        vars.push(ctx.type_params[ti])
+        ti += 1
+    }
+    ti = 0
+    while ti < type_params.length() {
+        vars.push(type_params[ti])
+        ti += 1
+    }
+    let mutable wi = 0
+    while wi < where_list.length() {
+        let wc = where_list[wi]
+        let mutable found = false
+        let mutable actual_opt: Option<Stage1AstTyp> = Option.none
+        let mutable pi = 0
+        while pi < params.length() and not found {
+            let ptype = params[pi].ps_type
+            let mutable matches = false
+            when ptype is {
+                Stage1AstTyp.named(name: pn, args: pargs) => {
+                    if pn == wc.wc_param and pargs.length() == 0 then {
+                        matches = true
+                    }
+                }
+                _ => { }
+            }
+            if matches and pi < slots.length() then {
+                when stage1_lower_slot_type(ctx, slots[pi]) is {
+                    Option.some(value: at) => {
+                        actual_opt = Option.some(value: at)
+                        found = true
+                    }
+                    Option.none => { }
+                }
+            }
+            pi += 1
+        }
+        when actual_opt is {
+            Option.some(value: actual) => {
+                let mutable check_vars: [string] = [wc.wc_param]
+                let mutable ci = 0
+                while ci < vars.length() {
+                    check_vars.push(vars[ci])
+                    ci += 1
+                }
+                if not stage1_lower_typ_mentions_var(check_vars, actual) then {
+                    if not stage1_lower_satisfies_where_bound(ctx.interfaces, vars, wc.wc_param, wc.wc_bound, actual) then {
+                        stage1_lower_fail(pos,
+                            what + ": type argument `" + wc.wc_param + "` = `"
+                            + stage1_ast.type_text(actual) + "` does not satisfy `where "
+                            + wc.wc_param + ": " + stage1_ast.type_text(wc.wc_bound) + "`")
+                    }
+                }
+            }
+            Option.none => { }
+        }
+        wi += 1
+    }
+}
+
 function stage1_lower_check_slot_expected(ctx: Stage1LowerCtx, pos: Stage1AstPos, what: string, expected: Stage1AstTyp, slot: integer) {
     when expected is {
         Stage1AstTyp.infer => { return }
         _ => { }
     }
+    let resolved_expected = stage1_lower_resolve_where_type(ctx, expected)
     when stage1_lower_slot_type(ctx, slot) is {
         Option.none => { return }
         Option.some(value: actual) => {
-            stage1_lower_check_basic_types(pos, what, expected, actual)
+            let resolved_actual = stage1_lower_resolve_where_type(ctx, actual)
+            stage1_lower_check_basic_types(pos, what, resolved_expected, resolved_actual)
         }
     }
 }
@@ -1693,6 +2084,20 @@ function stage1_lower_infer_index_set(mutable ctx: Stage1LowerCtx, obj: integer,
 }
 
 function stage1_lower_infer_builtin(mutable ctx: Stage1LowerCtx, dst: integer, name: string, slots: [integer]) {
+    when stage1_lower_native_intrinsic_lookup(name) is {
+        Option.some(value: info) => {
+            let (_arity, ret) = info
+            if ret == "integer" then {
+                stage1_lower_set_slot_type(ctx, dst, stage1_lower_typ_basic("integer"))
+            } else if ret == "boolean" then {
+                stage1_lower_set_slot_type(ctx, dst, stage1_lower_typ_basic("boolean"))
+            } else if ret == "unit" then {
+                stage1_lower_set_slot_type(ctx, dst, stage1_lower_typ_basic("unit"))
+            }
+            return
+        }
+        Option.none => { }
+    }
     if name == "argument_integer" or name == "parse_integer" or name == "length" or name == "strings.length" then {
         stage1_lower_set_slot_type(ctx, dst, stage1_lower_typ_basic("integer"))
     } else if (name == "argument_string" or name == "format_fixed" or name == "strings.fixed"
@@ -1855,11 +2260,13 @@ function stage1_lower_infer_instr(mutable ctx: Stage1LowerCtx, instr: Stage1XirI
                 stage1_lower_set_slot_type(ctx, p.dst, stage1_lower_typ_basic("boolean"))
             } else if p.op == "+" then {
                 when stage1_lower_slot_type(ctx, p.left) is {
-                    Option.some(value: lt) => {
+                    Option.some(value: lt_raw) => {
+                        let lt = stage1_lower_resolve_where_type(ctx, lt_raw)
                         when lt is {
                             Stage1AstTyp.basic(name: ln) => {
                                 when stage1_lower_slot_type(ctx, p.right) is {
-                                    Option.some(value: rt) => {
+                                    Option.some(value: rt_raw) => {
+                                        let rt = stage1_lower_resolve_where_type(ctx, rt_raw)
                                         when rt is {
                                             Stage1AstTyp.basic(name: rn) => {
                                                 if ln == rn and (ln == "float" or ln == "integer" or ln == "string") then {
@@ -1879,11 +2286,13 @@ function stage1_lower_infer_instr(mutable ctx: Stage1LowerCtx, instr: Stage1XirI
                 }
             } else if (p.op == "-" or p.op == "*" or p.op == "/" or p.op == "%") then {
                 when stage1_lower_slot_type(ctx, p.left) is {
-                    Option.some(value: lt) => {
+                    Option.some(value: lt_raw) => {
+                        let lt = stage1_lower_resolve_where_type(ctx, lt_raw)
                         when lt is {
                             Stage1AstTyp.basic(name: ln) => {
                                 when stage1_lower_slot_type(ctx, p.right) is {
-                                    Option.some(value: rt) => {
+                                    Option.some(value: rt_raw) => {
+                                        let rt = stage1_lower_resolve_where_type(ctx, rt_raw)
                                         when rt is {
                                             Stage1AstTyp.basic(name: rn) => {
                                                 if ln == rn and (ln == "float" or ln == "integer") then {
@@ -3368,6 +3777,13 @@ function stage1_lower_lower_builtin(
         Option.some(value: arity) => {
             return stage1_lower_lower_and_builtin(ctx, pos, name, name, arity, args)
         }
+        Option.none => { }
+    }
+    when stage1_lower_native_intrinsic_lookup(name) is {
+        Option.some(value: info) => {
+            let (arity, _ret) = info
+            return stage1_lower_lower_and_builtin(ctx, pos, name, name, arity, args)
+        }
         Option.none => {
             stage1_lower_fail(pos, "unknown built-in function `" + name + "`")
         }
@@ -3848,6 +4264,7 @@ function stage1_lower_lower_anon_func(
     let lifted = Stage1AstFuncDecl(
         fname: lname,
         ftype_params: fd.ftype_params,
+        fwhere: fd.fwhere,
         fparams: stage1_lower_concat_params(hidden_params, fd.fparams),
         fret: fd.fret,
         fbody: fd.fbody,
@@ -4144,7 +4561,7 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                             Option.none => { }
                         }
                         let mutable fd = Stage1AstFuncDecl(
-                            fname: "", ftype_params: [], fparams: [],
+                            fname: "", ftype_params: [], fwhere: [], fparams: [],
                             fret: Option.none, fbody: [], fmethod: false,
                             fexport: false, fnaked: false,
                             fpos: e.pos, fmodule: Option.none)
@@ -4156,6 +4573,8 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                         let mutable empty_prefix: [(string, integer)] = []
                         let slots = stage1_lower_resolve_call_args(ctx, e.pos,
                             "function `" + name + "`", empty_prefix, params, args)
+                        stage1_lower_check_where_constraints(ctx, e.pos,
+                            "function `" + name + "`", fd.ftype_params, fd.fwhere, params, slots)
                         let d = stage1_lower_new_slot(ctx)
                         stage1_lower_emit(ctx, Stage1XirInstr.i_call(payload: Stage1XirCall(
                             dst: d, name: name, args: slots)))
@@ -4169,7 +4588,8 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                             Option.none => { }
                         }
                         let mutable re = Stage1LowerRecordEntry(
-                            re_name: name, re_id: 0, re_fields: [], re_methods: {})
+                            re_name: name, re_id: 0, re_type_params: [], re_where: [],
+                            re_fields: [], re_methods: {})
                         when re_opt is {
                             Option.some(value: rev) => { re = rev }
                             Option.none => { }
@@ -4178,6 +4598,8 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                         let mutable empty_prefix: [(string, integer)] = []
                         let slots = stage1_lower_resolve_call_args(ctx, e.pos,
                             "record `" + name + "`", empty_prefix, params, args)
+                        stage1_lower_check_where_constraints(ctx, e.pos,
+                            "record `" + name + "`", re.re_type_params, re.re_where, params, slots)
                         let d = stage1_lower_new_slot(ctx)
                         stage1_lower_emit(ctx, Stage1XirInstr.i_record_new(payload: Stage1XirRecordNew(
                             dst: d, record_id: re.re_id, fields: slots)))
@@ -4228,6 +4650,9 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                             let mutable empty_prefix: [(string, integer)] = []
                             let slots = stage1_lower_resolve_call_args(ctx, e.pos,
                                 "variant `" + ce.ce_name + "." + name + "`", empty_prefix, params, args)
+                            stage1_lower_check_where_constraints(ctx, e.pos,
+                                "variant `" + ce.ce_name + "." + name + "`",
+                                ce.ce_type_params, ce.ce_where, params, slots)
                             let d = stage1_lower_new_slot(ctx)
                             stage1_lower_emit(ctx, Stage1XirInstr.i_choice_new(payload: Stage1XirChoiceNew(
                                 dst: d, choice_id: ce.ce_id, variant_id: cv.cv_id, fields: slots)))
@@ -4247,7 +4672,8 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                             Option.none => { }
                         }
                         let mutable ce = Stage1LowerChoiceEntry(
-                            ce_name: tname, ce_id: 0, ce_variants: {}, ce_list: [])
+                            ce_name: tname, ce_id: 0, ce_type_params: [], ce_where: [],
+                            ce_variants: {}, ce_list: [])
                         when ce_opt is {
                             Option.some(value: cev) => { ce = cev }
                             Option.none => { }
@@ -4262,6 +4688,9 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                                 let mutable empty_prefix: [(string, integer)] = []
                                 let slots = stage1_lower_resolve_call_args(ctx, e.pos,
                                     "variant `" + tname + "." + name + "`", empty_prefix, params, args)
+                                stage1_lower_check_where_constraints(ctx, e.pos,
+                                    "variant `" + tname + "." + name + "`",
+                                    ce.ce_type_params, ce.ce_where, params, slots)
                                 let d = stage1_lower_new_slot(ctx)
                                 stage1_lower_emit(ctx, Stage1XirInstr.i_choice_new(payload: Stage1XirChoiceNew(
                                     dst: d, choice_id: ce.ce_id, variant_id: cv.cv_id, fields: slots)))
@@ -4280,7 +4709,7 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                                     Option.none => { }
                                 }
                                 let mutable fd = Stage1AstFuncDecl(
-                                    fname: "", ftype_params: [], fparams: [],
+                                    fname: "", ftype_params: [], fwhere: [], fparams: [],
                                     fret: Option.none, fbody: [], fmethod: false,
                                     fexport: false, fnaked: false,
                                     fpos: e.pos, fmodule: Option.none)
@@ -4292,6 +4721,8 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                                 let mutable empty_prefix: [(string, integer)] = []
                                 let slots = stage1_lower_resolve_call_args(ctx, e.pos,
                                     "function `" + fname + "`", empty_prefix, params, args)
+                                stage1_lower_check_where_constraints(ctx, e.pos,
+                                    "function `" + fname + "`", fd.ftype_params, fd.fwhere, params, slots)
                                 let d = stage1_lower_new_slot(ctx)
                                 stage1_lower_emit(ctx, Stage1XirInstr.i_call(payload: Stage1XirCall(
                                     dst: d, name: fname, args: slots)))
@@ -4307,6 +4738,8 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                                         let mutable empty_prefix: [(string, integer)] = []
                                         let slots = stage1_lower_resolve_call_args(ctx, e.pos,
                                             "record `" + name + "`", empty_prefix, params, args)
+                                        stage1_lower_check_where_constraints(ctx, e.pos,
+                                            "record `" + name + "`", re.re_type_params, re.re_where, params, slots)
                                         let d = stage1_lower_new_slot(ctx)
                                         stage1_lower_emit(ctx, Stage1XirInstr.i_record_new(payload: Stage1XirRecordNew(
                                             dst: d, record_id: re.re_id, fields: slots)))
@@ -4453,6 +4886,31 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                             let resolved = stage1_lower_resolve_call_args(ctx, e.pos,
                                 "method `" + name + "` of record `" + re.re_name + "`",
                                 scope_prefix, params, args)
+                            let mutable method_type_params: [string] = []
+                            let mutable method_where: [Stage1AstWhereConstraint] = []
+                            let mutable mti = 0
+                            while mti < mfd.ftype_params.length() {
+                                method_type_params.push(mfd.ftype_params[mti])
+                                mti += 1
+                            }
+                            mti = 0
+                            while mti < re.re_type_params.length() {
+                                method_type_params.push(re.re_type_params[mti])
+                                mti += 1
+                            }
+                            mti = 0
+                            while mti < mfd.fwhere.length() {
+                                method_where.push(mfd.fwhere[mti])
+                                mti += 1
+                            }
+                            mti = 0
+                            while mti < re.re_where.length() {
+                                method_where.push(re.re_where[mti])
+                                mti += 1
+                            }
+                            stage1_lower_check_where_constraints(ctx, e.pos,
+                                "method `" + name + "` of record `" + re.re_name + "`",
+                                method_type_params, method_where, params, resolved)
                             let mutable full_slots: [integer] = []
                             let mutable ri = 0
                             pi = 0
@@ -4553,7 +5011,8 @@ function stage1_lower_lower_expr(mutable ctx: Stage1LowerCtx, e: Stage1AstExpr) 
                             Option.none => { }
                         }
                         let mutable ce = Stage1LowerChoiceEntry(
-                            ce_name: tname, ce_id: 0, ce_variants: {}, ce_list: [])
+                            ce_name: tname, ce_id: 0, ce_type_params: [], ce_where: [],
+                            ce_variants: {}, ce_list: [])
                         when ce_opt is {
                             Option.some(value: cev) => { ce = cev }
                             Option.none => { }
@@ -5154,7 +5613,8 @@ function stage1_lower_compile_pattern(
                 Option.none => { }
             }
             let mutable ce = Stage1LowerChoiceEntry(
-                ce_name: tname, ce_id: 0, ce_variants: {}, ce_list: [])
+                ce_name: tname, ce_id: 0, ce_type_params: [], ce_where: [],
+                ce_variants: {}, ce_list: [])
             when ce_opt is {
                 Option.some(value: cev) => { ce = cev }
                 Option.none => { }
@@ -6026,6 +6486,7 @@ function stage1_lower_lower_stmt(mutable ctx: Stage1LowerCtx, s: Stage1AstStmt) 
             let fd = Stage1AstFuncDecl(
                 fname: "",
                 ftype_params: [],
+                fwhere: [],
                 fparams: [],
                 fret: Option.some(value: Stage1AstTyp.basic(name: "unit")),
                 fbody: body,
@@ -6068,7 +6529,8 @@ function stage1_lower_make_ctx(
     box_mutable_locals: boolean,
     in_naked: boolean,
     fname: string,
-    type_params: [string]) -> Stage1LowerCtx {
+    type_params: [string],
+    where_bounds: [(string, Stage1AstTyp)]) -> Stage1LowerCtx {
     let mutable imports = maps.copy(stage1_lower_imports_for_module(info, module_name))
     when module_name is {
         Option.some(value: m) => {
@@ -6099,6 +6561,8 @@ function stage1_lower_make_ctx(
         ret_type: ret_type,
         fname: fname,
         type_params: type_params,
+        where_bounds: where_bounds,
+        interfaces: info.interfaces,
         module_name: module_name,
         handlers: handlers,
         try_cleanups: try_cleanups,
@@ -6140,6 +6604,7 @@ function stage1_lower_func_with_name(fd: Stage1AstFuncDecl, new_name: string) ->
     return Stage1AstFuncDecl(
         fname: new_name,
         ftype_params: fd.ftype_params,
+        fwhere: fd.fwhere,
         fparams: fd.fparams,
         fret: fd.fret,
         fbody: fd.fbody,
@@ -6154,6 +6619,8 @@ function stage1_lower_collect_info(program: Stage1AstProgram) -> Stage1LowerInfo
     let mutable funcs: {string: Stage1AstFuncDecl} = {}
     let mutable records: {string: Stage1LowerRecordEntry} = {}
     let mutable choices: {string: Stage1LowerChoiceEntry} = {}
+    let mutable records_by_id: {integer: Stage1LowerRecordEntry} = {}
+    let mutable choices_by_id: {integer: Stage1LowerChoiceEntry} = {}
     let mutable aliases: {string: Stage1AstTyp} = {}
     let mutable newtypes: {string: Stage1AstTyp} = {}
     let mutable constants: {string: Stage1LowerConstEntry} = {}
@@ -6167,10 +6634,13 @@ function stage1_lower_collect_info(program: Stage1AstProgram) -> Stage1LowerInfo
     let mutable records_meta: [Stage1XirRecordMeta] = []
     let mutable choices_meta: [Stage1XirChoiceMeta] = []
     let mutable extra_functions: [Stage1LowerExtraFunc] = []
+    let mutable interfaces: {string: boolean} = {}
     let mutable info = Stage1LowerInfo(
         funcs: funcs,
         records: records,
         choices: choices,
+        records_by_id: records_by_id,
+        choices_by_id: choices_by_id,
         aliases: aliases,
         newtypes: newtypes,
         constants: constants,
@@ -6185,7 +6655,8 @@ function stage1_lower_collect_info(program: Stage1AstProgram) -> Stage1LowerInfo
         records_meta: records_meta,
         choices_meta: choices_meta,
         extra_functions: extra_functions,
-        lambda_counter: 0)
+        lambda_counter: 0,
+        interfaces: interfaces)
     let mutable i = 0
     while i < program.module_imports.length() {
         let (mname, pairs) = program.module_imports[i]
@@ -6279,9 +6750,12 @@ function stage1_lower_collect_info(program: Stage1AstProgram) -> Stage1LowerInfo
                 let re = Stage1LowerRecordEntry(
                     re_name: rd.rec_name,
                     re_id: id,
+                    re_type_params: rd.rec_type_params,
+                    re_where: rd.rec_where,
                     re_fields: rd.rec_fields,
                     re_methods: methods)
                 maps.set(info.records, rd.rec_name, re)
+                maps.set(records_by_id, id, re)
                 let mutable field_names: [string] = []
                 fi = 0
                 while fi < rd.rec_fields.length() {
@@ -6327,9 +6801,12 @@ function stage1_lower_collect_info(program: Stage1AstProgram) -> Stage1LowerInfo
                 let ce = Stage1LowerChoiceEntry(
                     ce_name: cd.choice_name,
                     ce_id: id,
+                    ce_type_params: cd.choice_type_params,
+                    ce_where: cd.choice_where,
                     ce_variants: vt,
                     ce_list: variants)
                 maps.set(info.choices, cd.choice_name, ce)
+                maps.set(choices_by_id, id, ce)
                 let mutable metas: [Stage1XirVariantMeta] = []
                 vi = 0
                 while vi < variants.length() {
@@ -6349,6 +6826,7 @@ function stage1_lower_collect_info(program: Stage1AstProgram) -> Stage1LowerInfo
             }
             Stage1AstDecl.d_interface(value: idf) => {
                 stage1_lower_check_decl_name(info, idf.iface_pos, idf.iface_name)
+                maps.set(info.interfaces, idf.iface_name, idf.iface_methods.length() == 0)
             }
             Stage1AstDecl.d_newtype(name: name, type_params: _tps, ty: ty, pos: pos) => {
                 stage1_lower_check_decl_name(info, pos, name)
@@ -6651,8 +7129,9 @@ function stage1_lower_const_refs_expr(
 
 function stage1_lower_lower_constants(info: Stage1LowerInfo) -> (integer, [Stage1XirInstr]) {
     let mutable empty_params: [string] = []
+    let mutable empty_bounds: [(string, Stage1AstTyp)] = []
     let mutable ctx = stage1_lower_make_ctx(
-        info, Option.none, Option.none, false, false, "$init", empty_params)
+        info, Option.none, Option.none, false, false, "$init", empty_params, empty_bounds)
     let mutable defined: {string: boolean} = {}
     let mutable i = 0
     while i < info.constant_order.length() {
@@ -6994,6 +7473,22 @@ function stage1_lower_inferred_builtin_result(
     types: [Stage1LowerInferred],
     n: integer,
     slots: [integer]) -> Stage1LowerInferred {
+    when stage1_lower_native_intrinsic_lookup(name) is {
+        Option.some(value: info) => {
+            let (_arity, ret) = info
+            if ret == "integer" then {
+                return stage1_lower_inferred_basic("integer")
+            }
+            if ret == "boolean" then {
+                return stage1_lower_inferred_basic("boolean")
+            }
+            if ret == "unit" then {
+                return stage1_lower_inferred_basic("unit")
+            }
+            return Stage1LowerInferred.itop
+        }
+        Option.none => { }
+    }
     if name == "argument_integer" or name == "parse_integer" or name == "length" or name == "strings.length" then {
         return stage1_lower_inferred_basic("integer")
     }
@@ -7057,6 +7552,120 @@ function stage1_lower_inferred_method_result(name: string) -> Stage1LowerInferre
         return Stage1LowerInferred.iknown(ty: Stage1AstTyp.list_of(elem: Stage1AstTyp.infer))
     }
     return Stage1LowerInferred.itop
+}
+
+function stage1_lower_typ_subst_params(ty: Stage1AstTyp, params: [string], args: [Stage1AstTyp]) -> Stage1AstTyp {
+    when ty is {
+        Stage1AstTyp.basic(name: _n) => { return ty }
+        Stage1AstTyp.named(name: n, args: targs) => {
+            if targs.length() == 0 then {
+                let mutable i = 0
+                while i < params.length() {
+                    if params[i] == n then {
+                        if i < args.length() then {
+                            return args[i]
+                        }
+                        return ty
+                    }
+                    i += 1
+                }
+            }
+            let mutable na: [Stage1AstTyp] = []
+            let mutable j = 0
+            while j < targs.length() {
+                na.push(stage1_lower_typ_subst_params(targs[j], params, args))
+                j += 1
+            }
+            return Stage1AstTyp.named(name: n, args: na)
+        }
+        Stage1AstTyp.list_of(elem: e) => {
+            return Stage1AstTyp.list_of(elem: stage1_lower_typ_subst_params(e, params, args))
+        }
+        Stage1AstTyp.array_of(elem: e, length: length) => {
+            return Stage1AstTyp.array_of(
+                elem: stage1_lower_typ_subst_params(e, params, args), length: length)
+        }
+        Stage1AstTyp.map_of(key: key, value: value) => {
+            return Stage1AstTyp.map_of(
+                key: stage1_lower_typ_subst_params(key, params, args),
+                value: stage1_lower_typ_subst_params(value, params, args))
+        }
+        Stage1AstTyp.tuple_of(items: items) => {
+            let mutable out: [Stage1AstTyp] = []
+            let mutable j = 0
+            while j < items.length() {
+                out.push(stage1_lower_typ_subst_params(items[j], params, args))
+                j += 1
+            }
+            return Stage1AstTyp.tuple_of(items: out)
+        }
+        Stage1AstTyp.union_of(items: items) => {
+            let mutable out: [Stage1AstTyp] = []
+            let mutable j = 0
+            while j < items.length() {
+                out.push(stage1_lower_typ_subst_params(items[j], params, args))
+                j += 1
+            }
+            return Stage1AstTyp.union_of(items: out)
+        }
+        Stage1AstTyp.func_of(args: fargs, ret: ret) => {
+            let mutable out: [Stage1AstTyp] = []
+            let mutable j = 0
+            while j < fargs.length() {
+                out.push(stage1_lower_typ_subst_params(fargs[j], params, args))
+                j += 1
+            }
+            return Stage1AstTyp.func_of(args: out,
+                ret: stage1_lower_typ_subst_params(ret, params, args))
+        }
+        Stage1AstTyp.channel_of(elem: e, direction: direction) => {
+            return Stage1AstTyp.channel_of(
+                elem: stage1_lower_typ_subst_params(e, params, args), direction: direction)
+        }
+        Stage1AstTyp.infer => { return ty }
+    }
+    return ty
+}
+
+function stage1_lower_choice_field_type_by_type(
+    info: Stage1LowerInfo,
+    ty: Stage1AstTyp,
+    index: integer) -> Option<Stage1AstTyp> {
+    when ty is {
+        Stage1AstTyp.named(name: n, args: targs) => {
+            when maps.get(info.choices, n) is {
+                Option.some(value: ce) => {
+                    let mutable found = false
+                    let mutable ft: Stage1AstTyp = Stage1AstTyp.infer
+                    let mutable agree = true
+                    let mutable vi = 0
+                    while vi < ce.ce_list.length() {
+                        let cv = ce.ce_list[vi]
+                        if index >= 0 and index < cv.cv_fields.length() then {
+                            let raw = cv.cv_fields[index].fld_type
+                            let sub = stage1_lower_typ_subst_params(raw, ce.ce_type_params, targs)
+                            if not stage1_lower_typ_is_infer(sub) then {
+                                if not found then {
+                                    found = true
+                                    ft = sub
+                                } else if not stage1_lower_typ_equal(ft, sub) then {
+                                    agree = false
+                                }
+                            }
+                        }
+                        vi += 1
+                    }
+                    if found and agree then {
+                        return Option.some(value: ft)
+                    }
+                    return Option.none
+                }
+                Option.none => { return Option.none }
+            }
+        }
+        _ => { return Option.none }
+    }
+    return Option.none
 }
 
 function stage1_lower_infer_slot_kinds(
@@ -7249,7 +7858,21 @@ function stage1_lower_infer_slot_kinds(
                     stage1_lower_inferred_add(next, n, p.dst, res)
                 }
                 Stage1XirInstr.i_field_get(payload: p) => {
-                    stage1_lower_inferred_add(next, n, p.dst, Stage1LowerInferred.itop)
+                    let mutable res = Stage1LowerInferred.itop
+                    when stage1_lower_inferred_get(types, n, p.obj) is {
+                        Stage1LowerInferred.iknown(ty: t) => {
+                            when stage1_lower_choice_field_type_by_type(info, t, p.index) is {
+                                Option.some(value: ft) => {
+                                    if not stage1_lower_typ_is_infer(ft) then {
+                                        res = Stage1LowerInferred.iknown(ty: ft)
+                                    }
+                                }
+                                Option.none => { }
+                            }
+                        }
+                        _ => { }
+                    }
+                    stage1_lower_inferred_add(next, n, p.dst, res)
                 }
                 Stage1XirInstr.i_member_get(payload: p) => {
                     stage1_lower_inferred_add(next, n, p.dst, Stage1LowerInferred.itop)
@@ -7504,6 +8127,7 @@ function stage1_lower_lower_function(
     let nfd = Stage1AstFuncDecl(
         fname: fd.fname,
         ftype_params: fd.ftype_params,
+        fwhere: fd.fwhere,
         fparams: nparams,
         fret: nret,
         fbody: fd.fbody,
@@ -7514,9 +8138,19 @@ function stage1_lower_lower_function(
         fmodule: fd.fmodule)
     let box_mutable_locals =
         stage1_lower_block_has_anon(nfd.fbody) or stage1_lower_block_has_concurrently(nfd.fbody)
+    let mutable where_bounds: [(string, Stage1AstTyp)] = []
+    let mutable wbi = 0
+    while wbi < nfd.fwhere.length() {
+        let wc = nfd.fwhere[wbi]
+        when wc.wc_bound is {
+            Stage1AstTyp.infer => { }
+            _ => { where_bounds.push((wc.wc_param, wc.wc_bound)) }
+        }
+        wbi += 1
+    }
     let mutable ctx = stage1_lower_make_ctx(
         info, nfd.fmodule, nret, box_mutable_locals, nfd.fnaked,
-        nfd.fname, nfd.ftype_params)
+        nfd.fname, nfd.ftype_params, where_bounds)
     if nfd.fnaked then {
         if nfd.fbody.length() == 0 then {
             stage1_lower_fail(nfd.fpos, "a naked function needs at least one asm statement")

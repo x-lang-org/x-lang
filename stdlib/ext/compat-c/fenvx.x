@@ -12,6 +12,7 @@
 module fenvx
 
 import math
+import errors
 
 constant FENVX_TONEARESTFROMZERO = 256
 constant FENVX_DOWNWARD = 768
@@ -38,7 +39,7 @@ function fenvx_round_mode(x: float, mode: integer) -> float {
     if mode == FENVX_TOWARDZERO then {
         return math.trunc(x)
     }
-    _runtime_fail("fenvx.round_mode: unknown rounding direction")
+    errors.panic("fenvx.round_mode: unknown rounding direction")
     return x
 }
 

@@ -145,3 +145,10 @@ import XDesign.StdlibCompatGoMoreK
 import XDesign.StdlibCompatGoMoreL
 import XDesign.StdlibCryptoMoreC
 import XDesign.StdlibCompatZigMoreM
+import XDesign.FTLCPipelineSoundness
+import XDesign.GCFourAlgorithms
+import XDesign.XIRInterpAndLowering
+import XDesign.FTLCOptSoundnessFull
+import XDesign.CodegenRuntimeSoundness
+import XDesign.ToolchainDiagSoundness
+import XDesign.DeCifiedBootstrapSoundness

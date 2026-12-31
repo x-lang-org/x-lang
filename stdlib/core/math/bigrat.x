@@ -10,6 +10,7 @@ module bigrat
 import bigint
 import bytes
 import errors
+import math
 import parse
 import strings
 
@@ -20,7 +21,7 @@ record Rat {
 
 function bigrat_reduce(num: BigInt, den: BigInt) -> Rat {
     if bigint.is_zero(den) then {
-        _runtime_fail("bigrat: division by zero")
+        errors.panic("bigrat: division by zero")
     }
     let mutable n = num
     let mutable d = den
@@ -266,14 +267,14 @@ function bigrat_mul(a: Rat, b: Rat) -> Rat {
 
 function bigrat_quo(a: Rat, b: Rat) -> Rat {
     if bigint.is_zero(b.num) then {
-        _runtime_fail("bigrat: division by zero")
+        errors.panic("bigrat: division by zero")
     }
     return bigrat_new(bigint.mul(a.num, b.den), bigint.mul(a.den, b.num))
 }
 
 function bigrat_inv(r: Rat) -> Rat {
     if bigint.is_zero(r.num) then {
-        _runtime_fail("bigrat: division by zero")
+        errors.panic("bigrat: division by zero")
     }
     return bigrat_new(r.den, r.num)
 }
@@ -362,35 +363,41 @@ function bigrat_float32(r: Rat) -> float {
     return bigrat_float64(r)
 }
 
-function bigrat_set_float64(value: float) -> Rat {
-    let text = strings.fixed(value, 17)
-    when bigrat_set_string(text) is {
-        Result.ok(value: r) => { return r }
-        Result.error(problem: e) => { return Rat(num: bigint.from_integer(0), den: bigint.from_integer(1)) }
+function bigrat_set_float64_pair(value: float) -> (Rat, boolean) {
+    if math.is_nan(value) or math.is_infinite(value) then {
+        return (Rat(num: bigint.from_integer(0), den: bigint.from_integer(1)), false)
     }
+    let bits = math.to_bits(value)
+    let negative = bits < 0
+    let magnitude = bits & 9223372036854775807
+    let exponent_field = (magnitude >> 52) & 2047
+    let fraction = magnitude & 4503599627370495
+    if exponent_field == 0 and fraction == 0 then {
+        return (Rat(num: bigint.from_integer(0), den: bigint.from_integer(1)), true)
+    }
+    let mutable significand = bigint.from_integer(0)
+    let mutable shift = 0
+    if exponent_field == 0 then {
+        significand = bigint.from_integer(fraction)
+        shift = -1074
+    } else {
+        significand = bigint.add(bigint.from_integer(fraction), bigint.shift_left(bigint.from_integer(1), 52))
+        shift = exponent_field - 1075
+    }
+    let mutable num = significand
+    let mutable den = bigint.from_integer(1)
+    if shift >= 0 then {
+        num = bigint.shift_left(significand, shift)
+    } else {
+        den = bigint.shift_left(den, -shift)
+    }
+    if negative then { num = bigint.negate(num) }
+    return (bigrat_new(num, den), true)
 }
 
-function bigrat_set_float64_pair(value: float) -> (Rat, boolean) {
-    let text = strings.fixed(value, 17)
-    let exact = bigrat_set_string(text)
-    // Check whether the decimal expansion round-trips to the same float64:
-    // exact if denominator is a power of two.
-    when exact is {
-        Result.ok(value: r) => {
-            let d = r.den
-            let mutable temp = d
-            let mutable is_pow2 = true
-            while bigint.compare(temp, bigint.from_integer(1)) > 0 {
-                if bigint.is_odd(temp) then {
-                    is_pow2 = false
-                    break
-                }
-                temp = bigint.div(temp, bigint.from_integer(2))
-            }
-            return (r, is_pow2)
-        }
-        Result.error(problem: e) => { return (Rat(num: bigint.from_integer(0), den: bigint.from_integer(1)), false) }
-    }
+function bigrat_set_float64(value: float) -> Rat {
+    let (result_rat, exact_flag) = bigrat_set_float64_pair(value)
+    return result_rat
 }
 
 function bigrat_set_int64(value: integer) -> Rat {

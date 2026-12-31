@@ -3,8 +3,10 @@
 // Implements the option/helper surface added for legacy semantics: decoder
 // flags (DisallowUnknownFields, UseNumber), encoder options (SetEscapeHTML,
 // SetIndent), RawMessage, and typed conversion helpers used by json/v2's
-// legacy bridge.  Decoding/encoding itself delegates to the existing json and
-// jsonio modules.
+// legacy bridge.  Decoding/encoding delegates to the existing json, jsonio and
+// json modules.  Encoder escape/indent options are applied by encoder_encode;
+// decoder flags are stored on the decoder but the schema-less JsonValue path
+// has no struct fields to reject and numbers already keep their raw text.
 
 module jsoncompat
 
@@ -151,10 +153,8 @@ function jsoncompat_encoder_set_indent(mutable encoder: JsonCompatEncoder, prefi
 }
 
 function jsoncompat_encoder_encode(mutable encoder: JsonCompatEncoder, value: JsonValue) -> Result<string, Error> {
-    let text = json.stringify(value, encoder.indent.length() > 0)
-    if encoder.escape_html then {
-        return Result.ok(value: jsonio.html_escape(text))
-    }
+    let pretty = encoder.indent.length() > 0
+    let text = json.stringify_ext(value, pretty, encoder.escape_html, true, encoder.prefix, encoder.indent, false, false)
     return Result.ok(value: text)
 }
 

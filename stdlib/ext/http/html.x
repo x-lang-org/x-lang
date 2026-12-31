@@ -4,6 +4,7 @@ module html
 
 import bytes
 import errors
+import htmlentities
 import strings
 
 function html_escape_string(text: string) -> string {
@@ -38,136 +39,29 @@ function html_entity_name(code: integer) -> string {
 // Returns the Unicode code point for a named entity (without '&' or ';'), or
 // -1 when unknown.  Covers the original names plus common HTML4/HTML5 names.
 function html_named_codepoint(name: string) -> integer {
-    if name == "amp" then { return 38 }
-    if name == "lt" then { return 60 }
-    if name == "gt" then { return 62 }
-    if name == "quot" then { return 34 }
-    if name == "apos" then { return 39 }
-    if name == "nbsp" then { return 160 }
-    if name == "copy" then { return 169 }
-    if name == "reg" then { return 174 }
-    if name == "not" then { return 172 }
-    if name == "notin" then { return 8713 }
-    if name == "aacute" then { return 225 }
-    if name == "Aacute" then { return 193 }
-    if name == "eacute" then { return 233 }
-    if name == "Eacute" then { return 201 }
-    if name == "iacute" then { return 237 }
-    if name == "Iacute" then { return 205 }
-    if name == "oacute" then { return 243 }
-    if name == "Oacute" then { return 211 }
-    if name == "uacute" then { return 250 }
-    if name == "Uacute" then { return 218 }
-    if name == "agrave" then { return 224 }
-    if name == "Agrave" then { return 192 }
-    if name == "egrave" then { return 232 }
-    if name == "Egrave" then { return 200 }
-    if name == "igrave" then { return 236 }
-    if name == "Igrave" then { return 204 }
-    if name == "ograve" then { return 242 }
-    if name == "Ograve" then { return 210 }
-    if name == "ugrave" then { return 249 }
-    if name == "Ugrave" then { return 217 }
-    if name == "acirc" then { return 226 }
-    if name == "Acirc" then { return 194 }
-    if name == "ecirc" then { return 234 }
-    if name == "Ecirc" then { return 202 }
-    if name == "icirc" then { return 238 }
-    if name == "Icirc" then { return 206 }
-    if name == "ocirc" then { return 244 }
-    if name == "Ocirc" then { return 212 }
-    if name == "ucirc" then { return 251 }
-    if name == "Ucirc" then { return 219 }
-    if name == "auml" then { return 228 }
-    if name == "Auml" then { return 196 }
-    if name == "euml" then { return 235 }
-    if name == "Euml" then { return 203 }
-    if name == "iuml" then { return 239 }
-    if name == "Iuml" then { return 207 }
-    if name == "ouml" then { return 246 }
-    if name == "Ouml" then { return 214 }
-    if name == "uuml" then { return 252 }
-    if name == "Uuml" then { return 220 }
-    if name == "atilde" then { return 227 }
-    if name == "Atilde" then { return 195 }
-    if name == "ntilde" then { return 241 }
-    if name == "Ntilde" then { return 209 }
-    if name == "otilde" then { return 245 }
-    if name == "Otilde" then { return 213 }
-    if name == "ccedil" then { return 231 }
-    if name == "Ccedil" then { return 199 }
-    if name == "szlig" then { return 223 }
-    if name == "yuml" then { return 255 }
-    if name == "Yuml" then { return 376 }
-    if name == "trade" then { return 8482 }
-    if name == "euro" then { return 8364 }
-    if name == "pound" then { return 163 }
-    if name == "yen" then { return 165 }
-    if name == "cent" then { return 162 }
-    if name == "curren" then { return 164 }
-    if name == "brvbar" then { return 166 }
-    if name == "uml" then { return 168 }
-    if name == "ordf" then { return 170 }
-    if name == "laquo" then { return 171 }
-    if name == "shy" then { return 173 }
-    if name == "macr" then { return 175 }
-    if name == "deg" then { return 176 }
-    if name == "plusmn" then { return 177 }
-    if name == "sup2" then { return 178 }
-    if name == "sup3" then { return 179 }
-    if name == "acute" then { return 180 }
-    if name == "micro" then { return 181 }
-    if name == "para" then { return 182 }
-    if name == "middot" then { return 183 }
-    if name == "cedil" then { return 184 }
-    if name == "sup1" then { return 185 }
-    if name == "ordm" then { return 186 }
-    if name == "raquo" then { return 187 }
-    if name == "frac14" then { return 188 }
-    if name == "frac12" then { return 189 }
-    if name == "frac34" then { return 190 }
-    if name == "iquest" then { return 191 }
-    if name == "times" then { return 215 }
-    if name == "divide" then { return 247 }
-    if name == "iexcl" then { return 161 }
-    if name == "hellip" then { return 8230 }
-    if name == "mdash" then { return 8212 }
-    if name == "ndash" then { return 8211 }
-    if name == "lsquo" then { return 8216 }
-    if name == "rsquo" then { return 8217 }
-    if name == "ldquo" then { return 8220 }
-    if name == "rdquo" then { return 8221 }
-    if name == "bull" then { return 8226 }
-    if name == "dagger" then { return 8224 }
-    if name == "Dagger" then { return 8225 }
-    if name == "permil" then { return 8240 }
-    if name == "lsaquo" then { return 8249 }
-    if name == "rsaquo" then { return 8250 }
-    if name == "alpha" then { return 945 }
-    if name == "beta" then { return 946 }
-    if name == "gamma" then { return 947 }
-    if name == "delta" then { return 948 }
-    if name == "pi" then { return 960 }
-    if name == "sigma" then { return 963 }
-    if name == "omega" then { return 969 }
-    if name == "Delta" then { return 916 }
-    if name == "Omega" then { return 937 }
-    if name == "infin" then { return 8734 }
-    if name == "ne" then { return 8800 }
-    if name == "le" then { return 8804 }
-    if name == "ge" then { return 8805 }
-    if name == "larr" then { return 8592 }
-    if name == "rarr" then { return 8594 }
-    if name == "uarr" then { return 8593 }
-    if name == "darr" then { return 8595 }
-    if name == "harr" then { return 8596 }
+    let mutable found = htmlentities.lookup(name)
+    when found is {
+        Option.some(value: decoded) => {
+            if decoded.length() >= 1 then { return decoded[0] as integer }
+        }
+        Option.none => {
+            found = htmlentities.lookup(name + ";")
+            when found is {
+                Option.some(value: decoded) => {
+                    if decoded.length() >= 1 then { return decoded[0] as integer }
+                }
+                Option.none => { }
+            }
+        }
+    }
     return -1
 }
 
 function html_legacy_named(name: string) -> boolean {
-    if name == "apos" then { return false }
-    let value = html_named_codepoint(name)
-    return value >= 32 and value < 256
+    when htmlentities.lookup(name) is {
+        Option.some(value: _) => { return name != "apos" }
+        Option.none => { return false }
+    }
 }
 
 function html_code_to_string(code: integer) -> string {
@@ -208,9 +102,13 @@ function html_code_to_string(code: integer) -> string {
 }
 
 function html_unescape_entity(name: string) -> string {
-    let value = html_named_codepoint(name)
-    if value >= 0 then {
-        return html_code_to_string(value)
+    when htmlentities.lookup(name) is {
+        Option.some(value: decoded) => { return decoded }
+        Option.none => { }
+    }
+    when htmlentities.lookup(name + ";") is {
+        Option.some(value: decoded) => { return decoded }
+        Option.none => { }
     }
     if name.length() >= 2 and name[0] == '#' then {
         let code_result = parse_entity_number(name)
@@ -260,119 +158,109 @@ function parse_entity_number(name: string) -> Result<HtmlEntityCode, Error> {
 
 function html_unescape_string(text: string) -> string {
     let mutable out = new_string_builder()
+    let length = text.length()
     let mutable i = 0
-    while i < text.length() {
-        let ch = text[i]
-        if ch != '&' then {
-            out.append_char(ch)
+    while i < length {
+        let start = i
+        if text[i] != '&' then {
+            out.append_char(text[i])
             i += 1
             continue
         }
-        if i + 1 >= text.length() then {
+        if i + 1 >= length then {
             out.append_char('&')
             i += 1
             continue
         }
         if text[i + 1] == '#' then {
-            let remaining = text.length() - i
-            if remaining <= 3 then {
+            if length - i <= 3 then {
                 out.append_char('&')
                 i += 1
                 continue
             }
             let mutable pos = i + 2
-            let mutable radix = 10
-            if pos < text.length() and (text[pos] == 'x' or text[pos] == 'X') then {
-                radix = 16
+            let mutable hex = false
+            if pos < length and (text[pos] == 'x' or text[pos] == 'X') then {
+                hex = true
                 pos += 1
             }
-            let mutable x = 0
-            let mutable keep_parsing = true
-            while pos < text.length() and keep_parsing {
-                let c = text[pos] as integer
+            let digit_start = pos
+            let mutable value = 0
+            while pos < length {
+                let ch = text[pos]
                 let mutable digit = -1
-                if c >= 48 and c <= 57 then { digit = c - 48 }
-                else if radix == 16 and c >= 97 and c <= 102 then { digit = c - 87 }
-                else if radix == 16 and c >= 65 and c <= 70 then { digit = c - 55 }
-                if digit >= 0 and digit < radix then {
-                    if x <= 1114111 then {
-                        x = x * radix + digit
-                        if x > 1114111 then { x = 1114112 }
-                    }
-                    pos += 1
-                } else {
-                    if text[pos] == ';' then { pos += 1 }
-                    keep_parsing = false
+                if ch >= '0' and ch <= '9' then {
+                    digit = (ch as integer) - 48
+                } else if hex and ch >= 'a' and ch <= 'f' then {
+                    digit = (ch as integer) - 87
+                } else if hex and ch >= 'A' and ch <= 'F' then {
+                    digit = (ch as integer) - 55
                 }
+                if digit < 0 then {
+                    if ch == ';' then { pos += 1 }
+                    break
+                }
+                if value <= 1114111 then {
+                    if hex then { value = value * 16 + digit } else { value = value * 10 + digit }
+                    if value > 1114111 then { value = 1114112 }
+                }
+                pos += 1
             }
-            let consumed = pos - i
-            if consumed <= 3 then {
+            if pos == digit_start or pos - i <= 3 then {
                 out.append_char('&')
                 i += 1
                 continue
             }
-            out.append_string(html_code_to_string(x))
+            out.append_string(html_code_to_string(value))
             i = pos
             continue
         }
-        // Named entity: consume ASCII letters/digits, optionally including ';'.
         let mutable pos = i + 1
-        while pos < text.length() {
-            let c = text[pos] as integer
-            let alnum = (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122)
-            if not alnum then { break }
+        while pos < length {
+            let ch = text[pos]
+            let code = ch as integer
+            let alnum = (code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122)
+            if not alnum and ch != ';' then { break }
             pos += 1
+            if ch == ';' then { break }
         }
-        let mutable has_semi = false
-        if pos < text.length() and text[pos] == ';' then {
-            has_semi = true
-        }
-        let name = text[from i + 1 until pos]
-        if has_semi then {
-            let value = html_named_codepoint(name)
-            if value >= 0 then {
-                out.append_string(html_code_to_string(value))
-                i = pos + 1
-                continue
-            }
-            // Longest legacy prefix before the semicolon (e.g. &notit; -> ¬it;).
-            let mutable j = name.length() - 1
-            let mutable matched = false
-            while j > 1 and not matched {
-                let prefix = name[from 0 until j]
-                if html_legacy_named(prefix) then {
-                    out.append_string(html_code_to_string(html_named_codepoint(prefix)))
-                    i = i + 1 + j
-                    matched = true
-                } else {
-                    j -= 1
-                }
-            }
-            if matched then { continue }
+        let entity_name = text[from i + 1 until pos]
+        if entity_name.length() == 0 then {
             out.append_char('&')
             i += 1
-        } else {
-            if name.length() > 0 and html_legacy_named(name) then {
-                out.append_string(html_code_to_string(html_named_codepoint(name)))
+            continue
+        }
+        when htmlentities.lookup(entity_name) is {
+            Option.some(value: decoded) => {
+                out.append_string(decoded)
                 i = pos
                 continue
             }
-            let mutable j = name.length() - 1
-            let mutable matched = false
-            while j > 1 and not matched {
-                let prefix = name[from 0 until j]
-                if html_legacy_named(prefix) then {
-                    out.append_string(html_code_to_string(html_named_codepoint(prefix)))
-                    i = i + 1 + j
-                    matched = true
-                } else {
-                    j -= 1
-                }
-            }
-            if matched then { continue }
-            out.append_char('&')
-            i += 1
+            Option.none => { }
         }
+        let mutable matched_len = 0
+        let mutable matched_text = ""
+        let mutable max_len = entity_name.length() - 1
+        if max_len > 6 then { max_len = 6 }
+        let mutable j = max_len
+        while j > 1 and matched_len == 0 {
+            let prefix = entity_name[from 0 until j]
+            when htmlentities.lookup(prefix) is {
+                Option.some(value: decoded) => {
+                    matched_len = j
+                    matched_text = decoded
+                }
+                Option.none => { }
+            }
+            j -= 1
+        }
+        if matched_len > 0 then {
+            out.append_string(matched_text)
+            i = i + matched_len + 1
+            continue
+        }
+        out.append_string(text[from start until pos])
+        i = pos
     }
     return out.to_string()
 }

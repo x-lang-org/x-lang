@@ -9,6 +9,7 @@ module complex
 
 import math
 import limits
+import errors
 
 record Complex {
     real: float,
@@ -161,16 +162,61 @@ function complex_log10(a: Complex) -> Complex {
 }
 
 function complex_sqrt(a: Complex) -> Complex {
-    let magnitude = complex_abs(a)
-    if magnitude == 0.0 then {
-        return Complex(real: 0.0, imaginary: 0.0)
+    let re = a.real
+    let im = a.imaginary
+    let im_negative = im < 0.0 or (im == 0.0 and 1.0 / im < 0.0)
+    if im == 0.0 then {
+        if re == 0.0 then {
+            return Complex(real: 0.0, imaginary: im)
+        }
+        if re < 0.0 then {
+            let root = math.sqrt(-re)
+            if im_negative then {
+                return Complex(real: 0.0, imaginary: -root)
+            }
+            return Complex(real: 0.0, imaginary: root)
+        }
+        return Complex(real: math.sqrt(re), imaginary: im)
     }
-    let real_part = math.sqrt((magnitude + a.real) / 2.0)
-    let imaginary_part = math.sqrt((magnitude - a.real) / 2.0)
-    if a.imaginary < 0.0 then {
-        return Complex(real: real_part, imaginary: -imaginary_part)
+    if math.is_infinite(im) then {
+        return Complex(real: math.inf(1), imaginary: im)
     }
-    return Complex(real: real_part, imaginary: imaginary_part)
+    if re == 0.0 then {
+        if im < 0.0 then {
+            let r = math.sqrt(-0.5 * im)
+            return Complex(real: r, imaginary: -r)
+        }
+        let r = math.sqrt(0.5 * im)
+        return Complex(real: r, imaginary: r)
+    }
+    let mutable scaled_re = re
+    let mutable scaled_im = im
+    let mutable scale = 1.0
+    if abs(re) > 4.0 or abs(im) > 4.0 then {
+        scaled_re = re * 0.25
+        scaled_im = im * 0.25
+        scale = 2.0
+    } else {
+        scaled_re = re * 1.8014398509481984e16
+        scaled_im = im * 1.8014398509481984e16
+        scale = 7.450580596923828125e-9
+    }
+    let radius = math.hypot(scaled_re, scaled_im)
+    let mutable real_part = 0.0
+    let mutable imag_part = 0.0
+    if scaled_re > 0.0 then {
+        real_part = math.sqrt(0.5 * radius + 0.5 * scaled_re)
+        imag_part = scale * abs((0.5 * scaled_im) / real_part)
+        real_part = real_part * scale
+    } else {
+        imag_part = math.sqrt(0.5 * radius - 0.5 * scaled_re)
+        real_part = scale * abs((0.5 * scaled_im) / imag_part)
+        imag_part = imag_part * scale
+    }
+    if im < 0.0 then {
+        return Complex(real: real_part, imaginary: -imag_part)
+    }
+    return Complex(real: real_part, imaginary: imag_part)
 }
 
 function complex_pow(a: Complex, b: Complex) -> Complex {
@@ -216,7 +262,23 @@ function complex_cosh(a: Complex) -> Complex {
 }
 
 function complex_tanh(a: Complex) -> Complex {
-    return complex_div(complex_sinh(a), complex_cosh(a))
+    if a.imaginary == 0.0 then {
+        return Complex(real: math.tanh(a.real), imaginary: a.imaginary)
+    }
+    let two_real = 2.0 * a.real
+    let two_imag = 2.0 * a.imaginary
+    let denominator = math.cosh(two_real) + math.cos(two_imag)
+    if math.is_infinite(denominator) then {
+        let mutable sign_real = 1.0
+        if a.real < 0.0 then { sign_real = -1.0 }
+        return Complex(real: sign_real, imaginary: 0.0)
+    }
+    if denominator == 0.0 then {
+        return Complex(real: math.inf(1), imaginary: math.inf(1))
+    }
+    return Complex(
+        real: math.sinh(two_real) / denominator,
+        imaginary: math.sin(two_imag) / denominator)
 }
 
 function complex_asin(a: Complex) -> Complex {
@@ -305,7 +367,7 @@ function complex_abs_squared(value: Complex) -> float {
 
 function complex_equals_close(a: Complex, b: Complex, tolerance: float) -> boolean {
     if tolerance < 0.0 then {
-        _runtime_fail("complex.equals_close: tolerance must not be negative")
+        errors.panic("complex.equals_close: tolerance must not be negative")
     }
     if a.real == b.real and a.imaginary == b.imaginary then {
         return true
@@ -347,7 +409,7 @@ function complex_log_base(value: Complex, base: float) -> Complex {
 
 function complex_nth_root(value: Complex, n: integer) -> Complex {
     if n <= 0 then {
-        _runtime_fail("complex.nth_root: n must be positive")
+        errors.panic("complex.nth_root: n must be positive")
     }
     if n == 1 then {
         return value

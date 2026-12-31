@@ -59,7 +59,7 @@ function lzw_read_code(mutable reader: LzwReader) -> Result<integer, Error> {
         if reader.position >= total then {
             return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "lzw: unexpected end of input"))
         }
-        let byte_value = _runtime_bytes_get(reader.data, reader.position) & 255
+        let byte_value = bytes.at(reader.data, reader.position) & 255
         reader.position += 1
         if reader.order == 0 then {
             reader.bit_buffer = reader.bit_buffer | (byte_value << reader.bit_count)
@@ -338,7 +338,7 @@ function lzw_writer_write(mutable writer: LzwWriter, data: Bytes) -> Result<Byte
     if max_lit != 255 then {
         let mutable check_pos = 0
         while check_pos < total {
-            let b = _runtime_bytes_get(data, check_pos) & 255
+            let b = bytes.at(data, check_pos) & 255
             if b > max_lit then {
                 return Result.error(problem: errors.new(kind: ErrorKind.invalid_input, message: "lzw: input byte too large for the litWidth"))
             }
@@ -350,11 +350,11 @@ function lzw_writer_write(mutable writer: LzwWriter, data: Bytes) -> Result<Byte
         let clear = 1 << writer.lit_width
         lzw_emit_code(writer, clear)
         writer.started = true
-        code = _runtime_bytes_get(data, 0) & 255
+        code = bytes.at(data, 0) & 255
         p = 1
     }
     while p < total {
-        let literal = _runtime_bytes_get(data, p) & 255
+        let literal = bytes.at(data, p) & 255
         let key = (code << 8) | literal
         let mutableslot = lzw_table_hash(key)
         let mutable slot = mutableslot

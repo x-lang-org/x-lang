@@ -896,6 +896,13 @@ function zigast_parse_line_string_impl(source: string) -> boolean {
 }
 
 function zigast_parse_sof_impl(source: string) -> boolean {
+    // Start-of-file accepts an optional UTF-8 BOM; a truncated or malformed
+    // BOM prefix is rejected (matching Zig's tokenizer SOF handling).
+    let length = source.length()
+    if length == 0 then { return true }
+    if (source[0] as integer) != 239 then { return true }
+    if length < 3 then { return false }
+    if (source[1] as integer) != 187 or (source[2] as integer) != 191 then { return false }
     return true
 }
 

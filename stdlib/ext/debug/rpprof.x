@@ -31,6 +31,8 @@ import io
 import lists
 import maps
 import sort
+import time
+import thread
 
 record GoPprofLabel {
     key: string,
@@ -83,7 +85,7 @@ constant RPPROF_LABEL_KEY = "runtime/pprof.labelContextKey"
 
 function rpprof_labels(args: [string]) -> GoPprofLabelSet {
     if args.length() % 2 != 0 then {
-        _runtime_fail("pprof: uneven number of arguments to pprof.Labels")
+        errors.panic("pprof: uneven number of arguments to pprof.Labels")
     }
     let mutable items: [GoPprofLabel] = []
     let mutable i = 0
@@ -296,12 +298,12 @@ function rpprof_state_remove_goroutine_labels(mutable state: GoPprofState, tid: 
 
 function rpprof_set_goroutine_labels(ctx: Context) {
     let labels = rpprof_context_labels(ctx)
-    let tid = _runtime_thread_current_id()
+    let tid = thread.current_id()
     rpprof_state_set_goroutine_labels(RPPROF_STATE, tid, rpprof_labels_encode(labels))
 }
 
 function rpprof_do(ctx: Context, labels: GoPprofLabelSet, f: function(Context) -> unit) {
-    let tid = _runtime_thread_current_id()
+    let tid = thread.current_id()
     let previous = maps.get(RPPROF_STATE.goroutine_labels, tid)
     let merged = rpprof_with_labels(ctx, labels)
     rpprof_set_goroutine_labels(merged)
@@ -329,7 +331,7 @@ function rpprof_do(ctx: Context, labels: GoPprofLabelSet, f: function(Context) -
 }
 
 function rpprof_current_goroutine_labels() -> GoPprofLabelSet {
-    let tid = _runtime_thread_current_id()
+    let tid = thread.current_id()
     let stored = maps.get(RPPROF_STATE.goroutine_labels, tid)
     when stored is {
         Option.some(value: encoded) => {
@@ -351,7 +353,7 @@ function rpprof_pb_uint(mutable out: Bytes, field: integer, value: integer) {
 function rpprof_pb_varint(mutable out: Bytes, value: integer) {
     // All numeric fields emitted by this module are non-negative.
     if value < 0 then {
-        _runtime_fail("rpprof: negative protobuf varint value")
+        errors.panic("rpprof: negative protobuf varint value")
     }
     let mutable v = value
     while v >= 128 {
@@ -594,10 +596,10 @@ function rpprof_state_set_cpu(mutable state: GoPprofState, active: boolean, hand
 
 function rpprof_new_profile(name: string) -> GoPprofProfile {
     if name.length() == 0 then {
-        _runtime_fail("pprof: NewProfile with empty name")
+        errors.panic("pprof: NewProfile with empty name")
     }
     if maps.contains_key(RPPROF_STATE.profiles, name) then {
-        _runtime_fail("pprof: NewProfile name already in use: {name}")
+        errors.panic("pprof: NewProfile name already in use: {name}")
     }
     let profile = GoPprofProfile(name: name, builtin: "", entries: [])
     rpprof_state_put(RPPROF_STATE, profile)
@@ -661,17 +663,17 @@ function rpprof_value_key(value: any) -> string {
 
 function rpprof_profile_add(mutable profile: GoPprofProfile, value: any, skip: integer) {
     if profile.builtin != "" then {
-        _runtime_fail("pprof: Add called on built-in Profile {profile.name}")
+        errors.panic("pprof: Add called on built-in Profile {profile.name}")
     }
     let key = rpprof_value_key(value)
     let mutable i = 0
     while i < profile.entries.length() {
         if profile.entries[i].key == key then {
-            _runtime_fail("pprof: profile {profile.name} already contains stack for value")
+            errors.panic("pprof: profile {profile.name} already contains stack for value")
         }
         i += 1
     }
-    let tid = _runtime_thread_current_id()
+    let tid = thread.current_id()
     profile.entries.push(GoPprofProfileEntry(key: key, value: value, stack: [tid, skip]))
 }
 
@@ -695,8 +697,8 @@ function rpprof_start_cpu_profile(handle: integer) -> Result<unit, Error> {
             kind: ErrorKind.already_exists,
             message: "cpu profiling already in use"))
     }
-    let start = _runtime_time_monotonic_ns()
-    let wall = _runtime_time_wall_ns()
+    let start = time.monotonic_ns()
+    let wall = time.wall_ns()
     rpprof_state_set_cpu(RPPROF_STATE, true, handle, start, wall)
     return Result.ok(value: ())
 }
@@ -705,7 +707,7 @@ function rpprof_stop_cpu_profile() {
     if not RPPROF_STATE.cpu_active then {
         return
     }
-    let end_ns = _runtime_time_monotonic_ns()
+    let end_ns = time.monotonic_ns()
     let mutable duration = end_ns - RPPROF_STATE.cpu_start_ns
     if duration < 0 then {
         duration = 0

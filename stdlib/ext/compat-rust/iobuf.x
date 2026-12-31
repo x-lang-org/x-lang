@@ -10,6 +10,7 @@
 module iobuf
 
 import bytes
+import errors
 
 alias IoSlice = Bytes
 alias IoSliceMut = Bytes
@@ -33,7 +34,7 @@ function iobuf_into_slice(data: Bytes) -> Bytes {
 function iobuf_advance(data: Bytes, count: integer) -> Bytes {
     let size = bytes.length(data)
     if count < 0 or count > size then {
-        _runtime_fail("iobuf.advance: count out of range")
+        errors.panic("iobuf.advance: count out of range")
     }
     return bytes.slice(data, count, size)
 }
@@ -56,7 +57,7 @@ function iobuf_advance_slices(slices: [Bytes], count: integer) -> [Bytes] {
         index += 1
     }
     if remaining > 0 then {
-        _runtime_fail("iobuf.advance_slices: count exceeds total length")
+        errors.panic("iobuf.advance_slices: count exceeds total length")
     }
     return out
 }

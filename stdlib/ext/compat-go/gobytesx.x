@@ -143,7 +143,7 @@ function gobytesx_buffer_read_at(r: GoBytesBuffer, offset: integer, count: integ
 
 function gobytesx_buffer_read_byte(mutable b: GoBytesBuffer) -> Option<integer> {
     if b.off >= bytes.length(b.data) then { return Option.none }
-    let value = _runtime_bytes_get(b.data, b.off)
+    let value = bytes.at(b.data, b.off)
     b.off += 1
     b.last_op = 1
     b.last_rune_size = 0
@@ -167,7 +167,7 @@ function gobytesx_buffer_read_bytes(mutable b: GoBytesBuffer, delim: integer) ->
     let mutable i = b.off
     let mutable found = false
     while i < length and not found {
-        if _runtime_bytes_get(b.data, i) == delim then {
+        if bytes.at(b.data, i) == delim then {
             end = i + 1
             found = true
         }
@@ -273,7 +273,7 @@ function gobytesx_reader_read_at(r: GoBytesReader, offset: integer, count: integ
 
 function gobytesx_reader_read_byte(mutable r: GoBytesReader) -> Option<integer> {
     if r.index >= bytes.length(r.data) then { return Option.none }
-    let value = _runtime_bytes_get(r.data, r.index)
+    let value = bytes.at(r.data, r.index)
     r.index += 1
     r.last_op = 1
     r.last_rune_size = 0

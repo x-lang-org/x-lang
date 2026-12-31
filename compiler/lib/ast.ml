@@ -20,6 +20,12 @@ type typ =
 
 let basic_types = [ "integer"; "float"; "boolean"; "character"; "string"; "unit" ]
 
+(* A `where` constraint: `where T: Bound`.  The parser records every
+   constraint so that declaration validation can check that the constrained
+   name is a declared type parameter.  Constraints are not yet solved; the
+   compiler keeps the language's dynamic fallback for generic bodies. *)
+type where_constraint = { wc_param : string; wc_bound : typ; wc_pos : pos }
+
 let rec string_of_type = function
   | TBasic s -> s
   | TNamed (name, []) -> name
@@ -147,6 +153,7 @@ and param =
 and func_decl =
   { fname : string;
     ftype_params : string list;
+    fwhere : where_constraint list;
     fparams : param list;
     fret : typ option;
     fbody : block;
@@ -161,15 +168,18 @@ and field_decl = { fld_name : string; fld_type : typ; fld_pos : pos }
 and variant_decl = { var_name : string; var_fields : field_decl list; var_pos : pos }
 
 and record_decl =
-  { rec_name : string; rec_type_params : string list; rec_fields : field_decl list;
+  { rec_name : string; rec_type_params : string list;
+    rec_where : where_constraint list; rec_fields : field_decl list;
     rec_methods : func_decl list; rec_pos : pos; rec_export : bool }
 
 and choice_decl =
-  { choice_name : string; choice_type_params : string list; choice_variants : variant_decl list;
+  { choice_name : string; choice_type_params : string list;
+    choice_where : where_constraint list; choice_variants : variant_decl list;
     choice_pos : pos; choice_export : bool }
 
 and interface_decl =
   { iface_name : string; iface_type_params : string list;
+    iface_where : where_constraint list;
     iface_methods : (func_decl * pos) list; iface_pos : pos; iface_export : bool }
 
 and decl =

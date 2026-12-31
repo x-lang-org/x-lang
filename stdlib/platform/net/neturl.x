@@ -81,7 +81,7 @@ function neturl_percent_encode_char(ch: character, upper: boolean) -> string {
     let mutable out = new_string_builder()
     let mutable i = 0
     while i < bytes.length(raw_bytes) {
-        let b = _runtime_bytes_get(raw_bytes, i) & 255
+        let b = bytes.at(raw_bytes, i) & 255
         out.append_char('%')
         out.append_char(neturl_hex_char((b >> 4) & 15, upper))
         out.append_char(neturl_hex_char(b & 15, upper))

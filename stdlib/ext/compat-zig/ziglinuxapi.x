@@ -10,6 +10,7 @@ module ziglinuxapi
 import zigposixapi
 import bytes
 import errors
+import thread
 
 function ziglinuxapi_cvt(status: integer, payload: any) -> Result<integer, Error> {
     if status == 0 then { return Result.ok(value: payload) }
@@ -151,7 +152,7 @@ function ziglinuxapi_bpf_prog_load(a1: integer = 0, a2: integer = 0, a3: integer
     return ziglinuxapi_bpf(5, a1, a2, a3, a4)
 }
 
-function ziglinuxapi_tls_get_thread_pointer() -> integer { return _runtime_thread_current_id() }
+function ziglinuxapi_tls_get_thread_pointer() -> integer { return thread.current_id() }
 function ziglinuxapi_tls_init_static() -> integer { return 0 }
 function ziglinuxapi_tls_prepare_area(size: integer = 0) -> integer {
     if size < 0 then { return 0 }

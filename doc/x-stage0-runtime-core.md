@@ -9,16 +9,16 @@
 
 ## 1. 结论先行（实测统计与原型状态）
 
-### 1.1 59 个原语实测统计
+### 1.1 76 个原语实测统计（2026-12-27 WIP 基线实测最小集）
 
-使用 `python -I` 对 19 个闭包模块做 `\b_runtime_[A-Za-z0-9_]+` 扫描（脚本在文档外临时目录运行，未落入仓库）。实测结果与 §8.5 文档一致：
+使用 `python -I compiler/tools/stage0_check.py` 对 19 个闭包模块扫描（先去注释/字符串；脚本在仓库 `compiler/tools/stage0_check.py`，阈值 `BUDGET_KINDS=76` / `BUDGET_CALLS=82`）。2026-12-27 的 `legion/wip-baseline` 把 panic 迁移到纯 X `errors.panic`（`_runtime_fail` 由 62 处降为 0）、把 `bytes_get` 收敛为单一 `bytes_at` 边界（bytes 调用 64 → 13），并新增 `io_from_fd`/`io_fd`、`time_utc_parts` 与 15 个 `process_raw_*` 原始句柄边界（原始正则 77/90，差异仅在 `errors.x`、`time.x` 注释）：
 
 | 类别 | 原语数 | 调用点数 | 说明 |
 | --- | ---: | ---: | --- |
-| 平台（`fs_*` / `io_*` / `os_*` / `process_*` / `time_*`） | 45 | 49 | `fs_*` 12 个/14 处，`io_*` 15 个/15 处，`os_*` 12 个/12 处，`process_*` 2 个/2 处，`time_*` 4 个/6 处 |
-| 字节缓冲区（`bytes_*`） | 12 | 64 | `bytes_get` 43 处（`bytes.x` 40 处、`io.x` 3 处）、`bytes_length` 11 处，其余 10 个各 1 处 |
-| 其他 | 2 | 63 | `_runtime_fail` 62 处、`_runtime_thread_available_parallelism` 1 处 |
-| **合计** | **59** | **176** | 与设计文档 §8.5 完全一致（无偏差） |
+| 平台（`fs_*` / `io_*` / `os_*` / `process_*` / `time_*`） | 63 | 68 | `fs_*` 12 个/14 处，`io_*` 17 个/20 处，`os_*` 12 个/12 处，`process_*` 17 个/17 处，`time_*` 5 个/5 处 |
+| 字节缓冲区（`bytes_*`） | 12 | 13 | `bytes_from_string` 2 处（`bytes.x`、`errors.x` 各 1），其余 11 个各 1 处（均在 `bytes.x`） |
+| 其他 | 1 | 1 | `_runtime_thread_available_parallelism` 1 处；`_runtime_fail` 0 处（改用纯 X `errors.panic`，闭包内 63 处调用） |
+| **合计** | **76** | **82** | 与 `stage0_check.py` 阈值 `BUDGET_KINDS=76` / `BUDGET_CALLS=82` 一致（上一版 2026-12-23 为 59/176） |
 
 19 个闭包模块的实际路径：
 
@@ -35,7 +35,7 @@
 | `bigint` | `stdlib/core/math/bigint.x` | `floattext` | `stdlib/core/text/floattext.x` |
 | `unicode_data16` | `stdlib/core/text/unicode_data16.x` | | |
 
-其中 `format`、`limits`、`lists`、`maps`、`parse`、`strings`、`testing`、`bigint`、`floattext`、`unicode`、`unicode_data16`、`errors`、`path` 只调用 `_runtime_fail`（或零原语），真正触碰平台/字节边界的是 `bytes`、`filesystem`、`io`、`os`、`process`、`time`。
+其中 `format`、`limits`、`lists`、`maps`、`parse`、`strings`、`testing`、`bigint`、`floattext`、`unicode`、`unicode_data16`、`path` 为零原语（panic 通过纯 X `errors.panic`）；`errors` 现在是 `errors.panic` 的 panic sink（`io_flush`×2、`io_write`、`bytes_from_string`），真正触碰平台/字节边界的是 `bytes`、`errors`、`filesystem`、`io`、`os`、`process`、`time`。
 
 ### 1.2 原型的真实范围与限制（诚实声明）
 
@@ -54,7 +54,7 @@
 - `_runtime_bytes_get`（仅在 `stage0_platform_raw_u64`/`raw_u32`/`append_raw`/端序探测中从 OS 结构内存解码字节）；
 - Windows x64 `naked function` + `naked_asm` 存根 `stage0_platform_win_raw_call10`（仅用于 10 参数的 `CreateProcessW`，按 MS x64 ABI 重排参数，不含 `_r2` 保存）以及一个内联 `asm` 原生 32 位存储 `stage0_platform_native_store_u32`（仅用于字节序探测）。
 
-这些 `_runtime_ffi_*` / `_runtime_mem_*` **不属于** §8.5 的 59 个原语闭包，它们是当前 stage0 编译器的 bootstrap 桥接器；`stage0_platform.x` **没有**调用 45 个目标平台原语（`_runtime_fs_*`、`_runtime_io_*`、`_runtime_os_*`、`_runtime_process_*`、`_runtime_time_*`）中的任何一个。它们必须在后续阶段被 stage0 自己的 syscall/OS shim 替换；本文档不把它们伪装成最终零原语实现。
+这些 `_runtime_ffi_*` / `_runtime_mem_*` **不属于** §8.5 的 76 个原语闭包，它们是当前 stage0 编译器的 bootstrap 桥接器；`stage0_platform.x` **没有**调用 45 个目标平台原语（`_runtime_fs_*`、`_runtime_io_*`、`_runtime_os_*`、`_runtime_process_*`、`_runtime_time_*`）中的任何一个。它们必须在后续阶段被 stage0 自己的 syscall/OS shim 替换；本文档不把它们伪装成最终零原语实现。
 
 **原型已实现并实测的平台函数（45/45，Windows x64 + zig cc + `ucrtbase.dll`/`kernel32.dll`/`shell32.dll` 经 FFI）**：
 
@@ -64,7 +64,7 @@
 - os（12/12）：`os_program_name`、`os_arguments`、`os_environment`、`os_set_environment`、`os_remove_environment`、`os_current_directory`、`os_change_directory`、`os_home_directory`、`os_executable_path`、`os_process_id`、`os_platform_info`、`os_exit`；
 - process（2/2）：`process_run`、`process_shell`。
 
-说明：上一版本曾按 18/45 统计，其中把 `os_available_parallelism`（对应 §3.7 的 `_runtime_thread_available_parallelism`，不在 45 项平台清单内）计入 os 2/12；严格按 45 项清单旧实现为 17 项。当前 45 项已全部补齐，`stage0_platform_os_available_parallelism` 仍作为 45 项外的辅助原语实现保留。
+说明：上一版本曾按 18/45 统计，其中把 `os_available_parallelism`（对应 §3.7 的 `_runtime_thread_available_parallelism`，不在 45 项平台清单内）计入 os 2/12；严格按 45 项清单旧实现为 17 项。当前 45 项已全部补齐，`stage0_platform_os_available_parallelism` 仍作为 45 项外的辅助原语实现保留。**WIP 基线新增的 18 个平台原语（`io_from_fd`、`io_fd`、15 个 `_runtime_process_*` 原始句柄原语、`time_utc_parts`）尚未在原型中实现：当前原型覆盖 58/76 原语（45 旧平台 + 12 bytes + 1 并行度），新增 18 个待实现（见 §3.2/§3.3/§3.5/§3.6 的“未实现”行）。**
 
 **原型未完成/与最终运行时不同的部分**：
 
@@ -140,11 +140,11 @@ stage0 要求：
 - **多线程/锁**：当前运行时用可重入全局锁保护 X 值；阻塞 I/O、睡眠、进程等待释放锁；文件槽有 `lock` 计数以协调取消。stage0 初期单线程可省略 GIL，但 ABI 不得假设“系统调用期间 GC 无法运行”之外的行为；一旦支持线程，必须恢复等价的阻塞释放与根扫描。
 - **返回值所有权**：所有返回给 X 的字符串/字节/列表由调用者作为普通 GC 值持有；OS 原始缓冲在构造返回值后立即释放；错误消息也构造为 X 字符串，不得返回悬垂 C 指针。
 
-## 3. 59 个原语逐项表
+## 3. 76 个原语逐项表
 
 说明：表中的“阶段”是建议实现阶段（§5）。“FFI 原型”指当前 `compiler/stage0_runtime/stage0_platform.x` 已实际实现并经 Windows x64 自测验证的 bootstrap 桥接版本；“未实现”指仅有本规格与目标策略，原代码中不含伪造 stub。
 
-### 3.1 字节缓冲区（12 个，`bytes.x`；`io.x` 另调用 `bytes_get` 3 处）
+### 3.1 字节缓冲区（12 个，`bytes.x`；`errors.x` 另调用 `bytes_from_string` 1 处）
 
 | 原语 | 所属模块 / 调用点 | 当前 C 运行时实现要点（含 Win/POSIX 差异） | ABI 签名 | X stage0 实现策略与阶段 |
 | --- | --- | --- | --- | --- |
@@ -178,7 +178,7 @@ stage0 要求：
 | `_runtime_fs_rename` | `filesystem.filesystem_rename`（`filesystem.rename`） | Windows `_wrename`；POSIX `rename`；先清 errno，失败 errno→status | `(old:string, new:string) -> (status, unit \| msg)` | 阶段 2：POSIX `renameat2/renameat`，Windows `MoveFileExW`；原型 FFI 已实现（源不存在时返回 1） |
 | `_runtime_fs_temp_directory` | `os.os_temporary_directory`（**调用点属 `os.x`，原语前缀 `fs_`**） | 依次取 `TMPDIR`、`TEMP`、`TMP`；Windows 缺失回退 `"."`，POSIX 回退 `"/tmp"`；直接返回字符串，不检查目录是否存在 | `() -> string` | 阶段 2：环境/OS API。原型 Windows `GetTempPathW`（UTF-16→UTF-8 经 bridge）+ POSIX `getenv`；差异：Windows 返回值可能带结尾 `\`，优先级与 `TMPDIR` 不同 |
 
-### 3.3 输入输出与句柄（15 个，`io.x` / `filesystem.x`）
+### 3.3 输入输出与句柄（17 个，`io.x` / `filesystem.x`）
 
 | 原语 | 所属模块 / 调用点 | 当前 C 运行时实现要点（含 Win/POSIX 差异） | ABI 签名 | X stage0 实现策略与阶段 |
 | --- | --- | --- | --- | --- |
@@ -199,6 +199,9 @@ stage0 要求：
 | `_runtime_io_clear_error` | `filesystem.filesystem_file_clear_error` | 无效/关闭 status 11；kind 0 `clearerr`；其余成功 no-op | `handle:int -> (status, unit \| msg)` | 阶段 2：清除错误/EOF 标志；FFI 原型已实现（`clearerr`；无效/关闭 status 11） |
 | `_runtime_io_ungetc` | `filesystem.filesystem_file_ungetc` | 校验 byte `0..255`（否则 status 4）；仅 kind 0（否则 status 7）；`ungetc` 失败映射 errno | `(handle:int, byte:int) -> (status, unit \| msg)` | 阶段 2：句柄读缓冲回推 1 字节（或 FFI `ungetc`）；FFI 原型已实现（校验 0..255 + libc `ungetc`，errno 映射） |
 
+| `_runtime_io_from_fd` | `io.io_from_fd`（`netext.x`、`netconn.x`、`netraw.x`、`netunix.x` 经 `io.from_fd` 调用） | 校验 fd；Windows `x_ext_dup_socket` 复制 socket 句柄、分配 512 槽（kind 1）；POSIX `getsockopt(SO_TYPE)` 判定 socket 则 dup（kind 1）否则 `dup(fd)`（kind 2）；槽满 status 10；成功 payload `handle:int` | `fd:int -> (status, handle:int \| msg)` | 未实现（原型缺；WIP 新增）；阶段 3 随句柄表与 `io` 层实现 |
+| `_runtime_io_fd` | `io.io_fd`（`netfile.x`、`netext.x` 经 `io.fd` 调用） | 校验句柄未关闭（status 11）；kind 1 返回 socket 原值，kind 2 返回 raw fd，kind 0 `_fileno`/`fileno`（负值 status 10） | `handle:int -> (status, fd:int \| msg)` | 未实现（原型缺；WIP 新增）；阶段 3 |
+
 ### 3.4 操作系统与环境（12 个，`os.x`）
 
 | 原语 | 所属模块 / 调用点 | 当前 C 运行时实现要点（含 Win/POSIX 差异） | ABI 签名 | X stage0 实现策略与阶段 |
@@ -216,30 +219,48 @@ stage0 要求：
 | `_runtime_os_platform_info` | `os.os_platform` | 编译期宏选择 `name`（windows/linux/macos/unix）、`family`（windows/unix）、`arch`（x86_64/arm64/x86/unknown）、指针位宽（`sizeof(void*)*8`）与字节序（运行时探测）→ 5 元组 | `() -> (string,string,int,string,string)` | 阶段 0/1：由 stage0 编译器目标三元组生成常量，不依赖运行时探测（字节序可编译期确定）；FFI 原型已实现（Windows `GetSystemInfo` 架构 + 堆指针位宽探测 + 内联 asm 端序探测，返回 `windows/x86_64/64/little/windows`；POSIX `uname` 按 Linux 偏移未测；最终仍应换为目标三元组常量） |
 | `_runtime_os_exit` | `os.os_exit` | `exit((int)code)`（截断为 32 位状态），刷新 stdio 后退出，不返回 | `code:int -> never` | 阶段 2：先刷新标准输出/错误，再 `ExitProcess`（Win）/`exit_group` syscall（Linux x86-64 `231`、AArch64 `94`）；FFI 原型已实现（`fflush(NULL)` 后调用 ucrt `exit`；不返回；自测不直接调用；POSIX 同路径未测） |
 
-### 3.5 时间（4 个，`time.x`）
+### 3.5 时间（5 个，`time.x`）
 
 | 原语 | 所属模块 / 调用点 | 当前 C 运行时实现要点（含 Win/POSIX 差异） | ABI 签名 | X stage0 实现策略与阶段 |
 | --- | --- | --- | --- | --- |
 | `_runtime_time_monotonic_ns` | `time.time_monotonic`、`time.time_monotonic_seconds`（2 处） | Windows 静态缓存 `QueryPerformanceFrequency`，每次 `QueryPerformanceCounter` 计数，double 换算纳秒后转 int64；POSIX `clock_gettime(CLOCK_MONOTONIC)` | `() -> int64 ns` | 阶段 2：Win `QueryPerformanceCounter`（FFI/asm）；POSIX `clock_gettime(CLOCK_MONOTONIC)` syscall（x86-64 `228`、AArch64 `113`）。原型：Win `GetTickCount64*1000000`（毫秒粒度），POSIX `clock_gettime(1,timespec)` 经 mem bridge；Win 已测 |
 | `_runtime_time_wall_ns` | `time.time_now_utc`、`time.time_now_local`（2 处） | Windows `GetSystemTimePreciseAsFileTime` 取 100ns FILETIME，减 `116444736000000000` 后乘 100；POSIX `clock_gettime(CLOCK_REALTIME)` | `() -> int64 ns` | 阶段 2：同上系统时钟接口。原型：Win `GetSystemTimePreciseAsFileTime` + 定长结构解码（mem/bytes bridge），POSIX `clock_gettime(0)`；Win 已测 |
 | `_runtime_time_sleep_ns` | `time.time_sleep` | 负数 panic；`>0` 时释放 GIL；Windows 向上取整毫秒，最小 1、上限 `0x7FFFFFFF`，`Sleep`；POSIX `nanosleep` 循环处理 `EINTR`；返回 unit | `ns:int -> unit` | 阶段 2：Win `Sleep`/可等待计时器；POSIX `clock_nanosleep`/`nanosleep` syscall（x86-64 `35`、AArch64 `101`）。原型：Win `Sleep`、POSIX `usleep`（上限 1 秒）；Win 已测 |
-| `_runtime_time_local_parts` | `time.time_now_local` | 参数为 Unix 秒；Windows `localtime_s` + `GetTimeZoneInformation`（Bias/StandardBias/DaylightBias 反推秒偏移并处理 DST）；POSIX `localtime_r` + `tm_gmtoff`（Linux/macOS/BSD）或 `mktime` 差值回退；返回 7 元组 `(year,month,day,hour,minute,second,offset_seconds)`；失败 panic | `sec:int -> (int,int,int,int,int,int,int)` | 阶段 3：Win `localtime_s`+TZ API，POSIX `localtime_r`（FFI 或自带 UTC-offset/TZ 数据）；最终若不依赖 libc，需实现 TZif/Windows 时区规则或接受最小本地偏移；FFI 原型已实现（Windows `_localtime64_s` + `GetTimeZoneInformation` 复刻 C 运行时 offset 逻辑；POSIX `localtime_r`+Linux `tm_gmtoff` 未测；非法时间 `throw`，Windows 已测字段/偏移范围与非法值） |
+| `_runtime_time_local_parts` | `time.time_local_parts`（`time_now_local` 经此边界） | 参数为 Unix 秒；Windows `localtime_s` + `GetTimeZoneInformation`（Bias/StandardBias/DaylightBias 反推秒偏移并处理 DST）；POSIX `localtime_r` + `tm_gmtoff`（Linux/macOS/BSD）或 `mktime` 差值回退；返回 7 元组 `(year,month,day,hour,minute,second,offset_seconds)`；失败 panic | `sec:int -> (int,int,int,int,int,int,int)` | 阶段 3：Win `localtime_s`+TZ API，POSIX `localtime_r`（FFI 或自带 UTC-offset/TZ 数据）；最终若不依赖 libc，需实现 TZif/Windows 时区规则或接受最小本地偏移；FFI 原型已实现（Windows `_localtime64_s` + `GetTimeZoneInformation` 复刻 C 运行时 offset 逻辑；POSIX `localtime_r`+Linux `tm_gmtoff` 未测；非法时间 `throw`，Windows 已测字段/偏移范围与非法值） |
 
-### 3.6 进程（2 个，`process.x`）
+| `_runtime_time_utc_parts` | `time.time_utc_parts`（`golog.x`、`tls.x` 调用 `time.utc_parts`） | `gmtime_s`/`gmtime_r` 生成 UTC 7 元组 `(year,month,day,hour,minute,second,0)`；失败 panic | `sec:int -> (int,int,int,int,int,int,int)` | 未实现（原型缺）；阶段 3 与 `time_local_parts` 同批实现（TZif/Windows 时区规则的零偏移分支） |
+
+### 3.6 进程（17 个，`process.x`）
 
 | 原语 | 所属模块 / 调用点 | 当前 C 运行时实现要点（含 Win/POSIX 差异） | ABI 签名 | X stage0 实现策略与阶段 |
 | --- | --- | --- | --- | --- |
 | `_runtime_process_run` | `process.process_run`（`process.run`） | 无 shell，显式 argv。Windows：`CreatePipe` 三条（stdin/stdout/stderr）、`SetHandleInformation` 关闭继承、按 MS 规则引用 argv 拼宽字符命令行、`CreateProcessW(NULL, cmdline, ..., cwd)`、写 stdin、`CreateThread` 两个读线程收集 stdout/stderr、`WaitForSingleObject`、`GetExitCodeProcess`、关闭句柄；成功 payload `(0, exit_code, stdout Bytes, stderr Bytes)`。POSIX：四个 `pipe`（含 `O_CLOEXEC` 错误管道）、`fork`、子 `dup2/chdir/execvp`（失败把 errno 写回错误管道后 `_exit(127)`）、父写 stdin、`pthread_create` 两读线程、`waitpid`；`WIFEXITED→kind 0`、`WIFSIGNALED→kind 1`；成功 payload `(kind, code, stdout Bytes, stderr Bytes)` | `(program:string, args:[string], stdin:Bytes, cwd:string) -> (status, (int,int,Bytes,Bytes) \| msg)` | 阶段 4：POSIX `pipe2/fork/execve/dup2/wait4` asm 或 `posix_spawn`；Win `CreateProcessW` + 线程（FFI/ntdll）；参数引用、结果整形为纯 X。FFI 原型已实现 Windows 降级版：x64 naked 10 参数存根调用 `CreateProcessW` + 三条 `CreatePipe`，单线程 `PeekNamedPipe`/`ReadFile` 轮询收集 stdout/stderr，stdin 先全量写入再读输出，无读线程/取消/超时/信号 kind（恒 0）；大输出（>管道缓冲）已测；POSIX 分支返回 status 7 明确未实现 |
 | `_runtime_process_shell` | `process.process_shell`（`process.shell`） | Windows `_wsystem(command)`，返回其返回码；POSIX `system(command)`，`WIFEXITED→code`、`WIFSIGNALED→128+sig`；`rc<0` 映射 errno status | `command:string -> (status, int \| msg)` | 阶段 4：显式调用 `cmd.exe /c` 或 `/bin/sh -c`（经 `process_run` 语义），保留命令注入风险文档；FFI 原型已实现（Windows `_wsystem` 直接返回退出码；POSIX `system` 简单 wait 解码未测） |
 
-### 3.7 其他（2 个）
+| `_runtime_process_spawn` | `process.process_raw_spawn`（`process_raw_spawn`） | `x_process_spawn_common(..., flags=7)`：stdin/stdout/stderr 三管道 + 继承父流；Windows `CreateProcessW`（MS 参数引用）+ job；POSIX `fork/execvp/pipe2`；成功 payload `handle:int` | `(program:string, args:[string], cwd:string) -> (status, handle:int \| msg)` | 未实现（原型缺）；阶段 4 与 `process_run` 共用 spawn 核心并保留原始句柄 |
+| `_runtime_process_spawn_ex` | `process.process_raw_spawn_ex`（`process_raw_spawn_ex`） | 同上，flags 位 0/1/2 = stdin/stdout/stderr 管道，位 3 = 新进程组/job（`CREATE_NEW_PROCESS_GROUP\|CREATE_SUSPENDED` / `setpgid`）；`CreateProcessW` 后写 stdin、读线程、等待由调用方完成 | `(program:string, args:[string], cwd:string, flags:int) -> (status, handle:int \| msg)` | 未实现（原型缺）；阶段 4 |
+| `_runtime_process_id` | `process.process_raw_pid`（`process_raw_pid`） | `x_process_get(handle)`（512 槽进程句柄表，0 无效）→ pid | `handle:int -> (status, int \| msg)` | 未实现（原型缺）；阶段 4 |
+| `_runtime_process_read_stdout` | `process.process_raw_read_stdout`（`process_raw_read_stdout`） | 读 stdout 管道；Windows `ReadFile`（`ERROR_BROKEN_PIPE`/`HANDLE_EOF` → 空 Bytes 并关闭读端），POSIX `read`（EINTR 重试，0 → EOF）；`max_bytes` 1..1GiB 否则 panic；阻塞释放 GIL | `(handle:int, max_bytes:int) -> (status, Bytes \| msg)` | 未实现（原型缺）；阶段 4 |
+| `_runtime_process_read_stderr` | `process.process_raw_read_stderr`（`process_raw_read_stderr`） | 同上，stderr 管道 | `(handle:int, max_bytes:int) -> (status, Bytes \| msg)` | 未实现（原型缺）；阶段 4 |
+| `_runtime_process_write_stdin` | `process.process_raw_write_stdin`（`process_raw_write_stdin`） | 写 stdin 管道；Windows `WriteFile`（`ERROR_BROKEN_PIPE`/`NO_DATA` → status 10“child stdin is closed”）；POSIX `write` 循环（EPIPE → status 10）；返回写入字节数 | `(handle:int, data:Bytes) -> (status, written:int \| msg)` | 未实现（原型缺）；阶段 4 |
+| `_runtime_process_close_stdin` | `process.process_raw_close_stdin`（`process_raw_close_stdin`） | 关闭 stdin 写端（Windows `CloseHandle`，POSIX `close`），幂等；返回 unit | `handle:int -> (status, unit \| msg)` | 未实现（原型缺）；阶段 4 |
+| `_runtime_process_wait` | `process.process_raw_wait`（`process_raw_wait`） | 阻塞等待：Windows `WaitForSingleObject(INFINITE)` + `GetExitCodeProcess`；POSIX `waitpid` 循环（EINTR 重试），`WIFEXITED` kind 0 / `WIFSIGNALED` kind 1；成功 payload `(kind, code)` | `handle:int -> (status, (int,int) \| msg)` | 未实现（原型缺）；阶段 4 |
+| `_runtime_process_try_wait` | `process.process_raw_try_wait`（`process_raw_try_wait`） | 非阻塞轮询：Windows `WaitForSingleObject(0)`；POSIX `waitpid(WNOHANG)`；payload `(finished:boolean, kind, code)` | `handle:int -> (status, (boolean,int,int) \| msg)` | 未实现（原型缺）；阶段 4 |
+| `_runtime_process_kill` | `process.process_raw_kill`（`process_raw_kill`） | 终止单进程：Windows `TerminateProcess(process, 1)`（已退出为 no-op）；POSIX `kill(pid, SIGKILL)`（ESRCH 视为成功） | `handle:int -> (status, unit \| msg)` | 未实现（原型缺）；阶段 4 |
+| `_runtime_process_kill_tree` | `process.process_raw_kill_tree`（`process_raw_kill_tree`） | Windows 有 job → `TerminateJobObject(job, 1)`，否则 `CreateToolhelp32Snapshot` 遍历子进程 `TerminateProcess` + 终止自身；POSIX 向 `-pgid` 发 SIGKILL（失败回退 leader）；返回 unit | `handle:int -> (status, unit \| msg)` | 未实现（原型缺）；阶段 4（`stage1_main.x` 直接调用本原语，当前 native 后端缺 `__xrt_br_process_kill_tree` 桥，见自举计划 §5.1 WIP 状态） |
+| `_runtime_process_group_leader` | `process.process_raw_group_leader`（`process_raw_group_leader`） | Windows 返回 `new_group ? pid : 0`；POSIX 返回 `pgid > 0 ? pgid : 0` | `handle:int -> (status, int \| msg)` | 未实现（原型缺）；阶段 4 |
+| `_runtime_process_signal_group` | `process.process_raw_signal_group`（`process_raw_signal_group`） | POSIX `kill(-pgid, sig)`（无 pgid 则 `kill(pid, sig)`）；Windows 等价 `kill_tree`（忽略 sig）；返回 unit | `(handle:int, sig:int) -> (status, unit \| msg)` | 未实现（原型缺）；阶段 4 |
+| `_runtime_process_setpgid` | `process.process_raw_setpgid`（`process_raw_setpgid`） | POSIX `setpgid(pid, pgid==0 ? pid : pgid)` 并记录 `p->pgid`；Windows 返回 status 7（unsupported） | `(handle:int, pgid:int) -> (status, unit \| msg)` | 未实现（原型缺）；阶段 4 |
+| `_runtime_process_destroy` | `process.process_raw_destroy`（`process_raw_destroy`） | 关闭全部管道/句柄并清空槽（Windows `CloseHandle` in/out/err/job/process；POSIX `close` 管道并 `waitpid(WNOHANG)` 非阻塞回收）；返回 unit | `handle:int -> (status, unit \| msg)` | 未实现（原型缺）；阶段 4 |
+
+### 3.7 其他（1 个 `_runtime_thread_available_parallelism`；`_runtime_fail` 已由纯 X `errors.panic` 取代）
 
 | 原语 | 所属模块 / 调用点 | 当前 C 运行时实现要点（含 Win/POSIX 差异） | ABI 签名 | X stage0 实现策略与阶段 |
 | --- | --- | --- | --- | --- |
-| `_runtime_fail` | 62 处：`format` 3、`lists` 11、`strings` 18、`testing` 12、`time` 4、`bigint` 8、`floattext` 1、`bytes` 1、`io` 3、`parse` 1 | 要求 `string` 消息；`fflush(stdout)`；向 stderr 写 `X runtime error: <msg>\n`；`exit(1)`；**不可捕获**，不返回 | `(message:string) -> never` | 阶段 0/1：panic/abort 接口，输出到 stderr 后 `ExitProcess(1)`/`exit_group(1)`，不参与 `try/catch`；原型未提供此原语（自测用语言级 `throw` 模拟失败路径，差异已声明） |
+| `_runtime_fail` | **闭包内 0 处**（2026-12-27 WIP 基线；整个 stdlib 源码仅 2 处注释提及）；原 62 处改由 `stdlib/core/lang/errors.x` 的纯 X `errors_panic(message)` 实现：`io_flush(2)` → `bytes_from_string("X runtime error: " + message + "\n")` → `io_write(3, data)` → `io_flush(3)` → `exit_program(1)` | 要求 `string` 消息；`fflush(stdout)`；向 stderr 写 `X runtime error: <msg>\n`；`exit(1)`；**不可捕获**，不返回 | `(message:string) -> never` | 闭包不再使用；C 运行时保留 `x_builtin_fail` 供 `test/stdlib/*` 既有测试使用；纯 X `errors.panic` 探针实测 stderr 输出 `X runtime error: probe message` 且 exit 1 |
 | `_runtime_thread_available_parallelism` | `os.os_available_parallelism` | Windows `GetActiveProcessorCount(ALL_PROCESSOR_GROUPS)`，0 回退 1；POSIX `sysconf(_SC_NPROCESSORS_ONLN)`，`<1` 回退 1 | `() -> int >= 1` | 阶段 2：纯查询，Win `GetActiveProcessorCount`（FFI/asm 不可用时 Win32 API），POSIX `sched_getaffinity` 计数或 `sysconf`（Linux `_SC_NPROCESSORS_ONLN=84`）；原型 FFI 已实现（本机返回 12）。stage0 初期单线程仍必须返回真实 CPU 数 |
 
-> 行数校验：12（bytes）+ 12（fs）+ 15（io）+ 12（os）+ 4（time）+ 2（process）+ 2（other）= **59**，与实测清单一一对应。
+> 行数校验：12（bytes）+ 12（fs）+ 17（io）+ 12（os）+ 5（time）+ 17（process）+ 1（other，`_runtime_thread_available_parallelism`）= **76**，与 `stage0_check.py` 实测清单一一对应（`_runtime_fail` 已不在闭包内）。
 
 ## 4. Windows / POSIX 差异与 stage0 策略
 
@@ -269,11 +290,11 @@ stage0 要求：
 1. **Linux x86-64**：`naked function` 包装 `syscall` 指令。调用约定：syscall 号在 `RAX`，参数依次 `RDI, RSI, RDX, R10, R8, R9`，返回 `RAX`（负值为 `-errno`），`RCX`/`R11` 被破坏。常用号（Linux x86-64）：`read 0`、`write 1`、`close 3`、`lseek 8`、`getpid 39`、`nanosleep 35`、`getcwd 79`、`chdir 80`、`unlink 87`/`unlinkat 263`、`rename 82`/`renameat 264`、`mkdir 83`/`mkdirat 258`、`rmdir 84`、`readlink 89`/`readlinkat 267`、`getdents64 217`、`clock_gettime 228`、`clock_nanosleep 230`、`exit_group 231`、`openat 257`、`newfstatat 262`、`pipe2 293`、`fork 57`、`execve 59`、`wait4 61`、`dup2 33`、`sched_getaffinity 204`。
 2. **Linux AArch64**：`svc #0`；syscall 号在 `X8`，参数 `X0..X5`，返回 `X0`（负值 `-errno`）。常用通用号：`openat 56`、`close 57`、`getdents64 61`、`lseek 62`、`read 63`、`write 64`、`newfstatat 79`、`readlinkat 78`、`mkdirat 34`、`unlinkat 35`、`renameat 38`、`fchmod/fchmodat 52/53`、`chdir 49`、`getcwd`（AArch64 使用 `getcwd`? 通用表无 getcwd，需 `openat`/`getcwd` 兼容号或 `getcwd` 通过 `stat`/`readlinkat` 实现——注意 AArch64 无 `getcwd` 系统调用，需从 `/proc/self/cwd` 或 libc；阶段 3 需专门处理）、`nanosleep 101`、`clock_gettime 113`、`clock_nanosleep 115`、`exit 93`、`exit_group 94`、`pipe2 59`、`clone 220`、`execve 221`、`wait4 260`、`dup3 24`、`getpid 172`、`sched_getaffinity 123`、`sysinfo 179`。
 3. **Windows x64/AArch64**：`syscall`/`svc` 的直接系统调用号（SSN）随 Windows 版本变化且无稳定 ABI，不推荐硬编码；建议 stage0 先经薄 Win32/ntdll FFI shim（映射到 `kernel32`/`ntdll` 导出或 `GetProcAddress`），或运行时解析 ntdll 导出 SSN 后生成 `naked_asm` 存根。MS x64 调用约定参数 `RCX/RDX/R8/R9` + 32 字节 shadow space；ARM64 为 `X0..X7` + 32 字节 home space；`stdlib/ext/system/gowinffi.x` 展示了原始调用存根写法。原型验证了 FFI 路径，并实现了一个仅 Windows x64 的 `naked_asm` 10 参数调用存根（`CreateProcessW`）和一个内联 asm 原生存储端序探测；其他平台 asm/syscall 存根仍未实现。
-4. 与 `_runtime_ffi_*` 桥接的关系：阶段 0 的 FFI 桥接用于快速打通平台验证；阶段 2–4 逐项用 `naked_asm`/syscall 存根替换，并移除 `_runtime_ffi_*` / `_runtime_mem_*` 依赖，最终 59 原语闭包中不出现 bridge 原语。AArch64 支持要求：不生成 x86 专用内联 asm；所有寄存器约束、结构体偏移（`timespec` 16 字节、`statx` 等）按目标 ABI 定义并分别测试。
+4. 与 `_runtime_ffi_*` 桥接的关系：阶段 0 的 FFI 桥接用于快速打通平台验证；阶段 2–4 逐项用 `naked_asm`/syscall 存根替换，并移除 `_runtime_ffi_*` / `_runtime_mem_*` 依赖，最终 76 原语闭包中不出现 bridge 原语。AArch64 支持要求：不生成 x86 专用内联 asm；所有寄存器约束、结构体偏移（`timespec` 16 字节、`statx` 等）按目标 ABI 定义并分别测试。WIP 基线新增的 18 个平台原语（`io_from_fd`/`io_fd`、15 个 `process_*`、`time_utc_parts`）在原型中尚无 FFI/syscall 实现（见 §3 表格“未实现”）。
 
 ## 5. 分阶段实现顺序与验收标准
 
-1. **阶段 0（本次原型，已完成）**：文档化 59 原语；`stage0_bytes.x` 纯 X 字节缓冲区原型；`stage0_platform.x` 薄 FFI 桥接原型（45/45 平台函数在 Windows x64 经 FFI 实现并测试；POSIX 分支骨架已写但未执行，POSIX `process.run` 明确返回 unsupported）；`stage0_runtime_selftest.x` 零配置 123 项通过；验证 FFI `_runtime_ffi_*` 与 `asm`/`naked_asm` 在本机可用；清理所有临时文件。
+1. **阶段 0（本次原型，已完成）**：文档化 76 原语（2026-12-23 版为 59 原语；2026-12-27 WIP 基线更新为 76 实测最小集）；`stage0_bytes.x` 纯 X 字节缓冲区原型；`stage0_platform.x` 薄 FFI 桥接原型（45/45 平台函数在 Windows x64 经 FFI 实现并测试；POSIX 分支骨架已写但未执行，POSIX `process.run` 明确返回 unsupported）；`stage0_runtime_selftest.x` 零配置 123 项通过；验证 FFI `_runtime_ffi_*` 与 `asm`/`naked_asm` 在本机可用；清理所有临时文件。
 2. **阶段 1：stage0 内存/GC + Bytes + panic（优先）**：
    - 定义 stage0 内存分配接口（bump/arena 或 mark-sweep；明确是否移动；raw buffer 对齐 16；容量上限 1 GiB）；
    - 用真实 stage0 缓冲区表示替换 `[integer]` 原型，实现 12 个 `bytes_*` 原语的语义（含自追加、切片复制、UTF-8 校验、容量/越界 panic）；
@@ -289,7 +310,7 @@ stage0 要求：
    - 验收：与当前 C 运行时逐项差分；Windows 与 Linux 通过；`os.platform_info` 与编译目标一致；AArch64 编译并运行 smoke。
 5. **阶段 4：进程与零桥接收口**：
    - `process_run`（pipe/fork/exec/wait 或 CreateProcessW + reader 线程；stdin 写入、stdout/stderr 全量收集、cwd、argv 引用、信号 kind）、`process_shell`；
-   - 移除 stage0 运行时对 `_runtime_ffi_*`、`_runtime_mem_*`、`_runtime_bytes_get` 的依赖；stage0 运行时自身仅依赖 59 原语的最终实现与语言核心；
+   - 移除 stage0 运行时对 `_runtime_ffi_*`、`_runtime_mem_*`、`_runtime_bytes_get` 的依赖；stage0 运行时自身仅依赖 76 原语的最终实现与语言核心；
    - 验证非默认路径/参数含空格与引号、非零退出码、stdin 消费、大输出不死锁（读线程）；最终用 stage0 运行时编译 stage0 编译器源码并运行标准库自举闭包测试。
 6. **跨阶段测试策略**：
    - 单元/边界：每个原语的空值、边界值、非法输入、资源关闭；
@@ -307,7 +328,7 @@ stage0 要求：
 | Rust `compiler_builtins` + `std::sys` | `compiler_builtins`（mem/intrinsics）；`std::sys::pal::{unix,windows}` 平台抽象；`alloc::vec::Vec<u8>`/`RawVec`；`panic_abort`；`std::fs/io/env/time/process` 包装；`available_parallelism` | X 的 59 原语 ≈ `std::sys::pal` + `alloc` 的 raw 内存操作 + `panic` 边界；字节原语 ≈ `Vec<u8>` 的核心操作与 UTF-8 校验；`stage0_platform` FFI 原型 ≈ Rust std 默认经 libc 的实现；最终直接 syscall ≈ Rust `std::sys::pal::unix::weak`/raw syscall 方向（Rust 标准库通常仍依赖 libc，这给 X 一个诚实对照：先 libc/FFI 后 raw syscall 是常见演进路径）；`available_parallelism` 与 Rust 同名 API 语义一致；差异：X 动态值/GC vs Rust 所有权/静态类型。 |
 | C `libc` + `libgcc`/`compiler-rt` | stdio（`fopen/fread/fwrite/fclose/fflush/fgetc/ungetc`）、`stat/opendir/readdir/mkdir/rmdir/rename/remove/getcwd/chdir/getenv/setenv/unsetenv`、`time/clock_gettime/localtime_r/nanosleep`、`fork/execvp/pipe/waitpid`、`system`、`ExitProcess`/`exit`；`memcpy/memset` 等 | 当前 `compiler/lib/runtime_source.ml` 是典型的 C23 实现（直接薄包 libc + Win32 API），因此 59 原语中的平台部分几乎与 libc 函数一一对应；`stage0_platform.x` 的 FFI 原型正是“在 X 里重新调用 libc/CRT”，类似在 X 中做一个 libc-lite bootstrap。最终阶段 2–4 用 syscall asm 替换 libc，等价于从“依赖 libc 的 C 运行时”过渡到“自带 syscall 层的 musl/bare-metal 风格运行时”。`_runtime_bytes_*` 则对应 C 运行时里自建的可变字节缓冲 + GC 管理，不是 libgcc 的单纯 memcpy。 |
 
-共同点：四类生态都把“编译器内建/panic/内存 intrinsic”与“OS 平台抽象”分层；X stage0 的 59 原语恰好是这两层在自举闭包中的最小并集——45 个平台 ABI + 12 个字节缓冲区运行时操作 + panic + CPU 并行度查询。`_runtime_ffi_*`/`_runtime_mem_*` 只是过渡桥，不属于该最小集合。
+共同点：四类生态都把“编译器内建/panic/内存 intrinsic”与“OS 平台抽象”分层；X stage0 的 76 原语恰好是这两层在自举闭包中的最小并集——63 个平台 ABI + 12 个字节缓冲区运行时操作 + CPU 并行度查询（panic 已由纯 X `errors.panic` 承担）。`_runtime_ffi_*`/`_runtime_mem_*` 只是过渡桥，不属于该最小集合。
 
 ## 7. 测试与原型验证记录
 
@@ -384,7 +405,7 @@ mods = { ... 19 个模块名 -> 路径 ... }
 tot = collections.Counter()
 for p in mods.values():
     tot.update(re.findall(r'\b_runtime_[A-Za-z0-9_]+', open(p, encoding='utf-8').read()))
-assert len(tot) == 59 and sum(tot.values()) == 176
+assert len(tot) == 76 and sum(tot.values()) == 82
 ```
 
-实测唯一原语 59 个、调用 176 处，分类计数见 §1.1；`_runtime_fail` 的 62 处按模块分布为 `strings` 18、`testing` 12、`lists` 11、`bigint` 8、`time` 4、`format` 3、`io` 3、`bytes` 1、`parse` 1、`floattext` 1。
+实测唯一原语 76 个、调用 82 处，分类计数见 §1.1；`_runtime_fail` 已不在闭包内（0 处），原 62 处 panic 改由 `errors.panic` 承担（闭包内 63 处：`strings` 18、`testing` 12、`lists` 11、`bigint` 8、`time` 4、`format` 3、`io` 3、`bytes` 2、`parse` 1、`floattext` 1；整个 stdlib 代码文本 465 处）。

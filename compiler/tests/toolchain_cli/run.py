@@ -48,6 +48,23 @@ covers Wave 1 of the CLI plan:
     `-march=`, `-mtune=`, `-mcpu=`, `-fvisibility=`, and the verbatim boolean
     flags) with validation errors and argv ordering, plus `x vet -C <dir>`
     working-directory change for input and package-pattern resolution.
+  * Wave 10 (Round 3): backend/GC hooks (`--emit-llvm`, `--jit`, `--interp`,
+    `--gc=lxr|zgc|greentea|datas` with default lxr, `--pipeline`, `--facts`,
+    `--cache`, `--native`, `--legacy-c`), `x diff-opt`, and the pure-X
+    toolchain drivers: `x cc`, `x ar`, `x nm`, `x objdump`, `x strip`,
+    `x go`, `x zig`, `x cargo`/`x rustc`/`x rustfmt`/`x clippy`/`x rustdoc`
+    (Phase 2A: 100% pure-X internal engines, zero external toolchain
+    processes; `toolchain/empty_path_isolation` runs every core subcommand
+    with PATH set to an empty directory).
+
+Round 3 Wave 10 additions: `x nm -U`/`--no-demangle`, `x strip
+--keep-section=<name>`（真正保留节）与 strip 后对象重链接（重定位符号索引
+重映射）, `x cargo new --registry`, `x cargo clean -n/-r/--target/-p/
+--workspace` 与 `x cargo tree`/`metadata` 的扩展选项解析, `x zig init
+-m/--minimal`, `x zig zen --list`, `x zig test-obj/objdump/objcopy/ranlib`.
+
+The pure-X stage1 mirror of every Round 3 subcommand is checked separately by
+`compiler/tests/toolchain_cli/stage1_toolchain_check.py`.
 
 Set X_BIN to point at another compiler binary.
 """
@@ -395,6 +412,23 @@ class Suite:
             print(f"PASS {name}")
 
     def x(self, args, *, cwd=ROOT, env=None, timeout=120):
+        args = list(args)
+        if args and args[0] in ("build", "run"):
+            skip = len(args) > 1 and args[1] in ("--help", "-h")
+            for flag in ("--legacy-c", "--native", "--emit-llvm", "--jit",
+                         "--interp", "--backend"):
+                if flag in args or any(a.startswith("--backend=") for a in args):
+                    skip = True
+            if not skip:
+                insert_at = 1
+                if "-C" in args:
+                    ci = args.index("-C")
+                    if ci + 2 <= len(args):
+                        insert_at = ci + 2
+                args = args[:insert_at] + ["--legacy-c"] + args[insert_at:]
+        return run_x(self.compiler, args, cwd=cwd, env=env, timeout=timeout)
+
+    def x_raw(self, args, *, cwd=ROOT, env=None, timeout=120):
         return run_x(self.compiler, args, cwd=cwd, env=env, timeout=timeout)
 
     @staticmethod
@@ -653,10 +687,11 @@ class Suite:
         require(len(lines) >= 3 and lines[2].strip() == "^", "missing caret line")
 
     def check_check_json_errors(self) -> None:
-        for args, source, line, col, needle in (
-            (["check", "--json", str(BAD_PARSE)], BAD_PARSE, 2, 13, "expected keyword `then`"),
+        for args, source, line, col, needle, expected_code, expected_category in (
+            (["check", "--json", str(BAD_PARSE)], BAD_PARSE, 2, 13,
+             "expected keyword `then`", "XPRS001", "parse"),
             (["check", str(BAD_LOWER), "--message-format=json"], BAD_LOWER, 6, 13,
-             "expects `integer` but got `string`"),
+             "expects `integer` but got `string`", "XTYP001", "type"),
         ):
             result = self.x(args, env=self.base_env)
             expect_eq(result.returncode, 1, f"x {' '.join(args)} exit")
@@ -670,12 +705,17 @@ class Suite:
             expect_eq(len(diags), 1, "diagnostics count")
             diag = diags[0]
             expect_eq(list(diag.keys()),
-                      ["file", "line", "column", "severity", "message"], "diag keys")
+                      ["file", "line", "column", "severity", "message",
+                       "code", "category", "help"], "diag keys")
             expect_eq(diag["file"], str(source), "diag file")
             expect_eq(diag["line"], line, "diag line")
             expect_eq(diag["column"], col, "diag column")
             expect_eq(diag["severity"], "error", "diag severity")
             require(needle in diag["message"], f"diag message: {diag['message']!r}")
+            expect_eq(diag["code"], expected_code, "diag code")
+            expect_eq(diag["category"], expected_category, "diag category")
+            require(isinstance(diag["help"], str) and diag["help"] != "",
+                    f"diag help: {diag['help']!r}")
 
     def check_check_multiple(self) -> None:
         ok_many = self.x(["check", str(HELLO), str(ARGS)], env=self.base_env)
@@ -796,12 +836,15 @@ class Suite:
         expect_eq(parsed["ok"], False, "build json ok")
         diag = parsed["diagnostics"][0]
         expect_eq(list(diag.keys()),
-                  ["file", "line", "column", "severity", "message"], "build diag keys")
+                  ["file", "line", "column", "severity", "message",
+                   "code", "category", "help"], "build diag keys")
         expect_eq(diag["file"], str(BAD_PARSE), "build diag file")
         expect_eq((diag["line"], diag["column"]), (2, 13), "build diag position")
         expect_eq(diag["severity"], "error", "build diag severity")
         require("expected keyword `then`" in diag["message"],
                 f"build diag message: {diag['message']!r}")
+        expect_eq(diag["code"], "XPRS001", "build diag code")
+        expect_eq(diag["category"], "parse", "build diag category")
 
         lower_res = self.x(
             ["build", str(BAD_LOWER), "--message-format=json"], env=self.base_env
@@ -1867,10 +1910,12 @@ class Suite:
                   "vet json top-level keys")
         expect_eq(payload["ok"], False, "vet json warn ok")
         expect_eq(len(payload["diagnostics"]), 6, "vet json warn count")
+        vet_codes = ["XVET001", "XVET003", "XVET004", "XVET005", "XVET002", "XVET006"]
         for index, diag in enumerate(payload["diagnostics"]):
             expect_eq(
                 list(diag.keys()),
-                ["file", "line", "column", "severity", "message"],
+                ["file", "line", "column", "severity", "message",
+                 "code", "category", "help"],
                 "vet json diag keys",
             )
             expect_eq(diag["file"], str(VET_WARN), "vet json diag file")
@@ -1878,6 +1923,10 @@ class Suite:
             expect_eq((diag["line"], diag["column"]),
                       [(2, 13), (3, 13), (4, 13), (5, 13), (6, 13), (8, 5)][index],
                       "vet json diag position")
+            expect_eq(diag["code"], vet_codes[index], "vet json diag code")
+            expect_eq(diag["category"], "vet", "vet json diag category")
+            require(isinstance(diag["help"], str) and diag["help"] != "",
+                    f"vet json diag help: {diag['help']!r}")
 
         alias = self.x(
             ["vet", str(VET_WARN), "--message-format=json"], env=self.base_env
@@ -5371,6 +5420,868 @@ function main() {
         require("-n" in help_res.stdout and "--dry-run" in help_res.stdout,
                 "clean --help missing -n/--dry-run")
 
+    # ---- Wave 10: backend/GC hooks, diff-opt, pure-X toolchain drivers -----
+    def check_backend_hooks(self, tmp: pathlib.Path) -> None:
+        # Default backend is zero-C Native x86-64 for debug builds: the C
+        # compiler probe must not be invoked.
+        log = tmp / "log_hook_default.json"
+        res = self.x_raw(
+            ["build", str(HELLO), "--cc", probe_cc(log), "-o", str(tmp / "hook_default")],
+            cwd=tmp, env=self.base_env,
+        )
+        expect_eq(res.returncode, 0, f"default native build exit: {res.stderr[:300]!r}")
+        require(not log.exists(), "default native build must not invoke the C compiler")
+        default_exe = tmp / ("hook_default.exe" if os.name == "nt" else "hook_default")
+        require(default_exe.exists(), "default native output missing")
+        run_default = subprocess.run(
+            [str(default_exe)], cwd=str(tmp), stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
+            timeout=120,
+        )
+        expect_eq(run_default.returncode, 0, "default native exe exit")
+        expect_eq(run_default.stdout, "hello, X!\n", "default native exe output")
+
+        # --legacy-c selects the C23 backend explicitly and invokes the probe.
+        log2 = tmp / "log_hook_legacy.json"
+        res2 = self.x_raw(
+            ["build", str(HELLO), "--legacy-c", "--cc", probe_cc(log2),
+             "-o", str(tmp / "hook_legacy")],
+            cwd=tmp, env=self.base_env,
+        )
+        expect_eq(res2.returncode, 0, f"--legacy-c build exit: {res2.stderr[:300]!r}")
+        probe_log_args(log2)
+
+        # --emit-llvm is wired in stage0 and writes LLVM IR text.
+        out_ll = tmp / "out.ll"
+        r = self.x_raw(["build", str(HELLO), "--emit-llvm", str(out_ll)],
+                       cwd=tmp, env=self.base_env)
+        expect_eq(r.returncode, 0, f"build --emit-llvm exit: {r.stderr[:300]!r}")
+        require(out_ll.is_file(), "build --emit-llvm output missing")
+        ll_text = out_ll.read_text(encoding="utf-8", errors="replace")
+        require("define " in ll_text and "@" in ll_text,
+                f"build --emit-llvm content: {ll_text[:120]!r}")
+        out_ll_rel = tmp / "out_release.ll"
+        rrel = self.x_raw(["build", str(HELLO), "--emit-llvm", str(out_ll_rel), "--release"],
+                          cwd=tmp, env=self.base_env)
+        expect_eq(rrel.returncode, 0, f"build --emit-llvm --release exit: {rrel.stderr[:300]!r}")
+        require(out_ll_rel.is_file(), "build --emit-llvm --release output missing")
+
+        # --jit is wired in stage0 and executes the program.
+        rj_build = self.x_raw(["build", str(HELLO), "--jit"], cwd=tmp, env=self.base_env)
+        expect_eq(rj_build.returncode, 0, f"build --jit exit: {rj_build.stderr[:300]!r}")
+        expect_eq(rj_build.stdout, "hello, X!\n", "build --jit output")
+        rj_run = self.x_raw(["run", str(HELLO), "--jit"], cwd=tmp, env=self.base_env)
+        expect_eq(rj_run.returncode, 0, f"run --jit exit: {rj_run.stderr[:300]!r}")
+        expect_eq(rj_run.stdout, "hello, X!\n", "run --jit output")
+
+        # --interp remains unwired in stage0 (stage1 wires the pure-X interpreter).
+        ri = self.x_raw(["build", str(HELLO), "--interp"], cwd=tmp, env=self.base_env)
+        expect_eq(ri.returncode, 1, "build --interp exit")
+        require("not wired" in ri.stderr, f"build --interp stderr: {ri.stderr[:200]!r}")
+
+        # --gc accepts lxr (default), zgc, greentea, datas; invalid values exit 2.
+        for gc in ("lxr", "zgc", "greentea", "datas"):
+            logg = tmp / f"log_gc_{gc}.json"
+            rg = self.x_raw(
+                ["build", str(HELLO), f"--gc={gc}", "--legacy-c", "--cc", probe_cc(logg),
+                 "-o", str(tmp / f"gc_{gc}")],
+                cwd=tmp, env=self.base_env,
+            )
+            expect_eq(rg.returncode, 0, f"--gc={gc} build exit: {rg.stderr[:300]!r}")
+            probe_log_args(logg)
+        rg_native = self.x_raw(["build", str(HELLO), "--gc=zgc", "-o", str(tmp / "gc_native")],
+                               cwd=tmp, env=self.base_env)
+        expect_eq(rg_native.returncode, 0, f"native --gc=zgc build exit: {rg_native.stderr[:300]!r}")
+        bad_gc = self.x_raw(["build", str(HELLO), "--gc=bogus"], cwd=tmp, env=self.base_env)
+        expect_eq(bad_gc.returncode, 2, "invalid --gc exit")
+        require("invalid --gc value `bogus`" in bad_gc.stderr,
+                f"invalid --gc stderr: {bad_gc.stderr[:200]!r}")
+        missing_gc = self.x_raw(["build", str(HELLO), "--gc"], cwd=tmp, env=self.base_env)
+        expect_eq(missing_gc.returncode, 2, "--gc without value exit")
+
+        # --pipeline validates pass names; --facts writes a JSON facts document.
+        bad_pipe = self.x_raw(["build", str(HELLO), "--pipeline", "bogus"], cwd=tmp,
+                              env=self.base_env)
+        expect_eq(bad_pipe.returncode, 2, "invalid --pipeline exit")
+        require("unknown pipeline pass `bogus`" in bad_pipe.stderr,
+                f"invalid --pipeline stderr: {bad_pipe.stderr[:200]!r}")
+        facts = tmp / "facts.json"
+        logf = tmp / "log_facts.json"
+        rf = self.x_raw(
+            ["build", str(HELLO), "--legacy-c", "--pipeline", "xir-opt", "--facts", str(facts),
+             "--cc", probe_cc(logf), "-o", str(tmp / "facts_out")],
+            cwd=tmp, env=self.base_env,
+        )
+        expect_eq(rf.returncode, 0, f"--facts build exit: {rf.stderr[:300]!r}")
+        require(facts.is_file(), "--facts output missing")
+        fdoc = json.loads(facts.read_text(encoding="utf-8"))
+        expect_eq(fdoc["schema"], "x-stage0-facts-v1", "facts schema")
+        expect_eq(fdoc["pipeline"]["name"], "xir-opt", "facts pipeline")
+        require(any(fn["name"] == "main" for fn in fdoc["functions"]),
+                f"facts missing main: {fdoc!r}")
+
+        # --cache / --no-cache accepted on build.
+        logc = tmp / "log_cache.json"
+        rc = self.x_raw(
+            ["build", str(HELLO), "--legacy-c", "--cache", "--no-cache", "--cc", probe_cc(logc),
+             "-o", str(tmp / "cache_out")],
+            cwd=tmp, env=self.base_env,
+        )
+        expect_eq(rc.returncode, 0, f"--cache/--no-cache build exit: {rc.stderr[:300]!r}")
+        probe_log_args(logc)
+
+        # run: --gc / --jit accepted; --jit executes; --interp still unwired.
+        rr = self.x_raw(["run", str(HELLO), "--gc=lxr"], cwd=tmp, env=self.base_env,
+                        timeout=300)
+        expect_eq(rr.returncode, 0, f"run --gc=lxr exit: {rr.stderr[:300]!r}")
+        expect_eq(rr.stdout, "hello, X!\n", "run --gc=lxr output")
+        rj2 = self.x_raw(["run", str(HELLO), "--jit"], cwd=tmp, env=self.base_env)
+        expect_eq(rj2.returncode, 0, "run --jit exit")
+        expect_eq(rj2.stdout, "hello, X!\n", "run --jit output")
+        bad_run_gc = self.x_raw(["run", str(HELLO), "--gc=nope"], cwd=tmp, env=self.base_env)
+        expect_eq(bad_run_gc.returncode, 2, "run invalid --gc exit")
+
+        # help mentions the new options.
+        help_res = self.x_raw(["build", "--help"], env=self.base_env)
+        for needle in ("--emit-llvm", "--jit", "--interp", "--gc", "--pipeline",
+                       "--facts", "--cache", "--native", "--legacy-c"):
+            require(needle in help_res.stdout, f"build --help missing {needle!r}")
+
+    def check_diff_opt(self, tmp: pathlib.Path) -> None:
+        res = self.x(["diff-opt", str(HELLO)], cwd=tmp, env=self.base_env, timeout=300)
+        expect_eq(res.returncode, 0, f"diff-opt exit: {res.stderr[:300]!r}")
+        require("diff-opt" in res.stdout and "MATCH" in res.stdout,
+                f"diff-opt output: {res.stdout[:200]!r}")
+        require("exit_code: debug=0 release=0 ok" in res.stdout,
+                f"diff-opt exit line: {res.stdout[:200]!r}")
+        jres = self.x(["diff-opt", str(HELLO), "--json"], cwd=tmp, env=self.base_env,
+                      timeout=300)
+        expect_eq(jres.returncode, 0, f"diff-opt --json exit: {jres.stderr[:300]!r}")
+        parsed = json.loads(jres.stdout)
+        expect_eq(parsed["ok"], True, "diff-opt json ok")
+        expect_eq(parsed["matches"], {"exit_code": True, "stdout": True, "stderr": True},
+                  "diff-opt json matches")
+        args_res = self.x(
+            ["diff-opt", str(ARGS), "--", "one", "two"], cwd=tmp, env=self.base_env,
+            timeout=300,
+        )
+        expect_eq(args_res.returncode, 0, f"diff-opt args exit: {args_res.stderr[:300]!r}")
+        require("MATCH" in args_res.stdout, "diff-opt args MATCH")
+        help_res = self.x(["diff-opt", "--help"], env=self.base_env)
+        expect_eq(help_res.returncode, 0, "diff-opt --help exit")
+        require("Usage:" in help_res.stdout and "diff-opt" in help_res.stdout,
+                "diff-opt --help content")
+        missing = self.x(["diff-opt", str(tmp / "no_such.x")], cwd=tmp, env=self.base_env)
+        expect_eq(missing.returncode, 2, "diff-opt missing file exit")
+        no_file = self.x(["diff-opt"], env=self.base_env)
+        expect_eq(no_file.returncode, 2, "diff-opt no file exit")
+        require("x diff-opt: missing input file" in no_file.stderr,
+                f"diff-opt no file stderr: {no_file.stderr[:200]!r}")
+        bad_opt = self.x(["diff-opt", "--bogus", str(HELLO)], env=self.base_env)
+        expect_eq(bad_opt.returncode, 2, "diff-opt unknown option exit")
+        bad_front = self.x(["diff-opt", str(BAD_PARSE)], cwd=tmp, env=self.base_env)
+        expect_eq(bad_front.returncode, 1, "diff-opt frontend error exit")
+
+    def check_toolchain_help(self) -> None:
+        no_args = self.x([], env=self.base_env)
+        for cmd in ("cc", "ar", "nm", "objdump", "strip", "go", "zig", "cargo",
+                    "rustc", "rustfmt", "clippy", "rustdoc", "diff-opt"):
+            require(f"x {cmd}" in no_args.stdout, f"usage missing x {cmd}")
+            via_help = self.x(["help", cmd], env=self.base_env)
+            expect_eq(via_help.returncode, 0, f"x help {cmd} exit")
+            require("Usage:" in via_help.stdout, f"x help {cmd} missing Usage")
+            via_flag = self.x([cmd, "--help"], env=self.base_env)
+            expect_eq(via_flag.returncode, 0, f"x {cmd} --help exit")
+            expect_eq(via_flag.stdout, via_help.stdout, f"x {cmd} --help output")
+
+    def check_toolchain_c(self, tmp: pathlib.Path) -> None:
+        work = tmp / "tc_c"
+        work.mkdir()
+        self.write(work / "a.c", "int add(int a, int b) { return a + b; }\n")
+        self.write(work / "m.c",
+                   "#include <stdio.h>\nint add(int, int);\n"
+                   "int main(void) { printf(\"%d\\n\", add(2, 3)); return 0; }\n")
+        # x cc: compile, link, run.
+        r = self.x(["cc", "-c", "a.c", "-o", "a.o"], cwd=work, env=self.base_env,
+                   timeout=300)
+        expect_eq(r.returncode, 0, f"x cc -c exit: {r.stderr[:300]!r}")
+        require((work / "a.o").is_file(), "x cc -c output missing")
+        r2 = self.x(["cc", "m.c", "a.o", "-o", "m.exe"], cwd=work, env=self.base_env,
+                    timeout=300)
+        expect_eq(r2.returncode, 0, f"x cc link exit: {r2.stderr[:300]!r}")
+        run = subprocess.run([str(work / "m.exe")], cwd=str(work), stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, text=True, timeout=60)
+        expect_eq(run.stdout, "5\n", "x cc linked program output")
+        # dry-run and json
+        dry = self.x(["cc", "-n", "--json", "-O2", "-Wall", "-std=c23", "-I", ".",
+                      "-D", "FOO=1", "a.c", "-o", "out.o"], cwd=work, env=self.base_env)
+        expect_eq(dry.returncode, 0, f"x cc -n --json exit: {dry.stderr[:200]!r}")
+        dparsed = json.loads(dry.stdout)
+        expect_eq(dparsed["ok"], True, "x cc dry-run ok")
+        for needle in ("-std=c23", "-O2", "-Wall", "-I .", "-D FOO=1", "a.c", "-o out.o"):
+            require(needle in dparsed["command"], f"x cc command missing {needle!r}: {dparsed['command']!r}")
+        require(not (work / "out.o").exists(), "x cc -n must not write output")
+        ver = self.x(["cc", "--version"], cwd=work, env=self.base_env)
+        expect_eq(ver.returncode, 0, "x cc --version exit")
+        require("clang" in ver.stdout.lower() or "zig" in ver.stdout.lower(),
+                f"x cc --version output: {ver.stdout[:120]!r}")
+        bad = self.x(["cc", "--bogus", "a.c"], cwd=work, env=self.base_env)
+        expect_eq(bad.returncode, 2, "x cc unknown option exit")
+        no_in = self.x(["cc"], cwd=work, env=self.base_env)
+        expect_eq(no_in.returncode, 2, "x cc no input exit")
+        # x ar: create, list, extract, symbols.
+        ar = self.x(["ar", "rcs", "liba.a", "a.o"], cwd=work, env=self.base_env)
+        expect_eq(ar.returncode, 0, f"x ar rcs exit: {ar.stderr[:200]!r}")
+        require((work / "liba.a").is_file(), "x ar output missing")
+        t = self.x(["ar", "t", "liba.a"], cwd=work, env=self.base_env)
+        expect_eq(t.returncode, 0, "x ar t exit")
+        expect_eq(t.stdout, "a.o\n", "x ar t output")
+        tj = self.x(["ar", "t", "--json", "liba.a"], cwd=work, env=self.base_env)
+        expect_eq(json.loads(tj.stdout)["members"], ["a.o"], "x ar t --json")
+        exdir = work / "extract"
+        ex = self.x(["ar", "x", "-o", str(exdir), "liba.a"], cwd=work, env=self.base_env)
+        expect_eq(ex.returncode, 0, f"x ar x exit: {ex.stderr[:200]!r}")
+        require((exdir / "a.o").is_file(), "x ar x output missing")
+        # link against the archive with x cc
+        r3 = self.x(["cc", "m.c", "liba.a", "-o", "m2.exe"], cwd=work, env=self.base_env,
+                    timeout=300)
+        expect_eq(r3.returncode, 0, f"x cc link archive exit: {r3.stderr[:300]!r}")
+        run2 = subprocess.run([str(work / "m2.exe")], cwd=str(work), stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True, timeout=60)
+        expect_eq(run2.stdout, "5\n", "x cc archive-linked output")
+        # x nm
+        nm = self.x(["nm", "a.o"], cwd=work, env=self.base_env)
+        expect_eq(nm.returncode, 0, f"x nm exit: {nm.stderr[:200]!r}")
+        require(" T add" in nm.stdout, f"x nm missing add: {nm.stdout[:200]!r}")
+        nmj = self.x(["nm", "--json", "a.o"], cwd=work, env=self.base_env)
+        expect_eq(nmj.returncode, 0, "x nm --json exit")
+        ndoc = json.loads(nmj.stdout)
+        expect_eq(ndoc["ok"], True, "x nm json ok")
+        require(any(sym["name"] == "add" and sym["type"] == "T"
+                    for sym in ndoc["files"][0]["symbols"]), "x nm json missing add")
+        nmg = self.x(["nm", "-g", "-j", "a.o"], cwd=work, env=self.base_env)
+        expect_eq(nmg.returncode, 0, "x nm -g -j exit")
+        require("add" in nmg.stdout.splitlines(), "x nm -g -j missing add")
+        # x objdump
+        oh = self.x(["objdump", "-h", "a.o"], cwd=work, env=self.base_env)
+        expect_eq(oh.returncode, 0, f"x objdump -h exit: {oh.stderr[:200]!r}")
+        require(".text" in oh.stdout and "coff-x86-64" in oh.stdout,
+                f"x objdump -h output: {oh.stdout[:200]!r}")
+        od = self.x(["objdump", "-d", "a.o"], cwd=work, env=self.base_env)
+        expect_eq(od.returncode, 0, f"x objdump -d exit: {od.stderr[:200]!r}")
+        require("Disassembly of section .text" in od.stdout,
+                f"x objdump -d output: {od.stdout[:200]!r}")
+        require("ret" in od.stdout, "x objdump -d missing ret")
+        oj = self.x(["objdump", "--json", "-d", "a.o"], cwd=work, env=self.base_env)
+        expect_eq(oj.returncode, 0, "x objdump --json exit")
+        odoc = json.loads(oj.stdout)
+        require(odoc["files"][0]["disassembly"][0]["instructions"],
+                "x objdump json disassembly empty")
+        # x strip
+        st = self.x(["strip", "-o", "a_stripped.o", "a.o"], cwd=work, env=self.base_env)
+        expect_eq(st.returncode, 0, f"x strip exit: {st.stderr[:200]!r}")
+        require((work / "a_stripped.o").is_file(), "x strip output missing")
+        require((work / "a_stripped.o").stat().st_size < (work / "a.o").stat().st_size,
+                "x strip did not shrink object")
+        nm2 = self.x(["nm", "a_stripped.o"], cwd=work, env=self.base_env)
+        require(" T add" in nm2.stdout, f"x nm stripped missing add: {nm2.stdout[:200]!r}")
+        r4 = self.x(["cc", "m.c", "a_stripped.o", "-o", "m3.exe"], cwd=work,
+                    env=self.base_env, timeout=300)
+        expect_eq(r4.returncode, 0, f"x cc link stripped exit: {r4.stderr[:300]!r}")
+        # nm -U is the GNU alias for --defined-only.
+        nmu = self.x(["nm", "-U", "a.o"], cwd=work, env=self.base_env)
+        expect_eq(nmu.returncode, 0, "x nm -U exit")
+        require(" T add" in nmu.stdout, f"x nm -U missing add: {nmu.stdout[:200]!r}")
+        # --keep-section keeps a debug section that strip would otherwise drop.
+        ks = self.x(["strip", "--keep-section=.debug$T", "-o", "a_keep.o", "a.o"],
+                    cwd=work, env=self.base_env)
+        expect_eq(ks.returncode, 0, f"x strip --keep-section exit: {ks.stderr[:200]!r}")
+        oh_keep = self.x(["objdump", "-h", "a_keep.o"], cwd=work, env=self.base_env)
+        require(".debug$T" in oh_keep.stdout,
+                f"x strip --keep-section dropped .debug$T: {oh_keep.stdout[:300]!r}")
+        require((work / "a_keep.o").stat().st_size > (work / "a_stripped.o").stat().st_size,
+                "x strip --keep-section did not retain section data")
+        # ELF64 object path (cross-compiled with zig cc)
+        elf = self.x(["cc", "--target", "x86_64-linux-gnu", "-c", "a.c", "-o", "a_linux.o"],
+                     cwd=work, env=self.base_env, timeout=300)
+        if elf.returncode == 0 and (work / "a_linux.o").is_file():
+            nm_elf = self.x(["nm", "a_linux.o"], cwd=work, env=self.base_env)
+            expect_eq(nm_elf.returncode, 0, "x nm ELF exit")
+            require(" T add" in nm_elf.stdout, f"x nm ELF missing add: {nm_elf.stdout[:200]!r}")
+            oh_elf = self.x(["objdump", "-h", "a_linux.o"], cwd=work, env=self.base_env)
+            require("elf64-x86-64" in oh_elf.stdout and ".text" in oh_elf.stdout,
+                    f"x objdump ELF -h: {oh_elf.stdout[:200]!r}")
+            st_elf = self.x(["strip", "-o", "a_linux_s.o", "a_linux.o"], cwd=work,
+                            env=self.base_env)
+            expect_eq(st_elf.returncode, 0, f"x strip ELF exit: {st_elf.stderr[:200]!r}")
+            nm_elf2 = self.x(["nm", "a_linux_s.o"], cwd=work, env=self.base_env)
+            require(" T add" in nm_elf2.stdout, f"x nm stripped ELF: {nm_elf2.stdout[:200]!r}")
+        # errors
+        for args, needle in (
+            (["nm"], "missing input file"),
+            (["nm", "--bogus", "a.o"], "unknown option `--bogus`"),
+            (["ar"], "missing operation"),
+            (["ar", "t", "no_such.a"], "No such file"),
+            (["strip"], "missing input file"),
+            (["objdump", "--bogus", "a.o"], "unknown option `--bogus`"),
+        ):
+            bad = self.x(args, cwd=work, env=self.base_env)
+            expect_eq(bad.returncode, 2, f"x {' '.join(args)} exit")
+            require(needle in bad.stderr, f"x {' '.join(args)} stderr: {bad.stderr[:200]!r}")
+        nm_missing = self.x(["nm", "no_such.o"], cwd=work, env=self.base_env)
+        expect_eq(nm_missing.returncode, 2, "x nm missing file exit")
+
+    def check_toolchain_go(self, tmp: pathlib.Path) -> None:
+        work = tmp / "tc_go"
+        work.mkdir()
+        r = self.x(["go", "mod", "init", "example.com/demo"], cwd=work, env=self.base_env)
+        expect_eq(r.returncode, 0, f"x go mod init exit: {r.stderr[:200]!r}")
+        require((work / "go.mod").is_file(), "go.mod missing")
+        require("module example.com/demo" in (work / "go.mod").read_text(encoding="utf-8"),
+                "go.mod content")
+        again = self.x(["go", "mod", "init"], cwd=work, env=self.base_env)
+        expect_eq(again.returncode, 1, "x go mod init existing exit")
+        self.write(work / "main.go",
+                   'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("hi") }\n')
+        tidy = self.x(["go", "mod", "tidy", "--json"], cwd=work, env=self.base_env)
+        expect_eq(tidy.returncode, 0, f"x go mod tidy exit: {tidy.stderr[:200]!r}")
+        tdoc = json.loads(tidy.stdout)
+        expect_eq(tdoc["ok"], True, "go mod tidy ok")
+        expect_eq(tdoc["missing"], [], "go mod tidy missing")
+        graph = self.x(["go", "mod", "graph", "--json"], cwd=work, env=self.base_env)
+        expect_eq(graph.returncode, 0, "x go mod graph exit")
+        expect_eq(json.loads(graph.stdout)["module"], "example.com/demo", "go mod graph module")
+        verify = self.x(["go", "mod", "verify", "--json"], cwd=work, env=self.base_env)
+        expect_eq(verify.returncode, 0, "x go mod verify exit")
+        expect_eq(json.loads(verify.stdout)["ok"], True, "go mod verify ok")
+        # missing import reported by tidy
+        self.write(work / "extra.go",
+                   'package main\n\nimport "example.com/unknown/pkg"\n\nvar _ = pkg.X\n')
+        tidy2 = self.x(["go", "mod", "tidy", "--json"], cwd=work, env=self.base_env)
+        expect_eq(tidy2.returncode, 1, "x go mod tidy missing import exit")
+        require("example.com/unknown/pkg" in json.loads(tidy2.stdout)["missing"],
+                "go mod tidy missing import listed")
+        (work / "extra.go").unlink()
+        # work init/use
+        wk = self.x(["go", "work", "init", "."], cwd=work, env=self.base_env)
+        expect_eq(wk.returncode, 0, f"x go work init exit: {wk.stderr[:200]!r}")
+        require((work / "go.work").is_file(), "go.work missing")
+        wu = self.x(["go", "work", "use", "--json"], cwd=work, env=self.base_env)
+        expect_eq(wu.returncode, 0, "x go work use exit")
+        expect_eq(json.loads(wu.stdout)["use"], ["."], "go work use list")
+        # clean dry-run
+        cl = self.x(["go", "clean", "-n", "--json"], cwd=work, env=self.base_env)
+        expect_eq(cl.returncode, 0, "x go clean -n exit")
+        require(json.loads(cl.stdout)["dry_run"] is True, "go clean dry_run")
+        # host forwarding: version/env/build/run
+        ver = self.x(["go", "version"], cwd=work, env=self.base_env)
+        expect_eq(ver.returncode, 0, f"x go version exit: {ver.stderr[:200]!r}")
+        require("go version" in ver.stdout, f"x go version output: {ver.stdout[:120]!r}")
+        envr = self.x(["go", "env", "GOOS"], cwd=work, env=self.base_env)
+        expect_eq(envr.returncode, 0, "x go env GOOS exit")
+        require(envr.stdout.strip() in ("windows", "linux", "darwin"),
+                f"x go env GOOS output: {envr.stdout!r}")
+        bld = self.x(["go", "build", "-o", "demo.exe", "."], cwd=work, env=self.base_env,
+                     timeout=300)
+        expect_eq(bld.returncode, 0, f"x go build exit: {bld.stderr[:300]!r}")
+        run = subprocess.run([str(work / "demo.exe")], cwd=str(work), stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, text=True, timeout=60)
+        expect_eq(run.stdout, "hi\n", "x go built program output")
+        # help and errors
+        h = self.x(["go", "help", "mod"], env=self.base_env)
+        expect_eq(h.returncode, 0, "x go help mod exit")
+        require("x go mod" in h.stdout, "x go help mod content")
+        bad = self.x(["go", "frobnicate"], env=self.base_env)
+        expect_eq(bad.returncode, 2, "x go unknown command exit")
+        require("unknown command `frobnicate`" in bad.stderr, "x go unknown command stderr")
+
+    def check_toolchain_zig(self, tmp: pathlib.Path) -> None:
+        work = tmp / "tc_zig"
+        work.mkdir()
+        r = self.x(["zig", "init", "--name", "demo"], cwd=work, env=self.base_env)
+        expect_eq(r.returncode, 0, f"x zig init exit: {r.stderr[:200]!r}")
+        for f in ("build.zig", "build.zig.zon", "src/main.zig"):
+            require((work / f).is_file(), f"x zig init missing {f}")
+        zon = (work / "build.zig.zon").read_text(encoding="utf-8")
+        require(".name = .demo" in zon and ".fingerprint = 0x" in zon,
+                f"build.zig.zon content: {zon[:200]!r}")
+        again = self.x(["zig", "init"], cwd=work, env=self.base_env)
+        expect_eq(again.returncode, 1, "x zig init existing exit")
+        # -m/--minimal writes only src/main.zig (no build.zig / build.zig.zon).
+        minw = tmp / "tc_zig_min"
+        minw.mkdir()
+        mini = self.x(["zig", "init", "-m", "--name", "mini", "--json"], cwd=minw, env=self.base_env)
+        expect_eq(mini.returncode, 0, f"x zig init -m exit: {mini.stderr[:200]!r}")
+        require((minw / "src" / "main.zig").is_file(), "x zig init -m missing src/main.zig")
+        require(not (minw / "build.zig").exists() and not (minw / "build.zig.zon").exists(),
+                "x zig init -m must not write build.zig/build.zig.zon")
+        require(json.loads(mini.stdout)["files"] == ["src/main.zig"], "x zig init -m json files")
+        # targets / zen / version / env
+        tg = self.x(["zig", "targets", "--json"], cwd=work, env=self.base_env)
+        expect_eq(tg.returncode, 0, "x zig targets exit")
+        tdoc = json.loads(tg.stdout)
+        require("x86_64" in tdoc["archs"] and "windows" in tdoc["os"] and tdoc["count"] > 0,
+                "x zig targets json content")
+        zen = self.x(["zig", "zen"], cwd=work, env=self.base_env)
+        expect_eq(zen.returncode, 0, "x zig zen exit")
+        require(zen.stdout.strip() != "", "x zig zen empty")
+        zenl = self.x(["zig", "zen", "--list"], cwd=work, env=self.base_env)
+        expect_eq(zenl.returncode, 0, "x zig zen --list exit")
+        require(len(zenl.stdout.splitlines()) >= 10, "x zig zen --list lines")
+        ver = self.x(["zig", "version"], cwd=work, env=self.base_env)
+        expect_eq(ver.returncode, 0, "x zig version exit")
+        require(ver.stdout.strip() != "", "x zig version empty")
+        envr = self.x(["zig", "env"], cwd=work, env=self.base_env)
+        expect_eq(envr.returncode, 0, "x zig env exit")
+        require(".version" in envr.stdout, "x zig env content")
+        # host forwarding: build, run, test, fmt
+        bld = self.x(["zig", "build"], cwd=work, env=self.base_env, timeout=300)
+        expect_eq(bld.returncode, 0, f"x zig build exit: {bld.stderr[:300]!r}")
+        exe = work / "zig-out" / "bin" / ("demo.exe" if os.name == "nt" else "demo")
+        require(exe.is_file(), f"x zig build output missing: {exe}")
+        run = subprocess.run([str(exe)], cwd=str(work), stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, text=True, timeout=60)
+        require("hello from demo" in run.stdout + run.stderr, "x zig built program output")
+        tst = self.x(["zig", "build", "test"], cwd=work, env=self.base_env, timeout=300)
+        expect_eq(tst.returncode, 0, f"x zig build test exit: {tst.stderr[:300]!r}")
+        fmt = self.x(["zig", "fmt", "--check", "src/main.zig"], cwd=work, env=self.base_env)
+        expect_eq(fmt.returncode, 0, f"x zig fmt --check exit: {fmt.stderr[:200]!r}")
+        # build without build.zig fails clearly
+        empty = tmp / "tc_zig_empty"
+        empty.mkdir()
+        nob = self.x(["zig", "build"], cwd=empty, env=self.base_env)
+        expect_eq(nob.returncode, 1, "x zig build without build.zig exit")
+        require("no build.zig" in nob.stderr, f"x zig build no build.zig stderr: {nob.stderr[:200]!r}")
+        bad = self.x(["zig", "frobnicate"], env=self.base_env)
+        expect_eq(bad.returncode, 2, "x zig unknown command exit")
+        # test-obj forwards to the host zig tool (help topic is served natively).
+        to_help = self.x(["zig", "test-obj", "--help"], env=self.base_env)
+        expect_eq(to_help.returncode, 0, "x zig test-obj --help exit")
+        require("x zig test-obj" in to_help.stdout, "x zig test-obj --help content")
+
+    def check_toolchain_rust(self, tmp: pathlib.Path) -> None:
+        work = tmp / "tc_rust"
+        work.mkdir()
+        r = self.x(["cargo", "new", "demo", "--json"], cwd=work, env=self.base_env)
+        expect_eq(r.returncode, 0, f"x cargo new exit: {r.stderr[:200]!r}")
+        ndoc = json.loads(r.stdout)
+        expect_eq(ndoc["ok"], True, "cargo new json ok")
+        pkg = work / "demo"
+        for f in ("Cargo.toml", "src/main.rs", ".gitignore"):
+            require((pkg / f).is_file(), f"cargo new missing {f}")
+        again = self.x(["cargo", "new", "demo"], cwd=work, env=self.base_env)
+        expect_eq(again.returncode, 1, "cargo new existing exit")
+        reg = self.x(["cargo", "new", "regdemo", "--registry", "my-reg", "--json"], cwd=work,
+                     env=self.base_env)
+        expect_eq(reg.returncode, 0, f"cargo new --registry exit: {reg.stderr[:200]!r}")
+        reg_toml = (work / "regdemo" / "Cargo.toml").read_text(encoding="utf-8")
+        require('publish = ["my-reg"]' in reg_toml, f"cargo new --registry toml: {reg_toml!r}")
+        # pkg add / tree / metadata / search / update / remove
+        add = self.x(["cargo", "pkg", "add", "serde@1.0.200", "--features", "derive,std",
+                      "--json"], cwd=pkg, env=self.base_env)
+        expect_eq(add.returncode, 0, f"cargo pkg add exit: {add.stderr[:200]!r}")
+        toml = (pkg / "Cargo.toml").read_text(encoding="utf-8")
+        require('serde = { version = "1.0.200", features = ["derive", "std"] }' in toml,
+                f"Cargo.toml after add: {toml!r}")
+        lock = (pkg / "Cargo.lock").read_text(encoding="utf-8")
+        require('name = "serde"' in lock and 'version = "1.0.200"' in lock,
+                f"Cargo.lock after add: {lock[:200]!r}")
+        tree = self.x(["cargo", "tree"], cwd=pkg, env=self.base_env)
+        expect_eq(tree.returncode, 0, "cargo tree exit")
+        require("demo v0.1.0" in tree.stdout and "serde v1.0.200" in tree.stdout,
+                f"cargo tree output: {tree.stdout[:200]!r}")
+        meta = self.x(["cargo", "metadata"], cwd=pkg, env=self.base_env)
+        expect_eq(meta.returncode, 0, "cargo metadata exit")
+        mdoc = json.loads(meta.stdout)
+        expect_eq(mdoc["packages"][0]["name"], "demo", "cargo metadata root name")
+        require(any(d["name"] == "serde" for d in mdoc["packages"][0]["dependencies"]),
+                "cargo metadata missing serde dependency")
+        search = self.x(["cargo", "pkg", "search", "ser", "--json"], cwd=pkg, env=self.base_env)
+        expect_eq(search.returncode, 0, "cargo pkg search exit")
+        require(json.loads(search.stdout)["results"][0]["name"] == "serde",
+                "cargo pkg search result")
+        upd = self.x(["cargo", "pkg", "update", "--json"], cwd=pkg, env=self.base_env)
+        expect_eq(upd.returncode, 0, "cargo pkg update exit")
+        rem = self.x(["cargo", "pkg", "remove", "serde", "--json"], cwd=pkg, env=self.base_env)
+        expect_eq(rem.returncode, 0, "cargo pkg remove exit")
+        toml2 = (pkg / "Cargo.toml").read_text(encoding="utf-8")
+        require("serde" not in toml2, "Cargo.toml still lists serde")
+        # publish validation + archive
+        pub_bad = self.x(["cargo", "pkg", "publish", "--dry-run", "--json"], cwd=pkg,
+                         env=self.base_env)
+        expect_eq(pub_bad.returncode, 1, "cargo pkg publish missing metadata exit")
+        self.write(pkg / "Cargo.toml",
+                   '[package]\nname = "demo"\nversion = "0.1.0"\nedition = "2024"\n'
+                   'description = "demo package"\nlicense = "MIT"\n\n[dependencies]\n')
+        pub = self.x(["cargo", "pkg", "publish", "--json"], cwd=pkg, env=self.base_env)
+        expect_eq(pub.returncode, 0, f"cargo pkg publish exit: {pub.stderr[:200]!r}")
+        pdoc = json.loads(pub.stdout)
+        crate = pkg / pdoc["crate"]
+        require(crate.is_file(), f"crate archive missing: {crate}")
+        require((pkg / "target" / "package" / "demo-0.1.0.crate.sha256").is_file(),
+                "crate sha256 file missing")
+        # host forwarding: build, run, fmt, clippy, clean
+        bld = self.x(["cargo", "build"], cwd=pkg, env=self.base_env, timeout=300)
+        expect_eq(bld.returncode, 0, f"cargo build exit: {bld.stderr[:300]!r}")
+        run = self.x(["cargo", "run"], cwd=pkg, env=self.base_env, timeout=300)
+        expect_eq(run.returncode, 0, f"cargo run exit: {run.stderr[:300]!r}")
+        require("Hello, world!" in run.stdout, f"cargo run output: {run.stdout[:200]!r}")
+        fmt = self.x(["cargo", "fmt", "--check"], cwd=pkg, env=self.base_env, timeout=300)
+        expect_eq(fmt.returncode, 0, f"cargo fmt --check exit: {fmt.stderr[:300]!r}")
+        cl = self.x(["cargo", "clean", "--dry-run", "--json"], cwd=pkg, env=self.base_env)
+        expect_eq(cl.returncode, 0, "cargo clean --dry-run exit")
+        require(json.loads(cl.stdout)["dry_run"] is True, "cargo clean dry_run")
+        # -n alias, -r/--release, --target <triple>, -p/--package, --workspace
+        cln = self.x(["cargo", "clean", "-n", "--json"], cwd=pkg, env=self.base_env)
+        expect_eq(cln.returncode, 0, "cargo clean -n exit")
+        require(json.loads(cln.stdout)["dry_run"] is True, "cargo clean -n dry_run")
+        (pkg / "target" / "x86_64-unknown-linux-gnu" / "debug").mkdir(parents=True, exist_ok=True)
+        clt = self.x(["cargo", "clean", "-n", "--target", "x86_64-unknown-linux-gnu", "--json"],
+                     cwd=pkg, env=self.base_env)
+        expect_eq(clt.returncode, 0, "cargo clean --target exit")
+        require(any("x86_64-unknown-linux-gnu" in r
+                    for r in json.loads(clt.stdout)["removed"]), "cargo clean --target removed")
+        clr = self.x(["cargo", "clean", "-n", "-r", "--json"], cwd=pkg, env=self.base_env)
+        expect_eq(clr.returncode, 0, "cargo clean -r exit")
+        clp = self.x(["cargo", "clean", "-n", "-p", "demo", "--json"], cwd=pkg, env=self.base_env)
+        expect_eq(clp.returncode, 0, "cargo clean -p exit")
+        clw = self.x(["cargo", "clean", "-n", "--workspace", "--json"], cwd=pkg, env=self.base_env)
+        expect_eq(clw.returncode, 0, "cargo clean --workspace exit")
+        # tree/metadata accept the common cargo selection/format options.
+        tr2 = self.x(["cargo", "tree", "--depth", "1", "--charset", "ascii", "--prefix", "indent",
+                      "--format", "{p}", "--edges", "normal", "--target", "x86_64-pc-windows-msvc",
+                      "--no-dedupe", "--all-features", "--no-default-features", "--features", "x",
+                      "-F", "y", "--workspace", "--exclude", "other", "-p", "demo", "--color", "never"],
+                     cwd=pkg, env=self.base_env)
+        expect_eq(tr2.returncode, 0, f"cargo tree extended options exit: {tr2.stderr[:200]!r}")
+        require("demo v0.1.0" in tr2.stdout, f"cargo tree extended output: {tr2.stdout[:200]!r}")
+        md2 = self.x(["cargo", "metadata", "--format-version", "1", "--no-deps", "--all-features",
+                      "--no-default-features", "--features", "x", "-F", "y",
+                      "--filter-platform", "x86_64-pc-windows-msvc", "--color", "never"],
+                     cwd=pkg, env=self.base_env)
+        expect_eq(md2.returncode, 0, f"cargo metadata extended options exit: {md2.stderr[:200]!r}")
+        require(json.loads(md2.stdout)["packages"][0]["name"] == "demo",
+                "cargo metadata extended root name")
+        # rustc / rustfmt / clippy / rustdoc forwarding
+        for args, needle in (
+            (["rustc", "--version"], "rustc"),
+            (["rustfmt", "--version"], "rustfmt"),
+            (["clippy", "--version"], "clippy"),
+            (["rustdoc", "--version"], "rustdoc"),
+        ):
+            rr = self.x(args, cwd=pkg, env=self.base_env, timeout=120)
+            expect_eq(rr.returncode, 0, f"x {' '.join(args)} exit: {rr.stderr[:200]!r}")
+            require(needle in rr.stdout, f"x {' '.join(args)} output: {rr.stdout[:120]!r}")
+        rc = self.x(["rustc", "--json", "src/main.rs", "-o", "hello_rs"], cwd=pkg,
+                    env=self.base_env, timeout=300)
+        expect_eq(rc.returncode, 0, f"x rustc --json exit: {rc.stderr[:300]!r}")
+        rdoc = json.loads(rc.stdout)
+        expect_eq(rdoc["ok"], True, "x rustc --json ok")
+        require("rustc" in rdoc["command"], "x rustc --json command")
+        # errors
+        bad = self.x(["cargo", "frobnicate"], env=self.base_env)
+        expect_eq(bad.returncode, 2, "x cargo unknown command exit")
+        no_in = self.x(["rustc"], env=self.base_env)
+        expect_eq(no_in.returncode, 2, "x rustc no input exit")
+        bad_opt = self.x(["cargo", "tree", "--bogus"], cwd=pkg, env=self.base_env)
+        expect_eq(bad_opt.returncode, 2, "x cargo tree unknown option exit")
+
+    # ---- empty-PATH zero-dependency isolation ------------------------------
+    def check_toolchain_empty_path(self, tmp: pathlib.Path) -> None:
+        """Every C/Go/Zig/Rust core subcommand must run with an empty PATH."""
+        empty_bin = tmp / "iso_empty_bin"
+        empty_bin.mkdir()
+        iso_env = dict(self.base_env)
+        for key in ("X_GO", "X_ZIG", "X_CARGO", "X_RUSTC", "X_RUSTFMT",
+                    "X_CLIPPY", "X_RUSTDOC", "X_CC", "X_CFLAGS", "X_STDLIB",
+                    "X_CACHE"):
+            iso_env.pop(key, None)
+        iso_env["PATH"] = str(empty_bin)
+
+        def ix(args, cwd, timeout=300):
+            return self.x(args, cwd=cwd, env=iso_env, timeout=timeout)
+
+        def run_exe(path, cwd, timeout=60):
+            return subprocess.run([str(path)], cwd=str(cwd), env=iso_env,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                  text=True, timeout=timeout)
+
+        # ---- C ----
+        cwork = tmp / "iso_c"
+        cwork.mkdir()
+        self.write(cwork / "a.c", "int add(int a, int b) { return a + b; }\n")
+        self.write(cwork / "m.c",
+                   '#include <stdio.h>\nint add(int, int);\n'
+                   'int main(void) { printf("%d\\n", add(2, 3)); return 0; }\n')
+        r = ix(["cc", "-c", "a.c", "-o", "a.o"], cwork)
+        expect_eq(r.returncode, 0, f"iso x cc -c exit ({r.stderr[:200]!r})")
+        r = ix(["cc", "m.c", "a.o", "-o", "m.exe"], cwork)
+        expect_eq(r.returncode, 0, f"iso x cc link exit ({r.stderr[:200]!r})")
+        p = run_exe(cwork / "m.exe", cwork)
+        expect_eq(p.stdout, "5\n", "iso x cc linked output")
+        r = ix(["cc", "-n", "--json", "-O2", "-Wall", "-std=c23", "-I", ".",
+                "-D", "FOO=1", "a.c", "-o", "out.o"], cwork)
+        expect_eq(r.returncode, 0, "iso x cc -n --json exit")
+        doc = json.loads(r.stdout)
+        require(doc.get("ok") is True, "iso x cc -n ok")
+        for needle in ("-std=c23", "-O2", "-Wall", "-I .", "-D FOO=1", "a.c", "-o out.o"):
+            require(needle in doc.get("command", ""), f"iso x cc command missing {needle}")
+        require(not (cwork / "out.o").exists(), "iso x cc -n wrote output")
+        r = ix(["cc", "--version"], cwork)
+        expect_eq(r.returncode, 0, "iso x cc --version exit")
+        r = ix(["ar", "rcs", "liba.a", "a.o"], cwork)
+        expect_eq(r.returncode, 0, "iso x ar rcs exit")
+        t = ix(["ar", "t", "--json", "liba.a"], cwork)
+        expect_eq(json.loads(t.stdout)["members"], ["a.o"], "iso x ar t --json")
+        r = ix(["cc", "m.c", "liba.a", "-o", "m2.exe"], cwork)
+        expect_eq(r.returncode, 0, "iso x cc link archive exit")
+        p = run_exe(cwork / "m2.exe", cwork)
+        expect_eq(p.stdout, "5\n", "iso x cc archive output")
+        r = ix(["nm", "a.o"], cwork)
+        expect_eq(r.returncode, 0, "iso x nm exit")
+        require(" T add" in r.stdout, "iso x nm missing add")
+        r = ix(["objdump", "-d", "a.o"], cwork)
+        expect_eq(r.returncode, 0, "iso x objdump -d exit")
+        require("Disassembly of section .text" in r.stdout and "ret" in r.stdout,
+                "iso x objdump -d output")
+        r = ix(["strip", "-o", "a_s.o", "a.o"], cwork)
+        expect_eq(r.returncode, 0, "iso x strip exit")
+        require((cwork / "a_s.o").stat().st_size < (cwork / "a.o").stat().st_size,
+                "iso x strip did not shrink")
+        r = ix(["cc", "m.c", "a_s.o", "-o", "m3.exe"], cwork)
+        expect_eq(r.returncode, 0, "iso x cc link stripped exit")
+        p = run_exe(cwork / "m3.exe", cwork)
+        expect_eq(p.stdout, "5\n", "iso x cc stripped output")
+        r = ix(["cc", "--target", "x86_64-linux-gnu", "-c", "a.c", "-o", "a_linux.o"], cwork)
+        expect_eq(r.returncode, 0, f"iso x cc ELF -c exit ({r.stderr[:200]!r})")
+        r = ix(["nm", "a_linux.o"], cwork)
+        expect_eq(r.returncode, 0, "iso x nm ELF exit")
+        require(" T add" in r.stdout, "iso x nm ELF missing add")
+        r = ix(["cc", "-S", "a.c", "-o", "a.s"], cwork)
+        expect_eq(r.returncode, 0, "iso x cc -S exit")
+        require((cwork / "a.s").is_file() and ".text" in (cwork / "a.s").read_text(encoding="utf-8"),
+                "iso x cc -S output")
+        r = ix(["cc", "-E", "a.c", "-o", "a.i"], cwork)
+        expect_eq(r.returncode, 0, "iso x cc -E exit")
+        require((cwork / "a.i").is_file(), "iso x cc -E output missing")
+
+        # ---- Go ----
+        gwork = tmp / "iso_go"
+        gwork.mkdir()
+        r = ix(["go", "mod", "init", "example.com/iso"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod init exit")
+        self.write(gwork / "main.go",
+                   'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("hi") }\n')
+        self.write(gwork / "main_test.go",
+                   'package main\n\nimport "testing"\n\nfunc TestHi(t *testing.T) {\n'
+                   '    if 1+1 != 2 {\n        t.Errorf("bad math")\n    }\n}\n')
+        r = ix(["go", "mod", "tidy", "--json"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod tidy exit")
+        expect_eq(json.loads(r.stdout)["missing"], [], "iso x go mod tidy missing")
+        r = ix(["go", "mod", "graph", "--json"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod graph exit")
+        r = ix(["go", "mod", "verify", "--json"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod verify exit")
+        r = ix(["go", "version"], gwork)
+        expect_eq(r.returncode, 0, "iso x go version exit")
+        require("go version" in r.stdout, "iso x go version output")
+        r = ix(["go", "env", "GOOS"], gwork)
+        expect_eq(r.returncode, 0, "iso x go env GOOS exit")
+        require(r.stdout.strip() in ("windows", "linux", "darwin"), "iso x go env GOOS value")
+        r = ix(["go", "build", "-o", "demo.exe", "."], gwork)
+        expect_eq(r.returncode, 0, f"iso x go build exit ({r.stderr[:200]!r})")
+        p = run_exe(gwork / "demo.exe", gwork)
+        expect_eq(p.stdout, "hi\n", "iso x go build output")
+        r = ix(["go", "run", "."], gwork)
+        expect_eq(r.returncode, 0, "iso x go run exit")
+        expect_eq(r.stdout, "hi\n", "iso x go run output")
+        r = ix(["go", "test", "-v"], gwork)
+        expect_eq(r.returncode, 0, f"iso x go test exit ({r.stderr[:200]!r})")
+        require("PASS" in r.stdout and "TestHi" in r.stdout, "iso x go test output")
+        r = ix(["go", "test", "-list", "."], gwork)
+        expect_eq(r.returncode, 0, "iso x go test -list exit")
+        require("TestHi" in r.stdout, "iso x go test -list output")
+        r = ix(["go", "list"], gwork)
+        expect_eq(r.returncode, 0, "iso x go list exit")
+        require("example.com/iso" in r.stdout, "iso x go list output")
+        r = ix(["go", "list", "-json"], gwork)
+        expect_eq(r.returncode, 0, "iso x go list -json exit")
+        require(json.loads(r.stdout)["ImportPath"] == "example.com/iso", "iso x go list -json")
+        r = ix(["go", "vet"], gwork)
+        expect_eq(r.returncode, 0, "iso x go vet exit")
+        r = ix(["go", "doc"], gwork)
+        expect_eq(r.returncode, 0, "iso x go doc exit")
+        require("func main" in r.stdout, "iso x go doc output")
+        self.write(gwork / "badfmt.go", "package main\n\nfunc helper() {\n    x := 1\n    _ = x\n}\n")
+        r = ix(["go", "fmt", "badfmt.go"], gwork)
+        expect_eq(r.returncode, 0, "iso x go fmt exit")
+        require("\t x" not in (gwork / "badfmt.go").read_text(encoding="utf-8")
+                and "\tx := 1" in (gwork / "badfmt.go").read_text(encoding="utf-8"),
+                "iso x go fmt did not normalize indentation")
+        self.write(gwork / "fix.go", "package main\n\nvar x interface{} = 1\n")
+        r = ix(["go", "fix", "fix.go"], gwork)
+        expect_eq(r.returncode, 0, "iso x go fix exit")
+        require("any" in (gwork / "fix.go").read_text(encoding="utf-8"), "iso x go fix output")
+        (gwork / "fix.go").unlink()
+        r = ix(["go", "generate"], gwork)
+        expect_eq(r.returncode, 0, "iso x go generate exit")
+        r = ix(["go", "tool"], gwork)
+        expect_eq(r.returncode, 0, "iso x go tool exit")
+        require("build" in r.stdout, "iso x go tool output")
+        r = ix(["go", "clean", "-n", "--json"], gwork)
+        expect_eq(r.returncode, 0, "iso x go clean -n exit")
+        require(json.loads(r.stdout)["dry_run"] is True, "iso x go clean dry_run")
+        r = ix(["go", "work", "init", "."], gwork)
+        expect_eq(r.returncode, 0, "iso x go work init exit")
+        r = ix(["go", "work", "use", "--json"], gwork)
+        expect_eq(json.loads(r.stdout)["use"], ["."], "iso x go work use")
+        r = ix(["go", "work", "edit", "-print"], gwork)
+        expect_eq(r.returncode, 0, "iso x go work edit exit")
+        require("use ." in r.stdout, "iso x go work edit output")
+        r = ix(["go", "work", "sync"], gwork)
+        expect_eq(r.returncode, 0, "iso x go work sync exit")
+        r = ix(["go", "work", "vendor"], gwork)
+        expect_eq(r.returncode, 0, "iso x go work vendor exit")
+        require((gwork / "vendor" / "modules.txt").is_file(), "iso x go work vendor output")
+        r = ix(["go", "mod", "edit", "-require=example.com/dep@v1.0.0", "-print"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod edit exit")
+        require("example.com/dep v1.0.0" in r.stdout, "iso x go mod edit output")
+        r = ix(["go", "mod", "download", "--json"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod download exit")
+        r = ix(["go", "mod", "vendor"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod vendor exit")
+        require((gwork / "vendor" / "modules.txt").is_file(), "iso x go mod vendor output")
+        r = ix(["go", "mod", "why", "example.com/iso"], gwork)
+        expect_eq(r.returncode, 0, "iso x go mod why exit")
+        require("# example.com/iso" in r.stdout, "iso x go mod why output")
+
+        # ---- Zig ----
+        zwork = tmp / "iso_zig"
+        zwork.mkdir()
+        r = ix(["zig", "init", "--name", "iso"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig init exit")
+        r = ix(["zig", "version"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig version exit")
+        require("0.17.1" in r.stdout, "iso x zig version output")
+        r = ix(["zig", "env"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig env exit")
+        require(".version" in r.stdout, "iso x zig env output")
+        r = ix(["zig", "targets", "--json"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig targets exit")
+        require("x86_64" in json.loads(r.stdout)["archs"], "iso x zig targets output")
+        r = ix(["zig", "zen", "--list"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig zen exit")
+        require(len(r.stdout.splitlines()) >= 10, "iso x zig zen --list output")
+        r = ix(["zig", "build"], zwork)
+        expect_eq(r.returncode, 0, f"iso x zig build exit ({r.stderr[:200]!r})")
+        zexe = zwork / "zig-out" / "bin" / ("iso.exe" if os.name == "nt" else "iso")
+        require(zexe.is_file(), "iso x zig build output missing")
+        p = run_exe(zexe, zwork)
+        require("hello from iso" in p.stdout + p.stderr, "iso x zig built output")
+        r = ix(["zig", "build", "test"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig build test exit")
+        r = ix(["zig", "fmt", "--check", "src/main.zig"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig fmt --check exit")
+        r = ix(["zig", "build-exe", "src/main.zig", "-femit-bin=app.exe"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig build-exe exit")
+        p = run_exe(zwork / "app.exe", zwork)
+        require("hello from iso" in p.stdout + p.stderr, "iso x zig build-exe output")
+        r = ix(["zig", "run", "src/main.zig"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig run exit")
+        require("hello from iso" in r.stdout + r.stderr, "iso x zig run output")
+        r = ix(["zig", "build-obj", "src/main.zig", "-femit-bin=main.obj"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig build-obj exit")
+        require((zwork / "main.obj").is_file(), "iso x zig build-obj output missing")
+        r = ix(["zig", "test", "src/main.zig"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig test exit")
+        require("All 1 tests passed" in r.stdout, "iso x zig test output")
+        r = ix(["zig", "test-obj", "src/main.zig", "-femit-bin=test.obj"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig test-obj exit")
+        r = ix(["zig", "ast-check", "src/main.zig"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig ast-check exit")
+        self.write(zwork / "a.c", "int add(int a, int b) { return a + b; }\n")
+        r = ix(["zig", "translate-c", "a.c"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig translate-c exit")
+        require("pub fn add" in r.stdout, "iso x zig translate-c output")
+        r = ix(["zig", "build-lib", "src/main.zig", "-femit-bin=libiso.a"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig build-lib exit")
+        require((zwork / "libiso.a").is_file(), "iso x zig build-lib output missing")
+        r = ix(["zig", "cc", "-c", "a.c", "-o", "za.o"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig cc exit")
+        r = ix(["zig", "ar", "rcs", "libz.a", "za.o"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig ar exit")
+        r = ix(["zig", "objdump", "-d", "za.o"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig objdump exit")
+        require("Disassembly of section .text" in r.stdout, "iso x zig objdump output")
+        r = ix(["zig", "objcopy", "za.o", "zc.o"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig objcopy exit")
+        require((zwork / "zc.o").is_file(), "iso x zig objcopy output missing")
+        r = ix(["zig", "ranlib", "libz.a"], zwork)
+        expect_eq(r.returncode, 0, "iso x zig ranlib exit")
+
+        # ---- Rust ----
+        rwork = tmp / "iso_rust"
+        rwork.mkdir()
+        r = ix(["cargo", "new", "iso", "--json"], rwork)
+        expect_eq(r.returncode, 0, "iso x cargo new exit")
+        expect_eq(json.loads(r.stdout)["ok"], True, "iso x cargo new ok")
+        pkg = rwork / "iso"
+        r = ix(["cargo", "version"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo version exit")
+        require("cargo" in r.stdout, "iso x cargo version output")
+        r = ix(["cargo", "build"], pkg)
+        expect_eq(r.returncode, 0, f"iso x cargo build exit ({r.stderr[:200]!r})")
+        r = ix(["cargo", "check"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo check exit")
+        r = ix(["cargo", "run"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo run exit")
+        require("Hello, world!" in r.stdout, "iso x cargo run output")
+        r = ix(["cargo", "fmt", "--check"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo fmt --check exit")
+        r = ix(["cargo", "doc"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo doc exit")
+        require((pkg / "target" / "doc" / "iso" / "index.html").is_file(), "iso x cargo doc output missing")
+        r = ix(["cargo", "clippy"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo clippy exit")
+        self.write(pkg / "src" / "main.rs",
+                   "fn add(a: i64, b: i64) -> i64 {\n    return a + b;\n}\n\n"
+                   "fn main() {\n    println!(\"Hello, world!\");\n}\n\n"
+                   "#[test]\nfn it_works() {\n    assert_eq!(add(2, 2), 4);\n}\n\n"
+                   "#[bench]\nfn bench_add(b: &mut Bencher) {\n    let _x = add(1, 2);\n}\n")
+        r = ix(["cargo", "test"], pkg)
+        expect_eq(r.returncode, 0, f"iso x cargo test exit ({r.stderr[:200]!r})")
+        require("test result: ok" in r.stdout and "it_works" in r.stdout, "iso x cargo test output")
+        r = ix(["cargo", "bench"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo bench exit")
+        require("bench" in r.stdout, "iso x cargo bench output")
+        r = ix(["cargo", "fmt", "--check"], pkg)
+        expect_eq(r.returncode, 0, "iso x cargo fmt --check after test edit")
+        r = ix(["rustc", "--version"], pkg)
+        expect_eq(r.returncode, 0, "iso x rustc --version exit")
+        require("rustc" in r.stdout, "iso x rustc --version output")
+        r = ix(["rustfmt", "--version"], pkg)
+        expect_eq(r.returncode, 0, "iso x rustfmt --version exit")
+        require("rustfmt" in r.stdout, "iso x rustfmt --version output")
+        r = ix(["clippy", "--version"], pkg)
+        expect_eq(r.returncode, 0, "iso x clippy --version exit")
+        require("clippy" in r.stdout, "iso x clippy --version output")
+        r = ix(["rustdoc", "--version"], pkg)
+        expect_eq(r.returncode, 0, "iso x rustdoc --version exit")
+        require("rustdoc" in r.stdout, "iso x rustdoc --version output")
+        r = ix(["rustc", "src/main.rs", "-o", "hello_rs"], pkg)
+        expect_eq(r.returncode, 0, f"iso x rustc compile exit ({r.stderr[:200]!r})")
+        require((pkg / "hello_rs").is_file(), "iso x rustc output missing")
+        r = ix(["rustc", "--json", "src/main.rs", "-o", "hello_rs"], pkg)
+        expect_eq(r.returncode, 0, "iso x rustc --json exit")
+        rdoc = json.loads(r.stdout)
+        expect_eq(rdoc["ok"], True, "iso x rustc --json ok")
+        require("rustc" in rdoc["command"], "iso x rustc --json command")
+        r = ix(["rustfmt", "--check", "src/main.rs"], pkg)
+        expect_eq(r.returncode, 0, "iso x rustfmt --check exit")
+        r = ix(["rustdoc", "src/main.rs", "-o", "docout"], pkg)
+        expect_eq(r.returncode, 0, "iso x rustdoc exit")
+        require((pkg / "docout" / "main" / "index.html").is_file(), "iso x rustdoc output missing")
+
     # ---- encoding ----------------------------------------------------------
     def check_encoding(self) -> None:
         files = [HERE / "run.py"]
@@ -5492,6 +6403,16 @@ def main() -> int:
         rec("test/parallel", lambda: suite.check_test_parallel(tmp))
         rec("clean/short_dry_run",
             lambda: suite.check_clean_short_dry_run(tmp))
+        rec("hooks/backend_gc_pipeline", lambda: suite.check_backend_hooks(tmp))
+        rec("diff_opt/compare", lambda: suite.check_diff_opt(tmp))
+        rec("toolchain/help_topics", lambda: suite.check_toolchain_help())
+        rec("toolchain/c_cc_ar_nm_objdump_strip",
+            lambda: suite.check_toolchain_c(tmp))
+        rec("toolchain/go", lambda: suite.check_toolchain_go(tmp))
+        rec("toolchain/zig", lambda: suite.check_toolchain_zig(tmp))
+        rec("toolchain/rust_cargo", lambda: suite.check_toolchain_rust(tmp))
+        rec("toolchain/empty_path_isolation",
+            lambda: suite.check_toolchain_empty_path(tmp))
         rec("encoding/sources", lambda: suite.check_encoding())
 
     total = suite.passed + suite.failed

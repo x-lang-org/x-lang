@@ -15,6 +15,8 @@ import strings
 import hex
 import bytes
 import zigostypes
+import time
+import crypto
 
 // ---------------------------------------------------------------------------
 // POSIX file mode predicates (S_IFMT family)
@@ -207,22 +209,18 @@ function zigplatapi_unsetenv(name: string) -> Result<unit, Error> {
 }
 
 function zigplatapi_clock_monotonic_ns() -> integer {
-    return _runtime_time_monotonic_ns()
+    return time.monotonic_ns()
 }
 
 function zigplatapi_clock_realtime_ns() -> integer {
-    return _runtime_time_wall_ns()
+    return time.wall_ns()
 }
 
 function zigplatapi_getrandom(count: integer) -> Result<Bytes, Error> {
     if count < 0 then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_input, message: "zigplatapi.getrandom: negative length"))
     }
-    let (status, payload) = _runtime_crypto_random_bytes(count)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: payload)
+    return crypto.random_bytes(count)
 }
 
 function zigplatapi_to_posix_path(path: string) -> string {
@@ -319,7 +317,7 @@ function zigplatapi_nanosleep(ns: integer) -> Result<unit, Error> {
     if ns < 0 then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_input, message: "zigplatapi.nanosleep: negative duration"))
     }
-    _runtime_time_sleep_ns(ns)
+    time.sleep_ns(ns)
     return Result.ok(value: ())
 }
 
@@ -465,9 +463,9 @@ function zigplatapi_nt_to_win32_namespace(path: string) -> string {
 
 function zigplatapi_clock_gettime_ns(clock_id: integer) -> integer {
     if clock_id == 1 or clock_id == 4 or clock_id == 6 or clock_id == 7 then {
-        return _runtime_time_monotonic_ns()
+        return time.monotonic_ns()
     }
-    return _runtime_time_wall_ns()
+    return time.wall_ns()
 }
 
 function zigplatapi_clock_getres_ns() -> integer {

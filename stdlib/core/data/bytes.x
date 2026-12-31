@@ -34,16 +34,30 @@ function bytes_length(data: Bytes) -> integer {
     return _runtime_bytes_length(data)
 }
 
+// Raw byte value at data[index].  The index must already be in range
+// (0 <= index < bytes_length(data)); the same "byte index is out of range"
+// runtime error the C runtime's byte-index primitive raised is reported
+// through errors.panic otherwise.  This is the single place in the standard
+// library that reads a byte out of a Bytes value; every other module goes
+// through bytes.at / bytes.get.
+function bytes_at(data: Bytes, index: integer) -> integer {
+    let count = bytes_length(data)
+    if index < 0 or index >= count then {
+        errors.panic("byte index is out of range")
+    }
+    return _runtime_bytes_get(data, index)
+}
+
 function bytes_is_empty(data: Bytes) -> boolean {
-    return _runtime_bytes_length(data) == 0
+    return bytes_length(data) == 0
 }
 
 function bytes_get(data: Bytes, index: integer) -> Option<integer> {
-    let count = _runtime_bytes_length(data)
+    let count = bytes_length(data)
     if index < 0 or index >= count then {
         return Option.none
     }
-    return Option.some(value: _runtime_bytes_get(data, index))
+    return Option.some(value: bytes_at(data, index))
 }
 
 function bytes_set(data: Bytes, index: integer, value: integer) {
@@ -71,8 +85,8 @@ function bytes_clear(data: Bytes) {
 }
 
 function bytes_find(data: Bytes, needle: Bytes) -> Option<integer> {
-    let data_length = _runtime_bytes_length(data)
-    let needle_length = _runtime_bytes_length(needle)
+    let data_length = bytes_length(data)
+    let needle_length = bytes_length(needle)
     if needle_length == 0 then {
         return Option.some(value: 0)
     }
@@ -85,7 +99,7 @@ function bytes_find(data: Bytes, needle: Bytes) -> Option<integer> {
         let mutable matched = true
         let mutable offset = 0
         while offset < needle_length {
-            if _runtime_bytes_get(data, start + offset) != _runtime_bytes_get(needle, offset) then {
+            if bytes_at(data, start + offset) != bytes_at(needle, offset) then {
                 matched = false
                 break
             }
@@ -100,14 +114,14 @@ function bytes_find(data: Bytes, needle: Bytes) -> Option<integer> {
 }
 
 function bytes_equal(a: Bytes, b: Bytes) -> boolean {
-    let a_length = _runtime_bytes_length(a)
-    let b_length = _runtime_bytes_length(b)
+    let a_length = bytes_length(a)
+    let b_length = bytes_length(b)
     if a_length != b_length then {
         return false
     }
     let mutable index = 0
     while index < a_length {
-        if _runtime_bytes_get(a, index) != _runtime_bytes_get(b, index) then {
+        if bytes_at(a, index) != bytes_at(b, index) then {
             return false
         }
         index += 1
@@ -116,16 +130,16 @@ function bytes_equal(a: Bytes, b: Bytes) -> boolean {
 }
 
 function bytes_compare(a: Bytes, b: Bytes) -> integer {
-    let a_length = _runtime_bytes_length(a)
-    let b_length = _runtime_bytes_length(b)
+    let a_length = bytes_length(a)
+    let b_length = bytes_length(b)
     let mutable common = a_length
     if b_length < common then {
         common = b_length
     }
     let mutable index = 0
     while index < common {
-        let left = _runtime_bytes_get(a, index)
-        let right = _runtime_bytes_get(b, index)
+        let left = bytes_at(a, index)
+        let right = bytes_at(b, index)
         if left < right then {
             return -1
         }
@@ -166,7 +180,7 @@ function bytes_starts_with(data: Bytes, prefix: Bytes) -> boolean {
     if n > bytes_length(data) then { return false }
     let mutable i = 0
     while i < n {
-        if _runtime_bytes_get(data, i) != _runtime_bytes_get(prefix, i) then { return false }
+        if bytes_at(data, i) != bytes_at(prefix, i) then { return false }
         i += 1
     }
     return true
@@ -178,7 +192,7 @@ function bytes_ends_with(data: Bytes, suffix: Bytes) -> boolean {
     if n > l then { return false }
     let mutable i = 0
     while i < n {
-        if _runtime_bytes_get(data, l - n + i) != _runtime_bytes_get(suffix, i) then { return false }
+        if bytes_at(data, l - n + i) != bytes_at(suffix, i) then { return false }
         i += 1
     }
     return true
@@ -214,8 +228,8 @@ function bytes_fill(data: Bytes, value: integer) -> unit {
 // --- byte-slice search, splitting and case helpers (Go bytes-like surface) ---
 
 function bytes_internal_find_from(data: Bytes, needle: Bytes, start: integer) -> Option<integer> {
-    let data_length = _runtime_bytes_length(data)
-    let needle_length = _runtime_bytes_length(needle)
+    let data_length = bytes_length(data)
+    let needle_length = bytes_length(needle)
     if needle_length == 0 then {
         if start <= data_length then {
             return Option.some(value: start)
@@ -234,7 +248,7 @@ function bytes_internal_find_from(data: Bytes, needle: Bytes, start: integer) ->
         let mutable matched = true
         let mutable offset = 0
         while offset < needle_length {
-            if _runtime_bytes_get(data, position + offset) != _runtime_bytes_get(needle, offset) then {
+            if bytes_at(data, position + offset) != bytes_at(needle, offset) then {
                 matched = false
                 break
             }
@@ -259,7 +273,7 @@ function bytes_index_byte(data: Bytes, value: integer) -> Option<integer> {
     let count = bytes_length(data)
     let mutable index = 0
     while index < count {
-        if _runtime_bytes_get(data, index) == value then {
+        if bytes_at(data, index) == value then {
             return Option.some(value: index)
         }
         index += 1
@@ -273,7 +287,7 @@ function bytes_last_index_byte(data: Bytes, value: integer) -> Option<integer> {
     }
     let mutable index = bytes_length(data) - 1
     while index >= 0 {
-        if _runtime_bytes_get(data, index) == value then {
+        if bytes_at(data, index) == value then {
             return Option.some(value: index)
         }
         index -= 1
@@ -307,7 +321,7 @@ function bytes_index_func(data: Bytes, predicate: function(integer) -> boolean) 
     let count = bytes_length(data)
     let mutable index = 0
     while index < count {
-        if predicate(_runtime_bytes_get(data, index)) then {
+        if predicate(bytes_at(data, index)) then {
             return Option.some(value: index)
         }
         index += 1
@@ -318,7 +332,7 @@ function bytes_index_func(data: Bytes, predicate: function(integer) -> boolean) 
 function bytes_last_index_func(data: Bytes, predicate: function(integer) -> boolean) -> Option<integer> {
     let mutable index = bytes_length(data) - 1
     while index >= 0 {
-        if predicate(_runtime_bytes_get(data, index)) then {
+        if predicate(bytes_at(data, index)) then {
             return Option.some(value: index)
         }
         index -= 1
@@ -343,10 +357,10 @@ function bytes_index_any(data: Bytes, chars: string) -> Option<integer> {
     let count = bytes_length(data)
     let mutable index = 0
     while index < count {
-        let current = _runtime_bytes_get(data, index)
+        let current = bytes_at(data, index)
         let mutable offset = 0
         while offset < set_length {
-            if current == _runtime_bytes_get(set, offset) then {
+            if current == bytes_at(set, offset) then {
                 return Option.some(value: index)
             }
             offset += 1
@@ -364,10 +378,10 @@ function bytes_last_index_any(data: Bytes, chars: string) -> Option<integer> {
     }
     let mutable index = bytes_length(data) - 1
     while index >= 0 {
-        let current = _runtime_bytes_get(data, index)
+        let current = bytes_at(data, index)
         let mutable offset = 0
         while offset < set_length {
-            if current == _runtime_bytes_get(set, offset) then {
+            if current == bytes_at(set, offset) then {
                 return Option.some(value: index)
             }
             offset += 1
@@ -469,7 +483,7 @@ function bytes_internal_in_set(set: Bytes, value: integer) -> boolean {
     let count = bytes_length(set)
     let mutable index = 0
     while index < count {
-        if _runtime_bytes_get(set, index) == value then {
+        if bytes_at(set, index) == value then {
             return true
         }
         index += 1
@@ -480,7 +494,7 @@ function bytes_internal_in_set(set: Bytes, value: integer) -> boolean {
 function bytes_trim_left_set(data: Bytes, cutset: Bytes) -> Bytes {
     let count = bytes_length(data)
     let mutable start = 0
-    while start < count and bytes_internal_in_set(cutset, _runtime_bytes_get(data, start)) {
+    while start < count and bytes_internal_in_set(cutset, bytes_at(data, start)) {
         start += 1
     }
     if start == 0 then {
@@ -492,7 +506,7 @@ function bytes_trim_left_set(data: Bytes, cutset: Bytes) -> Bytes {
 function bytes_trim_right_set(data: Bytes, cutset: Bytes) -> Bytes {
     let count = bytes_length(data)
     let mutable end = count
-    while end > 0 and bytes_internal_in_set(cutset, _runtime_bytes_get(data, end - 1)) {
+    while end > 0 and bytes_internal_in_set(cutset, bytes_at(data, end - 1)) {
         end -= 1
     }
     if end == count then {
@@ -513,10 +527,10 @@ function bytes_trim_space(data: Bytes) -> Bytes {
     let count = bytes_length(data)
     let mutable start = 0
     let mutable end = count
-    while start < count and bytes_internal_space(_runtime_bytes_get(data, start)) {
+    while start < count and bytes_internal_space(bytes_at(data, start)) {
         start += 1
     }
-    while end > start and bytes_internal_space(_runtime_bytes_get(data, end - 1)) {
+    while end > start and bytes_internal_space(bytes_at(data, end - 1)) {
         end -= 1
     }
     return bytes_slice(data, start, end)
@@ -525,7 +539,7 @@ function bytes_trim_space(data: Bytes) -> Bytes {
 function bytes_trim_left_func(data: Bytes, predicate: function(integer) -> boolean) -> Bytes {
     let count = bytes_length(data)
     let mutable start = 0
-    while start < count and predicate(_runtime_bytes_get(data, start)) {
+    while start < count and predicate(bytes_at(data, start)) {
         start += 1
     }
     return bytes_slice(data, start, count)
@@ -534,7 +548,7 @@ function bytes_trim_left_func(data: Bytes, predicate: function(integer) -> boole
 function bytes_trim_right_func(data: Bytes, predicate: function(integer) -> boolean) -> Bytes {
     let count = bytes_length(data)
     let mutable end = count
-    while end > 0 and predicate(_runtime_bytes_get(data, end - 1)) {
+    while end > 0 and predicate(bytes_at(data, end - 1)) {
         end -= 1
     }
     return bytes_slice(data, 0, end)
@@ -546,7 +560,7 @@ function bytes_trim_func(data: Bytes, predicate: function(integer) -> boolean) -
 
 function bytes_repeat(data: Bytes, count: integer) -> Bytes {
     if count < 0 then {
-        _runtime_fail("bytes.repeat: count must not be negative")
+        errors.panic("bytes.repeat: count must not be negative")
     }
     let out = bytes_new()
     let mutable repetition = 0
@@ -591,7 +605,7 @@ function bytes_replace_n(data: Bytes, old: Bytes, replacement: Bytes, count: int
                     bytes_append_bytes(out, replacement)
                     if bytes_length(old) == 0 then {
                         if position < data_length then {
-                            bytes_append(out, _runtime_bytes_get(data, position))
+                            bytes_append(out, bytes_at(data, position))
                             start = position + 1
                         } else {
                             start = data_length
@@ -702,12 +716,12 @@ function bytes_fields_func(data: Bytes, is_separator: function(integer) -> boole
     let mutable fields: [Bytes] = []
     let mutable index = 0
     while index < count {
-        while index < count and is_separator(_runtime_bytes_get(data, index)) {
+        while index < count and is_separator(bytes_at(data, index)) {
             index += 1
         }
         if index < count then {
             let start = index
-            while index < count and not is_separator(_runtime_bytes_get(data, index)) {
+            while index < count and not is_separator(bytes_at(data, index)) {
                 index += 1
             }
             fields.push(bytes_slice(data, start, index))
@@ -722,9 +736,9 @@ function bytes_lines(data: Bytes) -> [Bytes] {
     let mutable start = 0
     let mutable index = 0
     while index < count {
-        if _runtime_bytes_get(data, index) == 10 then {
+        if bytes_at(data, index) == 10 then {
             let mutable end = index
-            if end > start and _runtime_bytes_get(data, end - 1) == 13 then {
+            if end > start and bytes_at(data, end - 1) == 13 then {
                 end -= 1
             }
             lines.push(bytes_slice(data, start, end))
@@ -734,7 +748,7 @@ function bytes_lines(data: Bytes) -> [Bytes] {
     }
     if start < count then {
         let mutable end = count
-        if end > start and _runtime_bytes_get(data, end - 1) == 13 then {
+        if end > start and bytes_at(data, end - 1) == 13 then {
             end -= 1
         }
         lines.push(bytes_slice(data, start, end))
@@ -749,8 +763,8 @@ function bytes_equal_fold(a: Bytes, b: Bytes) -> boolean {
     let count = bytes_length(a)
     let mutable index = 0
     while index < count {
-        let mutable left = _runtime_bytes_get(a, index)
-        let mutable right = _runtime_bytes_get(b, index)
+        let mutable left = bytes_at(a, index)
+        let mutable right = bytes_at(b, index)
         if left >= 65 and left <= 90 then { left += 32 }
         if right >= 65 and right <= 90 then { right += 32 }
         if left != right then {
@@ -765,7 +779,7 @@ function bytes_to_lower(data: Bytes) -> Bytes {
     let out = bytes_copy(data)
     let mutable index = 0
     while index < bytes_length(out) {
-        let value = _runtime_bytes_get(out, index)
+        let value = bytes_at(out, index)
         if value >= 65 and value <= 90 then {
             bytes_set(out, index, value + 32)
         }
@@ -778,7 +792,7 @@ function bytes_to_upper(data: Bytes) -> Bytes {
     let out = bytes_copy(data)
     let mutable index = 0
     while index < bytes_length(out) {
-        let value = _runtime_bytes_get(out, index)
+        let value = bytes_at(out, index)
         if value >= 97 and value <= 122 then {
             bytes_set(out, index, value - 32)
         }
@@ -792,7 +806,7 @@ function bytes_to_title(data: Bytes) -> Bytes {
     let mutable index = 0
     let mutable start_of_word = true
     while index < bytes_length(out) {
-        let value = _runtime_bytes_get(out, index)
+        let value = bytes_at(out, index)
         if value >= 97 and value <= 122 and start_of_word then {
             bytes_set(out, index, value - 32)
         }
@@ -847,7 +861,7 @@ function bytes_map(data: Bytes, transform: function(integer) -> integer) -> Byte
     let out = bytes_copy(data)
     let mutable index = 0
     while index < bytes_length(out) {
-        bytes_set(out, index, transform(_runtime_bytes_get(out, index)))
+        bytes_set(out, index, transform(bytes_at(out, index)))
         index += 1
     }
     return out

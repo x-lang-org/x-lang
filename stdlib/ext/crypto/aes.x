@@ -142,7 +142,7 @@ function aes_new_cipher(key: Bytes) -> Result<Block, Error> {
     let mutable w: [integer] = []
     let mutable i = 0
     while i < key_len {
-        w.push(_runtime_bytes_get(key, i) & 255)
+        w.push(bytes.at(key, i) & 255)
         i += 1
     }
     let mutable word = nk
@@ -289,7 +289,7 @@ function aes_encrypt_block(cipher: Block, block: Bytes) -> Result<Bytes, Error> 
     let mutable state: [integer] = []
     let mutable i = 0
     while i < 16 {
-        state.push(_runtime_bytes_get(block, i) & 255)
+        state.push(bytes.at(block, i) & 255)
         i += 1
     }
     aes_add_round_key(state, cipher, 0)
@@ -320,7 +320,7 @@ function aes_decrypt_block(cipher: Block, block: Bytes) -> Result<Bytes, Error> 
     let mutable state: [integer] = []
     let mutable i = 0
     while i < 16 {
-        state.push(_runtime_bytes_get(block, i) & 255)
+        state.push(bytes.at(block, i) & 255)
         i += 1
     }
     aes_add_round_key(state, cipher, cipher.rounds)
@@ -348,7 +348,7 @@ function aes_xor_block(a: Bytes, b: Bytes) -> Bytes {
     let out = bytes.new(16)
     let mutable i = 0
     while i < 16 {
-        bytes.append(out, (_runtime_bytes_get(a, i) ^ _runtime_bytes_get(b, i)) & 255)
+        bytes.append(out, (bytes.at(a, i) ^ bytes.at(b, i)) & 255)
         i += 1
     }
     return out
@@ -407,7 +407,7 @@ function aes_inc128(counter: Bytes) {
     let mutable index = 15
     let mutable carry = 1
     while index >= 0 and carry != 0 {
-        let value = (_runtime_bytes_get(counter, index) & 255) + carry
+        let value = (bytes.at(counter, index) & 255) + carry
         bytes.set(counter, index, value & 255)
         carry = value >> 8
         index -= 1
@@ -427,7 +427,7 @@ function aes_ctr_xor(cipher: Block, iv: Bytes, data: Bytes) -> Result<Bytes, Err
             Result.ok(value: keystream) => {
                 let mutable i = 0
                 while i < 16 and offset + i < bytes.length(data) {
-                    let b = (_runtime_bytes_get(data, offset + i) ^ _runtime_bytes_get(keystream, i)) & 255
+                    let b = (bytes.at(data, offset + i) ^ bytes.at(keystream, i)) & 255
                     bytes.append(out, b)
                     i += 1
                 }
@@ -453,7 +453,7 @@ function aes_ofb_xor(cipher: Block, iv: Bytes, data: Bytes) -> Result<Bytes, Err
                 feedback = keystream
                 let mutable i = 0
                 while i < 16 and offset + i < bytes.length(data) {
-                    let b = (_runtime_bytes_get(data, offset + i) ^ _runtime_bytes_get(keystream, i)) & 255
+                    let b = (bytes.at(data, offset + i) ^ bytes.at(keystream, i)) & 255
                     bytes.append(out, b)
                     i += 1
                 }
@@ -478,7 +478,7 @@ function aes_cfb_encrypt(cipher: Block, iv: Bytes, plaintext: Bytes) -> Result<B
                 let block = bytes.new()
                 let mutable i = 0
                 while i < 16 and offset + i < bytes.length(plaintext) {
-                    let b = (_runtime_bytes_get(plaintext, offset + i) ^ _runtime_bytes_get(keystream, i)) & 255
+                    let b = (bytes.at(plaintext, offset + i) ^ bytes.at(keystream, i)) & 255
                     bytes.append(out, b)
                     bytes.append(block, b)
                     i += 1
@@ -489,9 +489,9 @@ function aes_cfb_encrypt(cipher: Block, iv: Bytes, plaintext: Bytes) -> Result<B
                 i = 0
                 while i < 16 {
                     if i < shift then {
-                        bytes.append(new_feedback, _runtime_bytes_get(feedback, i + written))
+                        bytes.append(new_feedback, bytes.at(feedback, i + written))
                     } else {
-                        bytes.append(new_feedback, _runtime_bytes_get(block, i - shift))
+                        bytes.append(new_feedback, bytes.at(block, i - shift))
                     }
                     i += 1
                 }
@@ -517,9 +517,9 @@ function aes_cfb_decrypt(cipher: Block, iv: Bytes, ciphertext: Bytes) -> Result<
                 let block = bytes.new()
                 let mutable i = 0
                 while i < 16 and offset + i < bytes.length(ciphertext) {
-                    let c = _runtime_bytes_get(ciphertext, offset + i) & 255
+                    let c = bytes.at(ciphertext, offset + i) & 255
                     bytes.append(block, c)
-                    bytes.append(out, (c ^ _runtime_bytes_get(keystream, i)) & 255)
+                    bytes.append(out, (c ^ bytes.at(keystream, i)) & 255)
                     i += 1
                 }
                 let new_feedback = bytes.new(16)
@@ -528,9 +528,9 @@ function aes_cfb_decrypt(cipher: Block, iv: Bytes, ciphertext: Bytes) -> Result<
                 i = 0
                 while i < 16 {
                     if i < shift then {
-                        bytes.append(new_feedback, _runtime_bytes_get(feedback, i + written))
+                        bytes.append(new_feedback, bytes.at(feedback, i + written))
                     } else {
-                        bytes.append(new_feedback, _runtime_bytes_get(block, i - shift))
+                        bytes.append(new_feedback, bytes.at(block, i - shift))
                     }
                     i += 1
                 }
@@ -598,12 +598,12 @@ function aes_ghash(h: AesU128, data: Bytes, length: integer) -> AesU128 {
         while i < 8 {
             let mutable byte_value = 0
             if offset + i < length then {
-                byte_value = _runtime_bytes_get(data, offset + i) & 255
+                byte_value = bytes.at(data, offset + i) & 255
             }
             hi = (hi << 8) | byte_value
             byte_value = 0
             if offset + 8 + i < length then {
-                byte_value = _runtime_bytes_get(data, offset + 8 + i) & 255
+                byte_value = bytes.at(data, offset + 8 + i) & 255
             }
             lo = (lo << 8) | byte_value
             i += 1
@@ -691,7 +691,7 @@ function aes_gcm_ctr_xor(cipher: Block, j0: Bytes, data: Bytes) -> Result<Bytes,
             Result.ok(value: keystream) => {
                 let mutable i = 0
                 while i < 16 and offset + i < bytes.length(data) {
-                    let b = (_runtime_bytes_get(data, offset + i) ^ _runtime_bytes_get(keystream, i)) & 255
+                    let b = (bytes.at(data, offset + i) ^ bytes.at(keystream, i)) & 255
                     bytes.append(out, b)
                     i += 1
                 }
@@ -740,7 +740,7 @@ function aes_gcm_tag(cipher: Block, h: AesU128, j0: Bytes, aad: Bytes, ciphertex
             let tag = bytes.new(16)
             let mutable i = 0
             while i < 16 {
-                let ek = _runtime_bytes_get(ej0, i) & 255
+                let ek = bytes.at(ej0, i) & 255
                 let mutable s_byte = 0
                 if i < 8 then {
                     s_byte = (aes_shr64(s.hi, (7 - i) * 8)) & 255
@@ -786,7 +786,7 @@ function aes_aead_seal(aead: Aead, nonce: Bytes, plaintext: Bytes, aad: Bytes) -
             bytes.append_bytes(out, ciphertext)
             let mutable i = 0
             while i < aead.tag_size {
-                bytes.append(out, _runtime_bytes_get(tag, i) & 255)
+                bytes.append(out, bytes.at(tag, i) & 255)
                 i += 1
             }
             return Result.ok(value: out)
@@ -814,7 +814,7 @@ function aes_aead_open(aead: Aead, nonce: Bytes, sealed: Bytes, aad: Bytes) -> R
     let mutable difference = 0
     let mutable i = 0
     while i < aead.tag_size {
-        difference = difference | ((_runtime_bytes_get(tag, i) ^ _runtime_bytes_get(expected, i)) & 255)
+        difference = difference | ((bytes.at(tag, i) ^ bytes.at(expected, i)) & 255)
         i += 1
     }
     if difference != 0 then {

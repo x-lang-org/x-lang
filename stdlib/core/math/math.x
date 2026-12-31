@@ -6,6 +6,7 @@ module math
 import errors
 import limits
 import bits
+import bigint
 
 constant MATH_PI = 3.141592653589793
 constant MATH_E = 2.718281828459045
@@ -244,7 +245,7 @@ function math_max<T>(a: T, b: T) -> T {
 
 function math_clamp<T>(value: T, low: T, high: T) -> T {
     if low > high then {
-        _runtime_fail("math.clamp: low must not be greater than high")
+        errors.panic("math.clamp: low must not be greater than high")
     }
     if value < low then {
         return low
@@ -405,7 +406,48 @@ constant MATH_PI_2 = 1.5707963267948966
 constant MATH_PI_4 = 0.7853981633974483
 constant MATH_2_PI = 6.283185307179586
 
+// floor((pi/2) * 2^1200) as a decimal integer; gives ~2^-176 absolute
+// reduction error even for the largest binary64 inputs (Payne-Hanek style).
+constant MATH_PI2_FIXED_BITS = 1200
+constant MATH_PI2_FIXED_TEXT = "27046724283084125417797465026808203009256108362476063863258026413100349889103823912611911356527403947915963110197652931481024572262852823450899406945907248218945401699285611952250528430656009690857403590650817399623132093133728097485080149752727187535536512224208748711530973100814085743594867780352646821739039488199920104833588129721506111399380676955595358474"
+
+function math_internal_reduce_half_pi_large(x: float) -> (float, integer) {
+    let (fraction, exponent) = math_frexp(abs(x))
+    let mantissa = (fraction * 9007199254740992.0) as integer
+    let e2 = exponent - 53
+    let pi2 = bigint.parse(MATH_PI2_FIXED_TEXT)
+    let scaled_x = bigint.shift_left(bigint.from_integer(mantissa), e2 + MATH_PI2_FIXED_BITS)
+    let quotient = bigint.div(scaled_x, pi2)
+    let remainder = bigint.mod(scaled_x, pi2)
+    let mutable k = quotient
+    let mutable r_scaled = remainder
+    if bigint.compare(bigint.shift_left(remainder, 1), pi2) >= 0 then {
+        k = bigint.add(k, bigint.from_integer(1))
+        r_scaled = bigint.sub(remainder, pi2)
+    }
+    let q_abs = bigint.to_integer(bigint.mod(k, bigint.from_integer(4)))
+    let denom = bigint.shift_left(bigint.from_integer(1), MATH_PI2_FIXED_BITS - 62)
+    let dm = bigint.divmod(bigint.abs(r_scaled), denom)
+    let q_int = bigint.to_integer(dm.quotient)
+    let rem = dm.remainder
+    let mutable rounded = q_int
+    if bigint.compare(bigint.shift_left(rem, 1), denom) >= 0 then {
+        rounded += 1
+    }
+    let mutable r_value = (rounded as float) * 2.168404344971009e-19
+    if bigint.sign(r_scaled) < 0 then { r_value = -r_value }
+    let mutable q = q_abs
+    if x < 0.0 then {
+        r_value = -r_value
+        q = (4 - q_abs) % 4
+    }
+    return (r_value, q)
+}
+
 function math_internal_reduce_half_pi(x: float) -> (float, integer) {
+    if abs(x) >= 1048576.0 then {
+        return math_internal_reduce_half_pi_large(x)
+    }
     let pio2_hi = 1.57079632673412561417e+00
     let pio2_lo = 6.07710050650619224932e-11
     let inv_pio2 = 0.63661977236758134308
@@ -424,7 +466,9 @@ function math_internal_sin_poly(x: float) -> float {
     let s4 = 2.7557319223985893e-06
     let s5 = -2.505210838544172e-08
     let s6 = 1.6059043836821613e-10
-    return x * (1.0 + x2 * (s1 + x2 * (s2 + x2 * (s3 + x2 * (s4 + x2 * (s5 + x2 * s6))))))
+    let s7 = -7.647163731819816e-13
+    let s8 = 2.8114572543455206e-15
+    return x * (1.0 + x2 * (s1 + x2 * (s2 + x2 * (s3 + x2 * (s4 + x2 * (s5 + x2 * (s6 + x2 * (s7 + x2 * s8))))))))
 }
 
 function math_internal_cos_poly(x: float) -> float {
@@ -436,7 +480,9 @@ function math_internal_cos_poly(x: float) -> float {
     let c5 = -2.755731922398589e-07
     let c6 = 2.08767569878681e-09
     let c7 = -1.1470745597729725e-11
-    return 1.0 + x2 * (c1 + x2 * (c2 + x2 * (c3 + x2 * (c4 + x2 * (c5 + x2 * (c6 + x2 * c7))))))
+    let c8 = 4.779477332387385e-14
+    let c9 = -1.5619206968586225e-16
+    return 1.0 + x2 * (c1 + x2 * (c2 + x2 * (c3 + x2 * (c4 + x2 * (c5 + x2 * (c6 + x2 * (c7 + x2 * (c8 + x2 * c9))))))))
 }
 
 function math_sin(x: float) -> float {
@@ -699,10 +745,15 @@ function math_rsqrt(x: float) -> float {
 }
 
 function math_internal_erfc_pos(ax: float) -> float {
-    // Numerical Recipes erfc Chebyshev-like approximation, relative error ~1.2e-7.
-    let t = 1.0 / (1.0 + 0.5 * ax)
-    let poly = t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))
-    return t * math_exp(-ax * ax - 1.26551223 + poly)
+    // Laplace continued fraction for the complementary error function;
+    // 120 convergent terms give ~1e-16 relative accuracy for ax >= 1.3.
+    let mutable tail = ax
+    let mutable n = 120
+    while n > 0 {
+        tail = ax + ((n as float) * 0.5) / tail
+        n -= 1
+    }
+    return math_exp(-ax * ax) / (MATH_SQRT_PI * tail)
 }
 
 function math_erf(x: float) -> float {
@@ -740,7 +791,7 @@ function math_erfc(x: float) -> float {
         return MATH_NAN
     }
     let ax = abs(x)
-    if ax > 2.5 then {
+    if ax >= 1.5 then {
         let tail = math_internal_erfc_pos(ax)
         if x < 0.0 then {
             return 2.0 - tail
@@ -1144,29 +1195,40 @@ function math_mul_add(x: float, y: float, z: float) -> float {
 
 function math_remainder(x: float, y: float) -> float {
     let r = math_fmod(x, y)
-    let half_y = abs(y) * 0.5
-    if abs(r) > half_y then {
-        let ax = abs(x)
-        let ay = abs(y)
-        let even_q = ((math_floor(ax / ay) as integer) % 2) == 0
+    let ay = abs(y)
+    let half_y = ay * 0.5
+    let ar = abs(r)
+    if ar > half_y then {
         if r > 0.0 then {
-            if even_q then {
-                return r - ay
-            }
             return r - ay
         }
-        if even_q then {
+        return r + ay
+    }
+    if ar == half_y then {
+        // Ties round the quotient to even: adjust only when the truncated
+        // quotient is odd.  Parity is tested in floating point to avoid an
+        // integer conversion for large quotients.
+        let q = math_trunc(x / y)
+        if math_fmod(q, 2.0) != 0.0 then {
+            if r > 0.0 then {
+                return r - ay
+            }
             return r + ay
         }
-        return r + ay
     }
     return r
 }
 
 function math_remquo(x: float, y: float) -> (float, integer) {
     let r = math_remainder(x, y)
-    let q = math_round((x - r) / y)
-    return (r, q as integer)
+    let qf = math_round((x - r) / y)
+    if qf >= -2147483648.0 and qf <= 2147483647.0 then {
+        return (r, qf as integer)
+    }
+    if math_internal_is_nan(qf) or math_internal_is_infinite(qf) then {
+        return (r, 0)
+    }
+    return (r, math_fmod(qf, 8.0) as integer)
 }
 
 function math_tgamma(x: float) -> float {
@@ -1317,43 +1379,58 @@ function math_atan2(y: float, x: float) -> float {
     if math_internal_is_nan(x) or math_internal_is_nan(y) then {
         return MATH_NAN
     }
-    if x == 0.0 and y == 0.0 then {
-        return 0.0
-    }
-    if math_internal_is_infinite(x) and math_internal_is_infinite(y) then {
-        if x < 0.0 then {
-            if y < 0.0 then {
-                return -0.75 * MATH_PI
-            }
+    let x_negative = x < 0.0 or (x == 0.0 and 1.0 / x < 0.0)
+    let y_negative = y < 0.0 or (y == 0.0 and 1.0 / y < 0.0)
+    let x_infinite = math_internal_is_infinite(x)
+    let y_infinite = math_internal_is_infinite(y)
+    if x_infinite and y_infinite then {
+        if x_negative then {
+            if y_negative then { return -0.75 * MATH_PI }
             return 0.75 * MATH_PI
         }
-        if y < 0.0 then {
-            return -MATH_PI_4
-        }
+        if y_negative then { return -MATH_PI_4 }
         return MATH_PI_4
     }
+    if y_infinite then {
+        if y_negative then { return -MATH_PI_2 }
+        return MATH_PI_2
+    }
+    if x_infinite then {
+        if x_negative then {
+            if y_negative then { return -MATH_PI }
+            return MATH_PI
+        }
+        if y_negative then { return -0.0 }
+        return 0.0
+    }
+    if x == 0.0 and y == 0.0 then {
+        if x_negative then {
+            if y_negative then { return -MATH_PI }
+            return MATH_PI
+        }
+        if y_negative then { return -0.0 }
+        return 0.0
+    }
     if x == 0.0 then {
-        if y > 0.0 then {
-            return MATH_PI_2
-        }
-        if y < 0.0 then {
-            return -MATH_PI_2
-        }
+        if y_negative then { return -MATH_PI_2 }
+        return MATH_PI_2
     }
     if y == 0.0 then {
-        if x > 0.0 then {
-            return 0.0
+        if x_negative then {
+            if y_negative then { return -MATH_PI }
+            return MATH_PI
         }
-        return MATH_PI
+        if y_negative then { return -0.0 }
+        return 0.0
     }
     let a = math_atan(y / x)
-    if x > 0.0 then {
+    if not x_negative then {
         return a
     }
-    if y >= 0.0 then {
-        return a + MATH_PI
+    if y_negative then {
+        return a - MATH_PI
     }
-    return a - MATH_PI
+    return a + MATH_PI
 }
 
 function math_exec_hypot(x: float, y: float) -> float {
@@ -1997,121 +2074,597 @@ function math_erfcinv(x: float) -> float {
     return math_erfinv(1.0 - x)
 }
 
-function math_bessel_j0(x: float) -> float {
-    let ax = abs(x)
-    if x == 0.0 then { return 1.0 }
-    if ax > 8.0 then {
-        let z = 8.0 / ax
-        let y = z * z
-        let p = 1.0 + y * (-0.001098628627 + y * (0.00002734510407 + y * (-0.000002073370639 + y * 0.0000002093887211)))
-        let q = -0.01562499995 + y * (0.0001430488765 + y * (-0.000006911147651 + y * (0.0000007621095161 - y * 0.0000000934935152)))
-        return math_sqrt(0.6366197723675814 / ax) * (math_cos(ax - 0.7853981633974483) * p - z * math_sin(ax - 0.7853981633974483) * q)
+// Asymptotic expansions for Bessel functions, ported from Go math/j0.go and j1.go.
+function math_internal_bessel_pzero(x: float) -> float {
+    let mutable p0 = 0.0
+    let mutable p1 = 0.0
+    let mutable p2 = 0.0
+    let mutable p3 = 0.0
+    let mutable p4 = 0.0
+    let mutable p5 = 0.0
+    let mutable q0 = 0.0
+    let mutable q1 = 0.0
+    let mutable q2 = 0.0
+    let mutable q3 = 0.0
+    let mutable q4 = 0.0
+    if x >= 8.0 then {
+        p0 = 0.0
+        p1 = -7.03124999999900357484e-02
+        p2 = -8.08167041275349795626e+00
+        p3 = -2.57063105679704847262e+02
+        p4 = -2.48521641009428822144e+03
+        p5 = -5.25304380490729545272e+03
+        q0 = 1.16534364619668181717e+02
+        q1 = 3.83374475364121826715e+03
+        q2 = 4.05978572648472545552e+04
+        q3 = 1.16752972564375915681e+05
+        q4 = 4.76277284146730962675e+04
+    } else if x >= 4.5454 then {
+        p0 = -1.14125464691894502584e-11
+        p1 = -7.03124940873599280078e-02
+        p2 = -4.15961064470587782438e+00
+        p3 = -6.76747652265167261021e+01
+        p4 = -3.31231299649172967747e+02
+        p5 = -3.46433388365604912451e+02
+        q0 = 6.07539382692300335975e+01
+        q1 = 1.05125230595704579173e+03
+        q2 = 5.97897094333855784498e+03
+        q3 = 9.62544514357774460223e+03
+        q4 = 2.40605815922939109441e+03
+    } else if x >= 2.8571 then {
+        p0 = -2.54704601771951915620e-09
+        p1 = -7.03119616381481654654e-02
+        p2 = -2.40903221549529611423e+00
+        p3 = -2.19659774734883086467e+01
+        p4 = -5.80791704701737572236e+01
+        p5 = -3.14479470594888503854e+01
+        q0 = 3.58560338055209726349e+01
+        q1 = 3.61513983050303863820e+02
+        q2 = 1.19360783792111533330e+03
+        q3 = 1.12799679856907414432e+03
+        q4 = 1.73580930813335754692e+02
+    } else {
+        p0 = -8.87534333032526411254e-08
+        p1 = -7.03030995483624743247e-02
+        p2 = -1.45073846780952986357e+00
+        p3 = -7.63569613823527770791e+00
+        p4 = -1.11931668860356747786e+01
+        p5 = -3.23364579351335335033e+00
+        q0 = 2.22202997532088808441e+01
+        q1 = 1.36206794218215208048e+02
+        q2 = 2.70470278658083486789e+02
+        q3 = 1.53875394208320329881e+02
+        q4 = 1.46576176948256193810e+01
     }
-    let y = x * x
-    let p1 = 57568490574.0 + y * (-13362590354.0 + y * (651619640.7 + y * (-11214424.18 + y * (77392.33017 + y * (-184.9052456)))))
-    let p2 = 57568490411.0 + y * (1029532985.0 + y * (9494680.718 + y * (59272.64853 + y * (267.8532712 + y))))
-    return p1 / p2
+    let z = 1.0 / (x * x)
+    let r = p0 + z * (p1 + z * (p2 + z * (p3 + z * (p4 + z * p5))))
+    let s = 1.0 + z * (q0 + z * (q1 + z * (q2 + z * (q3 + z * q4))))
+    return 1.0 + r / s
+}
+
+function math_internal_bessel_qzero(x: float) -> float {
+    let mutable p0 = 0.0
+    let mutable p1 = 0.0
+    let mutable p2 = 0.0
+    let mutable p3 = 0.0
+    let mutable p4 = 0.0
+    let mutable p5 = 0.0
+    let mutable q0 = 0.0
+    let mutable q1 = 0.0
+    let mutable q2 = 0.0
+    let mutable q3 = 0.0
+    let mutable q4 = 0.0
+    let mutable q5 = 0.0
+    if x >= 8.0 then {
+        p0 = 0.0
+        p1 = 7.32421874999935051953e-02
+        p2 = 1.17682064682252693899e+01
+        p3 = 5.57673380256401856059e+02
+        p4 = 8.85919720756468632317e+03
+        p5 = 3.70146267776887834771e+04
+        q0 = 1.63776026895689824414e+02
+        q1 = 8.09834494656449805916e+03
+        q2 = 1.42538291419120476348e+05
+        q3 = 8.03309257119514397345e+05
+        q4 = 8.40501579819060512818e+05
+        q5 = -3.43899293537866615225e+05
+    } else if x >= 4.5454 then {
+        p0 = 1.84085963594515531381e-11
+        p1 = 7.32421766612684765896e-02
+        p2 = 5.83563508962056953777e+00
+        p3 = 1.35111577286449829671e+02
+        p4 = 1.02724376596164097464e+03
+        p5 = 1.98997785864605384631e+03
+        q0 = 8.27766102236537761883e+01
+        q1 = 2.07781416421392987104e+03
+        q2 = 1.88472887785718085070e+04
+        q3 = 5.67511122894947329769e+04
+        q4 = 3.59767538425114471465e+04
+        q5 = -5.35434275601944773371e+03
+    } else if x >= 2.8571 then {
+        p0 = 4.37741014089738620906e-09
+        p1 = 7.32411180042911447163e-02
+        p2 = 3.34423137516170720929e+00
+        p3 = 4.26218440745412650017e+01
+        p4 = 1.70808091340565596283e+02
+        p5 = 1.66733948696651168575e+02
+        q0 = 4.87588729724587182091e+01
+        q1 = 7.09689221056606015736e+02
+        q2 = 3.70414822620111362994e+03
+        q3 = 6.46042516752568917582e+03
+        q4 = 2.51633368920368957333e+03
+        q5 = -1.49247451836156386662e+02
+    } else {
+        p0 = 1.50444444886983272379e-07
+        p1 = 7.32234265963079278272e-02
+        p2 = 1.99819174093815998816e+00
+        p3 = 1.44956029347885735348e+01
+        p4 = 3.16662317504781540833e+01
+        p5 = 1.62527075710929267416e+01
+        q0 = 3.03655848355219184498e+01
+        q1 = 2.69348118608049844624e+02
+        q2 = 8.44783757595320139444e+02
+        q3 = 8.82935845112488550512e+02
+        q4 = 2.12666388511798828631e+02
+        q5 = -5.31095493882666946917e+00
+    }
+    let z = 1.0 / (x * x)
+    let r = p0 + z * (p1 + z * (p2 + z * (p3 + z * (p4 + z * p5))))
+    let s = 1.0 + z * (q0 + z * (q1 + z * (q2 + z * (q3 + z * (q4 + z * q5)))))
+    return (-0.125 + r / s) / x
+}
+
+function math_internal_bessel_pone(x: float) -> float {
+    let mutable p0 = 0.0
+    let mutable p1 = 0.0
+    let mutable p2 = 0.0
+    let mutable p3 = 0.0
+    let mutable p4 = 0.0
+    let mutable p5 = 0.0
+    let mutable q0 = 0.0
+    let mutable q1 = 0.0
+    let mutable q2 = 0.0
+    let mutable q3 = 0.0
+    let mutable q4 = 0.0
+    if x >= 8.0 then {
+        p0 = 0.0
+        p1 = 1.17187499999988647970e-01
+        p2 = 1.32394806593073575129e+01
+        p3 = 4.12051854307378562225e+02
+        p4 = 3.87474538913960532227e+03
+        p5 = 7.91447954031891731574e+03
+        q0 = 1.14207370375678408436e+02
+        q1 = 3.65093083420853463394e+03
+        q2 = 3.69562060269033463555e+04
+        q3 = 9.76027935934950801311e+04
+        q4 = 3.08042720627888811578e+04
+    } else if x >= 4.5454 then {
+        p0 = 1.31990519556243522749e-11
+        p1 = 1.17187493190614097638e-01
+        p2 = 6.80275127868432871736e+00
+        p3 = 1.08308182990189109773e+02
+        p4 = 5.17636139533199752805e+02
+        p5 = 5.28715201363337541807e+02
+        q0 = 5.92805987221131331921e+01
+        q1 = 9.91401418733614377743e+02
+        q2 = 5.35326695291487976647e+03
+        q3 = 7.84469031749551231769e+03
+        q4 = 1.50404688810361062679e+03
+    } else if x >= 2.8571 then {
+        p0 = 3.02503916137373618024e-09
+        p1 = 1.17186865567253592491e-01
+        p2 = 3.93297750033315640650e+00
+        p3 = 3.51194035591636932736e+01
+        p4 = 9.10550110750781271918e+01
+        p5 = 4.85590685197364919645e+01
+        q0 = 3.47913095001251519989e+01
+        q1 = 3.36762458747825746741e+02
+        q2 = 1.04687139975775130551e+03
+        q3 = 8.90811346398256432622e+02
+        q4 = 1.03787932439639277504e+02
+    } else {
+        p0 = 1.07710830106873743082e-07
+        p1 = 1.17176219462683348094e-01
+        p2 = 2.36851496667608785174e+00
+        p3 = 1.22426109148261232917e+01
+        p4 = 1.76939711271687727390e+01
+        p5 = 5.07352312588818499250e+00
+        q0 = 2.14364859363821409488e+01
+        q1 = 1.25290227168402751090e+02
+        q2 = 2.32276469057162813669e+02
+        q3 = 1.17679373287147100768e+02
+        q4 = 8.36463893371618283368e+00
+    }
+    let z = 1.0 / (x * x)
+    let r = p0 + z * (p1 + z * (p2 + z * (p3 + z * (p4 + z * p5))))
+    let s = 1.0 + z * (q0 + z * (q1 + z * (q2 + z * (q3 + z * q4))))
+    return 1.0 + r / s
+}
+
+function math_internal_bessel_qone(x: float) -> float {
+    let mutable p0 = 0.0
+    let mutable p1 = 0.0
+    let mutable p2 = 0.0
+    let mutable p3 = 0.0
+    let mutable p4 = 0.0
+    let mutable p5 = 0.0
+    let mutable q0 = 0.0
+    let mutable q1 = 0.0
+    let mutable q2 = 0.0
+    let mutable q3 = 0.0
+    let mutable q4 = 0.0
+    let mutable q5 = 0.0
+    if x >= 8.0 then {
+        p0 = 0.0
+        p1 = -1.02539062499992714161e-01
+        p2 = -1.62717534544589987888e+01
+        p3 = -7.59601722513950107896e+02
+        p4 = -1.18498066702429587167e+04
+        p5 = -4.84385124285750353010e+04
+        q0 = 1.61395369700722909556e+02
+        q1 = 7.82538599923348465381e+03
+        q2 = 1.33875336287249578163e+05
+        q3 = 7.19657723683240939863e+05
+        q4 = 6.66601232617776375264e+05
+        q5 = -2.94490264303834643215e+05
+    } else if x >= 4.5454 then {
+        p0 = -2.08979931141764104297e-11
+        p1 = -1.02539050241375426231e-01
+        p2 = -8.05644828123936029840e+00
+        p3 = -1.83669607474888380239e+02
+        p4 = -1.37319376065508163265e+03
+        p5 = -2.61244440453215656817e+03
+        q0 = 8.12765501384335777857e+01
+        q1 = 1.99179873460485964642e+03
+        q2 = 1.74684851924908907677e+04
+        q3 = 4.98514270910352279316e+04
+        q4 = 2.79480751638918118260e+04
+        q5 = -4.71918354795128470869e+03
+    } else if x >= 2.8571 then {
+        p0 = -5.07831226461766561369e-09
+        p1 = -1.02537829820837089745e-01
+        p2 = -4.61011581139473403113e+00
+        p3 = -5.78472216562783643212e+01
+        p4 = -2.28244540737631695038e+02
+        p5 = -2.19210128478909325622e+02
+        q0 = 4.76651550323729509273e+01
+        q1 = 6.73865112676699709482e+02
+        q2 = 3.38015286679526343505e+03
+        q3 = 5.54772909720722782367e+03
+        q4 = 1.90311919338810798763e+03
+        q5 = -1.35201191444307340817e+02
+    } else {
+        p0 = -1.78381727510958865572e-07
+        p1 = -1.02517042607985553460e-01
+        p2 = -2.75220568278187460720e+00
+        p3 = -1.96636162643703720221e+01
+        p4 = -4.23253133372830490089e+01
+        p5 = -2.13719211703704061733e+01
+        q0 = 2.95333629060523854548e+01
+        q1 = 2.52981549982190529136e+02
+        q2 = 7.57502834868645436472e+02
+        q3 = 7.39393205320467245656e+02
+        q4 = 1.55949003336666123687e+02
+        q5 = -4.95949898822628210127e+00
+    }
+    let z = 1.0 / (x * x)
+    let r = p0 + z * (p1 + z * (p2 + z * (p3 + z * (p4 + z * p5))))
+    let s = 1.0 + z * (q0 + z * (q1 + z * (q2 + z * (q3 + z * (q4 + z * q5)))))
+    return (0.375 + r / s) / x
+}
+
+function math_bessel_j0(x: float) -> float {
+    if math_internal_is_nan(x) then { return x }
+    if math_internal_is_infinite(x) then { return 0.0 }
+    if x == 0.0 then { return 1.0 }
+    let ax = abs(x)
+    if ax >= 2.0 then {
+        let (s, c) = math_sincos(ax)
+        let mutable ss = s - c
+        let mutable cc = s + c
+        if ax < 8.988465674311579e307 then {
+            let w = -math_cos(ax + ax)
+            if s * c < 0.0 then {
+                cc = w / ss
+            } else {
+                ss = w / cc
+            }
+        }
+        if ax > 6.80564733841877e38 then {
+            return MATH_FRAC_1_SQRT_PI * cc / math_sqrt(ax)
+        }
+        let u = math_internal_bessel_pzero(ax)
+        let v = math_internal_bessel_qzero(ax)
+        return MATH_FRAC_1_SQRT_PI * (u * cc - v * ss) / math_sqrt(ax)
+    }
+    if ax < 0.0001220703125 then {
+        if ax < 7.450580596923828e-9 then { return 1.0 }
+        return 1.0 - 0.25 * ax * ax
+    }
+    let z = ax * ax
+    let r = z * (1.56249999999999947958e-02 + z * (-1.89979294238854721751e-04 + z * (1.82954049532700665670e-06 + z * -4.61832688532103189199e-09)))
+    let s = 1.0 + z * (1.56191029464890010492e-02 + z * (1.16926784663337450260e-04 + z * (5.13546550207318111446e-07 + z * 1.16614003333790000205e-09)))
+    if ax < 1.0 then {
+        return 1.0 + z * (-0.25 + (r / s))
+    }
+    let u = 0.5 * ax
+    return (1.0 + u) * (1.0 - u) + z * (r / s)
 }
 
 function math_bessel_j1(x: float) -> float {
+    if math_internal_is_nan(x) then { return x }
+    if math_internal_is_infinite(x) then { return 0.0 }
     if x == 0.0 then { return 0.0 }
+    let sign = x < 0.0
     let ax = abs(x)
-    if ax > 8.0 then {
-        let z = 8.0 / ax
-        let y = z * z
-        let p = 1.0 + y * (0.00183105 + y * (-0.00003516396496 + y * (0.000002457520174 + y * -0.000000240337019)))
-        let q = 0.04687499995 + y * (-0.0002002690873 + y * (0.000008449199096 + y * (-0.00000088228987 + y * 0.000000105787412)))
-        let r = math_sqrt(0.6366197723675814 / ax) * (math_cos(ax - 2.356194490192345) * p - z * math_sin(ax - 2.356194490192345) * q)
-        if x < 0.0 then { return -r }
-        return r
+    if ax >= 2.0 then {
+        let (s, c) = math_sincos(ax)
+        let mutable ss = -s - c
+        let mutable cc = s - c
+        if ax < 8.988465674311579e307 then {
+            let w = math_cos(ax + ax)
+            if s * c > 0.0 then {
+                cc = w / ss
+            } else {
+                ss = w / cc
+            }
+        }
+        let mutable result = 0.0
+        if ax > 6.80564733841877e38 then {
+            result = MATH_FRAC_1_SQRT_PI * cc / math_sqrt(ax)
+        } else {
+            let u = math_internal_bessel_pone(ax)
+            let v = math_internal_bessel_qone(ax)
+            result = MATH_FRAC_1_SQRT_PI * (u * cc - v * ss) / math_sqrt(ax)
+        }
+        if sign then { return -result }
+        return result
     }
-    let y = x * x
-    let p1 = x * (72362614232.0 + y * (-7895059235.0 + y * (242396853.1 + y * (-2972611.439 + y * (15704.48260 + y * -30.16036606)))))
-    let p2 = 144725228442.0 + y * (2300535178.0 + y * (18583304.74 + y * (99447.43394 + y * (376.9991397 + y))))
-    return p1 / p2
+    if ax < 7.450580596923828e-9 then {
+        if sign then { return -0.5 * ax }
+        return 0.5 * ax
+    }
+    let z = ax * ax
+    let r = z * (-6.25000000000000000000e-02 + z * (1.40705666955189706048e-03 + z * (-1.59955631084035597520e-05 + z * 4.96727999609584448412e-08)))
+    let s = 1.0 + z * (1.91537599538363460805e-02 + z * (1.85946785588630915560e-04 + z * (1.17718464042623683263e-06 + z * (5.04636257076217042715e-09 + z * 1.23542274426137913908e-11))))
+    let value = 0.5 * ax + (r * ax) / s
+    if sign then { return -value }
+    return value
 }
 
 function math_bessel_jn(n: integer, x: float) -> float {
-    // Numerical Recipes (and C/Go math.Jn): negative integer order uses
-    // J_{-n}(x) = (-1)^n J_n(x).
-    if n < 0 then {
-        let magnitude = -n
-        let value = math_bessel_jn(magnitude, x)
-        if magnitude % 2 == 1 then { return -value }
-        return value
-    }
+    // Ported from Go math.Jn.
+    if math_internal_is_nan(x) then { return x }
+    if math_internal_is_infinite(x) then { return 0.0 }
     if n == 0 then { return math_bessel_j0(x) }
-    if n == 1 then { return math_bessel_j1(x) }
-    let ax = abs(x)
-    if ax == 0.0 then { return 0.0 }
-    let mutable jm = math_bessel_j0(x)
-    let mutable j = math_bessel_j1(x)
-    let mutable k = 1
-    while k < n {
-        let jp = ((2 * k) as float) / ax * j - jm
-        jm = j
-        j = jp
-        k += 1
+    if x == 0.0 then { return 0.0 }
+    // J(-n, x) = (-1)^n J(n, x) = J(n, -x).
+    let mutable order = n
+    let mutable arg = x
+    if order < 0 then {
+        order = -order
+        arg = -arg
     }
-    return j
+    if order == 1 then { return math_bessel_j1(arg) }
+    let sign = arg < 0.0 and (order % 2 == 1)
+    let ax = abs(arg)
+    let mutable result = 0.0
+    if (order as float) <= ax then {
+        // Safe to use J(n+1,x) = 2n/x * J(n,x) - J(n-1,x).
+        if ax >= 8.148143905337944e90 then {
+            let (s, c) = math_sincos(ax)
+            let mutable temp = 0.0
+            let quadrant = order % 4
+            if quadrant == 0 then {
+                temp = c + s
+            } else if quadrant == 1 then {
+                temp = -c + s
+            } else if quadrant == 2 then {
+                temp = -c - s
+            } else {
+                temp = c - s
+            }
+            result = MATH_FRAC_1_SQRT_PI * temp / math_sqrt(ax)
+        } else {
+            let mutable a = math_bessel_j0(ax)
+            let mutable b = math_bessel_j1(ax)
+            let mutable i = 1
+            while i < order {
+                let next = b * (((i + i) as float) / ax) - a
+                a = b
+                b = next
+                i += 1
+            }
+            result = b
+        }
+    } else {
+        if ax < 1.862645149230957e-9 then {
+            // x is tiny; use the first Taylor expansion of J(n,x).
+            if order > 33 then {
+                result = 0.0
+            } else {
+                let temp = ax * 0.5
+                let mutable b = temp
+                let mutable a = 1.0
+                let mutable i = 2
+                while i <= order {
+                    a = a * (i as float)
+                    b = b * temp
+                    i += 1
+                }
+                result = b / a
+            }
+        } else {
+            // Backward recurrence using a continued fraction for J(n,x)/J(n-1,x).
+            let w = ((order + order) as float) / ax
+            let h = 2.0 / ax
+            let mutable q0 = w
+            let mutable z = w + h
+            let mutable q1 = w * z - 1.0
+            let mutable k = 1
+            while q1 < 1.0e9 {
+                k += 1
+                z = z + h
+                let next = z * q1 - q0
+                q0 = q1
+                q1 = next
+            }
+            let m = order + order
+            let mutable t = 0.0
+            let mutable i = 2 * (order + k)
+            while i >= m {
+                t = 1.0 / (((i as float) / ax) - t)
+                i -= 2
+            }
+            let mutable a = t
+            let mutable b = 1.0
+            let nf = order as float
+            let v = 2.0 / ax
+            let tmp = nf * math_log(abs(v * nf))
+            if tmp < 7.09782712893383973096e+02 then {
+                let mutable j = order - 1
+                while j > 0 {
+                    let di = (j + j) as float
+                    let next = b * di / ax - a
+                    a = b
+                    b = next
+                    j -= 1
+                }
+            } else {
+                let mutable j = order - 1
+                while j > 0 {
+                    let di = (j + j) as float
+                    let next = b * di / ax - a
+                    a = b
+                    b = next
+                    if b > 1.0e100 then {
+                        a = a / b
+                        t = t / b
+                        b = 1.0
+                    }
+                    j -= 1
+                }
+            }
+            result = t * math_bessel_j0(ax) / b
+        }
+    }
+    if sign then { return -result }
+    return result
 }
 
 function math_bessel_y0(x: float) -> float {
-    if x <= 0.0 then { return math_nan() }
-    if x > 8.0 then {
-        let z = 8.0 / x
-        let y = z * z
-        let p = 1.0 + y * (-0.001098628627 + y * (0.00002734510407 + y * (-0.000002073370639 + y * 0.0000002093887211)))
-        let q = -0.01562499995 + y * (0.0001430488765 + y * (-0.000006911147651 + y * (0.0000007621095161 - y * 0.0000000934935152)))
-        return math_sqrt(0.6366197723675814 / x) * (math_sin(x - 0.7853981633974483) * p + z * math_cos(x - 0.7853981633974483) * q)
+    if math_internal_is_nan(x) or x < 0.0 then { return MATH_NAN }
+    if math_internal_is_infinite(x) then { return 0.0 }
+    if x == 0.0 then { return MATH_NAN }
+    if x >= 2.0 then {
+        let (s, c) = math_sincos(x)
+        let mutable ss = s - c
+        let mutable cc = s + c
+        if x < 8.988465674311579e307 then {
+            let w = -math_cos(x + x)
+            if s * c < 0.0 then {
+                cc = w / ss
+            } else {
+                ss = w / cc
+            }
+        }
+        if x > 6.80564733841877e38 then {
+            return MATH_FRAC_1_SQRT_PI * ss / math_sqrt(x)
+        }
+        let u = math_internal_bessel_pzero(x)
+        let v = math_internal_bessel_qzero(x)
+        return MATH_FRAC_1_SQRT_PI * (u * ss + v * cc) / math_sqrt(x)
     }
-    let y = x * x
-    let r1 = -2957821389.0 + y * (7062834065.0 + y * (-512359803.6 + y * (10879881.29 + y * (-86327.92757 + y * 228.4622733))))
-    let r2 = 40076544269.0 + y * (745249964.8 + y * (7189466.438 + y * (47447.26470 + y * (226.1030244 + y))))
-    return r1 / r2 + 0.6366197723675814 * math_bessel_j0(x) * math_log(x)
+    if x <= 7.450580596923828e-9 then {
+        return -7.38042951086872317523e-02 + MATH_FRAC_2_PI * math_log(x)
+    }
+    let z = x * x
+    let u = -7.38042951086872317523e-02 + z * (1.76666452509181115538e-01 + z * (-1.38185671945596898896e-02 + z * (3.47453432093683650238e-04 + z * (-3.81407053724364161125e-06 + z * (1.95590137035022920206e-08 + z * -3.98205194132103398453e-11)))))
+    let v = 1.0 + z * (1.27304834834123699328e-02 + z * (7.60068627350353253702e-05 + z * (2.59150851840457805467e-07 + z * 4.41110311332675467403e-10)))
+    return u / v + MATH_FRAC_2_PI * math_bessel_j0(x) * math_log(x)
 }
 
 function math_bessel_y1(x: float) -> float {
-    if x <= 0.0 then { return math_nan() }
-    if x > 8.0 then {
-        let z = 8.0 / x
-        let y = z * z
-        let p = 1.0 + y * (0.00183105 + y * (-0.00003516396496 + y * (0.000002457520174 + y * -0.000000240337019)))
-        let q = 0.04687499995 + y * (-0.0002002690873 + y * (0.000008449199096 + y * (-0.00000088228987 + y * 0.000000105787412)))
-        return math_sqrt(0.6366197723675814 / x) * (math_sin(x - 2.356194490192345) * p + z * math_cos(x - 2.356194490192345) * q)
+    if math_internal_is_nan(x) or x < 0.0 then { return MATH_NAN }
+    if math_internal_is_infinite(x) then { return 0.0 }
+    if x == 0.0 then { return MATH_NAN }
+    if x >= 2.0 then {
+        let (s, c) = math_sincos(x)
+        let mutable ss = -s - c
+        let mutable cc = s - c
+        if x < 8.988465674311579e307 then {
+            let w = math_cos(x + x)
+            if s * c > 0.0 then {
+                cc = w / ss
+            } else {
+                ss = w / cc
+            }
+        }
+        if x > 6.80564733841877e38 then {
+            return MATH_FRAC_1_SQRT_PI * ss / math_sqrt(x)
+        }
+        let u = math_internal_bessel_pone(x)
+        let v = math_internal_bessel_qone(x)
+        return MATH_FRAC_1_SQRT_PI * (u * ss + v * cc) / math_sqrt(x)
     }
-    let y = x * x
-    let r1 = x * (-0.4900604943e13 + y * (0.1275274390e13 + y * (-0.5153438139e11 + y * (0.7349264551e9 + y * (-0.4237922726e7 + y * 0.8511937935e4)))))
-    let r2 = 0.2499580570e14 + y * (0.4244419664e12 + y * (0.3733650367e10 + y * (0.2245904002e8 + y * (0.1020426050e6 + y * (0.3549632885e3 + y)))))
-    return r1 / r2 + 0.6366197723675814 * (math_bessel_j1(x) * math_log(x) - 1.0 / x)
+    if x <= 5.551115123125783e-17 then {
+        return -MATH_FRAC_2_PI / x
+    }
+    let z = x * x
+    let u = -1.96057090646238940668e-01 + z * (5.04438716639811282616e-02 + z * (-1.91256895875763547298e-03 + z * (2.35252600561610495928e-05 + z * -9.19099158039878874504e-08)))
+    let v = 1.0 + z * (1.99167318236649903973e-02 + z * (2.02552581025135171496e-04 + z * (1.35608801097516229404e-06 + z * (6.22741452364621501295e-09 + z * 1.66559246207992079114e-11))))
+    return x * (u / v) + MATH_FRAC_2_PI * (math_bessel_j1(x) * math_log(x) - 1.0 / x)
 }
 
 function math_bessel_yn(n: integer, x: float) -> float {
-    // Numerical Recipes: negative integer order uses Y_{-n}(x) = (-1)^n Y_n(x).
-    if n < 0 then {
-        let magnitude = -n
-        let value = math_bessel_yn(magnitude, x)
-        if magnitude % 2 == 1 then { return -value }
-        return value
-    }
+    // Ported from Go math.Yn.
+    if math_internal_is_nan(x) or x < 0.0 then { return MATH_NAN }
+    if math_internal_is_infinite(x) then { return 0.0 }
     if n == 0 then { return math_bessel_y0(x) }
-    if n == 1 then { return math_bessel_y1(x) }
-    if x <= 0.0 then { return math_nan() }
-    let ax = x
-    let mutable ym = math_bessel_y0(x)
-    let mutable y = math_bessel_y1(x)
-    let mutable k = 1
-    while k < n {
-        let yp = ((2 * k) as float) / ax * y - ym
-        ym = y
-        y = yp
-        k += 1
+    if x == 0.0 then { return MATH_NAN }
+    let mutable order = n
+    let mutable sign = false
+    if order < 0 then {
+        order = -order
+        if order % 2 == 1 then { sign = true }
     }
-    return y
+    if order == 1 then {
+        if sign then { return -math_bessel_y1(x) }
+        return math_bessel_y1(x)
+    }
+    let mutable result = 0.0
+    if x >= 8.148143905337944e90 then {
+        let (s, c) = math_sincos(x)
+        let mutable temp = 0.0
+        let quadrant = order % 4
+        if quadrant == 0 then {
+            temp = s - c
+        } else if quadrant == 1 then {
+            temp = -s - c
+        } else if quadrant == 2 then {
+            temp = -s + c
+        } else {
+            temp = s + c
+        }
+        result = MATH_FRAC_1_SQRT_PI * temp / math_sqrt(x)
+    } else {
+        let mutable a = math_bessel_y0(x)
+        let mutable b = math_bessel_y1(x)
+        let mutable i = 1
+        while i < order and not (math_internal_is_infinite(b) and b < 0.0) {
+            let next = (((i + i) as float) / x) * b - a
+            a = b
+            b = next
+            i += 1
+        }
+        result = b
+    }
+    if sign then { return -result }
+    return result
 }
 
 function math_isqrt(x: integer) -> integer {
-    if x < 0 then { _runtime_fail("math.isqrt: value must not be negative") }
+    if x < 0 then { errors.panic("math.isqrt: value must not be negative") }
     if x < 2 then { return x }
     let mutable low = 1
     let mutable high = x
@@ -2129,12 +2682,12 @@ function math_isqrt(x: integer) -> integer {
 }
 
 function math_ilog2(x: integer) -> integer {
-    if x <= 0 then { _runtime_fail("math.ilog2: value must be positive") }
+    if x <= 0 then { errors.panic("math.ilog2: value must be positive") }
     return bits.bit_width(x) - 1
 }
 
 function math_ilog10(x: integer) -> integer {
-    if x <= 0 then { _runtime_fail("math.ilog10: value must be positive") }
+    if x <= 0 then { errors.panic("math.ilog10: value must be positive") }
     let mutable value = x
     let mutable count = 0
     while value >= 10 {
@@ -2267,7 +2820,7 @@ function math_overflowing_abs(a: integer) -> (integer, boolean) {
 
 function math_overflowing_div(a: integer, b: integer) -> (integer, boolean) {
     if b == 0 then {
-        _runtime_fail("math.overflowing_div: divisor must not be zero")
+        errors.panic("math.overflowing_div: divisor must not be zero")
     }
     let result = math_checked_div(a, b)
     when result is {
@@ -2278,7 +2831,7 @@ function math_overflowing_div(a: integer, b: integer) -> (integer, boolean) {
 
 function math_overflowing_rem(a: integer, b: integer) -> (integer, boolean) {
     if b == 0 then {
-        _runtime_fail("math.overflowing_rem: divisor must not be zero")
+        errors.panic("math.overflowing_rem: divisor must not be zero")
     }
     if a == limits.INTEGER_MIN and b == -1 then {
         return (0, true)
@@ -2288,7 +2841,7 @@ function math_overflowing_rem(a: integer, b: integer) -> (integer, boolean) {
 
 function math_overflowing_pow(base: integer, exponent: integer) -> (integer, boolean) {
     if exponent < 0 then {
-        _runtime_fail("math.overflowing_pow: exponent must not be negative")
+        errors.panic("math.overflowing_pow: exponent must not be negative")
     }
     let mutable result = 1
     let mutable factor = base
@@ -2322,7 +2875,7 @@ function math_overflowing_pow(base: integer, exponent: integer) -> (integer, boo
 
 function math_wrapping_div(a: integer, b: integer) -> integer {
     if b == 0 then {
-        _runtime_fail("math.wrapping_div: divisor must not be zero")
+        errors.panic("math.wrapping_div: divisor must not be zero")
     }
     if a == limits.INTEGER_MIN and b == -1 then {
         return limits.INTEGER_MIN
@@ -2332,14 +2885,14 @@ function math_wrapping_div(a: integer, b: integer) -> integer {
 
 function math_wrapping_rem(a: integer, b: integer) -> integer {
     if b == 0 then {
-        _runtime_fail("math.wrapping_rem: divisor must not be zero")
+        errors.panic("math.wrapping_rem: divisor must not be zero")
     }
     return a % b
 }
 
 function math_wrapping_pow(base: integer, exponent: integer) -> integer {
     if exponent < 0 then {
-        _runtime_fail("math.wrapping_pow: exponent must not be negative")
+        errors.panic("math.wrapping_pow: exponent must not be negative")
     }
     let mutable result = 1
     let mutable factor = base
@@ -2382,7 +2935,7 @@ function math_checked_shr(value: integer, shift: integer) -> Option<integer> {
 
 function math_saturating_div(a: integer, b: integer) -> integer {
     if b == 0 then {
-        _runtime_fail("math.saturating_div: divisor must not be zero")
+        errors.panic("math.saturating_div: divisor must not be zero")
     }
     if a == limits.INTEGER_MIN and b == -1 then {
         return limits.INTEGER_MAX
@@ -2392,7 +2945,7 @@ function math_saturating_div(a: integer, b: integer) -> integer {
 
 function math_saturating_pow(base: integer, exponent: integer) -> integer {
     if exponent < 0 then {
-        _runtime_fail("math.saturating_pow: exponent must not be negative")
+        errors.panic("math.saturating_pow: exponent must not be negative")
     }
     let mutable result = 1
     let mutable factor = base
@@ -2439,7 +2992,7 @@ function math_is_odd(x: integer) -> boolean {
 
 function math_euclid_rem(a: integer, b: integer) -> integer {
     if b == 0 then {
-        _runtime_fail("math.euclid_rem: divisor must not be zero")
+        errors.panic("math.euclid_rem: divisor must not be zero")
     }
     let remainder = a % b
     if remainder < 0 then {
@@ -2456,11 +3009,11 @@ function math_euclid_rem(a: integer, b: integer) -> integer {
 
 function math_euclid_div(a: integer, b: integer) -> integer {
     if b == 0 then {
-        _runtime_fail("math.euclid_div: divisor must not be zero")
+        errors.panic("math.euclid_div: divisor must not be zero")
     }
     if b == -1 then {
         if a == limits.INTEGER_MIN then {
-            _runtime_fail("math.euclid_div: result overflows integer")
+            errors.panic("math.euclid_div: result overflows integer")
         }
         return -a
     }
@@ -2485,7 +3038,7 @@ function math_gcd(a: integer, b: integer) -> integer {
     }
     if x < 0 then {
         if x == limits.INTEGER_MIN then {
-            _runtime_fail("math.gcd: result overflows integer")
+            errors.panic("math.gcd: result overflows integer")
         }
         return -x
     }
@@ -2522,7 +3075,7 @@ function math_lcm(a: integer, b: integer) -> integer {
         Option.some(value: value) => { return value }
         Option.none => { }
     }
-    _runtime_fail("math.lcm: result overflows integer")
+    errors.panic("math.lcm: result overflows integer")
     return 0
 }
 
@@ -2545,14 +3098,14 @@ function math_checked_factorial(n: integer) -> Option<integer> {
 
 function math_factorial(n: integer) -> integer {
     if n < 0 then {
-        _runtime_fail("math.factorial: value must not be negative")
+        errors.panic("math.factorial: value must not be negative")
     }
     let result = math_checked_factorial(n)
     when result is {
         Option.some(value: value) => { return value }
         Option.none => { }
     }
-    _runtime_fail("math.factorial: result overflows integer")
+    errors.panic("math.factorial: result overflows integer")
     return 0
 }
 
@@ -2560,7 +3113,7 @@ function math_factorial(n: integer) -> integer {
 
 function math_add_mod(a: integer, b: integer, modulus: integer) -> integer {
     if modulus <= 0 then {
-        _runtime_fail("math.add_mod: modulus must be positive")
+        errors.panic("math.add_mod: modulus must be positive")
     }
     let mutable x = a % modulus
     if x < 0 then {
@@ -2578,7 +3131,7 @@ function math_add_mod(a: integer, b: integer, modulus: integer) -> integer {
 
 function math_mul_mod(a: integer, b: integer, modulus: integer) -> integer {
     if modulus <= 0 then {
-        _runtime_fail("math.mul_mod: modulus must be positive")
+        errors.panic("math.mul_mod: modulus must be positive")
     }
     let mutable x = a % modulus
     if x < 0 then {
@@ -2603,10 +3156,10 @@ function math_mul_mod(a: integer, b: integer, modulus: integer) -> integer {
 
 function math_pow_mod(base: integer, exponent: integer, modulus: integer) -> integer {
     if modulus <= 0 then {
-        _runtime_fail("math.pow_mod: modulus must be positive")
+        errors.panic("math.pow_mod: modulus must be positive")
     }
     if exponent < 0 then {
-        _runtime_fail("math.pow_mod: exponent must not be negative")
+        errors.panic("math.pow_mod: exponent must not be negative")
     }
     if modulus == 1 then {
         return 0
@@ -2839,11 +3392,11 @@ function math_from_bits(bits: integer) -> float {
 // Integer division rounded toward negative infinity.
 function math_div_floor(a: integer, b: integer) -> integer {
     if b == 0 then {
-        _runtime_fail("math.div_floor: divisor must not be zero")
+        errors.panic("math.div_floor: divisor must not be zero")
     }
     if b == -1 then {
         if a == limits.INTEGER_MIN then {
-            _runtime_fail("math.div_floor: result overflows integer")
+            errors.panic("math.div_floor: result overflows integer")
         }
         return -a
     }
@@ -2858,11 +3411,11 @@ function math_div_floor(a: integer, b: integer) -> integer {
 // Integer division rounded toward positive infinity.
 function math_div_ceil(a: integer, b: integer) -> integer {
     if b == 0 then {
-        _runtime_fail("math.div_ceil: divisor must not be zero")
+        errors.panic("math.div_ceil: divisor must not be zero")
     }
     if b == -1 then {
         if a == limits.INTEGER_MIN then {
-            _runtime_fail("math.div_ceil: result overflows integer")
+            errors.panic("math.div_ceil: result overflows integer")
         }
         return -a
     }
@@ -2877,7 +3430,7 @@ function math_div_ceil(a: integer, b: integer) -> integer {
 // Integer division truncated toward zero.
 function math_div_trunc(a: integer, b: integer) -> integer {
     if b == 0 then {
-        _runtime_fail("math.div_trunc: divisor must not be zero")
+        errors.panic("math.div_trunc: divisor must not be zero")
     }
     return a / b
 }
@@ -2885,7 +3438,7 @@ function math_div_trunc(a: integer, b: integer) -> integer {
 // Remainder with the sign of the divisor (floor modulus).
 function math_mod_floor(a: integer, b: integer) -> integer {
     if b == 0 then {
-        _runtime_fail("math.mod_floor: divisor must not be zero")
+        errors.panic("math.mod_floor: divisor must not be zero")
     }
     let remainder = a % b
     if remainder != 0 and ((remainder < 0) != (b < 0)) then {
@@ -2917,10 +3470,10 @@ function math_approx_equal_rel(a: float, b: float, tolerance: float) -> boolean 
 // Integer logarithm: largest e such that base^e <= value (value > 0, base >= 2).
 function math_ilog(value: integer, base: integer) -> integer {
     if value <= 0 then {
-        _runtime_fail("math.ilog: value must be positive")
+        errors.panic("math.ilog: value must be positive")
     }
     if base < 2 then {
-        _runtime_fail("math.ilog: base must be at least 2")
+        errors.panic("math.ilog: base must be at least 2")
     }
     let mutable current = value
     let mutable result = 0

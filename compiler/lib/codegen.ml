@@ -176,6 +176,10 @@ let builtin_expr ~name ~nargs ~arr ~arg =
   | "_runtime_bytes_append_bytes" -> Printf.sprintf "x_builtin_bytes_append_bytes(%s, %s)" (arg 0) (arg 1)
   | "_runtime_bytes_append_string" -> Printf.sprintf "x_builtin_bytes_append_string(%s, %s)" (arg 0) (arg 1)
   | "_runtime_bytes_slice" -> Printf.sprintf "x_builtin_bytes_slice(%s, %s, %s)" (arg 0) (arg 1) (arg 2)
+  | name when String.length name > 16 && String.sub name 0 16 = "_runtime_native_" ->
+      let cname = "x_builtin_" ^ String.sub name 16 (String.length name - 16) in
+      let args = List.init nargs (fun i -> arg i) in
+      Printf.sprintf "%s(%s)" cname (String.concat ", " args)
   | name when String.length name > 9 && String.sub name 0 9 = "_runtime_" ->
       let cname = "x_builtin_" ^ String.sub name 9 (String.length name - 9) in
       let args = List.init nargs (fun i -> arg i) in
@@ -437,6 +441,69 @@ let compute_dead_after (f : Xir.func) : int list array =
     end
   end
 
+type const_scalar =
+  | CSUnknown
+  | CSInt of int64
+  | CSFlt of int64
+  | CSBool of bool
+  | CSChar of int
+  | CSStr of string
+
+let cs_int_add x y =
+  let r = Int64.add x y in
+  if Int64.logxor x y < 0L && Int64.logxor r x < 0L then CSUnknown else CSInt r
+
+let cs_int_sub x y =
+  let r = Int64.sub x y in
+  if Int64.logxor x y >= 0L && Int64.logxor r x < 0L then CSUnknown else CSInt r
+
+let cs_int_mul x y =
+  if x = 0L || y = 0L then CSInt 0L
+  else if x = -1L && y = Int64.min_int then CSUnknown
+  else if y = -1L && x = Int64.min_int then CSUnknown
+  else
+    let r = Int64.mul x y in
+    if Int64.div r x <> y then CSUnknown else CSInt r
+
+let cs_int_neg x = if x = Int64.min_int then CSUnknown else CSInt (Int64.neg x)
+
+let cs_float_neg b =
+  CSFlt (Int64.logxor b 0x8000000000000000L)
+
+let cs_float_bin op a b =
+  let x = Int64.float_of_bits a and y = Int64.float_of_bits b in
+  let r =
+    match op with
+    | "+" -> x +. y
+    | "-" -> x -. y
+    | "*" -> x *. y
+    | "/" -> x /. y
+    | _ -> nan
+  in
+  match classify_float r with
+  | FP_nan -> CSUnknown
+  | _ -> CSFlt (Int64.bits_of_float r)
+
+let cs_fold_binary op a b =
+  match a, b with
+  | CSInt x, CSInt y ->
+      (match op with
+       | "+" -> cs_int_add x y
+       | "-" -> cs_int_sub x y
+       | "*" -> cs_int_mul x y
+       | "/" -> if y = 0L || (x = Int64.min_int && y = -1L) then CSUnknown else CSInt (Int64.div x y)
+       | _ -> CSUnknown)
+  | CSFlt x, CSFlt y ->
+      if List.mem op [ "+"; "-"; "*"; "/" ] then cs_float_bin op x y else CSUnknown
+  | CSBool x, CSBool y ->
+      (match op with
+       | "and" -> CSBool (x && y)
+       | "or" -> CSBool (x || y)
+       | "==" -> CSBool (x = y)
+       | "!=" -> CSBool (x <> y)
+       | _ -> CSUnknown)
+  | _ -> CSUnknown
+
 let emit_program (prog : Xir.program) : string =
   let instr_count =
     List.length prog.init_body
@@ -464,6 +531,132 @@ let emit_program (prog : Xir.program) : string =
       prog.global_asm;
     emitln ""
   end;
+  let structural_mutators : (string, bool) Hashtbl.t = Hashtbl.create 31 in
+  List.iter (fun f -> Hashtbl.replace structural_mutators f.Xir.xname false) prog.functions;
+  let instr_direct_structural_mutator = function
+    | MethodCall (_, _, name, _) -> name = "push" || name = "pop" || name = "clear"
+    | IndexSet _ | TypedIndexSet _ | IterNew _ | IterStep _ | InlineAsm _ | CallClosure _ -> true
+    | Call (_, name, _) ->
+        (match Hashtbl.find_opt structural_mutators name with Some b -> b | None -> true)
+    | _ -> false
+  in
+  let changed = ref true in
+  while !changed do
+    changed := false;
+    List.iter
+      (fun f ->
+         let m = List.exists instr_direct_structural_mutator f.xbody in
+         match Hashtbl.find_opt structural_mutators f.xname with
+         | Some old when old = m -> ()
+         | _ -> Hashtbl.replace structural_mutators f.xname m; changed := true)
+      prog.functions
+  done;
+  let instr_invalidates_list_caches = function
+    | MethodCall (_, _, name, _) -> name = "push" || name = "pop" || name = "clear"
+    | IndexSet _ | IterNew _ | IterStep _ | InlineAsm _ | CallClosure _ -> true
+    | Call (_, name, _) ->
+        (match Hashtbl.find_opt structural_mutators name with Some b -> b | None -> true)
+    | _ -> false
+  in
+  let string_cache_slots_for kinds body =
+    let tbl = Hashtbl.create 7 in
+    List.iter
+      (function
+        | TypedStringGet (_, o, i) when kind_at kinds o = SKUnknown && kind_at kinds i = SKInt ->
+            Hashtbl.replace tbl o ()
+        | _ -> ())
+      body;
+    List.sort compare (Hashtbl.fold (fun k _ acc -> k :: acc) tbl [])
+  in
+  let list_cache_entries_for kinds body =
+    let tbl = Hashtbl.create 7 in
+    let conflicts = Hashtbl.create 3 in
+    let add o k =
+      match Hashtbl.find_opt tbl o with
+      | None -> Hashtbl.replace tbl o k
+      | Some old when old = k -> ()
+      | Some _ -> Hashtbl.replace conflicts o ()
+    in
+    let arr = Array.of_list body in
+    let n = Array.length arr in
+    let label_pos = Hashtbl.create 17 in
+    Array.iteri (fun i ins -> match ins with Label l -> Hashtbl.replace label_pos l i | _ -> ()) arr;
+    let in_loop = Array.make n false in
+    for i = 0 to n - 1 do
+      let target =
+        match arr.(i) with
+        | Jump l | JumpIfFalse (_, l) | JumpIfTrue (_, l) | JumpIfThrow l -> Hashtbl.find_opt label_pos l
+        | _ -> None
+      in
+      match target with
+      | Some t when t <= i ->
+          for k = t to i do in_loop.(k) <- true done
+      | _ -> ()
+    done;
+    let has_call_in_loop = ref false in
+    for i = 0 to n - 1 do
+      if in_loop.(i) then
+        match arr.(i) with
+        | Call (_, name, _) ->
+            (match Hashtbl.find_opt structural_mutators name with
+             | Some false -> ()
+             | _ -> has_call_in_loop := true)
+        | CallClosure _ -> has_call_in_loop := true
+        | _ -> ()
+    done;
+    if !has_call_in_loop then []
+    else begin
+      List.iter
+        (function
+          | TypedIndexGet (d, o, i) when kind_at kinds o = SKUnknown && kind_at kinds i = SKInt && kind_at kinds d <> SKUnknown ->
+              add o (let c = kind_at kinds d in if c = SKInt then 1 else if c = SKFloat then 2 else if c = SKBool then 3 else 4)
+          | TypedIndexSet (o, i, v) when kind_at kinds o = SKUnknown && kind_at kinds i = SKInt && kind_at kinds v <> SKUnknown ->
+              add o (let c = kind_at kinds v in if c = SKInt then 1 else if c = SKFloat then 2 else if c = SKBool then 3 else 4)
+          | _ -> ())
+        body;
+      let pairs = Hashtbl.fold (fun o k acc -> if Hashtbl.mem conflicts o then acc else (o, k) :: acc) tbl [] in
+      let sorted = List.sort (fun (a, _) (b, _) -> compare a b) pairs in
+      sorted
+    end
+  in
+  let list_cache_slots_for kinds body =
+    List.map fst (list_cache_entries_for kinds body)
+  in
+  let builder_cache_slots kinds body =
+    let tbl = Hashtbl.create 7 in
+    List.iter
+      (function
+        | TypedBuilderClear (_, o) when kind_at kinds o = SKUnknown -> Hashtbl.replace tbl o ()
+        | TypedBuilderToString (_, o) when kind_at kinds o = SKUnknown -> Hashtbl.replace tbl o ()
+        | TypedBuilderAppendChar (_, o, v)
+          when kind_at kinds o = SKUnknown && (kind_at kinds v = SKChar || kind_at kinds v = SKInt) ->
+            Hashtbl.replace tbl o ()
+        | _ -> ())
+      body;
+    List.sort compare (Hashtbl.fold (fun k _ acc -> k :: acc) tbl [])
+  in
+  let emit_cache_decls kinds body =
+    List.iter
+      (fun sl ->
+         emitln (Printf.sprintf "  XVal xstrv_%d = XV_NONE; const char *xstrd_%d = NULL; size_t xstrl_%d = 0;" sl sl sl))
+      (string_cache_slots_for kinds body);
+    List.iter
+      (fun sl ->
+         emitln (Printf.sprintf "  XVal xbuildv_%d = XV_NONE; XBuilder *xbuildp_%d = NULL;" sl sl))
+      (builder_cache_slots kinds body);
+    List.iter
+      (fun sl ->
+         emitln (Printf.sprintf "  XList *xlc_p_%d = NULL; size_t xlc_len_%d = 0; void *xlc_data_%d = NULL;" sl sl sl))
+      (list_cache_slots_for kinds body)
+  in
+  let list_invalidate_all slots =
+    String.concat " " (List.map (fun sl -> Printf.sprintf "xlc_p_%d = NULL;" sl) slots)
+  in
+  let list_invalidate_slot sl = Printf.sprintf "xlc_p_%d = NULL;" sl in
+  let list_invalidate_defs slots defs =
+    String.concat " " (List.filter_map (fun s -> if List.mem s slots then Some (list_invalidate_slot s) else None) defs)
+  in
+
   let fn_names = Hashtbl.create 31 in
   let fn_indices = Hashtbl.create 31 in
   List.iteri
@@ -481,6 +674,88 @@ let emit_program (prog : Xir.program) : string =
   List.iteri (fun i g -> Hashtbl.replace global_names g i) prog.globals;
   let nglobals = List.length prog.globals in
   let global_kinds = Array.of_list prog.global_kinds in
+  (* T4: immutable scalar constant globals.  A global that is written once in
+     init_body with a known scalar constant and never written by any function
+     is emitted as a C static const so the C compiler can constant-fold it. *)
+  let assigned_in_funcs = Hashtbl.create 17 in
+  let has_throw_origin = ref (List.exists (function Throw _ | SetThrow _ -> true | _ -> false) prog.init_body) in
+  List.iter
+    (fun f ->
+       List.iter
+         (function
+           | SetGlobal (name, _) -> Hashtbl.replace assigned_in_funcs name true
+           | Throw _ | SetThrow _ -> has_throw_origin := true
+           | Builtin (_, bname, _) when (String.length bname >= 14 && String.sub bname 0 14 = "_runtime_task_") || (String.length bname >= 16 && String.sub bname 0 16 = "_runtime_thread_") -> has_throw_origin := true
+           | _ -> ())
+         f.xbody)
+    prog.functions;
+  let program_may_throw = !has_throw_origin in
+  let init_counts = Hashtbl.create 17 in
+  let init_vals = Hashtbl.create 17 in
+  let slot_cs = Array.make (max 1 prog.init_slots) CSUnknown in
+  List.iter
+    (fun instr ->
+       let (_, defs) = instr_uses_defs instr in
+       List.iter (fun s -> if s >= 0 && s < Array.length slot_cs then slot_cs.(s) <- CSUnknown) defs;
+       match instr with
+       | ConstInt (d, n) -> if d >= 0 && d < Array.length slot_cs then slot_cs.(d) <- CSInt n
+       | ConstFloatBits (d, bits) -> if d >= 0 && d < Array.length slot_cs then slot_cs.(d) <- CSFlt bits
+       | ConstBool (d, b) -> if d >= 0 && d < Array.length slot_cs then slot_cs.(d) <- CSBool b
+       | ConstChar (d, c) -> if d >= 0 && d < Array.length slot_cs then slot_cs.(d) <- CSChar c
+       | ConstString (d, txt) -> if d >= 0 && d < Array.length slot_cs then slot_cs.(d) <- CSStr txt
+       | Move (d, s) ->
+           if d >= 0 && d < Array.length slot_cs then
+             slot_cs.(d) <- (if s >= 0 && s < Array.length slot_cs then slot_cs.(s) else CSUnknown)
+       | GetGlobal (d, name) ->
+           if d >= 0 && d < Array.length slot_cs then
+             slot_cs.(d) <- (match Hashtbl.find_opt init_vals name with Some v -> v | None -> CSUnknown)
+       | Unary (d, op, s) ->
+           if d >= 0 && d < Array.length slot_cs then begin
+             let v = if s >= 0 && s < Array.length slot_cs then slot_cs.(s) else CSUnknown in
+             slot_cs.(d) <- (match op, v with
+               | "-", CSInt x -> cs_int_neg x
+               | "-", CSFlt b -> cs_float_neg b
+               | "+", (CSInt _ as x) -> x
+               | "+", (CSFlt _ as x) -> x
+               | _ -> CSUnknown)
+           end
+       | Binary (d, op, a, b) ->
+           if d >= 0 && d < Array.length slot_cs then begin
+             let va = if a >= 0 && a < Array.length slot_cs then slot_cs.(a) else CSUnknown in
+             let vb = if b >= 0 && b < Array.length slot_cs then slot_cs.(b) else CSUnknown in
+             slot_cs.(d) <- cs_fold_binary op va vb
+           end
+       | SetGlobal (name, src) ->
+           let prev = match Hashtbl.find_opt init_counts name with Some n -> n | None -> 0 in
+           Hashtbl.replace init_counts name (prev + 1);
+           Hashtbl.replace init_vals name (if src >= 0 && src < Array.length slot_cs then slot_cs.(src) else CSUnknown)
+       | _ -> ())
+    prog.init_body;
+  let const_globals : (int, const_scalar) Hashtbl.t = Hashtbl.create 17 in
+  List.iteri
+    (fun gi name ->
+       let gk = if gi < Array.length global_kinds then global_kinds.(gi) else SKUnknown in
+       if not (Hashtbl.mem assigned_in_funcs name) && not (Hashtbl.mem const_globals gi) then begin
+         let cnt = match Hashtbl.find_opt init_counts name with Some n -> n | None -> 0 in
+         if cnt = 1 then
+           match Hashtbl.find_opt init_vals name, gk with
+           | Some (CSInt _ as v), SKInt -> Hashtbl.replace const_globals gi v
+           | Some (CSFlt _ as v), SKFloat -> Hashtbl.replace const_globals gi v
+           | Some (CSBool _ as v), SKBool -> Hashtbl.replace const_globals gi v
+           | Some (CSChar _ as v), SKChar -> Hashtbl.replace const_globals gi v
+           | Some (CSStr _ as v), SKUnknown -> Hashtbl.replace const_globals gi v
+           | _ -> ()
+       end)
+    prog.globals;
+  let const_string_globals : (string, int * string) Hashtbl.t = Hashtbl.create 9 in
+  List.iteri
+    (fun gi name ->
+       match Hashtbl.find_opt const_globals gi with
+       | Some (CSStr txt) ->
+           let ascii = String.for_all (fun c -> Char.code c < 0x80) txt in
+           if ascii then Hashtbl.replace const_string_globals name (gi, txt)
+       | _ -> ())
+    prog.globals;
   emitln (Printf.sprintf "static XVal x_user_globals[%d];" (max 1 nglobals));
   if nglobals > 0 then begin
     emitln (Printf.sprintf "static int64_t x_user_gint[%d];" nglobals);
@@ -488,6 +763,26 @@ let emit_program (prog : Xir.program) : string =
     emitln (Printf.sprintf "static bool x_user_gbool[%d];" nglobals);
     emitln (Printf.sprintf "static uint32_t x_user_gchar[%d];" nglobals)
   end;
+  List.iteri
+    (fun gi _name ->
+       match Hashtbl.find_opt const_globals gi with
+       | Some (CSInt n) -> emitln (Printf.sprintf "static const int64_t x_gconst_i_%d = %s;" gi (c_int64 n))
+       | Some (CSFlt bits) -> emitln (Printf.sprintf "static const uint64_t x_gconst_f_%d = UINT64_C(0x%Lx);" gi bits)
+       | Some (CSBool b) -> emitln (Printf.sprintf "static const bool x_gconst_b_%d = %s;" gi (if b then "true" else "false"))
+       | Some (CSChar c) -> emitln (Printf.sprintf "static const uint32_t x_gconst_c_%d = %dU;" gi c)
+       | Some (CSStr txt) ->
+           let n = String.length txt in
+           if n = 0 then
+             emitln (Printf.sprintf "static const unsigned char x_gconst_s_%d[1] = {0};" gi)
+           else begin
+             let bs = Buffer.create (n * 5) in
+             String.iteri (fun k ch ->
+               if k > 0 then Buffer.add_char bs ',';
+               Buffer.add_string bs (Printf.sprintf "0x%02x" (Char.code ch))) txt;
+             emitln (Printf.sprintf "static const unsigned char x_gconst_s_%d[%d] = { %s };" gi n (Buffer.contents bs))
+           end
+       | _ -> ())
+    prog.globals;
   emitln "";
   let global_index name =
     match Hashtbl.find_opt global_names name with
@@ -508,7 +803,7 @@ let emit_program (prog : Xir.program) : string =
          emitln (Printf.sprintf "static __attribute__((naked,noinline)) %s x_fn_%d(%s);"
                    (c_type_of_kind f.xret_kind) i params)
        else
-         emitln (Printf.sprintf "static __attribute__((noinline)) %s x_fn_%d(%s);"
+         emitln (Printf.sprintf "static %s x_fn_%d(%s);"
                    (c_type_of_kind f.xret_kind) i params))
     prog.functions;
   emitln "";
@@ -545,7 +840,7 @@ let emit_program (prog : Xir.program) : string =
     | Some n -> n
     | None -> failwith ("unknown function in codegen: " ^ name)
   in
-  let emit_instr buf kinds ~ret_kind ~has_frame ~field_slots ~dead_after instr =
+  let emit_instr buf kinds ~ret_kind ~has_frame ~field_slots ~dead_after ~str_alias ~list_slots instr =
     let b = buf in
     let p s = Buffer.add_string b s; Buffer.add_char b '\n' in
     let kd_of d = kind_at kinds d in
@@ -575,8 +870,11 @@ let emit_program (prog : Xir.program) : string =
           p "    x_frames = xfr.prev;";
           p "  }"
     in
+    let (_, xdefs) = instr_uses_defs instr in
+    let all_list_inv = list_invalidate_all list_slots in
+    List.iter (fun sl -> Hashtbl.remove str_alias sl) xdefs;
     (match instr with
-    | Label l -> p (Printf.sprintf "L%d: ;" l)
+    | Label l -> Hashtbl.clear str_alias; p (Printf.sprintf "L%d: ;" l)
     | ConstInt (d, n) ->
         if kd_of d = SKInt then p (Printf.sprintf "  ti[%d] = %s;" d (c_int64 n))
         else assign_value d SKInt (c_int64 n)
@@ -608,7 +906,10 @@ let emit_program (prog : Xir.program) : string =
     | ConstNone d -> assign_xval d "XV_NONE"
     | Move (d, s) ->
         let sk = kind_at kinds s in
-        assign_value d sk (storage_of sk s)
+        assign_value d sk (storage_of sk s);
+        (match Hashtbl.find_opt str_alias s with
+         | Some v -> Hashtbl.replace str_alias d v
+         | None -> Hashtbl.remove str_alias d)
     | Unary (d, op, a) ->
         let ka = kind_at kinds a in
         let kd = kd_of d in
@@ -639,7 +940,10 @@ let emit_program (prog : Xir.program) : string =
         let both_float = ka = SKFloat && kb = SKFloat in
         let is_cmp = List.mem op [ "=="; "!="; "<"; "<="; ">"; ">=" ] in
         let handled = ref false in
-        if both_int && kd = SKBool && is_cmp then begin
+        if op = "in" && ka = SKInt && kb = SKUnknown then begin
+          assign_value d SKBool (Printf.sprintf "x_in_op_i64_bool(ti[%d], t[%d])" a b2);
+          handled := true
+        end else if both_int && kd = SKBool && is_cmp then begin
           let cop =
             match op with
             | "==" -> "==" | "!=" -> "!=" | "<" -> "<" | "<=" -> "<="
@@ -690,6 +994,22 @@ let emit_program (prog : Xir.program) : string =
                p (Printf.sprintf "  { int64_t xb = ti[%d]; if (__builtin_expect(xb < 0 || xb >= 64, 0)) x_panic(\"shift amount must be between 0 and 63\"); ti[%d] = ti[%d] >> (unsigned)xb; }" b2 d a);
                handled := true
            | _ -> ())
+        end else if ka = SKChar && kb = SKChar && kd = SKBool && is_cmp then begin
+          let cop =
+            match op with
+            | "==" -> "==" | "!=" -> "!=" | "<" -> "<" | "<=" -> "<="
+            | ">" -> ">" | ">=" -> ">=" | _ -> assert false
+          in
+          p (Printf.sprintf "  tb[%d] = (tc[%d] %s tc[%d]);" d a cop b2);
+          handled := true
+        end else if ka = SKBool && kb = SKBool && kd = SKBool && is_cmp then begin
+          let cop =
+            match op with
+            | "==" -> "==" | "!=" -> "!=" | "<" -> "<" | "<=" -> "<="
+            | ">" -> ">" | ">=" -> ">=" | _ -> assert false
+          in
+          p (Printf.sprintf "  tb[%d] = (tb[%d] %s tb[%d]);" d a cop b2);
+          handled := true
         end else if ka = SKBool && kb = SKBool && kd = SKBool && (op = "and" || op = "or") then begin
           let cop = if op = "and" then "&&" else "||" in
           p (Printf.sprintf "  tb[%d] = tb[%d] %s tb[%d];" d a cop b2);
@@ -724,11 +1044,21 @@ let emit_program (prog : Xir.program) : string =
         let kd = kd_of d in
         (match tt, ka, kd with
          | TTFloat, SKFloat, SKFloat -> p (Printf.sprintf "  tf[%d] = tf[%d];" d s)
+         | TTFloat, SKInt, SKFloat -> p (Printf.sprintf "  tf[%d] = (double)ti[%d];" d s)
          | TTFloat, SKFloat, SKUnknown -> p (Printf.sprintf "  t[%d] = x_double(tf[%d]);" d s)
+         | TTFloat, SKInt, SKUnknown -> p (Printf.sprintf "  t[%d] = x_double((double)ti[%d]);" d s)
          | TTInteger, SKInt, SKInt -> p (Printf.sprintf "  ti[%d] = ti[%d];" d s)
          | TTInteger, SKInt, SKUnknown -> p (Printf.sprintf "  t[%d] = x_int(ti[%d]);" d s)
+         | TTInteger, SKChar, SKInt -> p (Printf.sprintf "  ti[%d] = (int64_t)tc[%d];" d s)
+         | TTInteger, SKChar, SKUnknown -> p (Printf.sprintf "  t[%d] = x_int((int64_t)tc[%d]);" d s)
+         | TTInteger, SKFloat, SKInt ->
+             p (Printf.sprintf "  { double xv = tf[%d]; if (__builtin_expect(!(xv >= -9223372036854775808.0 && xv < 9223372036854775808.0), 0)) x_panic(\"float cannot be converted to integer: out of range\"); ti[%d] = (int64_t)xv; }" s d)
+         | TTInteger, SKFloat, SKUnknown ->
+             p (Printf.sprintf "  { double xv = tf[%d]; if (__builtin_expect(!(xv >= -9223372036854775808.0 && xv < 9223372036854775808.0), 0)) x_panic(\"float cannot be converted to integer: out of range\"); t[%d] = x_int((int64_t)xv); }" s d)
          | TTCharacter, SKChar, SKChar -> p (Printf.sprintf "  tc[%d] = tc[%d];" d s)
          | TTCharacter, SKChar, SKUnknown -> p (Printf.sprintf "  t[%d] = x_char(tc[%d]);" d s)
+         | TTCharacter, SKInt, SKChar ->
+             p (Printf.sprintf "  { int64_t xv = ti[%d]; if (__builtin_expect(xv < 0 || xv > 0x10FFFF || (xv >= 0xD800 && xv <= 0xDFFF), 0)) x_panic(\"integer is not a valid character code\"); tc[%d] = (uint32_t)xv; }" s d)
          | _ ->
              emit_rooted [ slot_boxed kinds s ] (fun arr ->
                  assign_xval d (Printf.sprintf "x_convert(%s[0], %d, %d)" arr code tid)))
@@ -753,60 +1083,158 @@ let emit_program (prog : Xir.program) : string =
         emit_rooted (List.map (slot_boxed kinds) xs) (fun arr ->
             assign_xval d (Printf.sprintf "x_make_tuple(%d, %s)" (List.length xs) arr))
     | IndexGet (d, o, i) ->
-        emit_rooted [ slot_boxed kinds o; slot_boxed kinds i ] (fun arr ->
-            assign_xval d (Printf.sprintf "x_index_get(%s[0], %s[1])" arr arr))
+        if kind_at kinds i = SKInt && kind_at kinds o = SKUnknown then begin
+          if kd_of d = SKInt then
+            p (Printf.sprintf "  ti[%d] = x_index_get_i64_i64(t[%d], ti[%d]);" d o i)
+          else
+            assign_value d SKUnknown (Printf.sprintf "x_index_get_i64_key(t[%d], ti[%d])" o i)
+        end else
+          emit_rooted [ slot_boxed kinds o; slot_boxed kinds i ] (fun arr ->
+              assign_xval d (Printf.sprintf "x_index_get(%s[0], %s[1])" arr arr))
     | IndexSet (o, i, v) ->
-        emit_rooted [ slot_boxed kinds o; slot_boxed kinds i; slot_boxed kinds v ] (fun arr ->
-            p (Printf.sprintf "  x_index_set(%s[0], %s[1], %s[2]);" arr arr arr))
+        if kind_at kinds i = SKInt && kind_at kinds o = SKUnknown then begin
+          match kind_at kinds v with
+          | SKInt -> p (Printf.sprintf "  x_index_set_i64_i64(t[%d], ti[%d], ti[%d]);" o i v)
+          | SKUnknown -> p (Printf.sprintf "  x_index_set_i64_key(t[%d], ti[%d], t[%d]);" o i v)
+          | SKFloat -> p (Printf.sprintf "  x_index_set_i64_key(t[%d], ti[%d], x_double(tf[%d]));" o i v)
+          | SKChar -> p (Printf.sprintf "  x_index_set_i64_key(t[%d], ti[%d], x_char(tc[%d]));" o i v)
+          | SKBool -> p (Printf.sprintf "  x_index_set_i64_key(t[%d], ti[%d], x_bool(tb[%d]));" o i v)
+        end else
+          emit_rooted [ slot_boxed kinds o; slot_boxed kinds i; slot_boxed kinds v ] (fun arr ->
+              p (Printf.sprintf "  x_index_set(%s[0], %s[1], %s[2]);" arr arr arr))
     | TypedIndexGet (d, o, i) ->
         if kind_at kinds i = SKInt && kind_at kinds o = SKUnknown then begin
           let dk = kd_of d in
-          let expr =
-            match dk with
-            | SKInt -> Printf.sprintf "x_list_tget_int(t[%d], ti[%d])" o i
-            | SKFloat -> Printf.sprintf "x_list_tget_f64(t[%d], ti[%d])" o i
-            | SKChar -> Printf.sprintf "x_list_tget_char(t[%d], ti[%d])" o i
-            | SKBool -> Printf.sprintf "x_list_tget_bool(t[%d], ti[%d])" o i
-            | SKUnknown -> Printf.sprintf "x_list_get_i64(t[%d], ti[%d])" o i
-          in
-          assign_value d dk expr
-        end else
-          assign_xval d (Printf.sprintf "x_index_get(%s, %s)" (slot_boxed kinds o) (slot_boxed kinds i))
+          (match dk with
+           | SKInt | SKFloat | SKChar | SKBool ->
+               if List.mem o list_slots then begin
+                 let expected_kind, expr, slow_expr, store =
+                   match dk with
+                   | SKInt ->
+                       ("K_ILIST", Printf.sprintf "((int64_t *)xlc_data_%d)[(size_t)ti[%d]]" o i,
+                        Printf.sprintf "x_list_tget_int(t[%d], ti[%d])" o i, "ti")
+                   | SKFloat ->
+                       ("K_FLIST", Printf.sprintf "((double *)xlc_data_%d)[(size_t)ti[%d]]" o i,
+                        Printf.sprintf "x_list_tget_f64(t[%d], ti[%d])" o i, "tf")
+                   | SKChar ->
+                       ("K_CLIST", Printf.sprintf "((uint32_t *)xlc_data_%d)[(size_t)ti[%d]]" o i,
+                        Printf.sprintf "x_list_tget_char(t[%d], ti[%d])" o i, "tc")
+                   | _ ->
+                       ("K_BLIST", Printf.sprintf "(((uint8_t *)xlc_data_%d)[(size_t)ti[%d]] != 0)" o i,
+                        Printf.sprintf "x_list_tget_bool(t[%d], ti[%d])" o i, "tb")
+                 in
+                 p (Printf.sprintf "  { if (__builtin_expect(xlc_p_%d == NULL, 0)) { XVal xv_l = t[%d]; if (xv_is_ptr(xv_l)) { XObj *lo = (XObj *)x_ptr_value(xv_l); if (X_KIND(lo) == %s) { XList *ll = (XList *)lo; xlc_p_%d = ll; xlc_len_%d = ll->len; xlc_data_%d = (void *)ll->items; } } }" o o expected_kind o o o);
+                 p (Printf.sprintf "    if (__builtin_expect(xlc_p_%d != NULL && (uint64_t)ti[%d] < (uint64_t)xlc_len_%d, 1)) { %s[%d] = %s; } else { %s %s[%d] = %s; } }" o i o store d expr all_list_inv store d slow_expr)
+               end else begin
+                 let slow_expr =
+                   match dk with
+                   | SKInt -> Printf.sprintf "x_list_tget_int(t[%d], ti[%d])" o i
+                   | SKFloat -> Printf.sprintf "x_list_tget_f64(t[%d], ti[%d])" o i
+                   | SKChar -> Printf.sprintf "x_list_tget_char(t[%d], ti[%d])" o i
+                   | _ -> Printf.sprintf "x_list_tget_bool(t[%d], ti[%d])" o i
+                 in
+                 assign_value d dk slow_expr
+               end
+           | SKUnknown ->
+               let expr = Printf.sprintf "x_list_get_i64(t[%d], ti[%d])" o i in
+               assign_value d dk expr;
+               if all_list_inv <> "" then p ("  " ^ all_list_inv))
+        end else begin
+          assign_xval d (Printf.sprintf "x_index_get(%s, %s)" (slot_boxed kinds o) (slot_boxed kinds i));
+          if all_list_inv <> "" then p ("  " ^ all_list_inv)
+        end
     | TypedIndexSet (o, i, v) ->
         if kind_at kinds i = SKInt && kind_at kinds o = SKUnknown then begin
           match kind_at kinds v with
-          | SKInt -> p (Printf.sprintf "  x_list_tset_int(t[%d], ti[%d], ti[%d]);" o i v)
-          | SKFloat -> p (Printf.sprintf "  x_list_tset_f64(t[%d], ti[%d], tf[%d]);" o i v)
-          | SKChar -> p (Printf.sprintf "  x_list_tset_char(t[%d], ti[%d], tc[%d]);" o i v)
-          | SKBool -> p (Printf.sprintf "  x_list_tset_bool(t[%d], ti[%d], tb[%d]);" o i v)
+          | SKInt | SKFloat | SKChar | SKBool ->
+              if List.mem o list_slots then begin
+                let expected_kind, expr, slow_expr =
+                  match kind_at kinds v with
+                  | SKInt -> ("K_ILIST", Printf.sprintf "((int64_t *)xlc_data_%d)[(size_t)ti[%d]] = ti[%d]" o i v, Printf.sprintf "x_list_tset_int(t[%d], ti[%d], ti[%d])" o i v)
+                  | SKFloat -> ("K_FLIST", Printf.sprintf "((double *)xlc_data_%d)[(size_t)ti[%d]] = tf[%d]" o i v, Printf.sprintf "x_list_tset_f64(t[%d], ti[%d], tf[%d])" o i v)
+                  | SKChar -> ("K_CLIST", Printf.sprintf "((uint32_t *)xlc_data_%d)[(size_t)ti[%d]] = tc[%d]" o i v, Printf.sprintf "x_list_tset_char(t[%d], ti[%d], tc[%d])" o i v)
+                  | _ -> ("K_BLIST", Printf.sprintf "((uint8_t *)xlc_data_%d)[(size_t)ti[%d]] = (uint8_t)(tb[%d] ? 1 : 0)" o i v, Printf.sprintf "x_list_tset_bool(t[%d], ti[%d], tb[%d])" o i v)
+                in
+                p (Printf.sprintf "  { if (__builtin_expect(xlc_p_%d == NULL, 0)) { XVal xv_l = t[%d]; if (xv_is_ptr(xv_l)) { XObj *lo = (XObj *)x_ptr_value(xv_l); if (X_KIND(lo) == %s) { XList *ll = (XList *)lo; xlc_p_%d = ll; xlc_len_%d = ll->len; xlc_data_%d = (void *)ll->items; } } }" o o expected_kind o o o);
+                p (Printf.sprintf "    if (__builtin_expect(xlc_p_%d != NULL && (uint64_t)ti[%d] < (uint64_t)xlc_len_%d, 1)) { %s; } else { %s %s; } }" o i o expr all_list_inv slow_expr)
+              end else begin
+                (match kind_at kinds v with
+                 | SKInt -> p (Printf.sprintf "  x_list_tset_int(t[%d], ti[%d], ti[%d]);" o i v)
+                 | SKFloat -> p (Printf.sprintf "  x_list_tset_f64(t[%d], ti[%d], tf[%d]);" o i v)
+                 | SKChar -> p (Printf.sprintf "  x_list_tset_char(t[%d], ti[%d], tc[%d]);" o i v)
+                 | _ -> p (Printf.sprintf "  x_list_tset_bool(t[%d], ti[%d], tb[%d]);" o i v));
+                if all_list_inv <> "" then p ("  " ^ all_list_inv)
+              end
           | SKUnknown ->
-              p (Printf.sprintf "  x_list_set_i64(t[%d], ti[%d], %s);" o i (slot_boxed kinds v))
-        end else
-          p (Printf.sprintf "  x_index_set(%s, %s, %s);" (slot_boxed kinds o) (slot_boxed kinds i) (slot_boxed kinds v))
+              p (Printf.sprintf "  x_list_set_i64(t[%d], ti[%d], %s);" o i (slot_boxed kinds v));
+              if all_list_inv <> "" then p ("  " ^ all_list_inv)
+        end else begin
+          p (Printf.sprintf "  x_index_set(%s, %s, %s);" (slot_boxed kinds o) (slot_boxed kinds i) (slot_boxed kinds v));
+          if all_list_inv <> "" then p ("  " ^ all_list_inv)
+        end
     | TypedStringGet (d, o, i) ->
-        if kind_at kinds i = SKInt && kind_at kinds o = SKUnknown then
-          assign_xval d (Printf.sprintf "x_string_get_i64(t[%d], ti[%d])" o i)
-        else
-          assign_xval d (Printf.sprintf "x_index_get(%s, %s)" (slot_boxed kinds o) (slot_boxed kinds i))
+        (match Hashtbl.find_opt str_alias o with
+         | Some (gi, txt) when kind_at kinds i = SKInt && kd_of d = SKChar ->
+             let n = String.length txt in
+             p (Printf.sprintf "  { int64_t xsi_%d = ti[%d]; if (__builtin_expect((uint64_t)xsi_%d < %dULL, 1)) tc[%d] = (uint32_t)x_gconst_s_%d[xsi_%d]; else x_panic(\"string index is out of range\"); }" d i d n d gi d)
+         | Some (gi, txt) when kind_at kinds i = SKInt && kd_of d = SKUnknown ->
+             let n = String.length txt in
+             p (Printf.sprintf "  { int64_t xsi_%d = ti[%d]; if (__builtin_expect((uint64_t)xsi_%d < %dULL, 1)) t[%d] = x_char((uint32_t)x_gconst_s_%d[xsi_%d]); else x_panic(\"string index is out of range\"); }" d i d n d gi d)
+         | _ ->
+             if kind_at kinds i = SKInt && kind_at kinds o = SKUnknown && (kd_of d = SKChar || kd_of d = SKUnknown) then begin
+               let fast_store =
+                 if kd_of d = SKChar then Printf.sprintf "tc[%d] = (uint32_t)(uint8_t)xstrd_%d[ti[%d]];" d o i
+                 else Printf.sprintf "t[%d] = x_char((uint32_t)(uint8_t)xstrd_%d[ti[%d]]);" d o i
+               in
+               let slow_store =
+                 if kd_of d = SKChar then Printf.sprintf "tc[%d] = x_string_get_char_i64(xv_s, ti[%d]);" d i
+                 else Printf.sprintf "t[%d] = x_string_get_i64(xv_s, ti[%d]);" d i
+               in
+               p (Printf.sprintf "  { XVal xv_s = t[%d];" o);
+               p (Printf.sprintf "    if (__builtin_expect(xv_s != xstrv_%d, 0)) { xstrv_%d = xv_s; xstrd_%d = NULL; xstrl_%d = 0; if (xv_is_ptr(xv_s)) { XObj *so = (XObj *)x_ptr_value(xv_s); if (X_KIND(so) == K_STRING) { XStr *ss = (XStr *)so; if (ss->ascii) { xstrd_%d = ss->data; xstrl_%d = ss->len; } } } }" o o o o o o);
+               p (Printf.sprintf "    if (__builtin_expect(xstrd_%d != NULL && (uint64_t)ti[%d] < (uint64_t)xstrl_%d, 1)) { %s } else { %s } }" o i o fast_store slow_store)
+             end else if kind_at kinds i = SKInt && kind_at kinds o = SKUnknown then begin
+               if kd_of d = SKChar then
+                 p (Printf.sprintf "  tc[%d] = x_string_get_char_i64(t[%d], ti[%d]);" d o i)
+               else
+                 assign_xval d (Printf.sprintf "x_string_get_i64(t[%d], ti[%d])" o i)
+             end else
+               assign_xval d (Printf.sprintf "x_index_get(%s, %s)" (slot_boxed kinds o) (slot_boxed kinds i)))
     | TypedListLength (d, o) ->
         assign_value d SKInt (Printf.sprintf "x_list_length_i64(%s)" (slot_boxed kinds o))
     | TypedBuilderClear (d, o) ->
-        p (Printf.sprintf "  x_builder_clear_fast(%s);" (slot_boxed kinds o));
-        assign_xval d "XV_UNIT"
+        if kind_at kinds o = SKUnknown then begin
+          p (Printf.sprintf "  { XVal xv_b = t[%d]; if (__builtin_expect(xv_b != xbuildv_%d, 0)) { xbuildv_%d = xv_b; xbuildp_%d = NULL; if (xv_is_ptr(xv_b)) { XObj *bo = (XObj *)x_ptr_value(xv_b); if (X_KIND(bo) == K_BUILDER) xbuildp_%d = (XBuilder *)bo; } }" o o o o o);
+          p (Printf.sprintf "    if (__builtin_expect(xbuildp_%d != NULL, 1)) { xbuildp_%d->len = 0; if (xbuildp_%d->data) xbuildp_%d->data[0] = '\\0'; } else { x_builder_clear_fast(xv_b); } }" o o o o)
+        end else
+          p (Printf.sprintf "  x_builder_clear_fast(%s);" (slot_boxed kinds o));
+        if not (List.mem d dead_after) then assign_xval d "XV_UNIT"
     | TypedBuilderAppendChar (d, o, v) ->
         let obj = slot_boxed kinds o in
         (match kind_at kinds v with
+         | SKChar when kind_at kinds o = SKUnknown ->
+             p (Printf.sprintf "  { XVal xv_b = t[%d]; if (__builtin_expect(xv_b != xbuildv_%d, 0)) { xbuildv_%d = xv_b; xbuildp_%d = NULL; if (xv_is_ptr(xv_b)) { XObj *bo = (XObj *)x_ptr_value(xv_b); if (X_KIND(bo) == K_BUILDER) xbuildp_%d = (XBuilder *)bo; } }" o o o o o);
+             p (Printf.sprintf "    if (__builtin_expect(xbuildp_%d != NULL, 1)) { x_builder_append_code(xbuildp_%d, tc[%d]); } else { x_builder_append_char_slow(xv_b, tc[%d]); } }" o o v v);
+             if not (List.mem d dead_after) then assign_xval d "XV_UNIT"
          | SKChar ->
              p (Printf.sprintf "  x_builder_append_char_fast(%s, tc[%d]);" obj v);
-             assign_xval d "XV_UNIT"
+             if not (List.mem d dead_after) then assign_xval d "XV_UNIT"
+         | SKInt when kind_at kinds o = SKUnknown ->
+             p (Printf.sprintf "  { XVal xv_b = t[%d]; if (__builtin_expect(xv_b != xbuildv_%d, 0)) { xbuildv_%d = xv_b; xbuildp_%d = NULL; if (xv_is_ptr(xv_b)) { XObj *bo = (XObj *)x_ptr_value(xv_b); if (X_KIND(bo) == K_BUILDER) xbuildp_%d = (XBuilder *)bo; } }" o o o o o);
+             p (Printf.sprintf "    if (__builtin_expect(xbuildp_%d != NULL && (uint64_t)ti[%d] < 128ULL, 1)) { x_builder_append_code(xbuildp_%d, (uint32_t)ti[%d]); } else { x_builder_append_int_fast(xv_b, ti[%d]); } }" o v o v v);
+             if not (List.mem d dead_after) then assign_xval d "XV_UNIT"
          | SKInt ->
              p (Printf.sprintf "  x_builder_append_int_fast(%s, ti[%d]);" obj v);
-             assign_xval d "XV_UNIT"
+             if not (List.mem d dead_after) then assign_xval d "XV_UNIT"
          | _ ->
              emit_rooted [ slot_boxed kinds v ] (fun arr ->
                  assign_xval d (Printf.sprintf "x_method_call_id(%s, 8, 1, %s)" obj arr)))
     | TypedBuilderToString (d, o) ->
-        assign_xval d (Printf.sprintf "x_builder_to_string_fast(%s)" (slot_boxed kinds o))
+        if kind_at kinds o = SKUnknown && kd_of d = SKUnknown then begin
+          p (Printf.sprintf "  { XVal xv_b = t[%d]; if (__builtin_expect(xv_b != xbuildv_%d, 0)) { xbuildv_%d = xv_b; xbuildp_%d = NULL; if (xv_is_ptr(xv_b)) { XObj *bo = (XObj *)x_ptr_value(xv_b); if (X_KIND(bo) == K_BUILDER) xbuildp_%d = (XBuilder *)bo; } }" o o o o o);
+          p (Printf.sprintf "    if (__builtin_expect(xbuildp_%d != NULL, 1)) { t[%d] = x_make_string(xbuildp_%d->data ? xbuildp_%d->data : \"\", xbuildp_%d->len); } else { t[%d] = x_builder_to_string_fast(xv_b); } }" o d o o o d)
+        end else
+          assign_xval d (Printf.sprintf "x_builder_to_string_fast(%s)" (slot_boxed kinds o))
     | SliceGet (d, o, start, stop) ->
         let parts = ref [ slot_boxed kinds o ] in
         let next_index () = List.length !parts in
@@ -985,12 +1413,21 @@ let emit_program (prog : Xir.program) : string =
     | GetGlobal (d, name) ->
         let gi = global_index name in
         let gk = global_kinds.(gi) in
-        (match gk with
-         | SKInt -> assign_value d SKInt (Printf.sprintf "x_user_gint[%d]" gi)
-         | SKFloat -> assign_value d SKFloat (Printf.sprintf "x_user_gfloat[%d]" gi)
-         | SKBool -> assign_value d SKBool (Printf.sprintf "x_user_gbool[%d]" gi)
-         | SKChar -> assign_value d SKChar (Printf.sprintf "x_user_gchar[%d]" gi)
-         | SKUnknown -> assign_xval d (c_name_of_global name))
+        (match Hashtbl.find_opt const_string_globals name with
+         | Some v -> Hashtbl.replace str_alias d v
+         | None -> Hashtbl.remove str_alias d);
+        (match Hashtbl.find_opt const_globals gi with
+         | Some (CSInt _) -> assign_value d SKInt (Printf.sprintf "x_gconst_i_%d" gi)
+         | Some (CSFlt _) -> assign_value d SKFloat (Printf.sprintf "x_double_value(x_gconst_f_%d)" gi)
+         | Some (CSBool _) -> assign_value d SKBool (Printf.sprintf "x_gconst_b_%d" gi)
+         | Some (CSChar _) -> assign_value d SKChar (Printf.sprintf "x_gconst_c_%d" gi)
+         | _ ->
+             (match gk with
+              | SKInt -> assign_value d SKInt (Printf.sprintf "x_user_gint[%d]" gi)
+              | SKFloat -> assign_value d SKFloat (Printf.sprintf "x_user_gfloat[%d]" gi)
+              | SKBool -> assign_value d SKBool (Printf.sprintf "x_user_gbool[%d]" gi)
+              | SKChar -> assign_value d SKChar (Printf.sprintf "x_user_gchar[%d]" gi)
+              | SKUnknown -> assign_xval d (c_name_of_global name)))
     | SetGlobal (name, s) ->
         let gi = global_index name in
         let gk = global_kinds.(gi) in
@@ -1093,7 +1530,8 @@ let emit_program (prog : Xir.program) : string =
     | GetThrown d ->
         assign_xval d "x_get_throw()"
     | JumpIfThrow l ->
-        p (Printf.sprintf "  if (x_has_throw()) goto L%d;" l)
+        if program_may_throw then
+          p (Printf.sprintf "  if (x_has_throw()) goto L%d;" l)
     | Throw s ->
         let restore = if has_frame then "x_frames = fr.prev; " else "" in
         let zero =
@@ -1127,6 +1565,11 @@ let emit_program (prog : Xir.program) : string =
            | Some _ -> p (Printf.sprintf "  xrc_%d = NULL;" s)
            | None -> ())
         (snd (instr_uses_defs instr));
+    if list_slots <> [] then begin
+      let inv_defs = list_invalidate_defs list_slots xdefs in
+      if inv_defs <> "" then p ("  " ^ inv_defs);
+      if instr_invalidates_list_caches instr then p ("  " ^ list_invalidate_all list_slots)
+    end;
     List.iter
       (fun s -> p (Printf.sprintf "  t[%d] = 0;" s))
       dead_after
@@ -1136,8 +1579,11 @@ let emit_program (prog : Xir.program) : string =
   emitln (Printf.sprintf "  XVal t[%d] = {0};" (max 1 prog.init_slots));
   emitln (Printf.sprintf "  XFrame fr; fr.slots = t; fr.n = %d; fr.prev = x_frames; x_frames = &fr;" (max 1 prog.init_slots));
   let init_kinds = Array.make (max 1 prog.init_slots) SKUnknown in
+  emit_cache_decls init_kinds prog.init_body;
   let init_field_slots : (int, int option) Hashtbl.t = Hashtbl.create 1 in
-  List.iter (emit_instr out init_kinds ~ret_kind:SKUnknown ~has_frame:true ~field_slots:init_field_slots ~dead_after:[]) prog.init_body;
+  let init_str_alias = Hashtbl.create 1 in
+  let init_list_slots = list_cache_slots_for init_kinds prog.init_body in
+  List.iter (emit_instr out init_kinds ~ret_kind:SKUnknown ~has_frame:true ~field_slots:init_field_slots ~dead_after:[] ~str_alias:init_str_alias ~list_slots:init_list_slots) prog.init_body;
   emitln "  x_frames = fr.prev;";
   emitln "}";
   emitln "";
@@ -1172,7 +1618,7 @@ let emit_program (prog : Xir.program) : string =
          let n = max 1 f.xnslots in
          let has_boxed = Array.exists (fun k -> k = SKUnknown) f.xslot_kinds in
          let params = params in
-         emitln (Printf.sprintf "static __attribute__((noinline)) %s x_fn_%d(%s) {"
+         emitln (Printf.sprintf "static %s x_fn_%d(%s) {"
                    (c_type_of_kind f.xret_kind) i params);
          emitln (Printf.sprintf "  int64_t ti[%d]; double tf[%d]; bool tb[%d]; uint32_t tc[%d];" n n n n);
          if has_boxed then begin
@@ -1186,6 +1632,7 @@ let emit_program (prog : Xir.program) : string =
               | Some _ -> emitln (Printf.sprintf "  XObj *xrc_%d = NULL;" slot)
               | None -> ())
            field_slots;
+         emit_cache_decls f.xslot_kinds f.xbody;
          List.iteri
            (fun j slot ->
               let k = kind_at f.xslot_kinds slot in
@@ -1193,10 +1640,12 @@ let emit_program (prog : Xir.program) : string =
            f.xparams;
          (* cached record pointers are validated lazily on field access *)
          let dead_after = compute_dead_after f in
+         let f_str_alias = Hashtbl.create 7 in
+         let f_list_slots = list_cache_slots_for f.xslot_kinds f.xbody in
          List.iteri
            (fun idx instr ->
               let da = if idx < Array.length dead_after then dead_after.(idx) else [] in
-              emit_instr out f.xslot_kinds ~ret_kind:f.xret_kind ~has_frame:has_boxed ~field_slots ~dead_after:da instr)
+              emit_instr out f.xslot_kinds ~ret_kind:f.xret_kind ~has_frame:has_boxed ~field_slots ~dead_after:da ~str_alias:f_str_alias ~list_slots:f_list_slots instr)
            f.xbody;
          if has_boxed then emitln "  x_frames = fr.prev;";
          emitln "  x_panic(\"function reached its end without returning a value\");";
@@ -1245,7 +1694,8 @@ let emit_program (prog : Xir.program) : string =
   emitln (Printf.sprintf "  x_register_globals(x_user_globals, %d);" nglobals);
   emitln "  x_init_program();";
   emitln (Printf.sprintf "  (void)%s();" main_cname);
-  emitln "  if (x_has_throw()) x_unhandled_throw();";
+  if program_may_throw then
+    emitln "  if (x_has_throw()) x_unhandled_throw();";
   emitln "  fflush(stdout);";
   emitln "  x_rt_stop_main();";
   emitln "  return 0;";

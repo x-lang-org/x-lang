@@ -72,10 +72,10 @@ function context_todo() -> Context {
     return context_root()
 }
 
-function context_child(parent: Context) -> Context {
+function context_child(mutable parent: Context) -> Context {
     let mutable values: [(string, ContextValue)] = []
     let mutable callbacks: [function() -> unit] = []
-    return Context(
+    let mutable child = Context(
         name: "",
         parent: Option.some(value: parent),
         cancelled: false,
@@ -84,14 +84,37 @@ function context_child(parent: Context) -> Context {
         values: values,
         detached: false,
         callbacks: callbacks)
+    // Propagate parent cancellation/deadline to this child and fire its
+    // AfterFunc callbacks when the parent is cancelled.
+    when context_cause(parent) is {
+        Option.some(value: parent_cause) => {
+            context_cancel_cause(child, parent_cause)
+        }
+        Option.none => {
+            parent.callbacks.push(function () -> unit {
+                when context_cause(parent) is {
+                    Option.some(value: parent_cause) => {
+                        context_cancel_cause(child, parent_cause)
+                    }
+                    Option.none => { }
+                }
+            })
+        }
+    }
+    return child
 }
 
 function context_with_cancel(parent: Context) -> Context {
     return context_child(parent)
 }
 
-function context_with_cancel_cause(parent: Context) -> Context {
-    return context_child(parent)
+function context_with_cancel_cause(parent: Context, cause: Option<Error> = Option.none) -> Context {
+    let mutable mut_child = context_child(parent)
+    when cause is {
+        Option.some(value: error_value) => { mut_child.cause = Option.some(value: error_value) }
+        Option.none => { }
+    }
+    return mut_child
 }
 
 function context_run_callbacks(ctx: Context) {
@@ -125,8 +148,13 @@ function context_with_deadline(parent: Context, deadline: Instant) -> Context {
     return child
 }
 
-function context_with_deadline_cause(parent: Context, deadline: Instant) -> Context {
-    return context_with_deadline(parent, deadline)
+function context_with_deadline_cause(parent: Context, deadline: Instant, cause: Option<Error> = Option.none) -> Context {
+    let mutable mut_child = context_with_deadline(parent, deadline)
+    when cause is {
+        Option.some(value: error_value) => { mut_child.cause = Option.some(value: error_value) }
+        Option.none => { }
+    }
+    return mut_child
 }
 
 function context_with_timeout(parent: Context, timeout: Duration) -> Context {
@@ -134,8 +162,13 @@ function context_with_timeout(parent: Context, timeout: Duration) -> Context {
     return context_with_deadline(parent, deadline)
 }
 
-function context_with_timeout_cause(parent: Context, timeout: Duration) -> Context {
-    return context_with_timeout(parent, timeout)
+function context_with_timeout_cause(parent: Context, timeout: Duration, cause: Option<Error> = Option.none) -> Context {
+    let mutable mut_child = context_with_timeout(parent, timeout)
+    when cause is {
+        Option.some(value: error_value) => { mut_child.cause = Option.some(value: error_value) }
+        Option.none => { }
+    }
+    return mut_child
 }
 
 function context_without_cancel(parent: Context) -> Context {
@@ -231,7 +264,10 @@ function context_cause(ctx: Context) -> Option<Error> {
         return ctx.cause
     }
     if context_deadline_passed(ctx) then {
-        return Option.some(value: context_deadline_exceeded_error())
+        when ctx.cause is {
+            Option.some(value: error_value) => { return Option.some(value: error_value) }
+            Option.none => { return Option.some(value: context_deadline_exceeded_error()) }
+        }
     }
     if ctx.detached then {
         return Option.none

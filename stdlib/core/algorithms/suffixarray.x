@@ -21,8 +21,8 @@ function suffixarray_compare_suffix(data: Bytes, a: integer, b: integer) -> inte
     let mutable i = a
     let mutable j = b
     while i < total and j < total {
-        let x = _runtime_bytes_get(data, i) & 255
-        let y = _runtime_bytes_get(data, j) & 255
+        let x = bytes.at(data, i) & 255
+        let y = bytes.at(data, j) & 255
         if x < y then { return -1 }
         if x > y then { return 1 }
         i += 1
@@ -96,8 +96,8 @@ function suffixarray_compare_pattern(data: Bytes, pos: integer, pattern: Bytes) 
     let mutable i = 0
     while i < plen {
         if pos + i >= total then { return -1 }
-        let x = _runtime_bytes_get(data, pos + i) & 255
-        let y = _runtime_bytes_get(pattern, i) & 255
+        let x = bytes.at(data, pos + i) & 255
+        let y = bytes.at(pattern, i) & 255
         if x < y then { return -1 }
         if x > y then { return 1 }
         i += 1
@@ -127,25 +127,62 @@ function suffixarray_lookup(index: SuffixIndex, pattern: Bytes, n: integer = -1)
     return out
 }
 
+// Matches the parsed pattern (atoms/stars) against data starting at start and
+// returns the exclusive end offset of the match, or -1.  Greedy '*' quantifiers
+// backtrack to find a complete match.
+function suffixarray_match_at(data: Bytes, start: integer, atoms: [integer], stars: [boolean], index: integer) -> integer {
+    let total = bytes.length(data)
+    if index >= atoms.length() then { return start }
+    let atom = atoms[index]
+    if stars[index] then {
+        let mutable end = start
+        while end < total and (atom < 0 or (bytes.at(data, end) & 255) == atom) {
+            end += 1
+        }
+        while end >= start {
+            let matched = suffixarray_match_at(data, end, atoms, stars, index + 1)
+            if matched >= 0 then { return matched }
+            end -= 1
+        }
+        return -1
+    }
+    if start >= total then { return -1 }
+    if atom >= 0 and (bytes.at(data, start) & 255) != atom then { return -1 }
+    return suffixarray_match_at(data, start + 1, atoms, stars, index + 1)
+}
+
 function suffixarray_find_all_index(index: SuffixIndex, pattern: Bytes) -> [integer] {
-    // Find all (non-overlapping-agnostic) occurrences of a literal pattern;
-    // returns [start, end, start, end, ...] like Go's FindAllIndex.
+    // Regular-expression search for the documented subset (literals, '.'
+    // wildcard and '*' quantifier); returns [start, end, ...] like Go's
+    // FindAllIndex.  Overlapping matches are reported (existing behavior).
     let data = index.data
     let total = bytes.length(data)
     let plen = bytes.length(pattern)
     let mutable out: [integer] = []
     if plen == 0 then { return out }
-    let mutable i = 0
-    while i + plen <= total {
-        let mutable match = true
-        let mutable k = 0
-        while k < plen and match {
-            if (_runtime_bytes_get(data, i + k) & 255) != (_runtime_bytes_get(pattern, k) & 255) then { match = false }
-            k += 1
+    let mutable atoms: [integer] = []
+    let mutable stars: [boolean] = []
+    let mutable p = 0
+    while p < plen {
+        let byte_value = bytes.at(pattern, p) & 255
+        if byte_value == 42 and atoms.length() > 0 then {
+            stars[stars.length() - 1] = true
+        } else if byte_value == 46 then {
+            atoms.push(-1)
+            stars.push(false)
+        } else {
+            atoms.push(byte_value)
+            stars.push(false)
         }
-        if match then {
+        p += 1
+    }
+    if atoms.length() == 0 then { return out }
+    let mutable i = 0
+    while i < total {
+        let end = suffixarray_match_at(data, i, atoms, stars, 0)
+        if end > i then {
             out.push(i)
-            out.push(i + plen)
+            out.push(end)
         }
         i += 1
     }
@@ -182,14 +219,14 @@ function suffixarray_read(data: Bytes) -> Result<SuffixIndex, Error> {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "suffixarray: truncated index"))
     }
     let mutable pos = 0
-    let n = (_runtime_bytes_get(data, 0) & 255) | ((_runtime_bytes_get(data, 1) & 255) << 8) | ((_runtime_bytes_get(data, 2) & 255) << 16) | ((_runtime_bytes_get(data, 3) & 255) << 24)
+    let n = (bytes.at(data, 0) & 255) | ((bytes.at(data, 1) & 255) << 8) | ((bytes.at(data, 2) & 255) << 16) | ((bytes.at(data, 3) & 255) << 24)
     pos = 4
     if pos + n + 4 > bytes.length(data) then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "suffixarray: truncated data"))
     }
     let payload = bytes.slice(data, pos, pos + n)
     pos += n
-    let s = (_runtime_bytes_get(data, pos) & 255) | ((_runtime_bytes_get(data, pos + 1) & 255) << 8) | ((_runtime_bytes_get(data, pos + 2) & 255) << 16) | ((_runtime_bytes_get(data, pos + 3) & 255) << 24)
+    let s = (bytes.at(data, pos) & 255) | ((bytes.at(data, pos + 1) & 255) << 8) | ((bytes.at(data, pos + 2) & 255) << 16) | ((bytes.at(data, pos + 3) & 255) << 24)
     pos += 4
     if pos + s * 4 > bytes.length(data) then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "suffixarray: truncated suffixes"))
@@ -198,7 +235,7 @@ function suffixarray_read(data: Bytes) -> Result<SuffixIndex, Error> {
     let mutable i = 0
     while i < s {
         let b = pos + i * 4
-        let v = (_runtime_bytes_get(data, b) & 255) | ((_runtime_bytes_get(data, b + 1) & 255) << 8) | ((_runtime_bytes_get(data, b + 2) & 255) << 16) | ((_runtime_bytes_get(data, b + 3) & 255) << 24)
+        let v = (bytes.at(data, b) & 255) | ((bytes.at(data, b + 1) & 255) << 8) | ((bytes.at(data, b + 2) & 255) << 16) | ((bytes.at(data, b + 3) & 255) << 24)
         suffixes.push(v)
         i += 1
     }

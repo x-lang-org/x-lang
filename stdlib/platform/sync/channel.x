@@ -13,6 +13,7 @@
 module channel
 
 import errors
+import thread
 
 choice ChannelReceive<T> {
     channel_message(value: T),
@@ -90,7 +91,7 @@ function channel_try_send<T>(mutable channel: Channel<T>, value: T) -> Result<un
 
 function channel_send<T>(mutable channel: Channel<T>, value: T) -> Result<unit, Error> {
     while not channel.closed and channel_length(channel) >= channel.capacity {
-        _runtime_thread_yield()
+        thread.yield()
     }
     return channel_try_send(channel, value)
 }
@@ -110,7 +111,7 @@ function channel_try_receive<T>(mutable channel: Channel<T>) -> ChannelReceive<T
 
 function channel_receive<T>(mutable channel: Channel<T>) -> ChannelReceive<T> {
     while not channel.closed and channel_length(channel) == 0 {
-        _runtime_thread_yield()
+        thread.yield()
     }
     return channel_try_receive(channel)
 }

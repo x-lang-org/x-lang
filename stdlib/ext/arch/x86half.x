@@ -25,6 +25,9 @@ import limits
 import math
 import sync
 import threadx
+import bytes
+import errors
+import winffi
 
 alias X86Half128 = [integer]
 alias X86Half256 = [integer]
@@ -3002,7 +3005,7 @@ function x86half_fence() {
     let r = threadx.fence(MemoryOrder.sequential)
     when r is {
         Result.ok(value: _) => { }
-        Result.error(problem: _) => { _runtime_fail("x86half: fence failed") }
+        Result.error(problem: _) => { errors.panic("x86half: fence failed") }
     }
 }
 
@@ -3266,7 +3269,7 @@ function x86half_lock_release(atom: SyncAtomicInteger) {
     let r = sync.atomic_integer_store(atom, 0)
     when r is {
         Result.ok(value: _) => { }
-        Result.error(problem: _) => { _runtime_fail("x86half: lock release failed") }
+        Result.error(problem: _) => { errors.panic("x86half: lock release failed") }
     }
 }
 
@@ -3684,36 +3687,36 @@ function x86half_hw_amx_ok() -> boolean {
 // the real instruction execute on the same bytes while preserving the public
 // list-based memory representation.
 function x86half_native_alloc(size: integer, align: integer) -> (integer, integer) {
-    let raw = _runtime_mem_alloc(size + align + 8)
+    let raw = winffi.mem_alloc(size + align + 8)
     let pad = (align - (raw % align)) % align
     return (raw, raw + pad)
 }
 
 function x86half_native_free(raw: integer) {
-    _runtime_mem_free(raw)
+    winffi.mem_free(raw)
 }
 
 function x86half_native_write(mem: [integer], offset: integer, base: integer, nbytes: integer) {
-    let bs = _runtime_bytes_new(nbytes)
+    let bs = bytes.new(nbytes)
     let mutable i = 0
     while i < nbytes {
         let mutable b = 0
         let pos = offset + i
         if pos >= 0 and pos < mem.length() then { b = mem[pos] & 255 }
-        _runtime_bytes_append_byte(bs, b)
+        bytes.append(bs, b)
         i += 1
     }
-    _runtime_mem_write(base, bs)
+    winffi.mem_write(base, bs)
 }
 
 function x86half_native_read(mutable mem: [integer], offset: integer, base: integer, nbytes: integer) {
-    let data = _runtime_mem_read(base, nbytes)
+    let data = winffi.mem_read(base, nbytes)
     while mem.length() < offset + nbytes {
         mem.push(0)
     }
     let mutable i = 0
     while i < nbytes {
-        mem[offset + i] = _runtime_bytes_get(data, i) & 255
+        mem[offset + i] = bytes.at(data, i) & 255
         i += 1
     }
 }

@@ -249,3 +249,27 @@ function errors_result_ok<T, E>(result: Result<T, E>) -> Option<T> {
         }
     }
 }
+
+// ---------------------------------------------------------------- panic sink
+//
+// Single pure-X panic entry point for the standard library.  Programming
+// errors (broken invariants, out-of-range indices, negative counts) call
+// errors.panic(message).  It writes the same "X runtime error: <message>"
+// line the C runtime's fail primitive produced to stderr and exits with
+// status 1, after flushing stdout so output already written appears first.
+//
+// The sink is expressed in X using the byte/stream builtins the language
+// already exposes (_runtime_bytes_from_string, _runtime_io_write/flush on the
+// standard handle numbers 1/2/3 and exit_program); the C runtime's
+// _runtime_fail is no longer referenced by the standard library.  errors is a
+// leaf module, so this file cannot import bytes or io; the sink therefore
+// uses those builtins directly instead of the higher-level modules.
+
+function errors_panic(message: string) {
+    let (flush_status, flush_payload) = _runtime_io_flush(2)
+    let text = "X runtime error: " + message + "\n"
+    let data = _runtime_bytes_from_string(text)
+    let (write_status, write_payload) = _runtime_io_write(3, data)
+    let (flush_err_status, flush_err_payload) = _runtime_io_flush(3)
+    exit_program(1)
+}

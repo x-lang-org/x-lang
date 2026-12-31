@@ -12,6 +12,7 @@
 module csetjmp
 
 import errors
+import thread
 
 alias JmpBufAlias = JmpBuf
 
@@ -44,7 +45,7 @@ function csetjmp_next_id() -> integer {
 function csetjmp_setjmp(mutable buf: JmpBuf, body: function() -> unit) -> integer {
     let id = csetjmp_next_id()
     buf.id = id
-    buf.thread_id = _runtime_thread_current_id()
+    buf.thread_id = thread.current_id()
     buf.active = true
     try {
         body()
@@ -73,7 +74,7 @@ function csetjmp_setjmp(mutable buf: JmpBuf, body: function() -> unit) -> intege
 // longjmp: launches the non-local jump to buf's active setjmp frame.
 function csetjmp_longjmp(buf: JmpBuf, value: integer) {
     if not buf.active then {
-        _runtime_fail("csetjmp.longjmp: jump buffer is not active")
+        errors.panic("csetjmp.longjmp: jump buffer is not active")
     }
     throw JmpSignal.jmp_long(value: value, target: buf.id, thread_id: buf.thread_id)
 }

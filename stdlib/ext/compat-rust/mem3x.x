@@ -44,13 +44,25 @@ record DynMetadata {
 }
 
 function mem3x_size_of<T>() -> integer { return 8 }
-function mem3x_size_of_val<T>(value: T) -> integer { return 8 }
-function mem3x_size_of_val_raw<T>(value: T) -> integer { return 8 }
+function mem3x_size_of_val<T>(value: T) -> integer {
+    if value is boolean then { return 1 }
+    if value is character then { return 4 }
+    return 8
+}
+function mem3x_size_of_val_raw<T>(value: T) -> integer { return mem3x_size_of_val(value) }
 function mem3x_align_of<T>() -> integer { return 8 }
-function mem3x_align_of_val<T>(value: T) -> integer { return 8 }
-function mem3x_align_of_val_raw<T>(value: T) -> integer { return 8 }
-function mem3x_min_align_of<T>() -> integer { return 8 }
-function mem3x_min_align_of_val<T>(value: T) -> integer { return 8 }
+function mem3x_align_of_val<T>(value: T) -> integer {
+    if value is boolean then { return 1 }
+    if value is character then { return 4 }
+    return 8
+}
+function mem3x_align_of_val_raw<T>(value: T) -> integer { return mem3x_align_of_val(value) }
+function mem3x_min_align_of<T>() -> integer { return 1 }
+function mem3x_min_align_of_val<T>(value: T) -> integer {
+    if value is boolean then { return 1 }
+    if value is character then { return 4 }
+    return 8
+}
 
 function mem3x_forget_unsized<T>(value: T) {
     // X values are GC-managed and have no destructors to suppress; forward to

@@ -30,11 +30,11 @@ function hex_digit_value(ch: character) -> integer {
 }
 
 function hex_encode(data: Bytes, uppercase: boolean = false) -> string {
-    let count = _runtime_bytes_length(data)
+    let count = bytes.length(data)
     let mutable out = new_string_builder()
     let mutable index = 0
     while index < count {
-        let value = _runtime_bytes_get(data, index)
+        let value = bytes.at(data, index)
         out.append_char(hex_digit_code(value >> 4, uppercase) as character)
         out.append_char(hex_digit_code(value & 15, uppercase) as character)
         index += 1
@@ -73,7 +73,7 @@ function hex_decode(text: string) -> Result<Bytes, Error> {
 // Returns the number of hexadecimal characters used to encode count bytes.
 function hex_encoded_length(count: integer) -> integer {
     if count < 0 then {
-        _runtime_fail("hex.encoded_length: count must not be negative")
+        errors.panic("hex.encoded_length: count must not be negative")
     }
     return count * 2
 }
@@ -81,7 +81,7 @@ function hex_encoded_length(count: integer) -> integer {
 // Returns the number of bytes represented by count hexadecimal digits.
 function hex_decoded_length(count: integer) -> integer {
     if count < 0 then {
-        _runtime_fail("hex.decoded_length: count must not be negative")
+        errors.panic("hex.decoded_length: count must not be negative")
     }
     return count / 2
 }
@@ -90,7 +90,7 @@ function hex_decoded_length(count: integer) -> integer {
 function hex_append_encode(out: Bytes, data: Bytes) -> Bytes {
     let mutable index = 0
     while index < bytes.length(data) {
-        let value = _runtime_bytes_get(data, index)
+        let value = bytes.at(data, index)
         bytes.append(out, hex_digit_code(value >> 4, false))
         bytes.append(out, hex_digit_code(value & 15, false))
         index += 1

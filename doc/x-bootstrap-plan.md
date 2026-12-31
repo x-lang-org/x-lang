@@ -1,9 +1,9 @@
 # X 语言 stage0 成熟化与自举计划
 
-本文档定义 X 语言 `stage0`（当前 OCaml 前端 → XIR → C23 编译器）的成熟度标准、现有管线与 stage1（X 自举编译器）的模块地图、从 19 模块 / 59 原语闭包落地的运行时核心方案、自举配方（stage0 编译 stage1、stage1' 定点比对与回退），以及当前缺口与里程碑 M0–M4 的具体验收命令。
+本文档定义 X 语言 `stage0`（当前 OCaml 前端 → XIR → C23 编译器）的成熟度标准、现有管线与 stage1（X 自举编译器）的模块地图、从 19 模块 / 76 原语闭包落地的运行时核心方案、自举配方（stage0 编译 stage1、stage1' 定点比对与回退），以及当前缺口与里程碑 M0–M4 的具体验收命令。
 
 - 基线：`doc/x-standard-library-design.md` §8.5（自举边界与运行时原语收敛）；
-- 运行时核心规格与原型：`doc/x-stage0-runtime-core.md`（59 原语逐项表、stage0 ABI、原型范围与限制、平台差异、分阶段顺序）；
+- 运行时核心规格与原型：`doc/x-stage0-runtime-core.md`（76 原语逐项表、stage0 ABI、原型范围与限制、平台差异、分阶段顺序）；
 - 就绪检查工具：`compiler/tools/stage0_check.py`（本文档中的统计数字均可用它重算）；
 - 编译耗时工具：`compiler/tools/compile_time.py`。
 
@@ -22,16 +22,16 @@
 | **stage1'** | 用 stage1 编译 stage1 源码得到的第二版 stage1 编译器。 |
 | **fixed-point（定点）** | stage1 与 stage1' 对同一输入产出字节一致的 `--emit-c` 输出，且行为（运行输出、退出码、错误诊断）一致；正如 GCC 的 stage2/stage3 比对。 |
 | **stage0 闭包** | 编译器源码（stage1）自身依赖的标准库模块及其传递 `import` 闭包，当前为 19 个模块（见 §3）。 |
-| **runtime 核心** | 支撑 stage0 闭包运行的 59 个 `_runtime_*` 原语的最小实现，分为字节缓冲区、平台 ABI、panic、并行度查询四类。 |
+| **runtime 核心** | 支撑 stage0 闭包运行的 76 个 `_runtime_*` 原语的最小实现，分为字节缓冲区（12）、平台 ABI（63）、并行度查询（1）三类；panic 已由纯 X `errors.panic` 承担，闭包中 `_runtime_fail` 为 0。 |
 
 ### 1.2 stage0 成熟度定义（M4 完成时的目标状态）
 
 stage0 成熟意味着以下六条**同时**成立：
 
-1. **统计冻结**：闭包保持 19 模块 / 59 原语种类 / 176 调用点（或任何增长都显式评审并记录在 §3.4）；必须为 0 的高层原语系列（`_runtime_math_`、`_runtime_binary_`、`_runtime_bits_`、`_runtime_unicode_`、`_runtime_format_`、`_runtime_parse_float`）保持 0。
+1. **统计冻结**：闭包保持 19 模块 / 76 原语种类 / 82 调用点（或任何增长都显式评审并记录在 §3.4）；必须为 0 的高层原语系列（`_runtime_math_`、`_runtime_binary_`、`_runtime_bits_`、`_runtime_unicode_`、`_runtime_format_`、`_runtime_parse_float`）保持 0。
 2. **自动化就绪检查通过**：`python -I compiler/tools/stage0_check.py --smoke` 退出码 0；输出的 C 在两个 fixture 上两次生成字节一致且非空；`test/stdlib/core_test.x` 与 `test/language/run.py` 全部通过。
-3. **编译器级测试到位**：`compiler/tests/` 至少覆盖词法/语法、lower/XIR、codegen、emit-c 确定性、负例诊断，并有可执行的 `run.py` 入口（当前已有 `export_visibility`、`interface`、`lexer_parser`、`lower_codegen` 四个子套件）。
-4. **运行时核心原型通过真实自测**：`compiler/stage0_runtime/stage0_runtime_selftest.x` 通过，且 59 原语在 stage0 运行时中各有明确实现（不再依赖 `_runtime_ffi_*` / `_runtime_mem_*` 桥接）。
+3. **编译器级测试到位**：`compiler/tests/` 至少覆盖词法/语法、lower/XIR、codegen、emit-c 确定性、负例诊断，并有可执行的 `run.py` 入口（当前已有 `export_visibility`、`interface`、`lexer_parser`、`lower_codegen`、`toolchain_cli`、`xfmt` 六个子套件）。
+4. **运行时核心原型通过真实自测**：`compiler/stage0_runtime/stage0_runtime_selftest.x` 通过，且 76 原语在 stage0 运行时中各有明确实现（不再依赖 `_runtime_ffi_*` / `_runtime_mem_*` 桥接；`compiler/stage0_runtime/` 原型当前覆盖 45 个旧平台原语 + 12 个字节原语 + 1 个并行度查询 = 58/76，尚缺 18 个新平台原语，见 §6.5）。
 5. **stage1 自编译**：stage0 能编译 `compiler/stage1/` 的完整 X 编译器源码，stage1 能编译自己生成 stage1'，stage1 与 stage1' 的 `--emit-c` 输出达到 fixed-point。
 6. **可回退**：任何一步失败都能回退到前一已通过阶段（见 §4.4），且仓库保持 stage0 可构建、可运行全部现有测试。
 
@@ -48,26 +48,26 @@ python -I compiler/tools/stage0_check.py --allow-budget-change      # 预算变�
 
 脚本检查项、阈值与输出格式见附录 A。
 
-### 1.4 当前实测基线（2026-12-23）
+### 1.4 当前实测基线（2026-12-27，`legion/wip-baseline` WIP 基线）
 
-用 `python -I compiler/tools/stage0_check.py` 重算的真实数据：
+用 `python -I compiler/tools/stage0_check.py` 重算的真实数据（上一版 2026-12-23 基线为 455 模块 / 59 种 / 176 调用点；2026-12-27 WIP 基线把 panic 迁移到纯 X `errors.panic` 并集中了原始句柄边界，按用户拍板口径以实测最小集更新阈值与文档）：
 
 | 指标 | 实测值 | 备注 |
 | --- | ---: | --- |
-| 编译器版本 | `x 0.1.0 (frontend OCaml 5.5.2)` | `x version` |
-| stdlib 模块总数 | 455 | `core` 90 / `platform` 54 / `ext` 311；无重复基础文件名 |
-| stdlib 总行数 | 316,843 | 全部 `stdlib/**/*.x` |
-| stdlib 测试文件 | 434 个 `*_test.x`（59,499 行） | `test/stdlib/run.py`，434/434 通过 |
-| language 测试 | 5 正例 + 3 负例 = 8 个（803 行） | `test/language/run.py`，8/8 |
-| 编译器 OCaml 源码 | 12 个文件，31,163 行 | 前端+驱动 7,960 行；内嵌 runtime/unicode 23,203 行 |
-| 内嵌 C 运行时 | 810,221 字节 / 17,776 行（`runtime_source.ml`） | 另有 `unicode_data.ml` 253,520 字节 / 5,417 行 |
-| `compiler/tests/` 子套件 | 4 个（`export_visibility`、`interface`、`lexer_parser`、`lower_codegen`） | 均有 `run.py`，见 §6.1 |
+| 编译器版本 | `x 0.1.0 (frontend OCaml 5.5.2)` | `x version`；WIP 基线 `dune build` 通过 |
+| stdlib 模块总数 | 457 | `core` 92 / `platform` 54 / `ext` 311；无重复基础文件名 |
+| stdlib 总行数 | 327,108 | 全部 `stdlib/**/*.x` |
+| stdlib 测试文件 | 434 个 `*_test.x`（59,499 行） | `test/stdlib/run.py`；`core_test` 经 `x run` 实测通过 |
+| language 测试 | 5 正例 + 3 负例 = 8 个（803 行） | `test/language/run.py`，8/8 通过 |
+| 编译器 OCaml 源码 | 43 个文件，51,695 行（递归含 `lib/{driver,ir,support}/`） | 前端+驱动 28,383 行；内嵌 runtime/unicode 23,312 行 |
+| 内嵌 C 运行时 | `runtime_source.ml` 816,859 字节 / 17,889 行（负载 816,713 字节 / 17,885 行） | 另有 `unicode_data.ml` 253,780 字节 / 5,423 行（负载 253,520 字节 / 5,417 行） |
+| `compiler/tests/` 子套件 | 6 个（`export_visibility`、`interface`、`lexer_parser`、`lower_codegen`、`toolchain_cli`、`xfmt`，125 fixtures / 1,626 行） | 均有 `run.py`，见 §6.1 |
 | 闭包模块数 | **19** | 16 种子 + 3 个纯 X 依赖 `bigint`、`floattext`、`unicode_data16` |
-| 闭包原语 | **59 种 / 176 调用点** | 与 §8.5 阈值完全一致 |
-| 闭包原语分类 | 平台 ABI 45/49、bytes 12/64、fail 1/62、thread 1/1 | 见 §3.2 |
-| 全库 stdlib 原语 | 372 种 / 2,764 点（去注释字符串）；377/2,788（原始正则） | 见 §3.3 |
+| 闭包原语 | **76 种 / 82 调用点** | 与 `stage0_check.py` 阈值 `BUDGET_KINDS=76` / `BUDGET_CALLS=82` 一致；原始正则 77/90 |
+| 闭包原语分类 | 平台 ABI 63/68、bytes 12/13、fail 0/0、thread 1/1 | 见 §3.3 |
+| 全库 stdlib 原语 | 378 种 / 692 点（去注释字符串）；385/725（原始正则） | 见 §3.5 |
 | 必须为 0 的高层原语系列 | **全部为 0** | 6 个系列，整个 stdlib 源码 |
-| emit-c 确定性 | hello 1,065,596 字节；list/record/closure 1,069,467 字节 | 两次生成字节一致 |
+| emit-c 确定性 | hello 1,072,088 字节；list/record/closure 1,075,959 字节 | 两次生成字节一致（`x build --emit-c`，桩 `--cc`） |
 
 ---
 
@@ -131,7 +131,7 @@ xir ◄─ codegen ──► {runtime_source, unicode_data} ─┘
 | 降级 | `lower.ml` | 3456 | 名字解析、可变性、类型推断、模式匹配与循环降级、闭包捕获与装箱、异常显式传播、通道/并发、内联/裸汇编、495 条 `_runtime_*` builtin 元数表、标量槽位种类推断 | 是（最大头，按子阶段拆） |
 | 中端 IR | `xir.ml` | 294 | 线性槽位指令（67 种 `instr`）、函数/记录/choice/程序元数据 | 是 |
 | C23 后端 | `codegen.ml` | 1253 | CFG 活性分析、标量槽位专用 C 类型、类型化字段/列表/字符串指令、方法调度与元数据、内嵌运行时拼接 | 是 |
-| 内嵌 C 运行时 | `runtime_source.ml` | 17780 | NaN-boxed 值、GC、字符串/列表/映射/记录/choice/元组/构建器/int64/迭代器/闭包/装箱/通道/任务组、FS/IO/OS/进程/时间/网络/同步/线程/FFI/汇编（Windows 与 POSIX 分支） | 是（stage0 侧用 X 重写 59 原语子集，其余由 stage1 生成器输出） |
+| 内嵌 C 运行时 | `runtime_source.ml` | 17889 | NaN-boxed 值、GC、字符串/列表/映射/记录/choice/元组/构建器/int64/迭代器/闭包/装箱/通道/任务组、FS/IO/OS/进程/时间/网络/同步/线程/FFI/汇编（Windows 与 POSIX 分支） | 是（stage0 侧用 X 重写 76 原语子集，其余由 stage1 生成器输出） |
 | Unicode 数据 | `unicode_data.ml` | 5423 | Unicode 16.0.0 类别/大小写数据表（C 源） | 是（stage0 闭包改用纯 X `unicode_data16.x`） |
 | CLI 驱动 | `bin/x.ml` | 185 | 命令行解析、调用 OCaml 编译器、启动 C 编译器与子进程 | 是（独立于语言核心，先薄封装） |
 
@@ -177,51 +177,48 @@ errors → bytes → io → os → path → unicode_data16 → unicode → bigin
 - 布局规则：基于换行（末尾表达式规则、`{` 后同/换行、续行），与 `lexer.ml` 的 `layout` 严格一致；
 - 字符串插值与 raw 字符串（反引号）、`//` 与 `/* */` 注释、字符字面量不跨行。
 
-### 3.3 闭包原语清单（19 模块、59 种、176 调用点）
+### 3.3 闭包原语清单（19 模块、76 种、82 调用点）
 
-实测来自 `python -I compiler/tools/stage0_check.py`（扫描前先去注释/字符串，闭包结果与原始正则一致）：
+实测来自 `python -I compiler/tools/stage0_check.py`（扫描前先去注释/字符串；闭包结果 76/82，原始正则为 77/90，差异仅在 `errors.x` 与 `time.x` 的注释里提到原语名）：
 
 | 类别 | 种类 | 调用点 | 说明 |
 | --- | ---: | ---: | --- |
-| 平台 ABI（`fs`/`io`/`os`/`process`/`time`） | 45 | 49 | `fs` 12/14、`io` 15/15、`os` 12/12、`process` 2/2、`time` 4/6 |
-| 字节缓冲区（`bytes_*`） | 12 | 64 | `bytes_get` 43（`bytes.x` 40、`io.x` 3）、`bytes_length` 11，其余 10 个各 1 处 |
-| panic（`_runtime_fail`） | 1 | 62 | 分布在 10 个模块中 |
+| 平台 ABI（`fs`/`io`/`os`/`process`/`time`） | 63 | 68 | `fs` 12/14、`io` 17/20、`os` 12/12、`process` 17/17、`time` 5/5 |
+| 字节缓冲区（`bytes_*`） | 12 | 13 | `bytes_from_string` 2（`bytes.x`、`errors.x` 各 1），其余 11 个各 1 处（`bytes.x`） |
+| panic（`_runtime_fail`） | 0 | 0 | WIP 基线改为纯 X `errors.panic`（闭包内 63 处调用：`strings` 18、`testing` 12、`lists` 11、`bigint` 8、`time` 4、`format` 3、`io` 3、`bytes` 2、`parse` 1、`floattext` 1；整个 stdlib 代码文本 465 处） |
 | 并行度查询（`_runtime_thread_available_parallelism`） | 1 | 1 | `os.available_parallelism()` |
-| **合计** | **59** | **176** | 与 §8.5 阈值一致 |
+| **合计** | **76** | **82** | 与 `stage0_check.py` 阈值 `BUDGET_KINDS=76` / `BUDGET_CALLS=82` 一致 |
 
-逐模块（kinds / calls）：
+逐模块（kinds / calls；逐模块 kinds 求和为 79，因 `bytes_from_string`、`io_flush`、`io_write` 被两个模块共享而比唯一原语数 76 多 3）：
 
 | 模块 | 文件 | 行数 | kinds | calls | 原语 |
 | --- | --- | ---: | ---: | ---: | --- |
-| `bytes` | `stdlib/core/data/bytes.x` | 854 | 13 | 62 | 12 个 `bytes_*` + `_runtime_fail`（get 40、length 11） |
-| `filesystem` | `stdlib/platform/fs/filesystem.x` | 545 | 17 | 19 | `fs_*` 12 + `io_seek/tell/eof/error/clear_error/ungetc` + `write_all` 3 处 |
-| `io` | `stdlib/platform/io/io.x` | 529 | 11 | 15 | `io_stdin/stdout/stderr/read/write/flush/close/is_closed/read_line` + `bytes_get` 3 + `fail` 3 |
+| `bytes` | `stdlib/core/data/bytes.x` | 868 | 12 | 12 | 12 个 `bytes_*`（单一 `bytes_at` 边界；其他模块经 `bytes.at`/`bytes.length` 调用纯 X 包装） |
+| `errors` | `stdlib/core/lang/errors.x` | 275 | 3 | 4 | `io_flush`×2、`io_write`×1、`bytes_from_string`×1（纯 X `errors.panic` 的 stderr/退出边界） |
+| `filesystem` | `stdlib/platform/fs/filesystem.x` | 548 | 17 | 19 | `fs_*` 11（`fs_temp_directory` 在 `os.x`）+ `io_seek/tell/eof/error/clear_error/ungetc` + `fs_write_all`×3 |
+| `io` | `stdlib/platform/io/io.x` | 545 | 11 | 11 | `io_stdin/stdout/stderr/read/write/flush/close/is_closed/read_line` + `io_from_fd`、`io_fd` |
 | `os` | `stdlib/platform/os/os.x` | 138 | 14 | 14 | `os_*` 12 + `fs_temp_directory` + `thread_available_parallelism` |
-| `time` | `stdlib/platform/time/time.x` | 1641 | 5 | 10 | `time_monotonic_ns`×2、`wall_ns`×2、`sleep_ns`、`local_parts`、`fail`×4 |
-| `process` | `stdlib/platform/process/process.x` | 238 | 2 | 2 | `process_run`、`process_shell` |
-| `strings` | `stdlib/core/text/strings.x` | 1363 | 1 | 18 | 仅 `_runtime_fail` |
-| `testing` | `stdlib/core/lang/testing.x` | 98 | 1 | 12 | 仅 `_runtime_fail` |
-| `lists` | `stdlib/core/data/lists.x` | 954 | 1 | 11 | 仅 `_runtime_fail` |
-| `bigint` | `stdlib/core/math/bigint.x` | 1052 | 1 | 8 | 仅 `_runtime_fail` |
-| `format` | `stdlib/core/text/format.x` | 64 | 1 | 3 | 仅 `_runtime_fail` |
-| `floattext` | `stdlib/core/text/floattext.x` | 579 | 1 | 1 | 仅 `_runtime_fail` |
-| `parse` | `stdlib/core/lang/parse.x` | 118 | 1 | 1 | 仅 `_runtime_fail` |
-| `errors`、`limits`、`maps`、`path`、`unicode`、`unicode_data16` | 见运行时文档 §1.1 | 251/126/246/726/449/249 | 0 | 0 | 零原语 |
-| **合计** | | **10220** | **59** | **176** | |
+| `process` | `stdlib/platform/process/process.x` | 364 | 17 | 17 | `process_run`、`process_shell` + 15 个原始句柄边界适配器（`process_raw_*`，见下方说明） |
+| `time` | `stdlib/platform/time/time.x` | 1,672 | 5 | 5 | 单一时间边界：`time_monotonic_ns`、`wall_ns`、`sleep_ns`、`local_parts`、`utc_parts` |
+| `bigint`、`floattext`、`format`、`limits`、`lists`、`maps`、`parse`、`path`、`strings`、`testing`、`unicode`、`unicode_data16` | 见运行时文档 §1.1 | 1269/580/65/126/954/246/118/770/1400/98/449/249 | 0 | 0 | 零原语（panic 走纯 X `errors.panic`） |
+| **合计** | | **10,734** | **76**（唯一种类） | **82** | |
 
-完整的 59 个原语名（按用途）：
+完整的 76 个原语名（按用途）：
 
 - **`bytes_*`（12）**：`_runtime_bytes_new`、`_runtime_bytes_from_string`、`_runtime_bytes_to_string`、`_runtime_bytes_length`、`_runtime_bytes_copy`、`_runtime_bytes_get`、`_runtime_bytes_set`、`_runtime_bytes_append_byte`、`_runtime_bytes_append_bytes`、`_runtime_bytes_append_string`、`_runtime_bytes_slice`、`_runtime_bytes_clear`。
 - **`fs_*`（12）**：`_runtime_fs_open`、`_runtime_fs_read_all`、`_runtime_fs_write_all`、`_runtime_fs_exists`、`_runtime_fs_metadata`、`_runtime_fs_list_directory`、`_runtime_fs_create_directory`、`_runtime_fs_create_directories`、`_runtime_fs_remove_file`、`_runtime_fs_remove_directory`、`_runtime_fs_rename`、`_runtime_fs_temp_directory`。
-- **`io_*`（15）**：`_runtime_io_stdin`、`_runtime_io_stdout`、`_runtime_io_stderr`、`_runtime_io_read`、`_runtime_io_write`、`_runtime_io_flush`、`_runtime_io_close`、`_runtime_io_is_closed`、`_runtime_io_read_line`、`_runtime_io_seek`、`_runtime_io_tell`、`_runtime_io_eof`、`_runtime_io_error`、`_runtime_io_clear_error`、`_runtime_io_ungetc`。
+- **`io_*`（17）**：`_runtime_io_stdin`、`_runtime_io_stdout`、`_runtime_io_stderr`、`_runtime_io_read`、`_runtime_io_write`、`_runtime_io_flush`、`_runtime_io_close`、`_runtime_io_is_closed`、`_runtime_io_read_line`、`_runtime_io_seek`、`_runtime_io_tell`、`_runtime_io_eof`、`_runtime_io_error`、`_runtime_io_clear_error`、`_runtime_io_ungetc`、`_runtime_io_from_fd`、`_runtime_io_fd`。
 - **`os_*`（12）**：`_runtime_os_program_name`、`_runtime_os_arguments`、`_runtime_os_environment`、`_runtime_os_set_environment`、`_runtime_os_remove_environment`、`_runtime_os_current_directory`、`_runtime_os_change_directory`、`_runtime_os_home_directory`、`_runtime_os_executable_path`、`_runtime_os_process_id`、`_runtime_os_platform_info`、`_runtime_os_exit`。
-- **`process_*`（2）**：`_runtime_process_run`、`_runtime_process_shell`。
-- **`time_*`（4）**：`_runtime_time_monotonic_ns`、`_runtime_time_wall_ns`、`_runtime_time_sleep_ns`、`_runtime_time_local_parts`。
-- **其他（2）**：`_runtime_fail`、`_runtime_thread_available_parallelism`。
+- **`process_*`（17）**：`_runtime_process_run`、`_runtime_process_shell`、`_runtime_process_spawn`、`_runtime_process_spawn_ex`、`_runtime_process_id`、`_runtime_process_read_stdout`、`_runtime_process_read_stderr`、`_runtime_process_write_stdin`、`_runtime_process_close_stdin`、`_runtime_process_wait`、`_runtime_process_try_wait`、`_runtime_process_kill`、`_runtime_process_kill_tree`、`_runtime_process_group_leader`、`_runtime_process_signal_group`、`_runtime_process_setpgid`、`_runtime_process_destroy`。
+- **`time_*`（5）**：`_runtime_time_monotonic_ns`、`_runtime_time_wall_ns`、`_runtime_time_sleep_ns`、`_runtime_time_local_parts`、`_runtime_time_utc_parts`。
+- **其他（1）**：`_runtime_thread_available_parallelism`（`_runtime_fail` 已不在闭包中）。
+
+> **关于 `process_raw_*` 与新增边界的核对（2026-12-27）**：`process.x` 的 15 个 `process_raw_*` 适配器（`process_raw_spawn/spawn_ex/pid/read_stdout/read_stderr/write_stdin/close_stdin/wait/try_wait/kill/kill_tree/group_leader/signal_group/setpgid/destroy`）在仓库内**当前没有调用方**（`grep` 仅在 `process.x` 自身命中；注释称供 “pure-X XIR interpreter” 使用，但该解释器尚未出现在仓库中）；`io_from_fd`/`io_fd` 已被 `netext.x`、`netconn.x`、`netfile.x`、`netraw.x`、`netunix.x` 调用（`netext.x` 在基线直接调 `_runtime_io_*`，WIP 集中到 `io.x`），`time_utc_parts` 已被 `golog.x`、`tls.x` 调用（若保留则必须留在闭包）。它们是否保留由 Round 3 决定：保留则维持 76/82 实测最小集兼容；若删除 15 个 `process_raw_*`，闭包将降到 61 种 / 67 调用点，需要同步更新本表与 `stage0_check.py` 阈值。
 
 ### 3.4 闭包与阈值规则
 
-- **默认预算**：`kinds <= 59` 且 `calls <= 176`（`stage0_check.py` 常量 `BUDGET_KINDS`/`BUDGET_CALLS`）。超出时默认 **FAIL** 并退出非 0；仅当传入 `--allow-budget-change` 时降级为 **WARN**（仍足以退出 0）。
+- **默认预算**：`kinds <= 76` 且 `calls <= 82`（`stage0_check.py` 常量 `BUDGET_KINDS`/`BUDGET_CALLS`）。超出时默认 **FAIL** 并退出非 0；仅当传入 `--allow-budget-change` 时降级为 **WARN**（仍足以退出 0）。
+- **2026-12-27 预算变更记录（59/176 → 76/82）**：按用户拍板“按实测最小集更新文档与 check 脚本”：① `_runtime_fail` 由纯 X `errors.panic` 取代（fail 1/62 → 0/0，`errors.panic` 探针实测 stderr 输出 `X runtime error: <message>` 且 exit 1）；② `bytes.x` 把 40 处 `_runtime_bytes_get` 收敛为单一 `bytes_at`，其他模块改调 `bytes.at`/`bytes.length`（bytes 调用 64 → 13）；③ `io.x` 新增 `io_from_fd`/`io_fd` 边界（io 15/15 → 17/20）；④ `time.x` 新增 `time_utc_parts` 并把 5 个原语收敛为单一边界（time 4/6 → 5/5）；⑤ `process.x` 新增 15 个 `process_raw_*` 原始句柄适配器（process 2/2 → 17/17）。合计平台 ABI 45/49 → 63/68，总数 59/176 → 76/82。
 - **变更流程**：若要增加闭包原语（新模块依赖或新 `_runtime_*` 调用），必须同时：① 在 `doc/x-standard-library-design.md` §8.5 更新统计与理由；② 在 `doc/x-bootstrap-plan.md` §3.3 更新逐项表；③ 同步 `compiler/tools/stage0_check.py` 的 `BUDGET_KINDS`/`BUDGET_CALLS`；④ 运行 `--smoke` 全绿。任何不更新预算常量的闭包增长会被脚本拦截。
 - **禁止系列（必须恒为 0）**：`_runtime_math_`、`_runtime_binary_`、`_runtime_bits_`、`_runtime_unicode_`、`_runtime_format_`、`_runtime_parse_float`。脚本对整个 `stdlib/` 的**代码文本**（剥离注释与字符串）扫描，任何命中都是 **FAIL**（`--allow-budget-change` 也不能豁免）。当前全部为 0；差分测试文件（`test/stdlib/*_diff_test.x`）以这些旧原语为参考 oracle，不在 `stdlib/` 扫描范围。
 
@@ -229,20 +226,20 @@ errors → bytes → io → os → path → unicode_data16 → unicode → bigin
 
 | 层 | 文件数 | 代码原语种类 | 代码调用点 | 说明 |
 | --- | ---: | ---: | ---: | --- |
-| `core/` | 90 | 20 | 409 | 绝大多数是 `_runtime_fail` 与 12 个 `bytes_*` |
-| `platform/` | 54 | 223 | 503 | FS/IO/OS/进程/时间/同步/网络/FFI/syscall |
-| `ext/` | 311 | 188 | 1,852 | FFI、arch、crypto、网络兼容层等，自举不需要 |
-| **全库** | **455** | **372** | **2,764** | 原始正则（含注释/字符串）= 377 / 2,788 |
+| `core/` | 92 | 18 | 25 | 12 个 `bytes_*` + `io_flush/io_write` + `_runtime_backtrace_capture`、`_runtime_gc_stats` 等 |
+| `platform/` | 54 | 221 | 320 | FS/IO/OS/进程/时间/同步/网络/FFI/syscall |
+| `ext/` | 311 | 166 | 347 | FFI、arch、crypto、网络兼容层等，自举不需要 |
+| **全库** | **457** | **378** | **692** | 原始正则（含注释/字符串）= 385 / 725 |
 
-全库原语主要集中在 `_runtime_bytes`（1,219）、`_runtime_fail`（462）、`_runtime_mem`（319）、`_runtime_linux`（100）、`_runtime_time`（73）、`_runtime_sync`（60）、`_runtime_thread`（54）、`_runtime_ffi`（54）、`_runtime_x86`（51）等；这些大多在 `ext/`，不影响自举。
+全库原语主要集中在 `_runtime_linux_iouring_enter`（84）、`_runtime_gc_stats`（15）、`_runtime_cpu_feature_detected`（14）、`_runtime_linux_iouring_register`（13）、`_runtime_x86_cpuid`（12）、`_runtime_native_ffi_lookup`（9）、`_runtime_native_ffi_call1`/`_runtime_process_destroy`/`_runtime_sync_destroy`（各 7）等；`_runtime_fail` 在 stdlib 代码文本中仅剩 2 处注释（`errors.x`、`panicx.x`），代码调用为 0；panic 改用纯 X `errors.panic`（465 处）。这些大多在 `ext/`，不影响自举。
 
 ---
 
 ## 4. 每类原语的 X stage0 运行时核心落地方案
 
-详细逐项规格见 `doc/x-stage0-runtime-core.md`（含 ABI 签名与结果形状约定、错误码映射、所有权/GC 约定、59 原语表）。本节给出实现策略与对照。
+详细逐项规格见 `doc/x-stage0-runtime-core.md`（含 ABI 签名与结果形状约定、错误码映射、所有权/GC 约定、76 原语表）。本节给出实现策略与对照。
 
-### 4.1 字节缓冲区（12 个 `bytes_*`，64 调用点）
+### 4.1 字节缓冲区（12 个 `bytes_*`，13 调用点）
 
 **当前状态**：`compiler/stage0_runtime/stage0_bytes.x` 已提供纯 X 原型——`Stage0ByteBuf` 用 `[integer]` 列表作后备存储，实现 12 个语义（`get` 越界抛 `throw`、`to_string` 返回 `(ok, text)`、`new(capacity)` 校验上限 1 GiB），不调用任何 `_runtime_bytes_*`，也不依赖编译器内建 `Bytes` 类型。
 
@@ -254,9 +251,9 @@ errors → bytes → io → os → path → unicode_data16 → unicode → bigin
 - 与 C 运行时做差分测试（12 项原语 + 边界）。
 - 对照：Go `[]byte`/`append`；Zig `std.ArrayList(u8)`；Rust `Vec<u8>`/`RawVec`；C 运行时自建可变字节缓冲。
 
-### 4.2 平台 ABI（45 个：`fs_*` 12、`io_*` 15、`os_*` 12、`process_*` 2、`time_*` 4；49 调用点）
+### 4.2 平台 ABI（63 个：`fs_*` 12、`io_*` 17、`os_*` 12、`process_*` 17、`time_*` 5；68 调用点）
 
-**当前状态**：`compiler/stage0_runtime/stage0_platform.x` 通过**薄 FFI 桥接**（`_runtime_ffi_load/lookup/call0..2`、`_runtime_mem_*`、`_runtime_bytes_get`）在 Windows x64 上实现了 18 个函数（time 3、fs 9、io 4、os 2），POSIX 分支已写但未在 Windows 本机运行；桥接原语不属于 59 闭包，**必须在最终阶段移除**。
+**当前状态**：`compiler/stage0_runtime/stage0_platform.x` 通过**薄 FFI 桥接**（`_runtime_ffi_load/lookup/call0..2`、`_runtime_mem_*`、`_runtime_bytes_get`）在 Windows x64 上实现了 45 个旧平台函数（time 4、fs 12、io 15、os 12、process 2）与 1 个并行度辅助函数，POSIX 分支已写但未在 Windows 本机运行；桥接原语不属于 76 闭包，**必须在最终阶段移除**。WIP 基线新增的 18 个平台原语（`io_from_fd`、`io_fd`、15 个 `process_*` 原始句柄原语、`time_utc_parts`）尚未在原型中实现（58/76）。
 
 **分层落地方案**（对应 `doc/x-stage0-runtime-core.md` 阶段 1–4）：
 
@@ -265,7 +262,7 @@ errors → bytes → io → os → path → unicode_data16 → unicode → bigin
 3. **Linux x86-64**：`naked function` + `naked_asm` 直接 `syscall`（RAX 号、RDI/RSI/RDX/R10/R8/R9 参数、RCX/R11 破坏；常用号：`read 0`、`write 1`、`close 3`、`lseek 8`、`nanosleep 35`、`getpid 39`、`unlink 87`、`mkdir 83`、`rmdir 84`、`rename 82`、`getcwd 79`、`chdir 80`、`openat 257`、`newfstatat 262`、`getdents64 217`、`clock_gettime 228`、`exit_group 231`、`pipe2 293`、`fork 57`、`execve 59`、`wait4 61`、`dup2 33`、`sched_getaffinity 204` 等）。
 4. **Linux AArch64**：`svc #0`（X8 号、X0..X5 参数、负值 `-errno`）；注意 AArch64 无 `getcwd` 系统调用（经 `/proc/self/cwd` 或 `readlinkat` 处理）。
 5. **错误模型**：每个 OS 原语立即捕获 `errno`/Win32 DWORD 映射为统一 status，并保留原始码（当前 `Error` 暂未携带 code，后续扩展）；`invalid_input`/`permission_denied`/`already_exists`/`out_of_range`/`interrupted`/`unsupported` 等。
-6. **进程**：`process_run` 无 shell（argv 引用、cwd、stdin 全量写入、stdout/stderr 读线程收集、非零退出码/信号 kind）；`process_shell` 显式 shell；POSIX 分支 `fork/execvp/pipe/dup2/waitpid`，Windows `CreateProcessW`。
+6. **进程**：`process_run` 无 shell（argv 引用、cwd、stdin 全量写入、stdout/stderr 读线程收集、非零退出码/信号 kind）；`process_shell` 显式 shell；`process_spawn/_ex`（flags 位 0/1/2 管道、位 3 独立进程组/job）、`process_id`、`process_read_stdout/stderr`、`process_write_stdin/close_stdin`、`process_wait/try_wait`、`process_kill/kill_tree`、`process_group_leader`、`process_signal_group`、`process_setpgid`、`process_destroy` 为原始句柄原语（C 运行时已实现，原型待补）；POSIX 分支 `fork/execvp/pipe/dup2/waitpid`，Windows `CreateProcessW`。
 7. **本地时间**：`localtime_r` + `tm_gmtoff`（Windows `GetTimeZoneInformation`），不依赖 `LC_*`；返回 `offset_seconds`；时区数据能力后续规划。
 8. **`thread_available_parallelism`**：`GetActiveProcessorCount` / `sysconf(_SC_NPROCESSORS_ONLN)` 或 `sched_getaffinity`；只回报可用 CPU 数，阶段 0 单线程运行时不使用它做调度。
 
@@ -278,9 +275,9 @@ errors → bytes → io → os → path → unicode_data16 → unicode → bigin
 | Rust `compiler_builtins` + `std::sys` | `std::sys::pal::{unix,windows}`、`std::fs/io/env/time/process`、`available_parallelism` | 45 平台原语 ≈ `std::sys::pal`；先 FFI/libc 后 raw syscall 的演进与 Rust std 默认经 libc 的路径一致 |
 | C `libc` + `libgcc` | `stdio`、`stat/opendir/mkdir/rename/getenv/setenv`、`time/clock_gettime/nanosleep`、`fork/execvp/waitpid` | 当前 `runtime_source.ml` 是 C23 薄包 libc/Win32；stage0 最终等价于从“依赖 libc 的 C 运行时”过渡到“自带 syscall 层的 musl/bare-metal 风格运行时” |
 
-### 4.3 panic（`_runtime_fail`，62 调用点）与并行度查询（1 个）
+### 4.3 panic（`_runtime_fail`：闭包内 0 调用点；纯 X `errors.panic`）与并行度查询（1 个）
 
-- **`_runtime_fail(msg)`**：不可 `catch` 的致命错误；语义为 `fflush(stdout)` 后向 stderr 写 `X runtime error: <msg>\n` 并 `exit(1)`（与当前 `x_panic` 一致）。stage0 运行时可用 `io_stderr`/`write` + `_runtime_os_exit(1)` 组合实现，或直接走 `exit_group`/`ExitProcess`；不得退化为可捕获异常。`stage0_bytes` 原型的 `throw` 只是原型模拟，最终须换为不可捕获 panic。
+- **`_runtime_fail(msg)`**：不可 `catch` 的致命错误；语义为 `fflush(stdout)` 后向 stderr 写 `X runtime error: <msg>\n` 并 `exit(1)`（与当前 `x_panic` 一致）。WIP 基线已让整个 stdlib 不再引用 `_runtime_fail`，改由 `stdlib/core/lang/errors.x` 的纯 X `errors_panic(message)` 承担：`_runtime_io_flush(2)`（刷新 stdout）→ `_runtime_bytes_from_string("X runtime error: " + message + "\n")` → `_runtime_io_write(3, data)` → `_runtime_io_flush(3)` → `exit_program(1)`（闭包内 63 处调用；探针实测 stderr 输出 `X runtime error: probe message` 且 exit 1）。因此 panic 在闭包中不再占用独立原语，只通过已有的 io/bytes 边界实现；`stage0_bytes` 原型的 `throw` 只是原型模拟，最终须换为不可捕获 panic。
 - **`_runtime_thread_available_parallelism()`**：返回 `>= 1` 的 CPU 数（见 §4.2 第 8 项）；在阶段 0 单线程运行时中固定返回 1 也是合法实现，但建议按 OS 真实查询以与当前 C 运行时行为一致。
 
 ### 4.4 必须为 0 的高层原语系列与保留在 stage0 C 运行时中的部分
@@ -288,12 +285,13 @@ errors → bytes → io → os → path → unicode_data16 → unicode → bigin
 - **必须为 0（整个 stdlib 源码）**：`_runtime_math_*`、`_runtime_binary_*`、`_runtime_bits_*`、`_runtime_unicode_*`、`_runtime_format_*`、`_runtime_parse_float*`。它们已由纯 X 实现替代：`math.x`、`bits.x`、`binary.x`、`unicode.x`/`unicode_data16.x`、`format.x`/`floattext.x`、`parse.x`；差分测试（`math_*_diff_test.x`、`bits_diff_test.x`、`floattext_diff_test.x`、`unicode_diff_test.x` 等）仍把它们当参考 oracle，不纳入 `stdlib/` 代码扫描。
 - **闭包外的原语**（C 运行时仍保留，对 stage0 编译器源码禁用）：`_runtime_ffi_*`、`_runtime_mem_*`、`_runtime_sync_*`、`_runtime_thread_spawn/join/...`、`_runtime_gc_*`、`_runtime_profile_*`、`_runtime_net_*`、`_runtime_socket_*`、`_runtime_linux_*`、`_runtime_x86_*`、`_runtime_posix_*`、`_runtime_win_*`、`_runtime_fenv_*`、`_runtime_builder_*` 等——它们是当前 stage0 C 运行时为全标准库（尤其 `ext/` 的 311 个模块）提供的，stage1 编译器源码**不得**依赖（闭包统计会自动发现任何引入）。
 - **桥接原语**：`stage0_platform.x` 原型暂用的 `_runtime_ffi_load/lookup/call*`、`_runtime_mem_*`、`_runtime_bytes_get` 必须在 stage0 最终运行时中移除；阶段 2–4 收口时 `stage0_check.py` 之外也应加一项扫描（见 §8 建议）。
+- **闭包外原语**：WIP 基线新增的 `_runtime_native_ffi_call9/10/12/15/18`、`_runtime_native_ffi_last_r2`、`_runtime_native_mem_write_u32` 仅出现在 `ext/system/gowinffi.x`、`platform/os/winffi.x`，不在闭包中，不违反此规则。
 
 ### 4.5 运行时核心与 stage1 代码生成的关系
 
 - stage1 的 `codegen.x` 生成的 C 程序必须包含 stage0 运行时核心的 C 文本（或调用 stage0 运行时核心模块）。为了 stage1 自举，运行时核心应以 **X 模块 + 固定 C 模板** 的混合形式存在：
-  - 值表示/GC/对象头/字符串/列表/映射/记录/choice/元组/闭包/装箱/异常/通道/任务组等语言级运行时（`runtime_source.ml` 的大部分）继续由 C 运行时模板提供（它不依赖 59 原语，且是 stage1 生成代码的运行基础）；
-  - 59 原语中的字节缓冲区与平台 ABI 由 stage0 运行时核心（`compiler/stage0_runtime/` 的最终形态）以 X + 薄 asm/FFI 实现，并在生成 C 时作为可替换的支撑层；
+  - 值表示/GC/对象头/字符串/列表/映射/记录/choice/元组/闭包/装箱/异常/通道/任务组等语言级运行时（`runtime_source.ml` 的大部分）继续由 C 运行时模板提供（它不依赖 76 原语，且是 stage1 生成代码的运行基础）；
+  - 76 原语中的字节缓冲区与平台 ABI 由 stage0 运行时核心（`compiler/stage0_runtime/` 的最终形态）以 X + 薄 asm/FFI 实现，并在生成 C 时作为可替换的支撑层；
   - `unicode_data.ml` 的表不再进入 stage0 闭包（改用纯 X `unicode_data16.x`），但当前 C 运行时保留它以支持全标准库。
 - 最终自举判定以 `--emit-c` 字节一致与行为一致为准（§5）。
 
@@ -335,6 +333,8 @@ cmp <tmp>/stage1_by_stage1.c <tmp>/stage1_by_stage1_again.c
 ```
 
 **当前状态（2026-12-24）**：`python -I compiler/stage1/tools/bootstrap_check.py` 已在仓库根目录实测通过（退出码 0）：最近一次 stage1 C 18,074,426 字节、sha256 `6150c846bb14980e...`、exe 5,156,864 字节，stage1/stage1' emit-c 逐字节一致（stage0 构建 70.04 s；stage1 自编译 `emit-c` 7.92 s、编译该 C 66.83 s 得 stage1'、stage1' 再自编译 7.91 s 同一 sha256）；stage1 运行 `test/language` 8/8、完整 `test/stdlib` **434/434 通过**（最终 stage1 构建 exe 5,156,864 字节，约 60 分钟；此前 431/434 的 3 项顶层 `asm` 限制已修复，3 项 emit-c 与 stage0 逐字节一致）与 `xfmt/run.py` 32/32 通过；step 1b CLI parity 全部通过（`version --short`、`help`/无参数/命令帮助主题、`env` 9 个键、`check` 正例静默与 JSON 字节一致、`check` 负例人类诊断 2:11 与 JSON 字节一致、缺文件人类/JSON 退出 2）；9 个 `lower_codegen` 正例与 5 个 `test/language` 正例（共 14 个）的 stage1 `emit-c` 与 stage0 `build --emit-c` 逐字节一致；stage1 自编译 `stage1_main.x` 的 `emit-c` 与 stage0 输出逐字节一致；编译该 C 得到 stage1'，其 `version` 输出 `x 0.1.0 (stage1 X)`，自编译 `emit-c` 与 stage1 输出逐字节一致（同一 sha256），14 个样例的 `emit-c` 与 stage0/stage1 一致，`mutability.x` 的 `xir` 输出在 stage0/stage1/stage1' 逐字节一致（1,731 字节）。§5.2 第 3/4 项：stage1 已实际运行 `test/language/run.py` 8/8 与完整 `test/stdlib` **434/434 通过**（最终 stage1 构建，2026-12-24）；`X_BIN=<stage1.exe> python -I compiler/tools/stage0_check.py --smoke` 已通过（退出码 0，`RESULT: PASS`，含 `core_test` 与 language 8/8、emit-c 确定性 2 fixtures 一致）；stage1 的 `version` 文本与 stage0 不同（不含 OCaml 版本），Windows 下 `format_error`/CLI 诊断输出为 LF（stage0 OCaml 文本模式 stderr 为 CRLF）；stage0 侧 2026-12-24 已实现 Wave 1–4 全部 CLI 命令（见 `doc/x-toolchain-coverage.md`），stage1 已镜像全部 stage0 CLI 命令与选项（含 `x test -outputdir`、顶层/内联/裸函数汇编、`fmt`、`-C`、两批 C 透传、`x vet -C`、`vet`/`doc`、`mod`/`work`/`bench`/`profile`、`env --json`、`clean -n`、`check -I`/包模式、`x test` 全部选项）。
+
+**WIP 基线状态（2026-12-27，`legion/wip-baseline`）**：`python -I compiler/stage1/tools/bootstrap_check.py` 当前在 step 1 失败：`compiler/stage1/src/stage1_main.x: error: native backend: call to undefined function __xrt_br_process_kill_tree`。原因：WIP `compiler/bin/x.ml` 把 `native = ref true` 设为 `x build` 默认后端（`--legacy-c` 可切回 C23 后端），而 `compiler/lib/native_runtime.x` 只提供 95 个 `__xrt_br_*` 桥、缺闭包 76 原语中的 39 个（`io_*` 全 17 个、`fs_open`/`fs_list_directory`/`fs_rename`、`os_arguments/change_directory/current_directory/executable_path/exit/home_directory/program_name`、`process_run/shell/kill_tree/group_leader/signal_group/setpgid`、`time_*` 全 5 个、`thread_available_parallelism`），因此默认 `x build`（包括 `--emit-c ... -o exe` 分支）在 native 后端报未定义函数（例如导入 `errors` 的最小程序即报 `__xrt_br_io_flush`）。绕行：`x build --legacy-c` 可走回 C23 后端（已实测 `X_STDLIB=compiler/stage1/src x build --legacy-c compiler/stage1/src/stage1_main.x --emit-c ...` 成功产出 18,207,155 字节 C；`x run` 仍走 C23 后端）。此外 `compiler/stage1/src/stage1_runtime_c.x` 尚未用 `compiler/stage1/tools/generate_runtime_c.py` 从新 `runtime_source.ml`（+6,492 字节负载：`ffi_call9/10/12/15/18`、`ffi_last_r2`、`mem_write_u32`）重新生成，stage1 侧内置运行时/`codegen_selftest.x` 的负载长度与哈希断言（810,221 字符 / djb2 1410984061）已过期；`stage1_lower.x` 的 builtin 元数表也未列 `_runtime_native_ffi_call9/10/12/15/18`、`_runtime_native_ffi_last_r2`、`_runtime_native_mem_write_u32`（stage1 自身编译 stage1 不受影响，但 stage1 编译引用这些原语的 ext 模块会少元数）。修复默认后端桥接或让 `bootstrap_check.py`/`x build --emit-c` 组合走 C 后端后，再复核 fixed-point。
 
 ### 5.2 判定标准
 
@@ -394,7 +394,7 @@ cmp <tmp>/stage1_by_stage1.c <tmp>/stage1_by_stage1_again.c
 
 ### 6.5 其他
 
-- `compiler/stage1/` 已完成 `src/stage1_token.x`、`stage1_lexer.x`、`stage1_layout.x`、`stage1_ast.x`、`stage1_parser.x`、`stage1_stdlib_loader.x`、`stage1_interface_check.x`、`stage1_xir.x`、`stage1_lower.x`、`stage1_codegen.x`、`stage1_driver.x`、`stage1_main.x`（全部零 `_runtime_*` 依赖）与对应 selftest/冒烟/生成工具；`tools/bootstrap_check.py` 已验证 stage0→stage1→stage1' 的 emit-c 固定点（见 §3.1 第 9 行、§5.1 当前状态与 `compiler/stage1/README.md`）。`compiler/stage0_runtime/` 已有 `stage0_bytes.x`（12 个字节原语纯 X 原型）、`stage0_platform.x`（45/45 平台原语均经 Windows x64 FFI 桥接实现，POSIX 分支未在本机运行且 POSIX `process.run` 返回 unsupported）、`stage0_runtime_selftest.x`（123 项通过，退出码 0；详见 `doc/x-stage0-runtime-core.md` §1.2 的诚实限制声明：仍依赖 `_runtime_ffi_*`/`_runtime_mem_*` 桥接原语与 x64 naked asm 存根，process 为单线程降级）；
+- `compiler/stage1/` 已完成 `src/stage1_token.x`、`stage1_lexer.x`、`stage1_layout.x`、`stage1_ast.x`、`stage1_parser.x`、`stage1_stdlib_loader.x`、`stage1_interface_check.x`、`stage1_xir.x`、`stage1_lower.x`、`stage1_codegen.x`、`stage1_driver.x`、`stage1_main.x`（全部零 `_runtime_*` 依赖）与对应 selftest/冒烟/生成工具；`tools/bootstrap_check.py` 已验证 stage0→stage1→stage1' 的 emit-c 固定点（见 §3.1 第 9 行、§5.1 当前状态与 `compiler/stage1/README.md`）。`compiler/stage0_runtime/` 已有 `stage0_bytes.x`（12 个字节原语纯 X 原型）、`stage0_platform.x`（45/45 旧平台原语均经 Windows x64 FFI 桥接实现，POSIX 分支未在本机运行且 POSIX `process.run` 返回 unsupported；WIP 基线新增的 18 个平台原语未实现）、`stage0_runtime_selftest.x`（123 项通过，退出码 0；详见 `doc/x-stage0-runtime-core.md` §1.2 的诚实限制声明：仍依赖 `_runtime_ffi_*`/`_runtime_mem_*` 桥接原语与 x64 naked asm 存根，process 为单线程降级）；
 - `compiler/README.md` 尚未提及 `compiler/tests/`、`compiler/stage0_runtime/`、`doc/x-stage0-runtime-core.md` 与本文档（本轮不得修改它，见交付说明）；
 - `compiler/tests/lower_codegen` 的 `cycle` fixture 与部分负例依赖错误消息关键字，消息文本变化需同步测试。
 
@@ -431,12 +431,12 @@ python -I compiler/tools/compile_time.py --repeats 1
 
 ### M1 — 运行时核心原型（进行中，原型已交付）
 
-**目标**：59 原语有可运行的 stage0 运行时核心（纯 X + 薄 asm/FFI），能与当前 C 运行时做差分。
+**目标**：76 原语有可运行的 stage0 运行时核心（纯 X + 薄 asm/FFI），能与当前 C 运行时做差分。
 
 **交付物**：
 
 - `compiler/stage0_runtime/stage0_bytes.x`（12 个字节原语原型，已完成；需升级为带容量/真实分配器的最终表示）；
-- `compiler/stage0_runtime/stage0_platform.x`（45 平台原语；**45/45 均已经桥接实现并在 Windows x64 实测**；下一步需逐项替换 `_runtime_ffi_*`/`_runtime_mem_*` 桥接为 `naked_asm`/syscall 或自有薄 Win32 shim，并验证 POSIX 分支）；
+- `compiler/stage0_runtime/stage0_platform.x`（45 个旧平台原语；**45/45 均已经桥接实现并在 Windows x64 实测**；WIP 基线新增的 18 个平台原语 `io_from_fd`/`io_fd`、15 个 `process_*` 原始句柄原语、`time_utc_parts` 待补；下一步需逐项替换 `_runtime_ffi_*`/`_runtime_mem_*` 桥接为 `naked_asm`/syscall 或自有薄 Win32 shim，并验证 POSIX 分支）；
 - `compiler/stage0_runtime/stage0_runtime_selftest.x`（**123 项自测通过**，覆盖 12 个 bytes 原语、45 个平台原语与 available_parallelism；`_runtime_fail` 与 `_runtime_thread_available_parallelism` 中后者已覆盖、前者仍为语言级 throw 模拟；需在最终运行时实现 panic 与差分 oracle）；
 - 差分测试：以当前 C 运行时为 oracle 比较 status/payload 语义（mtime 精度、目录顺序、错误消息文本等已知差异写入文档）。
 
@@ -453,7 +453,7 @@ X_STDLIB=compiler/stage0_runtime ./compiler/_build/default/bin/x.exe run <tmp>/m
 python -I compiler/tools/stage0_check.py --no-emit-c-determinism
 ```
 
-验收：selftest 退出码 0 且全部 59 原语有对应测试；Windows x64 与 Linux x86-64 通过；`stage0_bytes` 零 `_runtime_bytes_*`；`stage0_platform` 最终版零 `_runtime_ffi_*`/`_runtime_mem_*`。
+验收：selftest 退出码 0 且全部 76 原语有对应测试（当前原型覆盖 58/76，缺 18 个新平台原语）；Windows x64 与 Linux x86-64 通过；`stage0_bytes` 零 `_runtime_bytes_*`；`stage0_platform` 最终版零 `_runtime_ffi_*`/`_runtime_mem_*`。
 
 ### M2 — 语义收敛（语言与标准库接口）
 
@@ -554,9 +554,9 @@ python benchmarks/clbg/run.py --input-dir <缓存目录>
 | 编译器信息 | 输出 `compiler/_build/default/bin/x.exe` 路径（或 `X_BIN`/Unix 的 `x`）、`x version` 输出、二进制 `sha256` 与字节数 |
 | stdlib 统计 | 模块总数与 `core`/`platform`/`ext` 分桶、总行数、重复基础文件名警告 |
 | 测试计数 | `test/stdlib/*_test.x` 数与行数、`test/language/*_test.x` 正例数、`negative/*.x` 负例数、总行数与 runner 存在性 |
-| 编译器源码 | `compiler/lib/*.ml` + `compiler/bin/*.ml` 文件数、总行数、前端+驱动行数、内嵌运行时+Unicode 行数 |
-| 闭包统计 | 16 种子 + 传递导入闭包模块列表与数量、`_runtime_*` 种类/调用点、按类别（platform_abi/bytes/fail/thread）与按前缀（fs/io/os/process/time/bytes/fail/thread）拆分、逐模块 kinds/calls、全库代码/原始统计 |
-| 阈值 | 默认 `kinds <= 59`、`calls <= 176`；超出打印 `FAIL` 并退出非 0；`--allow-budget-change` 仅打印 `WARN` |
+| 编译器源码 | 递归 `compiler/lib/**/*.ml` + `compiler/bin/**/*.ml` 文件数、总行数、前端+驱动行数、内嵌运行时+Unicode 行数 |
+| 闭包统计 | 16 种子 + 传递导入闭包模块列表与数量、`_runtime_*` 种类/调用点、按类别（platform_abi/bytes/fail/thread/other）与按前缀（bytes/fs/io/os/process/time/thread）拆分、逐模块 kinds/calls、全库代码/原始统计 |
+| 阈值 | 默认 `kinds <= 76`、`calls <= 82`；超出打印 `FAIL` 并退出非 0；`--allow-budget-change` 仅打印 `WARN` |
 | 禁止系列 | `_runtime_math_`、`_runtime_binary_`、`_runtime_bits_`、`_runtime_unicode_`、`_runtime_format_`、`_runtime_parse_float` 在**整个 stdlib 代码文本**必须为 0（注释/字符串剥离后统计），否则 `FAIL` |
 | `--emit-c-determinism`（默认开） | 临时目录生成 hello 与 list/record/closure 两个 fixture；各运行 `x build --emit-c` 两次（用无副作用的桩 `--cc`，Windows `cmd /c exit 0`，Unix `true`），比较字节一致（`sha256`）、非空；临时文件自动清理；超时默认 180 秒（`--timeout` 可调） |
 | `--smoke`（默认关） | 运行 `./compiler/_build/default/bin/x.exe run test/stdlib/core_test.x`（要求退出码 0 且输出含 `core ok`）与 `python -I test/language/run.py`（要求退出码 0 且 `N/N language tests passed`） |

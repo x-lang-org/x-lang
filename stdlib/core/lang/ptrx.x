@@ -61,14 +61,14 @@ function ptrx_as_ref<T>(ptr: Ptr<T>) -> Option<T> {
 
 function ptrx_read<T>(ptr: Ptr<T>) -> T {
     if not ptrx_valid(ptr.items, ptr.pos) then {
-        _runtime_fail("ptrx: dereference of null or out-of-range pointer")
+        errors.panic("ptrx: dereference of null or out-of-range pointer")
     }
     return ptr.items[ptr.pos]
 }
 
 function ptrx_write<T>(ptr: Ptr<T>, value: T) {
     if not ptrx_valid(ptr.items, ptr.pos) then {
-        _runtime_fail("ptrx: write through null or out-of-range pointer")
+        errors.panic("ptrx: write through null or out-of-range pointer")
     }
     let mutable items = ptr.items
     items[ptr.pos] = value
@@ -136,7 +136,7 @@ function ptrx_wrapping_offset<T>(ptr: Ptr<T>, count: integer) -> Ptr<T> {
 
 function ptrx_offset_from<T>(origin: Ptr<T>, ptr: Ptr<T>) -> integer {
     if origin.items != ptr.items then {
-        _runtime_fail("ptrx: offset_from on pointers to different allocations")
+        errors.panic("ptrx: offset_from on pointers to different allocations")
     }
     return ptr.pos - origin.pos
 }
@@ -180,12 +180,12 @@ function ptrx_is_aligned<T>(ptr: Ptr<T>) -> boolean {
 }
 
 function ptrx_is_aligned_to<T>(ptr: Ptr<T>, align: integer) -> boolean {
-    if align <= 0 then { _runtime_fail("ptrx: alignment must be positive") }
+    if align <= 0 then { errors.panic("ptrx: alignment must be positive") }
     return (ptr.pos * 8) % align == 0
 }
 
 function ptrx_align_offset<T>(ptr: Ptr<T>, align: integer) -> integer {
-    if align <= 0 then { _runtime_fail("ptrx: alignment must be positive") }
+    if align <= 0 then { errors.panic("ptrx: alignment must be positive") }
     let mutable rem = (ptr.pos * 8) % align
     if rem < 0 then { rem += align }
     if rem == 0 then { return 0 }
@@ -292,13 +292,13 @@ function ptrx_write_bytes<T>(ptr: Ptr<T>, value: T, count: integer) {
 // checked dereference operations in this module.
 function ptrx_drop_in_place<T>(ptr: Ptr<T>) {
     if not ptrx_valid(ptr.items, ptr.pos) then {
-        _runtime_fail("ptrx: drop_in_place on null or out-of-range pointer")
+        errors.panic("ptrx: drop_in_place on null or out-of-range pointer")
     }
 }
 
 function ptrx_split_at_mut<T>(ptr: Ptr<T>, mid: integer) -> (Ptr<T>, Ptr<T>) {
     if mid < 0 or ptr.pos + mid > ptr.items.length() then {
-        _runtime_fail("ptrx: split_at_mut out of range")
+        errors.panic("ptrx: split_at_mut out of range")
     }
     return (Ptr(items: ptr.items, pos: ptr.pos), Ptr(items: ptr.items, pos: ptr.pos + mid))
 }
@@ -328,7 +328,7 @@ function ptrx_nonnull_dangling<T>() -> NonNull<T> {
 }
 
 function ptrx_nonnull_from_ref<T>(items: [T], index: integer) -> NonNull<T> {
-    if not ptrx_valid(items, index) then { _runtime_fail("ptrx: NonNull::from_ref invalid index") }
+    if not ptrx_valid(items, index) then { errors.panic("ptrx: NonNull::from_ref invalid index") }
     return NonNull(items: items, pos: index)
 }
 

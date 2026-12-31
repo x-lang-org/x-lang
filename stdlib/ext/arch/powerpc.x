@@ -17,6 +17,7 @@ module powerpc
 import arch
 import bits
 import math
+import errors
 
 alias PpcVectorBoolChar = [integer]
 alias PpcVectorBoolShort = [integer]
@@ -462,7 +463,7 @@ function powerpc_shift_var_byte(a: [integer], b: [integer], right: boolean) -> [
 }
 
 // ---- intrinsics ---------------------------------------------------------
-function powerpc_trap() -> unit { _runtime_fail("trap") }
+function powerpc_trap() -> unit { errors.panic("trap") }
 function powerpc_vec_abs<T>(a: [T], w: integer = 0) -> [T] {
     let mutable mw = w
     if powerpc_is_float(a) then { mw = 32 }

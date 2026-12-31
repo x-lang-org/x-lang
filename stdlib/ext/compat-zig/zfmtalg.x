@@ -3,6 +3,8 @@
 
 module zfmtalg
 
+import errors
+
 record ZigFmtParser {
     bytes: string,
     index: integer,

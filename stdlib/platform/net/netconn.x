@@ -16,6 +16,7 @@ import network
 import netsock
 import strings
 import time
+import io
 
 // ------------------------------------------------------------------ errors
 
@@ -936,11 +937,11 @@ function netconn_udp_conn_set_write_buffer(conn: NetfinalUDPConn, size: integer)
 }
 
 function netconn_fd_to_file(fd: integer) -> Result<File, Error> {
-    let (status, payload) = _runtime_io_from_fd(fd)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    when io.from_fd(fd) is {
+        Result.ok(value: handle) => { return Result.ok(value: File(handle: handle)) }
+        Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    return Result.ok(value: File(handle: payload))
+    return Result.ok(value: File(handle: 0))
 }
 
 function netconn_tcp_conn_file(conn: NetfinalTCPConn) -> Result<File, Error> {

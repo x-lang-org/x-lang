@@ -191,6 +191,10 @@ function jsonio_html_escape(src: string) -> string {
             out.append("\\u003e")
         } else if ch == '&' then {
             out.append("\\u0026")
+        } else if (ch as integer) == 8232 then {
+            out.append("\\u2028")
+        } else if (ch as integer) == 8233 then {
+            out.append("\\u2029")
         } else {
             out.append_char(ch)
         }

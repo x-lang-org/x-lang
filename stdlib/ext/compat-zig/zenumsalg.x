@@ -4,6 +4,8 @@
 
 module zenumsalg
 
+import errors
+
 record ZigEnumArray<T> {
     values: [T],
 }

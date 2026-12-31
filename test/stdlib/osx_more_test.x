@@ -46,7 +46,8 @@ function main() {
         }
         Result.error(problem: e) => {
             // Symlink creation can require privileges on Windows; skip if denied.
-            testing.is_true(errors.is_error(Result.error(problem: e)) == false)
+            let kind_code = errors.kind_code(e.kind)
+            testing.is_true(kind_code == 1 or kind_code == 6)
         }
     }
     let hard = path.join([base, "hard.txt"])

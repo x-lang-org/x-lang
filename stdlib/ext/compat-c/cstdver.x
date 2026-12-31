@@ -11,6 +11,8 @@
 
 module cstdver
 
+import os
+
 constant CSTDVER_VERSION = 202311
 constant CSTDVER_LIB_EXT1 = 202311
 constant CSTDVER_WANT_LIB_EXT1 = 1
@@ -53,8 +55,8 @@ function cstdver_uchar() -> integer { return 202311 }
 // <stdbit.h> __STDC_ENDIAN_NATIVE__: X integers are stored in host byte order
 // and os.platform().endian reports the native order ("little" or "big").
 function cstdver_endian_native() -> string {
-    let (name, architecture, pointer_bits, endian, family) = _runtime_os_platform_info()
-    if endian == "big" then {
+    let platform = os.platform()
+    if platform.endian == "big" then {
         return "big"
     }
     return "little"

@@ -8,6 +8,7 @@
 module goconstant
 
 import bigint
+import bytes
 import errors
 import parse
 import strings
@@ -206,12 +207,29 @@ function goconstant_make_unknown() -> GoConstant {
 }
 
 function goconstant_make_from_bytes(kind: integer, text: Bytes) -> GoConstant {
-    // Convert bytes to a string (raw bytes assumed UTF-8) and parse as literal.
-    let length = _runtime_bytes_length(text)
+    if kind == GOCONSTANT_INT then {
+        // Go constant.MakeFromBytes: little-endian magnitude bytes -> Int.
+        let length = bytes.length(text)
+        let mutable value = bigint.from_integer(0)
+        let base = bigint.from_integer(256)
+        let mutable i = length - 1
+        while i >= 0 {
+            let b = bytes.at(text, i) & 255
+            value = bigint.add(bigint.mul(value, base), bigint.from_integer(b))
+            i -= 1
+        }
+        let mutable r = goconstant_unknown()
+        r.kind = GOCONSTANT_INT
+        r.num = value
+        r.text = bigint.to_string(value)
+        return r
+    }
+    // Other literal kinds: decode UTF-8 text and parse as a literal.
+    let length = bytes.length(text)
     let mutable out = new_string_builder()
     let mutable i = 0
     while i < length {
-        out.append_char((_runtime_bytes_get(text, i)) as character)
+        out.append_char((bytes.at(text, i)) as character)
         i += 1
     }
     when goconstant_make_from_literal(kind, out.to_string(), 0) is {
@@ -682,5 +700,22 @@ function goconstant_unquote(text: string) -> string {
 }
 
 function goconstant_bytes(x: GoConstant) -> Result<Bytes, Error> {
-    return Result.error(problem: errors.new(kind: ErrorKind.unsupported, message: "goconstant.bytes: unsupported"))
+    if x.kind != GOCONSTANT_INT then {
+        return Result.error(problem: errors.new(kind: ErrorKind.invalid_input, message: "goconstant.bytes: value is not an Int"))
+    }
+    let magnitude = bigint.abs(x.num)
+    if bigint.is_zero(magnitude) then {
+        return Result.ok(value: bytes.new(0))
+    }
+    let be = bigint.bytes(magnitude)
+    let out = bytes.new(0)
+    let mutable i = bytes.length(be) - 1
+    while i >= 0 {
+        when bytes.get(be, i) is {
+            Option.some(value: b) => { bytes.append(out, b) }
+            Option.none => { }
+        }
+        i -= 1
+    }
+    return Result.ok(value: out)
 }

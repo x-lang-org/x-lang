@@ -1,0 +1,30 @@
+# X language repository: force LF line endings for every text file so
+# Windows checkouts do not introduce CRLF noise (xfmt golden comparisons,
+# encoding tests, and bootstrap emit-c byte equality all require LF).
+* text=auto eol=lf
+
+# Source, tests, goldens, scripts and docs are all UTF-8 text with LF.
+*.x        text eol=lf
+*.out      text eol=lf
+*.ml       text eol=lf
+*.mli      text eol=lf
+*.py       text eol=lf
+*.sh       text eol=lf
+*.ps1      text eol=lf
+*.md       text eol=lf
+*.json     text eol=lf
+*.toml     text eol=lf
+*.ebnf     text eol=lf
+*.lean     text eol=lf
+*.c        text eol=lf
+*.h        text eol=lf
+*.go       text eol=lf
+*.rs       text eol=lf
+*.zig      text eol=lf
+*.mod      text eol=lf
+*.sum      text eol=lf
+*.work     text eol=lf
+dune       text eol=lf
+dune-project text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf

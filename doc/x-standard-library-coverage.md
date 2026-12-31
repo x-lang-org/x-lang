@@ -1,10 +1,10 @@
 # X 语言标准库能力覆盖矩阵
 
-> 日期：2026-12-19（2026-12-20 更新实现状态与分层目录） · 状态：设计基线 45/45 模块已实现，当前标准库 455 个模块（`stdlib/core/` 90 个、`stdlib/platform/` 54 个、`stdlib/ext/` 311 个）并通过 `test/stdlib/` 测试 · 配套文档：[标准库设计](x-standard-library-design.md) · [语言设计规范](x-language-from-scratch-design.md) · **逐项 API 对应表**：[索引](api-coverage/README.md)（[C23](api-coverage/c23.md) · [Go 1.27](api-coverage/go.md) · [Zig 0.17](api-coverage/zig.md) · [Rust 1.99](api-coverage/rust.md)）
+> 日期：2026-12-19（2026-12-20 更新实现状态与分层目录） · 状态：设计基线 45/45 模块已实现，当前标准库 457 个模块（`stdlib/core/` 92 个、`stdlib/platform/` 54 个、`stdlib/ext/` 311 个）并通过 `test/stdlib/` 测试 · 配套文档：[标准库设计](x-standard-library-design.md) · [语言设计规范](x-language-from-scratch-design.md) · **逐项 API 对应表**：[索引](api-coverage/README.md)（[C23](api-coverage/c23.md) · [Go 1.27](api-coverage/go.md) · [Zig 0.17](api-coverage/zig.md) · [Rust 1.99](api-coverage/rust.md)）
 
 > 本矩阵按能力域给出定性归类；每个来源标准库 API 是否已有 X 对应，以 [api-coverage/](api-coverage/README.md) 中四张逐项表为准（C23 1,612/1,612、Go 1.27 13,321/13,321、Zig 0.17 18,570/18,570、Rust 1.99 46,192/46,192，均为 100.00%，共 89,695 个来源 API 条目均已建立对应）。
 >
-> 标准库模块参考 C、Go、Zig、Rust 的领域层级组织：`stdlib/core/{lang,math,text,data,encoding,algorithms}/`（90 个）、`stdlib/platform/{io,fs,os,process,time,sync,net}/`（54 个）、`stdlib/ext/{crypto,tls,http,compression,debug,image,arch,database,system,compat-c,compat-go,compat-zig,compat-rust}/`（311 个），共 455 个模块（设计基线 45 个 + 逐项 API 覆盖新增模块 + 本次新增 `websocket`/`filelock`/`pty`，清单见 [stdlib/README.md](../stdlib/README.md)）；编译器加载器兼容旧平铺布局 `stdlib/<模块名>.x` 与各层平铺位置，并在 `core/`、`platform/`、`ext/` 下递归按唯一基础文件名搜索，支持限定路径导入（如 `core.math`、`ext.net.http`）。核心层包含 `bits`、`complex`、`fenv` 等基础模块。
+> 标准库模块参考 C、Go、Zig、Rust 的领域层级组织：`stdlib/core/{lang,math,text,data,encoding,algorithms}/`（92 个）、`stdlib/platform/{io,fs,os,process,time,sync,net}/`（54 个）、`stdlib/ext/{crypto,tls,http,compression,debug,image,arch,database,system,compat-c,compat-go,compat-zig,compat-rust}/`（311 个），共 457 个模块（设计基线 45 个 + 逐项 API 覆盖新增模块 + 本次新增 `websocket`/`filelock`/`pty`，清单见 [stdlib/README.md](../stdlib/README.md)）；编译器加载器兼容旧平铺布局 `stdlib/<模块名>.x` 与各层平铺位置，并在 `core/`、`platform/`、`ext/` 下递归按唯一基础文件名搜索，支持限定路径导入（如 `core.math`、`ext.net.http`）。核心层包含 `bits`、`complex`、`fenv` 等基础模块。
 
 ## 1. 基线与状态定义
 
@@ -104,7 +104,7 @@
 | HTTP 客户端/服务端 | 无 | `net/http` 及 `cgi`/`httptest` 等子包 | `std.http` | 无标准库 HTTP | `http`、`nethttp`、`httputil`/`httptest`/`httptrace`/`cgi`/`fcgi`/`websocket`/`multipart` 等 | **扩展（已实现受限子集）** | HTTP/1.1 消息解析/序列化、Content-Length/chunked、流式读写、并发/TLS 服务端与客户端、HTTP/1.1 客户端 idle keep-alive 连接池、HTTP/2 受限子集、WebSocket、Cookie/重定向/反向代理/测试栈；无 HTTP/1 服务端 keep-alive、HTTP/2 多路复用/push、完整路由/模板与完整代理生态 |
 | TLS、证书与 PKI | 无 | `crypto/tls`、`crypto/x509` | `std.crypto.tls`（有限范围） | 无标准库 TLS/PKI | `tls`、`x509`、`pkix`、`tls_ech`、`tls_session`、`tls_quic`（扩展） | **扩展（已实现受限子集）** | 自包含 TLS 1.3 客户端/服务端、系统根证书池、RSA-PSS/ECDSA 验签与签名、X.509/PKIX/ASN.1 DER/PEM、ECH RFC 9849、TLS 1.3 客户端证书认证、TLS-over-QUIC 内存传输握手；0-RTT 恢复与完整 QUIC/HTTPS 生态不在范围 |
 | 安全随机数 | 无标准 API（操作系统随机源） | `crypto/rand` | `std.crypto.random` | 无标准库安全随机 API | `crypto.random_bytes` | **扩展（已实现）** | 使用操作系统随机源（BCryptGenRandom/`/dev/urandom`），失败返回错误，不退化为固定种子 |
-| 密码学散列、HMAC、KDF、对称加密与签名 | 无标准库密码学 | `crypto/*`（sha、hmac、hkdf、pbkdf2、aes、cipher、ed25519、rsa、ecdsa、mlkem 等） | `std.crypto`（hash、aead、sign、key exchange 等） | 无标准库密码学 | `crypto`、`aes`、`des`、`rsa`、`ecdsa`、`ed25519`、`x25519`、`mlkem`、`mldsa`、`hpke`、`tls` 等 | **扩展（已实现）** | 自包含实现 SHA-3/SHAKE/cSHAKE（Keccak）、SHA-2 族、SHA-1、MD5、HMAC、HKDF、PBKDF2、常量时间比较/选择/XOR、AES（含 CBC/GCM AEAD）、DES/3DES、RC4、ChaCha20/Poly1305、RSA PKCS#1 v1.5、ECDSA P-256/P-384/P-521、Ed25519、X25519、ML-KEM/ML-DSA、HPKE、TLS 1.3（含 ECH 与客户端证书认证）及 X.509/ASN.1；以公开测试向量验证，零第三方依赖；不声明未经形式化证明的密码学安全保证 |
+| 密码学散列、HMAC、KDF、对称加密与签名 | 无标准库密码学 | `crypto/*`（sha、hmac、hkdf、pbkdf2、aes、cipher、ed25519、rsa、ecdsa、mlkem 等） | `std.crypto`（hash、aead、sign、key exchange 等） | 无标准库密码学 | `crypto`、`aes`、`des`、`rsa`、`ecdsa`、`ed25519`、`x25519`、`mlkem`、`mldsa`、`hpke`、`tls` 等 | **扩展（已实现）** | 自包含实现 SHA-3/SHAKE/cSHAKE（Keccak）、SHA-2 族、SHA-1、MD5、HMAC、HKDF、PBKDF2、常量时间比较/选择/XOR、AES（含 CBC/GCM AEAD）、DES/3DES、RC4、ChaCha20/Poly1305、RSA PKCS#1 v1.5、ECDSA P-256/P-384/P-521（含到 ECDH 的全曲线转换）、Ed25519、X25519、ML-KEM/ML-DSA、HPKE、TLS 1.3（含 ECH 与客户端证书认证）及 X.509/ASN.1；以公开测试向量验证，零第三方依赖；不声明未经形式化证明的密码学安全保证 |
 | 压缩与解压 | 无标准库压缩 | `compress/flate`、`gzip`、`zlib`、`bzip2`、`lzw` | `std.compress` | 无标准库压缩 | `compression`、`flate`、`gzip`、`zlib`、`bzip2`、`lzw`、`tar`、`zip` 等（扩展） | **扩展（已实现受限子集）** | 自包含 DEFLATE/zlib/gzip 压缩/解压、bzip2 解压、LZW、TAR/ZIP 归档读写、校验和与输出上限；ZIP writer 的少量兼容方法为简化实现，分卷/加密归档不在范围 |
 | 邮件、SMTP、RPC 与其他网络协议 | 无 | `net/mail`、`net/smtp`、`net/rpc`、`net/textproto`、`mime/*` | 无对应顶层模块 | 无标准库对应 | `mail`、`smtp`、`rpc`、`jsonrpc`、`textproto`、`mime`、`multipart`、`qprint`（扩展） | **扩展（已实现受限子集）** | 纯算法解析/编码/协议核心子集与基础收发；不提供完整邮件投递代理、完整 RPC 服务生态或 MIME 内容转换 |
 
@@ -125,7 +125,7 @@
 
 ## 3. X 模块反查表
 
-本表确保每个设计模块都能追溯到来源能力或明确的“新增能力”理由；状态与第 2 节一致。模块按领域层级存放在 `stdlib/core/{lang,math,text,data,encoding,algorithms}/`、`stdlib/platform/{io,fs,os,process,time,sync,net}/` 与 `stdlib/ext/{crypto,tls,http,compression,debug,image,arch,database,system,compat-c,compat-go,compat-zig,compat-rust}/`（当前共 455 个模块，其中 45 个为设计基线模块，其余为逐项 API 覆盖新增模块，完整清单见 [stdlib/README.md](../stdlib/README.md)）；编译器加载器兼容旧平铺布局 `stdlib/<模块名>.x` 与各层平铺位置，并在 `core/`、`platform/`、`ext/` 下递归按唯一基础文件名搜索，支持限定路径导入。逐项 API 对应与平台/硬件适配说明见 [api-coverage/README.md](api-coverage/README.md)。
+本表确保每个设计模块都能追溯到来源能力或明确的“新增能力”理由；状态与第 2 节一致。模块按领域层级存放在 `stdlib/core/{lang,math,text,data,encoding,algorithms}/`、`stdlib/platform/{io,fs,os,process,time,sync,net}/` 与 `stdlib/ext/{crypto,tls,http,compression,debug,image,arch,database,system,compat-c,compat-go,compat-zig,compat-rust}/`（当前共 457 个模块，其中 45 个为设计基线模块，其余为逐项 API 覆盖新增模块，完整清单见 [stdlib/README.md](../stdlib/README.md)）；编译器加载器兼容旧平铺布局 `stdlib/<模块名>.x` 与各层平铺位置，并在 `core/`、`platform/`、`ext/` 下递归按唯一基础文件名搜索，支持限定路径导入。逐项 API 对应与平台/硬件适配说明见 [api-coverage/README.md](api-coverage/README.md)。
 
 | X 模块 | 层级 / 状态 | C23 来源 | Go 1.27 来源 | Zig 0.17 来源 | Rust 1.99 来源 | 说明 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -249,4 +249,4 @@
 - 新增 X 标准库模块前，必须先在本矩阵中补充来源能力或“新增能力”理由、层级、状态和设计文档章节；未完成此步骤的模块不得进入 `stdlib/` 的已实现列表。
 - 矩阵中的“延后/扩展”不等于永久排除；语言现已具备闭包/函数值、异常与基础并发模型，剩余前置条件主要是完整静态泛型/接口检查、标准库回调 API 迁移、任务取消与更高并发能力；条件具备时按设计文档第 9 节路线重新评估，并在本表中更新状态。已实现的扩展层模块仍保留明确的范围边界，范围外能力不因模块存在而视为已覆盖。
 - 本矩阵不引入第三方库或许可负担；“参考”链接只用于核对版本与清单，不构成运行时或构建依赖。
-- **形式化验证边界**：`formal/` 使用 Lean 4.37.1（仅核心库）对标准库中的纯算法、编码、格式解析、常量表与状态机契约给出模型和机器检查定理（当前 138 个 `Stdlib*.lean` 文件、26,587 个标准库定理，`lake build` 301 jobs 通过；详见 [formal/README.md](../formal/README.md) 与各 `ProofLedger*.md`）。这不是对 455 个模块全部函数/API 的逐项证明：操作系统/网络 I/O、FFI、加密安全归约、硬件指令与并发调度、运行时/编译器实现一致性等尚未形式化或仅作抽象假设，剩余缺口与源级发现在各账本中逐项列出。
+- **形式化验证边界**：`formal/` 使用 Lean 4.37.1（仅核心库）对标准库中的纯算法、编码、格式解析、常量表与状态机契约给出模型和机器检查定理（当前 138 个 `Stdlib*.lean` 文件、26,587 个标准库定理，`lake build` 301 jobs 通过；详见 [formal/README.md](../formal/README.md) 与各 `ProofLedger*.md`）。这不是对 457 个模块全部函数/API 的逐项证明：操作系统/网络 I/O、FFI、加密安全归约、硬件指令与并发调度、运行时/编译器实现一致性等尚未形式化或仅作抽象假设，剩余缺口与源级发现在各账本中逐项列出。

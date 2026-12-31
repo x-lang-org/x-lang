@@ -14,6 +14,8 @@ import math
 import errors
 import strings
 import utf8
+import bytes
+import thread
 
 constant GOREFLECT_INVALID = 0
 constant GOREFLECT_BOOL = 1
@@ -1086,29 +1088,29 @@ function goreflect_struct_tag_get(tag: ReflectStructTag, key: string) -> string 
 function goreflect_value_of_int(type_node: ReflectType, x: integer) -> ReflectValue {
     let mutable k = type_node.kind
     if k == GOREFLECT_INVALID then { k = GOREFLECT_INT }
-    return ReflectValue(kind: k, type_node: type_node, valid: true, int_value: x, float_value: 0.0, bool_value: false, string_value: "", bytes_value: _runtime_bytes_new(0), items: [], fields: [], addressable: false, nil: false, func_value: Option.none, cap_value: 0, closed: false, pending: Option.none, has_pending: false, recv_waiters: 0, elem_value: Option.none, func_impl: Option.none, imag_value: 0.0)
+    return ReflectValue(kind: k, type_node: type_node, valid: true, int_value: x, float_value: 0.0, bool_value: false, string_value: "", bytes_value: bytes.new(0), items: [], fields: [], addressable: false, nil: false, func_value: Option.none, cap_value: 0, closed: false, pending: Option.none, has_pending: false, recv_waiters: 0, elem_value: Option.none, func_impl: Option.none, imag_value: 0.0)
 }
 
 function goreflect_value_of_string(type_node: ReflectType, x: string) -> ReflectValue {
     let mutable k = type_node.kind
     if k == GOREFLECT_INVALID then { k = GOREFLECT_STRING }
-    return ReflectValue(kind: k, type_node: type_node, valid: true, int_value: 0, float_value: 0.0, bool_value: false, string_value: x, bytes_value: _runtime_bytes_new(0), items: [], fields: [], addressable: false, nil: false, func_value: Option.none, cap_value: 0, closed: false, pending: Option.none, has_pending: false, recv_waiters: 0, elem_value: Option.none, func_impl: Option.none, imag_value: 0.0)
+    return ReflectValue(kind: k, type_node: type_node, valid: true, int_value: 0, float_value: 0.0, bool_value: false, string_value: x, bytes_value: bytes.new(0), items: [], fields: [], addressable: false, nil: false, func_value: Option.none, cap_value: 0, closed: false, pending: Option.none, has_pending: false, recv_waiters: 0, elem_value: Option.none, func_impl: Option.none, imag_value: 0.0)
 }
 
 function goreflect_value_of_bool(type_node: ReflectType, x: boolean) -> ReflectValue {
     let mutable k = type_node.kind
     if k == GOREFLECT_INVALID then { k = GOREFLECT_BOOL }
-    return ReflectValue(kind: k, type_node: type_node, valid: true, int_value: 0, float_value: 0.0, bool_value: x, string_value: "", bytes_value: _runtime_bytes_new(0), items: [], fields: [], addressable: false, nil: false, func_value: Option.none, cap_value: 0, closed: false, pending: Option.none, has_pending: false, recv_waiters: 0, elem_value: Option.none, func_impl: Option.none, imag_value: 0.0)
+    return ReflectValue(kind: k, type_node: type_node, valid: true, int_value: 0, float_value: 0.0, bool_value: x, string_value: "", bytes_value: bytes.new(0), items: [], fields: [], addressable: false, nil: false, func_value: Option.none, cap_value: 0, closed: false, pending: Option.none, has_pending: false, recv_waiters: 0, elem_value: Option.none, func_impl: Option.none, imag_value: 0.0)
 }
 
 function goreflect_value_of_float(type_node: ReflectType, x: float) -> ReflectValue {
     let mutable k = type_node.kind
     if k == GOREFLECT_INVALID then { k = GOREFLECT_FLOAT64 }
-    return ReflectValue(kind: k, type_node: type_node, valid: true, int_value: 0, float_value: x, bool_value: false, string_value: "", bytes_value: _runtime_bytes_new(0), items: [], fields: [], addressable: false, nil: false, func_value: Option.none, cap_value: 0, closed: false, pending: Option.none, has_pending: false, recv_waiters: 0, elem_value: Option.none, func_impl: Option.none, imag_value: 0.0)
+    return ReflectValue(kind: k, type_node: type_node, valid: true, int_value: 0, float_value: x, bool_value: false, string_value: "", bytes_value: bytes.new(0), items: [], fields: [], addressable: false, nil: false, func_value: Option.none, cap_value: 0, closed: false, pending: Option.none, has_pending: false, recv_waiters: 0, elem_value: Option.none, func_impl: Option.none, imag_value: 0.0)
 }
 
 function goreflect_value_invalid() -> ReflectValue {
-    return ReflectValue(kind: GOREFLECT_INVALID, type_node: goreflect_kind_type(GOREFLECT_INVALID), valid: false, int_value: 0, float_value: 0.0, bool_value: false, string_value: "", bytes_value: _runtime_bytes_new(0), items: [], fields: [], addressable: false, nil: false, func_value: Option.none, cap_value: 0, closed: false, pending: Option.none, has_pending: false, recv_waiters: 0, elem_value: Option.none, func_impl: Option.none, imag_value: 0.0)
+    return ReflectValue(kind: GOREFLECT_INVALID, type_node: goreflect_kind_type(GOREFLECT_INVALID), valid: false, int_value: 0, float_value: 0.0, bool_value: false, string_value: "", bytes_value: bytes.new(0), items: [], fields: [], addressable: false, nil: false, func_value: Option.none, cap_value: 0, closed: false, pending: Option.none, has_pending: false, recv_waiters: 0, elem_value: Option.none, func_impl: Option.none, imag_value: 0.0)
 }
 
 function goreflect_value_is_valid(v: ReflectValue) -> boolean {
@@ -1152,27 +1154,27 @@ function goreflect_value_string(v: ReflectValue) -> string {
 }
 
 function goreflect_value_bytes(v: ReflectValue) -> Bytes {
-    if v.kind == GOREFLECT_STRING then { return _runtime_bytes_from_string(v.string_value) }
+    if v.kind == GOREFLECT_STRING then { return bytes.from_string(v.string_value) }
     if v.kind == GOREFLECT_SLICE or v.kind == GOREFLECT_ARRAY then {
-        if _runtime_bytes_length(v.bytes_value) > 0 then { return v.bytes_value }
-        let out = _runtime_bytes_new(v.items.length())
+        if bytes.length(v.bytes_value) > 0 then { return v.bytes_value }
+        let out = bytes.new(v.items.length())
         let mutable i = 0
         while i < v.items.length() {
-            _runtime_bytes_set(out, i, v.items[i].int_value & 255)
+            bytes.set(out, i, v.items[i].int_value & 255)
             i += 1
         }
         return out
     }
-    return _runtime_bytes_new(0)
+    return bytes.new(0)
 }
 
 function bytes_from_text(text: string) -> Bytes {
-    return _runtime_bytes_from_string(text)
+    return bytes.from_string(text)
 }
 
 function goreflect_value_len(v: ReflectValue) -> integer {
     if v.kind == GOREFLECT_STRING then {
-        return _runtime_bytes_length(_runtime_bytes_from_string(v.string_value))
+        return bytes.length(bytes.from_string(v.string_value))
     }
     if v.kind == GOREFLECT_SLICE or v.kind == GOREFLECT_ARRAY then { return v.items.length() }
     if v.kind == GOREFLECT_MAP then { return v.fields.length() }
@@ -1195,9 +1197,9 @@ function goreflect_value_index(v: ReflectValue, i: integer) -> ReflectValue {
         return goreflect_value_invalid()
     }
     if v.kind == GOREFLECT_STRING then {
-        let data = _runtime_bytes_from_string(v.string_value)
-        if i < 0 or i >= _runtime_bytes_length(data) then { return goreflect_value_invalid() }
-        return goreflect_value_of_int(goreflect_kind_type(GOREFLECT_UINT8), _runtime_bytes_get(data, i) & 255)
+        let data = bytes.from_string(v.string_value)
+        if i < 0 or i >= bytes.length(data) then { return goreflect_value_invalid() }
+        return goreflect_value_of_int(goreflect_kind_type(GOREFLECT_UINT8), bytes.at(data, i) & 255)
     }
     return goreflect_value_invalid()
 }
@@ -1212,7 +1214,7 @@ function goreflect_value_map_index(v: ReflectValue, key: string) -> ReflectValue
         if v.fields[i].name == key then { return v.fields[i].value }
         i += 1
     }
-    return ReflectValue(kind: GOREFLECT_INVALID, type_node: goreflect_kind_type(GOREFLECT_INVALID), valid: false, int_value: 0, float_value: 0.0, bool_value: false, string_value: "", bytes_value: _runtime_bytes_new(0), items: [], fields: [], addressable: false, nil: true, func_value: Option.none, cap_value: 0, closed: false, pending: Option.none, has_pending: false, recv_waiters: 0, elem_value: Option.none, func_impl: Option.none, imag_value: 0.0)
+    return ReflectValue(kind: GOREFLECT_INVALID, type_node: goreflect_kind_type(GOREFLECT_INVALID), valid: false, int_value: 0, float_value: 0.0, bool_value: false, string_value: "", bytes_value: bytes.new(0), items: [], fields: [], addressable: false, nil: true, func_value: Option.none, cap_value: 0, closed: false, pending: Option.none, has_pending: false, recv_waiters: 0, elem_value: Option.none, func_impl: Option.none, imag_value: 0.0)
 }
 
 function goreflect_value_map_keys(v: ReflectValue) -> [ReflectValue] {
@@ -1513,12 +1515,14 @@ function goreflect_slice_capacity(v: ReflectValue) -> integer {
 
 function goreflect_slice(v: ReflectValue, low: integer, high: integer) -> ReflectValue {
     if v.kind == GOREFLECT_STRING then {
-        let data = _runtime_bytes_from_string(v.string_value)
-        if low < 0 or high < low or high > _runtime_bytes_length(data) then { return goreflect_value_invalid() }
-        let sliced = _runtime_bytes_slice(data, low, high)
-        let converted = _runtime_bytes_to_string(sliced)
-        if converted is string then {
-            return goreflect_value_of_string(v.type_node, converted)
+        let data = bytes.from_string(v.string_value)
+        if low < 0 or high < low or high > bytes.length(data) then { return goreflect_value_invalid() }
+        let sliced = bytes.slice(data, low, high)
+        when bytes.to_string(sliced) is {
+            Result.ok(value: converted) => {
+                return goreflect_value_of_string(v.type_node, converted)
+            }
+            Result.error(problem: _) => { }
         }
         return goreflect_value_invalid()
     }
@@ -1608,15 +1612,17 @@ function goreflect_convert(v: ReflectValue, t: ReflectType) -> ReflectValue {
     if t.kind == GOREFLECT_STRING and (v.kind == GOREFLECT_SLICE or v.kind == GOREFLECT_ARRAY) then {
         let elem = goreflect_elem_or_invalid(v.type_node)
         if elem.kind == GOREFLECT_UINT8 then {
-            let data = _runtime_bytes_new(v.items.length())
+            let data = bytes.new(v.items.length())
             let mutable i = 0
             while i < v.items.length() {
-                _runtime_bytes_set(data, i, v.items[i].int_value & 255)
+                bytes.set(data, i, v.items[i].int_value & 255)
                 i += 1
             }
-            let converted = _runtime_bytes_to_string(data)
-            if converted is string then {
-                return goreflect_value_of_string(t, converted)
+            when bytes.to_string(data) is {
+                Result.ok(value: converted) => {
+                    return goreflect_value_of_string(t, converted)
+                }
+                Result.error(problem: _) => { }
             }
             return goreflect_value_of_string(t, "")
         }
@@ -1638,16 +1644,16 @@ function goreflect_convert(v: ReflectValue, t: ReflectType) -> ReflectValue {
     if v.kind == GOREFLECT_STRING and t.kind == GOREFLECT_SLICE then {
         let elem = goreflect_elem_or_invalid(t)
         if elem.kind == GOREFLECT_UINT8 then {
-            let data = _runtime_bytes_from_string(v.string_value)
+            let data = bytes.from_string(v.string_value)
             let mutable out = goreflect_zero(t)
             out.kind = GOREFLECT_SLICE
             out.type_node = t
             out.valid = true
             out.nil = false
-            out.cap_value = _runtime_bytes_length(data)
+            out.cap_value = bytes.length(data)
             let mutable i = 0
-            while i < _runtime_bytes_length(data) {
-                out.items.push(goreflect_value_of_int(elem, _runtime_bytes_get(data, i) & 255))
+            while i < bytes.length(data) {
+                out.items.push(goreflect_value_of_int(elem, bytes.at(data, i) & 255))
                 i += 1
             }
             return out
@@ -1747,11 +1753,11 @@ function min_int(a: integer, b: integer) -> integer {
 
 function goreflect_swapper(mutable slice_val: ReflectValue) -> function(integer, integer) -> unit {
     if slice_val.kind != GOREFLECT_SLICE then {
-        _runtime_fail("reflect: call of Swapper on non-slice Value")
+        errors.panic("reflect: call of Swapper on non-slice Value")
     }
     let swap = function(i: integer, j: integer) {
         if i < 0 or j < 0 or i >= slice_val.items.length() or j >= slice_val.items.length() then {
-            _runtime_fail("reflect: swap index out of range")
+            errors.panic("reflect: swap index out of range")
         }
         let tmp = slice_val.items[i]
         slice_val.items[i] = slice_val.items[j]
@@ -2084,13 +2090,13 @@ function goreflect_value_set_bytes(v: ReflectValue, data: Bytes) -> ReflectValue
     out.kind = GOREFLECT_SLICE
     out.valid = true
     out.nil = false
-    let count = _runtime_bytes_length(data)
+    let count = bytes.length(data)
     out.cap_value = count
     let elem = goreflect_kind_type(GOREFLECT_UINT8)
     let mutable items: [ReflectValue] = []
     let mutable i = 0
     while i < count {
-        items.push(goreflect_value_of_int(elem, _runtime_bytes_get(data, i) & 255))
+        items.push(goreflect_value_of_int(elem, bytes.at(data, i) & 255))
         i += 1
     }
     out.items = items
@@ -2256,7 +2262,7 @@ function goreflect_value_send(ch: ReflectValue, value: ReflectValue) -> Result<u
     let mutable c = ch
     if c.cap_value == 0 then {
         while c.has_pending and not c.closed {
-            _runtime_thread_yield()
+            thread.yield()
         }
         if c.closed then {
             return Result.error(problem: errors.new(kind: ErrorKind.invalid_state, message: "reflect: send on closed channel"))
@@ -2264,7 +2270,7 @@ function goreflect_value_send(ch: ReflectValue, value: ReflectValue) -> Result<u
         c.pending = Option.some(value: value)
         c.has_pending = true
         while c.has_pending and not c.closed {
-            _runtime_thread_yield()
+            thread.yield()
         }
         if c.has_pending then {
             return Result.error(problem: errors.new(kind: ErrorKind.invalid_state, message: "reflect: send on closed channel"))
@@ -2272,7 +2278,7 @@ function goreflect_value_send(ch: ReflectValue, value: ReflectValue) -> Result<u
         return Result.ok(value: ())
     }
     while not c.closed and c.items.length() >= c.cap_value {
-        _runtime_thread_yield()
+        thread.yield()
     }
     if c.closed then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_state, message: "reflect: send on closed channel"))
@@ -2333,12 +2339,12 @@ function goreflect_value_recv(ch: ReflectValue) -> (ReflectValue, boolean) {
     let elem_type = goreflect_type_elem(c.type_node)
     if c.cap_value > 0 then {
         while not c.closed and c.items.length() == 0 {
-            _runtime_thread_yield()
+            thread.yield()
         }
     } else {
         c.recv_waiters += 1
         while not c.has_pending and not c.closed {
-            _runtime_thread_yield()
+            thread.yield()
         }
         c.recv_waiters -= 1
     }
@@ -2380,7 +2386,7 @@ function goreflect_select(cases: [ReflectSelectCase]) -> ReflectSelectResult {
         if default_index >= 0 then {
             return ReflectSelectResult(chosen: default_index, recv: goreflect_value_invalid(), recv_ok: false)
         }
-        _runtime_thread_yield()
+        thread.yield()
     }
     return ReflectSelectResult(chosen: -1, recv: goreflect_value_invalid(), recv_ok: false)
 }
@@ -2624,8 +2630,8 @@ function goreflect_value_seq(v: ReflectValue) -> ReflectSeq {
             i += 1
         }
     } else if v.kind == GOREFLECT_STRING then {
-        let data = _runtime_bytes_from_string(v.string_value)
-        let count = _runtime_bytes_length(data)
+        let data = bytes.from_string(v.string_value)
+        let count = bytes.length(data)
         let mutable offset = 0
         while offset < count {
             out.push(goreflect_value_of_int(int_type, offset))
@@ -2702,8 +2708,8 @@ function goreflect_value_seq2(v: ReflectValue) -> ReflectSeq2 {
             i += 1
         }
     } else if source.kind == GOREFLECT_STRING then {
-        let data = _runtime_bytes_from_string(source.string_value)
-        let count = _runtime_bytes_length(data)
+        let data = bytes.from_string(source.string_value)
+        let count = bytes.length(data)
         let rune_type = goreflect_kind_type(GOREFLECT_INT32)
         let mutable offset = 0
         while offset < count {

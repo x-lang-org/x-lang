@@ -15,6 +15,12 @@ import gofmtx
 import gorand
 import strings
 
+// Go math/big RoundingMode aliases (values match bigfloat rounding modes).
+constant BIGINTX_TRUNC = 2
+constant BIGINTX_FLOOR = 4
+constant BIGINTX_ROUND = 0
+constant BIGINTX_CEIL = 3
+
 function bigintx_bits_of(x: BigInt) -> [integer] {
     let mutable out: [integer] = []
     let n = bigint.bit_length(x)
@@ -238,14 +244,38 @@ function bigintx_probably_prime(x: BigInt, n: integer = 20) -> boolean {
         if bigint.is_zero(bigint.mod(mag, p)) then { return false }
         i += 1
     }
-    // Fermat test with small bases (probabilistic)
-    let bases = [2, 3, 5, 7, 11]
-    i = 0
-    while i < bases.length() {
-        let base = bigint.from_integer(bases[i])
-        let result = bigint.pow_mod(base, bigint.sub(mag, one), mag)
-        if bigint.compare(result, one) != 0 then { return false }
-        i += 1
+    // Miller-Rabin test with small-prime bases cycled for n rounds.
+    // Decompose mag - 1 = d * 2^s with d odd.
+    let n_minus_one = bigint.sub(mag, one)
+    let mutable d = n_minus_one
+    let mutable s = 0
+    while bigint.is_even(d) {
+        d = bigint.div(d, two)
+        s += 1
+    }
+    let bases = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]
+    let mutable rounds = n
+    if rounds < 1 then { rounds = 1 }
+    let mutable round = 0
+    while round < rounds {
+        let base_value = bases[round % bases.length()]
+        let base = bigint.mod(bigint.from_integer(base_value), mag)
+        if not bigint.is_zero(base) then {
+            let mutable y = bigint.pow_mod(base, d, mag)
+            if bigint.compare(y, one) != 0 and bigint.compare(y, n_minus_one) != 0 then {
+                let mutable witness = true
+                let mutable j = 1
+                while j < s and witness {
+                    y = bigint.mod(bigint.mul(y, y), mag)
+                    if bigint.compare(y, n_minus_one) == 0 then {
+                        witness = false
+                    }
+                    j += 1
+                }
+                if witness then { return false }
+            }
+        }
+        round += 1
     }
     return true
 }
@@ -333,15 +363,15 @@ function bigintx_unmarshal_text(text: string) -> Result<BigInt, Error> {
 
 function bigintx_fill_bytes(x: BigInt, buf: Bytes) -> Bytes {
     let bytes = bigint.bytes(x)
-    let length = _runtime_bytes_length(buf)
-    let src_len = _runtime_bytes_length(bytes)
+    let length = bytes_length(buf)
+    let src_len = bytes_length(bytes)
     let mutable i = 0
     while i < length {
         let src_index = src_len - length + i
         if src_index >= 0 and src_index < src_len then {
-            _runtime_bytes_set(buf, i, _runtime_bytes_get(bytes, src_index))
+            bytes_set(buf, i, bytes_at(bytes, src_index))
         } else {
-            _runtime_bytes_set(buf, i, 0)
+            bytes_set(buf, i, 0)
         }
         i += 1
     }
@@ -364,28 +394,82 @@ function bigintx_sign(x: BigInt) -> integer {
 }
 
 function bigintx_mod_sqrt(x: BigInt, p: BigInt) -> (BigInt, BigInt) {
-    // Tonelli-Shanks for odd prime p (naive implementation)
+    // Square root of x modulo an odd prime p, matching Go's big.Int.ModSqrt
+    // (3 mod 4 shortcut, Atkin 5 mod 8 shortcut, Tonelli-Shanks otherwise).
+    // Returns (root, root), or (0, 0) when no square root exists.
+    let zero = bigint.from_integer(0)
     let one = bigint.from_integer(1)
     let two = bigint.from_integer(2)
+    let four = bigint.from_integer(4)
+    let eight = bigint.from_integer(8)
+    if bigint.sign(p) <= 0 or bigint.compare(p, two) <= 0 or bigint.is_even(p) then {
+        return (zero, zero)
+    }
+    let reduced = bigint.nonnegative_remainder(x, p)
+    let legendre = bigintx_jacobi(reduced, p)
+    if legendre != 1 then {
+        return (zero, zero)
+    }
+    if bigint.compare(bigint.mod(p, four), bigint.from_integer(3)) == 0 then {
+        let exponent = bigint.shift_right(bigint.add(p, one), 2)
+        let root = bigint.pow_mod(reduced, exponent, p)
+        return (root, root)
+    }
+    if bigint.compare(bigint.mod(p, eight), bigint.from_integer(5)) == 0 then {
+        let exponent = bigint.shift_right(p, 3)
+        let tx = bigint.mod(bigint.mul(reduced, two), p)
+        let alpha = bigint.pow_mod(tx, exponent, p)
+        let mutable beta = bigint.mod(bigint.mul(alpha, alpha), p)
+        beta = bigint.mod(bigint.mul(beta, tx), p)
+        beta = bigint.mod(bigint.mul(bigint.sub(beta, one), reduced), p)
+        let root = bigint.mod(bigint.mul(beta, alpha), p)
+        return (root, root)
+    }
+    // Tonelli-Shanks for the remaining odd primes.
     let pm1 = bigint.sub(p, one)
-    let exp = bigint.div(pm1, two)
-    let legendre = bigint.pow_mod(x, exp, p)
-    if bigint.compare(legendre, one) != 0 then {
-        return (bigint.from_integer(0), bigint.from_integer(0))
+    let e = bigint.trailing_zero_bits(pm1)
+    let s = bigint.shift_right(pm1, e)
+    let mutable n = two
+    let mutable symbol = bigintx_jacobi(n, p)
+    let mutable search = 0
+    while symbol != -1 and search < 4096 {
+        n = bigint.add(n, one)
+        symbol = bigintx_jacobi(n, p)
+        search += 1
     }
-    // simple search fallback for small p
-    let mutable i = 0
-    let limit = bigint.to_integer(p)
-    if limit <= 1000000 then {
-        while i < limit {
-            let sq = bigint.mod(bigint.mul(bigint.from_integer(i), bigint.from_integer(i)), p)
-            if bigint.compare(sq, bigint.mod(x, p)) == 0 then {
-                return (bigint.from_integer(i), bigint.from_integer(i))
-            }
-            i += 1
+    if symbol != -1 then {
+        return (zero, zero)
+    }
+    let y_exponent = bigint.shift_right(bigint.add(s, one), 1)
+    let mutable y = bigint.pow_mod(reduced, y_exponent, p)
+    let mutable b = bigint.pow_mod(reduced, s, p)
+    let mutable g = bigint.pow_mod(n, s, p)
+    let mutable r = e
+    let mutable steps = 0
+    while steps <= e {
+        let mutable t = b
+        let mutable m = 0
+        while bigint.compare(t, one) != 0 and m <= e {
+            t = bigint.mod(bigint.mul(t, t), p)
+            m += 1
         }
+        if bigint.compare(t, one) != 0 then {
+            return (zero, zero)
+        }
+        if m == 0 then {
+            return (y, y)
+        }
+        if m > r then {
+            return (zero, zero)
+        }
+        let factor = bigint.pow_mod(g, bigint.shift_left(one, r - m - 1), p)
+        g = bigint.mod(bigint.mul(factor, factor), p)
+        y = bigint.mod(bigint.mul(y, factor), p)
+        b = bigint.mod(bigint.mul(b, g), p)
+        r = m
+        steps += 1
     }
-    return (bigint.from_integer(0), bigint.from_integer(0))
+    return (zero, zero)
 }
 
 function bigintx_round(limit: integer) -> integer {
@@ -530,9 +614,9 @@ function bigintx_set_int64(x: integer) -> BigInt {
 
 // --- Go math/big.Int GobEncode/GobDecode/Rand/Scan ---
 
-// bigintx_gob_encode encodes x in Go's gob wire form for big.Int:
-// one sign byte (0 non-negative, 1 negative) followed by the big-endian
-// magnitude bytes.
+// bigintx_gob_encode encodes x in the bigintx gob wire form: one sign byte
+// (0 non-negative, 1 negative) followed by the big-endian magnitude bytes.
+// Zero encodes as the single byte [0].
 function bigintx_gob_encode(x: BigInt) -> Bytes {
     let out = bytes.new()
     let mutable sign_byte = 0
@@ -545,13 +629,13 @@ function bigintx_gob_encode(x: BigInt) -> Bytes {
 
 // bigintx_gob_decode decodes the gob representation produced by GobEncode.
 // The first byte must be a 0/1 sign byte; one-byte encodings are valid only
-// for the canonical zero encoding [0].
+// for the canonical zero encoding [0]; negative zero is rejected.
 function bigintx_gob_decode(data: Bytes) -> Result<BigInt, Error> {
     let n = bytes.length(data)
     if n == 0 then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_input, message: "math/big: cannot unmarshal an empty string into a *big.Int"))
     }
-    let first = _runtime_bytes_get(data, 0) & 255
+    let first = bytes.at(data, 0) & 255
     if first != 0 and first != 1 then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "math/big: invalid gob sign byte"))
     }

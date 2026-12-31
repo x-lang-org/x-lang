@@ -12,6 +12,7 @@ module simd
 
 import bits
 import math
+import errors
 
 alias Simd = [float]
 alias SimdFloat = [float]
@@ -55,7 +56,7 @@ function simd_splat_bool(value: boolean, lanes: integer) -> [boolean] {
 
 function simd_check_equal(left: integer, right: integer, context: string) {
     if left != right then {
-        _runtime_fail("simd: " + context + " requires equal lane counts")
+        errors.panic("simd: " + context + " requires equal lane counts")
     }
 }
 
@@ -772,7 +773,7 @@ function simd_mask_test(mask: [boolean], index: integer) -> boolean {
 }
 
 function simd_mask_set(mutable mask: [boolean], index: integer, value: boolean) {
-    if index < 0 or index >= mask.length() then { _runtime_fail("simd.mask_set: index out of range") }
+    if index < 0 or index >= mask.length() then { errors.panic("simd.mask_set: index out of range") }
     mask[index] = value
 }
 
@@ -974,7 +975,7 @@ function simd_swizzle<T>(a: [T], indices: [integer]) -> [T] {
     let mutable i = 0
     while i < indices.length() {
         if indices[i] < 0 or indices[i] >= a.length() then {
-            _runtime_fail("simd.swizzle: index out of range")
+            errors.panic("simd.swizzle: index out of range")
         }
         out.push(a[indices[i]])
         i += 1

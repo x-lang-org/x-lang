@@ -9,6 +9,8 @@
 
 module panicx
 
+import errors
+
 choice BacktraceStatus {
     captured,
     disabled,
@@ -42,10 +44,23 @@ record PanicRegistry {
     backtrace_style: BacktraceStyle,
 }
 
+constant PANICX_GLOBAL_REGISTRY = PanicRegistry(
+    hooks: [],
+    backtrace_style: BacktraceStyle.off)
+
+function panicx_run_hook(message: string) {
+    let hooks = PANICX_GLOBAL_REGISTRY.hooks
+    if hooks.length() > 0 then {
+        let hook = hooks[hooks.length() - 1]
+        hook(message)
+    }
+}
+
 // Single real panic sink: every panic entry point delegates here so hooks or
 // message formatting can only ever be added in one place.
 function panicx_panic(message: string) {
-    _runtime_fail(message)
+    panicx_run_hook(message)
+    errors.panic(message)
 }
 
 function panicx_panic_const(message: string) {
@@ -121,8 +136,7 @@ function panicx_panic_hook_info_payload(info: PanicHookInfo) -> string { return 
 function panicx_panic_hook_info_payload_as_str(info: PanicHookInfo) -> string { return info.payload }
 
 function panicx_registry_new() -> PanicRegistry {
-    let mutable hooks: [function(string) -> unit] = []
-    return PanicRegistry(hooks: hooks, backtrace_style: BacktraceStyle.off)
+    return PANICX_GLOBAL_REGISTRY
 }
 
 function panicx_set_hook(registry: PanicRegistry, hook: function(string) -> unit) {

@@ -122,7 +122,7 @@ function gorand2_read_u64_be(data: Bytes, offset: integer) -> integer {
     let mutable value = 0
     let mutable i = 0
     while i < 8 {
-        value = (value << 8) | (_runtime_bytes_get(data, offset + i) & 255)
+        value = (value << 8) | (bytes.at(data, offset + i) & 255)
         i += 1
     }
     return value
@@ -132,7 +132,7 @@ function gorand2_read_u64_le(data: Bytes, offset: integer) -> integer {
     let mutable value = 0
     let mutable i = 7
     while i >= 0 {
-        value = (value << 8) | (_runtime_bytes_get(data, offset + i) & 255)
+        value = (value << 8) | (bytes.at(data, offset + i) & 255)
         i -= 1
     }
     return value
@@ -146,7 +146,7 @@ function gorand2_bytes_match(data: Bytes, offset: integer, text: string) -> bool
     }
     while i < count {
         let expected = text[i] as integer
-        if (_runtime_bytes_get(data, offset + i) & 255) != expected then {
+        if (bytes.at(data, offset + i) & 255) != expected then {
             return false
         }
         i += 1
@@ -296,7 +296,7 @@ function gorand2_zero_bytes(count: integer) -> Bytes {
 
 function gorand2_chacha8_seed_words(seed: Bytes) -> [integer] {
     if bytes.length(seed) != 32 then {
-        _runtime_fail("gorand2: ChaCha8 seed must be 32 bytes")
+        errors.panic("gorand2: ChaCha8 seed must be 32 bytes")
     }
     let mutable words: [integer] = []
     let mutable i = 0
@@ -370,7 +370,7 @@ function gorand2_chacha8_read(mutable c: GoRand2ChaCha8, data: Bytes) -> integer
         let mutable avail = c.read_len
         let start = 8 - avail
         while avail > 0 and pos < total {
-            _runtime_bytes_set(data, pos, _runtime_bytes_get(c.read_buf, start + (c.read_len - avail)))
+            bytes.set(data, pos, bytes.at(c.read_buf, start + (c.read_len - avail)))
             avail -= 1
             pos += 1
         }
@@ -380,7 +380,7 @@ function gorand2_chacha8_read(mutable c: GoRand2ChaCha8, data: Bytes) -> integer
         let word = gorand2_chacha8_uint64(c)
         let mutable i = 0
         while i < 8 {
-            _runtime_bytes_set(data, pos + i, (gorand2_ushr(word, i * 8)) & 255)
+            bytes.set(data, pos + i, (gorand2_ushr(word, i * 8)) & 255)
             i += 1
         }
         pos += 8
@@ -389,13 +389,13 @@ function gorand2_chacha8_read(mutable c: GoRand2ChaCha8, data: Bytes) -> integer
         let word = gorand2_chacha8_uint64(c)
         let mutable i = 0
         while i < 8 {
-            _runtime_bytes_set(c.read_buf, i, (gorand2_ushr(word, i * 8)) & 255)
+            bytes.set(c.read_buf, i, (gorand2_ushr(word, i * 8)) & 255)
             i += 1
         }
         let remaining = total - pos
         i = 0
         while i < remaining {
-            _runtime_bytes_set(data, pos + i, _runtime_bytes_get(c.read_buf, i))
+            bytes.set(data, pos + i, bytes.at(c.read_buf, i))
             i += 1
         }
         c.read_len = 8 - remaining
@@ -411,7 +411,7 @@ function gorand2_chacha8_append_binary(c: GoRand2ChaCha8, out: Bytes) -> Result<
         bytes.append(out, c.read_len)
         let mutable i = 8 - c.read_len
         while i < 8 {
-            bytes.append(out, _runtime_bytes_get(c.read_buf, i))
+            bytes.append(out, bytes.at(c.read_buf, i))
             i += 1
         }
     }
@@ -442,7 +442,7 @@ function gorand2_chacha8_unmarshal_binary(mutable c: GoRand2ChaCha8, data: Bytes
                 kind: ErrorKind.invalid_data,
                 message: "gorand2: invalid ChaCha8 Read buffer encoding"))
         }
-        let count = _runtime_bytes_get(data, 8) & 255
+        let count = bytes.at(data, 8) & 255
         if bytes.length(data) < 9 + count then {
             return Result.error(problem: errors.new(
                 kind: ErrorKind.invalid_data,
@@ -450,7 +450,7 @@ function gorand2_chacha8_unmarshal_binary(mutable c: GoRand2ChaCha8, data: Bytes
         }
         let mutable i = 0
         while i < count {
-            _runtime_bytes_set(read_buf, 8 - count + i, _runtime_bytes_get(data, 9 + i))
+            bytes.set(read_buf, 8 - count + i, bytes.at(data, 9 + i))
             i += 1
         }
         read_len = count
@@ -534,7 +534,7 @@ function gorand2_mul_hi_u64(x: integer, n: integer) -> (integer, integer) {
 
 function gorand2_rand_uint64n(r: GoRand2Rand, n: integer) -> integer {
     if n == 0 then {
-        _runtime_fail("gorand2: invalid argument to Uint64N")
+        errors.panic("gorand2: invalid argument to Uint64N")
     }
     if (n & (n - 1)) == 0 then {
         return gorand2_rand_uint64(r) & (n - 1)
@@ -559,7 +559,7 @@ function gorand2_rand_uint64n(r: GoRand2Rand, n: integer) -> integer {
 function gorand2_rand_uint32n(r: GoRand2Rand, n: integer) -> integer {
     let bound = n & 4294967295
     if bound == 0 then {
-        _runtime_fail("gorand2: invalid argument to Uint32N")
+        errors.panic("gorand2: invalid argument to Uint32N")
     }
     if (bound & (bound - 1)) == 0 then {
         return gorand2_rand_uint64(r) & (bound - 1)
@@ -569,7 +569,7 @@ function gorand2_rand_uint32n(r: GoRand2Rand, n: integer) -> integer {
 
 function gorand2_rand_uintn(r: GoRand2Rand, n: integer) -> integer {
     if n == 0 then {
-        _runtime_fail("gorand2: invalid argument to UintN")
+        errors.panic("gorand2: invalid argument to UintN")
     }
     return gorand2_rand_uint64n(r, n)
 }
@@ -580,7 +580,7 @@ function gorand2_rand_int64(r: GoRand2Rand) -> integer {
 
 function gorand2_rand_int64n(r: GoRand2Rand, n: integer) -> integer {
     if n <= 0 then {
-        _runtime_fail("gorand2: invalid argument to Int64N")
+        errors.panic("gorand2: invalid argument to Int64N")
     }
     return gorand2_rand_uint64n(r, n)
 }
@@ -591,14 +591,14 @@ function gorand2_rand_int32(r: GoRand2Rand) -> integer {
 
 function gorand2_rand_int32n(r: GoRand2Rand, n: integer) -> integer {
     if n <= 0 then {
-        _runtime_fail("gorand2: invalid argument to Int32N")
+        errors.panic("gorand2: invalid argument to Int32N")
     }
     return gorand2_rand_uint64n(r, n) & 4294967295
 }
 
 function gorand2_rand_intn(r: GoRand2Rand, n: integer) -> integer {
     if n <= 0 then {
-        _runtime_fail("gorand2: invalid argument to IntN")
+        errors.panic("gorand2: invalid argument to IntN")
     }
     return gorand2_rand_uint64n(r, n)
 }
@@ -645,7 +645,7 @@ function gorand2_rand_exp_float64(r: GoRand2Rand) -> float {
 
 function gorand2_rand_perm(r: GoRand2Rand, n: integer) -> [integer] {
     if n < 0 then {
-        _runtime_fail("gorand2: invalid argument to Perm")
+        errors.panic("gorand2: invalid argument to Perm")
     }
     let mutable p: [integer] = []
     let mutable i = 0
@@ -666,7 +666,7 @@ function gorand2_rand_perm(r: GoRand2Rand, n: integer) -> [integer] {
 
 function gorand2_rand_shuffle(r: GoRand2Rand, n: integer, swap: function(integer, integer) -> unit) {
     if n < 0 then {
-        _runtime_fail("gorand2: invalid argument to Shuffle")
+        errors.panic("gorand2: invalid argument to Shuffle")
     }
     let mutable i = n - 1
     while i > 0 {

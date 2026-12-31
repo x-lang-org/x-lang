@@ -8,9 +8,36 @@
 // characters; namespace resolution is not performed.  Line endings are
 // normalized to LF before parsing.  Nesting deeper than 256 elements is
 // rejected.
+//
+// Streaming decoder (xml_decoder_token/raw_token/skip/decode_element): reads
+// incrementally from decoder.input starting at decoder.pos and advances
+// decoder.pos/decoder.offset, which are character offsets (not UTF-8 byte
+// offsets).  XmlNode has no StartElement/EndElement/ProcInst/Directive
+// variants, so one call returns one complete xml_element node with all of its
+// descendants; character data, comments and CDATA sections are returned as
+// xml_text, xml_comment and xml_cdata nodes.  Processing instructions are
+// skipped, DTD/markup declarations are rejected, and a stray closing tag is
+// an error.  Token and raw_token share this scanner because namespace
+// prefixes are never translated and a complete XmlElement implies matching
+// tags.  End of input is reported as errorx.io_eof().  skip consumes
+// non-element nodes and then the next complete element; decode_element skips
+// to and returns the next complete element.  The doc/document arguments of
+// token/raw_token/decode_element are retained for compatibility and are not
+// consulted.  Decoder entity overrides are honored; when strict is false
+// unknown entities stay literal and auto_close names (matched
+// case-insensitively) act as void elements.  DefaultSpace and
+// charset_reader are not applied because XmlElement names are flat strings
+// and input is already-decoded X text.  xml_new_token_decoder(document)
+// returns a decoder over xml_stringify(document), which has already lost
+// processing instructions and top-level comments.  Use xml.parse/xml.stringify
+// for full documents.
+//
+// xml_encoder_indent applies Go-style indentation to element nodes passed to
+// xml_encoder_encode_token.
 
 module xml
 
+import errorx
 import errors
 import strings
 import unicode
@@ -172,75 +199,113 @@ function xml_code_point_is_valid(code: integer) -> boolean {
     return false
 }
 
-function xml_parse_reference(mutable state: XmlParseState) -> Result<string, Error> {
+function xml_parse_reference(mutable state: XmlParseState, entities: {string: string} = {}, strict: boolean = true) -> Result<string, Error> {
     let start_position = state.pos
     if state.pos >= state.length or state.text[state.pos] != '&' then {
         return Result.error(problem: xml_error_at("xml.parse: expected an entity reference", state.pos))
     }
     state.pos += 1
-    let mutable name_builder = new_string_builder()
+    if state.pos < state.length and state.text[state.pos] == '#' then {
+        return xml_parse_character_reference(state, start_position, strict)
+    }
+    let name_start = state.pos
     while state.pos < state.length and state.text[state.pos] != ';' {
-        name_builder.append_char(state.text[state.pos])
+        let ch = state.text[state.pos]
+        let mutable valid = xml_is_name_continue(ch)
+        if state.pos == name_start then {
+            valid = xml_is_name_start(ch)
+        }
+        if not valid then {
+            break
+        }
         state.pos += 1
     }
-    if state.pos >= state.length then {
+    if state.pos >= state.length or state.text[state.pos] != ';' then {
+        if not strict then {
+            state.pos = start_position + 1
+            return Result.ok(value: "&")
+        }
         return Result.error(problem: xml_error_at("xml.parse: unterminated entity reference", start_position))
     }
+    let name_end = state.pos
     state.pos += 1
-    let name = name_builder.to_string()
+    let name = state.text[from name_start until name_end]
     if name == "amp" then { return Result.ok(value: "&") }
     if name == "lt" then { return Result.ok(value: "<") }
     if name == "gt" then { return Result.ok(value: ">") }
     if name == "quot" then { return Result.ok(value: "\"") }
     if name == "apos" then { return Result.ok(value: "'") }
-    if name.length() >= 2 and name[0] == '#' then {
-        let mutable code = 0
-        if name[1] == 'x' then {
-            if name.length() == 2 then {
-                return Result.error(problem: xml_error_at("xml.parse: empty character reference", start_position))
-            }
-            let mutable index = 2
-            while index < name.length() {
-                let ch = name[index]
-                let value = ch as integer
-                let mutable digit = -1
-                if value >= 48 and value <= 57 then { digit = value - 48 }
-                else if value >= 65 and value <= 70 then { digit = value - 65 + 10 }
-                else if value >= 97 and value <= 102 then { digit = value - 97 + 10 }
-                if digit < 0 then {
-                    return Result.error(problem: xml_error_at("xml.parse: invalid hexadecimal character reference", start_position))
-                }
-                if code > 111411 then {
-                    return Result.error(problem: xml_error_at("xml.parse: character reference is out of range", start_position))
-                }
-                code = code * 16 + digit
-                index += 1
-            }
-        } else {
-            if name.length() == 1 then {
-                return Result.error(problem: xml_error_at("xml.parse: empty character reference", start_position))
-            }
-            let mutable index = 1
-            while index < name.length() {
-                let value = name[index] as integer
-                if value < 48 or value > 57 then {
-                    return Result.error(problem: xml_error_at("xml.parse: invalid decimal character reference", start_position))
-                }
-                if code > 111411 then {
-                    return Result.error(problem: xml_error_at("xml.parse: character reference is out of range", start_position))
-                }
-                code = code * 10 + (value - 48)
-                index += 1
-            }
-        }
-        if not xml_code_point_is_valid(code) then {
-            return Result.error(problem: xml_error_at("xml.parse: character reference is not a valid XML scalar", start_position))
-        }
-        let mutable out = new_string_builder()
-        out.append_char(code as character)
-        return Result.ok(value: out.to_string())
+    if name in entities then {
+        return Result.ok(value: entities[name])
+    }
+    if not strict then {
+        return Result.ok(value: "&" + name + ";")
     }
     return Result.error(problem: xml_error_at("xml.parse: unknown entity reference &" + name + ";", start_position))
+}
+
+function xml_parse_character_reference(mutable state: XmlParseState, start_position: integer, strict: boolean) -> Result<string, Error> {
+    // Called with state.pos just after '&'; state.text[state.pos] is '#'.
+    state.pos += 1
+    let mutable hexadecimal = false
+    if state.pos < state.length and state.text[state.pos] == 'x' then {
+        hexadecimal = true
+        state.pos += 1
+    }
+    let digits_start = state.pos
+    let mutable code = 0
+    let mutable failed = false
+    let mutable failure_message = ""
+    while state.pos < state.length and state.text[state.pos] != ';' {
+        let value = state.text[state.pos] as integer
+        let mutable digit = -1
+        if value >= 48 and value <= 57 then { digit = value - 48 }
+        else if hexadecimal and value >= 65 and value <= 70 then { digit = value - 65 + 10 }
+        else if hexadecimal and value >= 97 and value <= 102 then { digit = value - 97 + 10 }
+        if digit < 0 then {
+            if hexadecimal then {
+                failure_message = "xml.parse: invalid hexadecimal character reference"
+            } else {
+                failure_message = "xml.parse: invalid decimal character reference"
+            }
+            failed = true
+            break
+        }
+        if code > 111411 then {
+            failure_message = "xml.parse: character reference is out of range"
+            failed = true
+            break
+        }
+        if hexadecimal then {
+            code = code * 16 + digit
+        } else {
+            code = code * 10 + digit
+        }
+        state.pos += 1
+    }
+    if not failed and state.pos >= state.length then {
+        failure_message = "xml.parse: unterminated entity reference"
+        failed = true
+    }
+    if not failed and state.pos == digits_start then {
+        failure_message = "xml.parse: empty character reference"
+        failed = true
+    }
+    if not failed and not xml_code_point_is_valid(code) then {
+        failure_message = "xml.parse: character reference is not a valid XML scalar"
+        failed = true
+    }
+    if failed then {
+        if not strict then {
+            state.pos = start_position + 1
+            return Result.ok(value: "&")
+        }
+        return Result.error(problem: xml_error_at(failure_message, start_position))
+    }
+    state.pos += 1
+    let mutable out = new_string_builder()
+    out.append_char(code as character)
+    return Result.ok(value: out.to_string())
 }
 
 function xml_parse_comment_text(mutable state: XmlParseState) -> Result<string, Error> {
@@ -266,6 +331,26 @@ function xml_parse_comment_text(mutable state: XmlParseState) -> Result<string, 
     return Result.ok(value: content)
 }
 
+function xml_normalize_content_line_endings(text: string) -> string {
+    let mutable out = new_string_builder()
+    let mutable index = 0
+    while index < text.length() {
+        let ch = text[index]
+        if ch == '\r' then {
+            out.append_char('\n')
+            if index + 1 < text.length() and text[index + 1] == '\n' then {
+                index += 2
+            } else {
+                index += 1
+            }
+        } else {
+            out.append_char(ch)
+            index += 1
+        }
+    }
+    return out.to_string()
+}
+
 function xml_parse_cdata_text(mutable state: XmlParseState) -> Result<string, Error> {
     let start_position = state.pos
     state.pos += 9
@@ -282,8 +367,20 @@ function xml_parse_cdata_text(mutable state: XmlParseState) -> Result<string, Er
         return Result.error(problem: xml_error_at("xml.parse: unterminated CDATA section", start_position))
     }
     let content = state.text[from state.pos until found]
+    let mutable check = state.pos
+    while check < found {
+        let ch = state.text[check]
+        if ch == '\r' and check + 1 < found and state.text[check + 1] == '\n' then {
+            check += 2
+        } else {
+            if not xml_is_valid_character(ch) then {
+                return Result.error(problem: xml_error_at("xml.parse: invalid XML character", check))
+            }
+            check += 1
+        }
+    }
     state.pos = found + 3
-    return Result.ok(value: content)
+    return Result.ok(value: xml_normalize_content_line_endings(content))
 }
 
 function xml_skip_processing_instruction(mutable state: XmlParseState) -> Result<unit, Error> {
@@ -305,7 +402,7 @@ function xml_skip_processing_instruction(mutable state: XmlParseState) -> Result
     return Result.ok(value: ())
 }
 
-function xml_parse_attribute_value(mutable state: XmlParseState) -> Result<string, Error> {
+function xml_parse_attribute_value(mutable state: XmlParseState, entities: {string: string} = {}, strict: boolean = true) -> Result<string, Error> {
     if state.pos >= state.length then {
         return Result.error(problem: xml_error_at("xml.parse: expected attribute value", state.pos))
     }
@@ -325,14 +422,20 @@ function xml_parse_attribute_value(mutable state: XmlParseState) -> Result<strin
             return Result.error(problem: xml_error_at("xml.parse: '<' is not allowed in an attribute value", state.pos))
         }
         if ch == '&' then {
-            let decoded = xml_parse_reference(state)
+            let decoded = xml_parse_reference(state, entities, strict)
             when decoded is {
                 Result.ok(value: text) => { out.append(text) }
                 Result.error(problem: e) => { return Result.error(problem: e) }
             }
         } else {
-            if ch == '\n' or ch == '\t' then {
+            if not xml_is_valid_character(ch) then {
+                return Result.error(problem: xml_error_at("xml.parse: invalid XML character", state.pos))
+            }
+            if ch == '\n' or ch == '\t' or ch == '\r' then {
                 out.append_char(' ')
+                if ch == '\r' and state.pos + 1 < state.length and state.text[state.pos + 1] == '\n' then {
+                    state.pos += 1
+                }
             } else {
                 out.append_char(ch)
             }
@@ -353,7 +456,7 @@ function xml_attribute_duplicate(attributes: [XmlAttribute], name: string) -> bo
     return false
 }
 
-function xml_parse_element(mutable state: XmlParseState, depth: integer) -> Result<XmlElement, Error> {
+function xml_parse_element(mutable state: XmlParseState, depth: integer, entities: {string: string} = {}, strict: boolean = true, auto_close: [string] = []) -> Result<XmlElement, Error> {
     if depth > 256 then {
         return Result.error(problem: xml_error_at("xml.parse: element nesting exceeds 256", state.pos))
     }
@@ -409,7 +512,7 @@ function xml_parse_element(mutable state: XmlParseState, depth: integer) -> Resu
         }
         state.pos += 1
         xml_skip_space(state)
-        let parsed_value = xml_parse_attribute_value(state)
+        let parsed_value = xml_parse_attribute_value(state, entities, strict)
         when parsed_value is {
             Result.ok(value: value) => {
                 attributes.push(XmlAttribute(name: attribute_name, value: value))
@@ -420,6 +523,37 @@ function xml_parse_element(mutable state: XmlParseState, depth: integer) -> Resu
     if self_closing then {
         let mutable empty_children: [XmlNode] = []
         return Result.ok(value: XmlElement(name: element_name, attributes: attributes, children: empty_children))
+    }
+    if not strict then {
+        let mutable auto_closed = false
+        let mutable auto_index = 0
+        while auto_index < auto_close.length() {
+            if strings.equal_fold(auto_close[auto_index], element_name) then {
+                auto_closed = true
+            }
+            auto_index += 1
+        }
+        if auto_closed then {
+            // Go's AutoClose invents an end tag for these elements.  Consume an
+            // immediate matching closing tag if present; otherwise close here.
+            if xml_matches(state.text, state.pos, "</") then {
+                let mutable probe = XmlParseState(text: state.text, length: state.length, pos: state.pos + 2)
+                let parsed_close = xml_parse_name(probe)
+                when parsed_close is {
+                    Result.ok(value: close_name) => {
+                        if strings.equal_fold(close_name, element_name) then {
+                            xml_skip_space(probe)
+                            if probe.pos < probe.length and probe.text[probe.pos] == '>' then {
+                                state.pos = probe.pos + 1
+                            }
+                        }
+                    }
+                    Result.error(problem: e) => { }
+                }
+            }
+            let mutable auto_children: [XmlNode] = []
+            return Result.ok(value: XmlElement(name: element_name, attributes: attributes, children: auto_children))
+        }
     }
     let mutable children: [XmlNode] = []
     while true {
@@ -479,7 +613,7 @@ function xml_parse_element(mutable state: XmlParseState, depth: integer) -> Resu
             if xml_matches(state.text, state.pos, "<!") then {
                 return Result.error(problem: xml_error_at("xml.parse: DTD and markup declarations are disabled", state.pos))
             }
-            let parsed_child = xml_parse_element(state, depth + 1)
+            let parsed_child = xml_parse_element(state, depth + 1, entities, strict, auto_close)
             when parsed_child is {
                 Result.ok(value: child) => {
                     children.push(XmlNode.xml_element(element: child))
@@ -487,7 +621,7 @@ function xml_parse_element(mutable state: XmlParseState, depth: integer) -> Resu
                 Result.error(problem: e) => { return Result.error(problem: e) }
             }
         } else if ch == '&' then {
-            let parsed_ref = xml_parse_reference(state)
+            let parsed_ref = xml_parse_reference(state, entities, strict)
             when parsed_ref is {
                 Result.ok(value: text) => {
                     children.push(XmlNode.xml_text(text: text))
@@ -495,14 +629,28 @@ function xml_parse_element(mutable state: XmlParseState, depth: integer) -> Resu
                 Result.error(problem: e) => { return Result.error(problem: e) }
             }
         } else {
-            let start = state.pos
+            let mutable piece_builder = new_string_builder()
             while state.pos < state.length and state.text[state.pos] != '<' and state.text[state.pos] != '&' {
                 if xml_matches(state.text, state.pos, "]]>") then {
                     return Result.error(problem: xml_error_at("xml.parse: ']]>' is not allowed in text", state.pos))
                 }
-                state.pos += 1
+                let ch = state.text[state.pos]
+                if not xml_is_valid_character(ch) then {
+                    return Result.error(problem: xml_error_at("xml.parse: invalid XML character", state.pos))
+                }
+                if ch == '\r' then {
+                    piece_builder.append_char('\n')
+                    if state.pos + 1 < state.length and state.text[state.pos + 1] == '\n' then {
+                        state.pos += 2
+                    } else {
+                        state.pos += 1
+                    }
+                } else {
+                    piece_builder.append_char(ch)
+                    state.pos += 1
+                }
             }
-            let piece = state.text[from start until state.pos]
+            let piece = piece_builder.to_string()
             if piece.length() > 0 then {
                 children.push(XmlNode.xml_text(text: piece))
             }
@@ -704,6 +852,90 @@ function xml_stringify(document: XmlDocument) -> string {
     return out.to_string()
 }
 
+// Indented element serialization matching Go's xml.Encoder.Indent layout:
+// each child element/comment starts on a new line with prefix + indent*depth,
+// empty elements use <name></name>, and the closing tag is on its own line
+// when there are block children.
+function xml_stringify_element_pretty(element: XmlElement, prefix: string, indent: string, depth: integer, mutable out: StringBuilder) {
+    out.append("<")
+    out.append(element.name)
+    let mutable index = 0
+    while index < element.attributes.length() {
+        let attribute = element.attributes[index]
+        out.append(" ")
+        out.append(attribute.name)
+        out.append("=\"")
+        out.append(xml_escape_attribute(attribute.value))
+        out.append("\"")
+        index += 1
+    }
+    if element.children.length() == 0 then {
+        out.append("></")
+        out.append(element.name)
+        out.append(">")
+        return
+    }
+    out.append(">")
+    let mutable has_block = false
+    index = 0
+    while index < element.children.length() {
+        when element.children[index] is {
+            XmlNode.xml_element(element: _) => { has_block = true }
+            XmlNode.xml_comment(text: _) => { has_block = true }
+            XmlNode.xml_text(text: _) => { }
+            XmlNode.xml_cdata(text: _) => { }
+        }
+        index += 1
+    }
+    index = 0
+    while index < element.children.length() {
+        let node = element.children[index]
+        when node is {
+            XmlNode.xml_element(element: child) => {
+                out.append("\n")
+                out.append(prefix)
+                let mutable level = 0
+                while level < depth + 1 {
+                    out.append(indent)
+                    level += 1
+                }
+                xml_stringify_element_pretty(child, prefix, indent, depth + 1, out)
+            }
+            XmlNode.xml_text(text: content) => {
+                out.append(xml_escape_text(content))
+            }
+            XmlNode.xml_cdata(text: content) => {
+                xml_write_cdata(content, out)
+            }
+            XmlNode.xml_comment(text: content) => {
+                out.append("\n")
+                out.append(prefix)
+                let mutable level = 0
+                while level < depth + 1 {
+                    out.append(indent)
+                    level += 1
+                }
+                out.append("<!--")
+                out.append(content)
+                out.append("-->")
+            }
+        }
+        index += 1
+    }
+    if has_block then {
+        out.append("\n")
+        out.append(prefix)
+        let mutable level = 0
+        while level < depth {
+            out.append(indent)
+            level += 1
+        }
+    }
+    out.append("</")
+    out.append(element.name)
+    out.append(">")
+}
+
 function xml_attribute(element: XmlElement, name: string) -> Option<string> {
     let mutable index = 0
     while index < element.attributes.length() {
@@ -870,24 +1102,147 @@ function xml_decode_basic_document(text: string) -> Result<XmlDocument, Error> {
     return xml_parse(text)
 }
 
+function xml_decoder_commit(mutable decoder: XmlDecoder, position: integer) {
+    decoder.pos = position
+    decoder.offset = position
+}
+
+function xml_decoder_scan_text(mutable decoder: XmlDecoder, mutable state: XmlParseState) -> Result<XmlNode, Error> {
+    let mutable out = new_string_builder()
+    while state.pos < state.length and state.text[state.pos] != '<' {
+        let ch = state.text[state.pos]
+        if ch == '&' then {
+            let parsed = xml_parse_reference(state, decoder.entity, decoder.strict)
+            when parsed is {
+                Result.ok(value: text) => { out.append(text) }
+                Result.error(problem: e) => { return Result.error(problem: e) }
+            }
+        } else {
+            if xml_matches(state.text, state.pos, "]]>") then {
+                return Result.error(problem: xml_error_at("xml.parse: ']]>' is not allowed in text", state.pos))
+            }
+            if not xml_is_valid_character(ch) then {
+                return Result.error(problem: xml_error_at("xml.parse: invalid XML character", state.pos))
+            }
+            if ch == '\r' then {
+                out.append_char('\n')
+                if state.pos + 1 < state.length and state.text[state.pos + 1] == '\n' then {
+                    state.pos += 2
+                } else {
+                    state.pos += 1
+                }
+            } else {
+                out.append_char(ch)
+                state.pos += 1
+            }
+        }
+    }
+    xml_decoder_commit(decoder, state.pos)
+    return Result.ok(value: XmlNode.xml_text(text: out.to_string()))
+}
+
+function xml_decoder_scan_next(mutable decoder: XmlDecoder) -> Result<XmlNode, Error> {
+    let text = decoder.input
+    let length = text.length()
+    let mutable position = decoder.pos
+    if position == 0 and length > 0 and (text[0] as integer) == 65279 then {
+        position = 1
+    }
+    while position < length {
+        if text[position] != '<' then {
+            let mutable state = XmlParseState(text: text, length: length, pos: position)
+            return xml_decoder_scan_text(decoder, state)
+        }
+        if xml_matches(text, position, "<!--") then {
+            let mutable state = XmlParseState(text: text, length: length, pos: position)
+            let parsed = xml_parse_comment_text(state)
+            when parsed is {
+                Result.ok(value: comment) => {
+                    xml_decoder_commit(decoder, state.pos)
+                    return Result.ok(value: XmlNode.xml_comment(text: comment))
+                }
+                Result.error(problem: e) => { return Result.error(problem: e) }
+            }
+        }
+        if xml_matches(text, position, "<![CDATA[") then {
+            let mutable state = XmlParseState(text: text, length: length, pos: position)
+            let parsed = xml_parse_cdata_text(state)
+            when parsed is {
+                Result.ok(value: cdata) => {
+                    xml_decoder_commit(decoder, state.pos)
+                    return Result.ok(value: XmlNode.xml_cdata(text: cdata))
+                }
+                Result.error(problem: e) => { return Result.error(problem: e) }
+            }
+        }
+        if xml_matches(text, position, "<?") then {
+            let mutable state = XmlParseState(text: text, length: length, pos: position)
+            let skipped = xml_skip_processing_instruction(state)
+            when skipped is {
+                Result.ok(value: ignored) => { position = state.pos }
+                Result.error(problem: e) => { return Result.error(problem: e) }
+            }
+            continue
+        }
+        if xml_matches(text, position, "<!") then {
+            return Result.error(problem: xml_error_at("xml.parse: DTD and markup declarations are disabled", position))
+        }
+        if xml_matches(text, position, "</") then {
+            return Result.error(problem: xml_error_at("xml.decoder: unexpected closing tag", position))
+        }
+        let mutable state = XmlParseState(text: text, length: length, pos: position)
+        let parsed = xml_parse_element(state, 1, decoder.entity, decoder.strict, decoder.auto_close)
+        when parsed is {
+            Result.ok(value: element) => {
+                xml_decoder_commit(decoder, state.pos)
+                return Result.ok(value: XmlNode.xml_element(element: element))
+            }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
+    }
+    xml_decoder_commit(decoder, position)
+    return Result.error(problem: errorx.io_eof())
+}
+
+function xml_decoder_next_element(mutable decoder: XmlDecoder) -> Result<XmlElement, Error> {
+    while true {
+        let next = xml_decoder_scan_next(decoder)
+        when next is {
+            Result.ok(value: node) => {
+                when node is {
+                    XmlNode.xml_element(element: element) => { return Result.ok(value: element) }
+                    XmlNode.xml_text(text: _) => { }
+                    XmlNode.xml_cdata(text: _) => { }
+                    XmlNode.xml_comment(text: _) => { }
+                }
+            }
+            Result.error(problem: e) => { return Result.error(problem: e) }
+        }
+    }
+    return Result.error(problem: errorx.io_eof())
+}
+
 function xml_decoder_token(mutable decoder: XmlDecoder, doc: XmlDocument) -> Result<XmlNode, Error> {
-    let _ = decoder
     let _ = doc
-    return Result.error(problem: xml_error("decoder: token stream ended"))
+    return xml_decoder_scan_next(decoder)
 }
 
 function xml_decoder_raw_token(mutable decoder: XmlDecoder, doc: XmlDocument) -> Result<XmlNode, Error> {
-    return xml_decoder_token(decoder, doc)
+    let _ = doc
+    return xml_decoder_scan_next(decoder)
 }
 
 function xml_decoder_skip(mutable decoder: XmlDecoder) -> Result<unit, Error> {
-    let _ = decoder
-    return Result.ok(value: ())
+    let skipped = xml_decoder_next_element(decoder)
+    when skipped is {
+        Result.ok(value: _) => { return Result.ok(value: ()) }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
 }
 
-function xml_decoder_decode_element(decoder: XmlDecoder, document: XmlDocument) -> Result<XmlElement, Error> {
-    let _ = decoder
-    return Result.ok(value: document.root)
+function xml_decoder_decode_element(mutable decoder: XmlDecoder, document: XmlDocument) -> Result<XmlElement, Error> {
+    let _ = document
+    return xml_decoder_next_element(decoder)
 }
 
 function xml_encoder_new() -> XmlEncoder {
@@ -921,7 +1276,12 @@ function xml_encoder_encode_token(mutable encoder: XmlEncoder, node: XmlNode) ->
     when node is {
         XmlNode.xml_element(element) => {
             let mutable builder = new_string_builder()
-            xml_stringify_element(element, builder)
+            if encoder.indent.length() > 0 or encoder.indent_prefix.length() > 0 then {
+                builder.append(encoder.indent_prefix)
+                xml_stringify_element_pretty(element, encoder.indent_prefix, encoder.indent, 0, builder)
+            } else {
+                xml_stringify_element(element, builder)
+            }
             encoder.pending = encoder.pending + builder.to_string()
         }
         XmlNode.xml_text(text) => { encoder.pending = encoder.pending + xml_escape_text(text) }
@@ -935,8 +1295,8 @@ function xml_encoder_output(encoder: XmlEncoder) -> string {
     return encoder.output + encoder.pending
 }
 
-function xml_new_token_decoder(document: XmlDocument) -> XmlDocument {
-    return document
+function xml_new_token_decoder(document: XmlDocument) -> XmlDecoder {
+    return xml_new_decoder(xml_stringify(document))
 }
 
 function xml_marshaler_marshal_xml(m: Marshaler) -> Result<string, Error> {

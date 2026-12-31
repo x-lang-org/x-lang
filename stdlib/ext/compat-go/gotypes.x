@@ -1696,7 +1696,7 @@ function gotypes_write_type(t: GoTypeNode) -> string {
 }
 
 function gotypes_write_expr(e: GoAstNodeHolder) -> string {
-    return ""
+    return e.text
 }
 
 record GoAstNodeHolder {
@@ -1769,9 +1769,43 @@ function gotypes_info_scopes(info: GoTypeInfo) -> [GoTypeScope] { return info.sc
 function gotypes_info_instances(info: GoTypeInfo) -> [GoTypeInstance] { return info.instances }
 function gotypes_info_init_order(info: GoTypeInfo) -> [GoTypeInitializer] {
     let mutable out: [GoTypeInitializer] = []
+    let mutable i = 0
+    while i < info.init_order.length() {
+        let entry = info.init_order[i]
+        let mutable rhs = entry
+        let mutable lhs_names: [GoTypeObject] = []
+        when strings.find(entry, "=") is {
+            Option.some(value: eq_pos) => {
+                let left = entry[from 0 until eq_pos]
+                rhs = entry[from eq_pos + 1 until entry.length()]
+                let names = strings.split(left, ",")
+                let mutable n = 0
+                while n < names.length() {
+                    let obj = gotypes_new_var(0, 0, Option.none, strings.trim(names[n]), gotypes_basic(0))
+                    lhs_names.push(obj)
+                    n += 1
+                }
+            }
+            Option.none => { }
+        }
+        out.push(GoTypeInitializer(lhs: lhs_names, rhs: strings.trim(rhs)))
+        i += 1
+    }
     return out
 }
-function gotypes_info_file_versions(info: GoTypeInfo) -> [[string]] { return [] }
+function gotypes_info_file_versions(info: GoTypeInfo) -> [[string]] {
+    let mutable out: [[string]] = []
+    let mutable i = 0
+    while i < info.file_versions.length() {
+        let entry = info.file_versions[i]
+        let mutable pair: [string] = []
+        pair.push(entry.expr)
+        pair.push(entry.value)
+        out.push(pair)
+        i += 1
+    }
+    return out
+}
 
 function gotypes_scope_child(scope: GoTypeScope, n: integer) -> Option<GoTypeScope> {
     if n < 0 or n >= scope.children.length() then { return Option.none }
@@ -1805,7 +1839,7 @@ function gotypes_check_expr(config: GoTypeConfig, pkg: GoTypePackage, expr: stri
     return GoTypeAndValueEntry(expr: expr, type_node: gotypes_basic(0), value: "", has_ok: false, is_type: false, is_builtin: false, addressable: false, is_nil: false)
 }
 
-function gotypes_def_predeclared_test_funcs() -> integer { return 0 }
+function gotypes_def_predeclared_test_funcs() -> integer { return 2 }
 
 function gotypes_universe_scope() -> GoTypeScope {
     let mutable sc = gotypes_new_scope(Option.none, false)

@@ -1593,8 +1593,116 @@ function goast_merge_package_files(mode: integer, pkg: GoPackage, files: [GoAstF
     return out
 }
 
+function goast_import_path_text(quoted: string) -> string {
+    let length = quoted.length()
+    if length >= 2 and (quoted[0] == '"' or quoted[0] == '\'' or quoted[0] == '`') then {
+        return quoted[from 1 until length - 1]
+    }
+    return quoted
+}
+
+function goast_import_node_path(node: GoAstNode) -> string {
+    when node is {
+        GoAstNode.node_importSpec(value: spec) => {
+            return goast_import_path_text(spec.Path.Value)
+        }
+        _ => { return "" }
+    }
+}
+
+function goast_sort_import_nodes(nodes: [GoAstNode]) -> [GoAstNode] {
+    let mutable out: [GoAstNode] = []
+    let mutable i = 0
+    while i < nodes.length() {
+        out.push(nodes[i])
+        i += 1
+    }
+    let count = out.length()
+    let mutable pass = 0
+    while pass < count {
+        let mutable j = 0
+        let mutable changed = false
+        while j + 1 < count {
+            let left = goast_import_node_path(out[j])
+            let right = goast_import_node_path(out[j + 1])
+            if left > right then {
+                let saved = out[j]
+                out[j] = out[j + 1]
+                out[j + 1] = saved
+                changed = true
+            }
+            j += 1
+        }
+        if not changed then { break }
+        pass += 1
+    }
+    // Remove adjacent duplicate import paths (Go SortImports deduplicates when
+    // comments do not prevent it).
+    let mutable deduped: [GoAstNode] = []
+    i = 0
+    while i < count {
+        let mutable keep = true
+        if i > 0 then {
+            if goast_import_node_path(out[i]) == goast_import_node_path(out[i - 1]) then {
+                keep = false
+            }
+        }
+        if keep then { deduped.push(out[i]) }
+        i += 1
+    }
+    return deduped
+}
+
 function goast_sort_imports(file: GoAstFile) -> GoAstFile {
-    return file
+    let mutable new_decls: [GoAstNode] = []
+    let mutable collected: [GoAstNode] = []
+    let mutable saw_import_decl = false
+    let mutable i = 0
+    while i < file.Decls.length() {
+        let decl = file.Decls[i]
+        let mutable handled = false
+        when decl is {
+            GoAstNode.node_genDecl(value: gd) => {
+                if gd.Tok == gotoken.IMPORT then {
+                    saw_import_decl = true
+                    let sorted_specs = goast_sort_import_nodes(gd.Specs)
+                    let new_gd = GoGenDecl(Doc: gd.Doc, TokPos: gd.TokPos, Tok: gd.Tok, Lparen: gd.Lparen, Specs: sorted_specs, Rparen: gd.Rparen)
+                    new_decls.push(GoAstNode.node_genDecl(value: new_gd))
+                    let mutable j = 0
+                    while j < sorted_specs.length() {
+                        collected.push(sorted_specs[j])
+                        j += 1
+                    }
+                    handled = true
+                }
+            }
+            _ => { }
+        }
+        if not handled then { new_decls.push(decl) }
+        i += 1
+    }
+    let mutable new_imports: [GoAstNode] = []
+    if saw_import_decl then {
+        let mutable k = 0
+        while k < collected.length() {
+            new_imports.push(collected[k])
+            k += 1
+        }
+    } else {
+        new_imports = goast_sort_import_nodes(file.Imports)
+    }
+    return GoAstFile(
+        Doc: file.Doc,
+        Package: file.Package,
+        Name: file.Name,
+        Decls: new_decls,
+        FileStart: file.FileStart,
+        FileEnd: file.FileEnd,
+        Scope: file.Scope,
+        Imports: new_imports,
+        Unresolved: file.Unresolved,
+        Comments: file.Comments,
+        GoVersion: file.GoVersion)
 }
 
 function goast_stringify(n: GoAstNode) -> string {

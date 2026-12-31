@@ -71,7 +71,7 @@ function rsa_verification_error() -> Error {
 function rsa_from_hex(text: string) -> Bytes {
     when hex.decode(text) is {
         Result.ok(value: data) => { return data }
-        Result.error(problem: e) => { _runtime_fail("rsa: invalid hex constant") }
+        Result.error(problem: e) => { errors.panic("rsa: invalid hex constant") }
     }
     return bytes.new()
 }
@@ -238,7 +238,7 @@ function rsa_encrypt_pkcs1v15(public: RsaPublicKey, message: Bytes) -> Result<By
             Result.ok(value: chunk) => {
                 let mutable i = 0
                 while i < bytes.length(chunk) and remaining > 0 {
-                    let value = _runtime_bytes_get(chunk, i) & 255
+                    let value = bytes.at(chunk, i) & 255
                     if value != 0 then {
                         bytes.append(em, value)
                         remaining -= 1
@@ -267,13 +267,13 @@ function rsa_decrypt_pkcs1v15(private: RsaPrivateKey, ciphertext: Bytes) -> Resu
     when em_result is {
         Result.error(problem: e) => { return Result.error(problem: rsa_verification_error()) }
         Result.ok(value: em) => {
-            if (_runtime_bytes_get(em, 0) & 255) != 0 or (_runtime_bytes_get(em, 1) & 255) != 2 then {
+            if (bytes.at(em, 0) & 255) != 0 or (bytes.at(em, 1) & 255) != 2 then {
                 return Result.error(problem: rsa_verification_error())
             }
             let mutable separator = -1
             let mutable i = 2
             while i < size {
-                if (_runtime_bytes_get(em, i) & 255) == 0 then {
+                if (bytes.at(em, i) & 255) == 0 then {
                     separator = i
                     i = size
                 } else {
@@ -328,7 +328,7 @@ function rsa_xor_bytes(first: Bytes, second: Bytes) -> Bytes {
     let out = bytes.new()
     let mutable i = 0
     while i < bytes.length(first) and i < bytes.length(second) {
-        bytes.append(out, ((_runtime_bytes_get(first, i) & 255) ^ (_runtime_bytes_get(second, i) & 255)))
+        bytes.append(out, ((bytes.at(first, i) & 255) ^ (bytes.at(second, i) & 255)))
         i += 1
     }
     return out
@@ -347,7 +347,7 @@ function rsa_mgf1(seed: Bytes, mask_len: integer, hash_kind: string) -> Bytes {
         let digest = rsa_hash(hash_kind, input)
         let mutable j = 0
         while j < bytes.length(digest) and bytes.length(out) < mask_len {
-            bytes.append(out, _runtime_bytes_get(digest, j) & 255)
+            bytes.append(out, bytes.at(digest, j) & 255)
             j += 1
         }
         counter += 1
@@ -417,7 +417,7 @@ function rsa_decrypt_oaep_with_options(private: RsaPrivateKey, ciphertext: Bytes
     if size < 2 * h_len + 2 then {
         return Result.error(problem: rsa_err_decryption())
     }
-    if (_runtime_bytes_get(em, 0) & 255) != 0 then {
+    if (bytes.at(em, 0) & 255) != 0 then {
         return Result.error(problem: rsa_err_decryption())
     }
     let masked_seed = bytes.slice(em, 1, 1 + h_len)
@@ -430,7 +430,7 @@ function rsa_decrypt_oaep_with_options(private: RsaPrivateKey, ciphertext: Bytes
     let mutable i = 0
     let mutable mismatch = 0
     while i < h_len {
-        mismatch = mismatch | ((_runtime_bytes_get(db, i) & 255) ^ (_runtime_bytes_get(l_hash, i) & 255))
+        mismatch = mismatch | ((bytes.at(db, i) & 255) ^ (bytes.at(l_hash, i) & 255))
         i += 1
     }
     if mismatch != 0 then {
@@ -439,7 +439,7 @@ function rsa_decrypt_oaep_with_options(private: RsaPrivateKey, ciphertext: Bytes
     let mutable separator = -1
     i = h_len
     while i < bytes.length(db) {
-        let value = _runtime_bytes_get(db, i) & 255
+        let value = bytes.at(db, i) & 255
         if value == 1 and separator < 0 then {
             separator = i
         } else {
@@ -476,7 +476,7 @@ function rsa_decrypt_pkcs1v15_session_key(private: RsaPrivateKey, ciphertext: By
 function rsa_pss_clear_top_bits(mutable data: Bytes, unused: integer) {
     if unused > 0 and bytes.length(data) > 0 then {
         let mask = 255 >> unused
-        let first = (_runtime_bytes_get(data, 0) & 255) & mask
+        let first = (bytes.at(data, 0) & 255) & mask
         bytes.set(data, 0, first)
     }
 }
@@ -567,7 +567,7 @@ function rsa_verify_pss(public: RsaPublicKey, hash_kind: string, digest: Bytes, 
         let mutable leading_zero = true
         let mutable idx = 0
         while idx < k - em_len {
-            if (_runtime_bytes_get(em_full, idx) & 255) != 0 then { leading_zero = false }
+            if (bytes.at(em_full, idx) & 255) != 0 then { leading_zero = false }
             idx += 1
         }
         if not leading_zero then {
@@ -577,7 +577,7 @@ function rsa_verify_pss(public: RsaPublicKey, hash_kind: string, digest: Bytes, 
     } else if k < em_len then {
         return Result.error(problem: rsa_verification_error())
     }
-    if (_runtime_bytes_get(em, em_len - 1) & 255) != 188 then {
+    if (bytes.at(em, em_len - 1) & 255) != 188 then {
         return Result.error(problem: rsa_verification_error())
     }
     let db_len = em_len - h_len - 1
@@ -586,7 +586,7 @@ function rsa_verify_pss(public: RsaPublicKey, hash_kind: string, digest: Bytes, 
     let unused = 8 * em_len - em_bits
     if unused > 0 then {
         let top_mask = 255 << (8 - unused)
-        if ((_runtime_bytes_get(masked_db, 0) & 255) & top_mask) != 0 then {
+        if ((bytes.at(masked_db, 0) & 255) & top_mask) != 0 then {
             return Result.error(problem: rsa_verification_error())
         }
     }
@@ -596,7 +596,7 @@ function rsa_verify_pss(public: RsaPublicKey, hash_kind: string, digest: Bytes, 
     let mutable separator = -1
     let mutable i = 0
     while i < bytes.length(db) {
-        let value = _runtime_bytes_get(db, i) & 255
+        let value = bytes.at(db, i) & 255
         if separator < 0 then {
             if value == 1 then {
                 separator = i
@@ -628,7 +628,7 @@ function rsa_verify_pss(public: RsaPublicKey, hash_kind: string, digest: Bytes, 
     let mutable difference = 0
     i = 0
     while i < h_len {
-        difference = difference | ((_runtime_bytes_get(h, i) & 255) ^ (_runtime_bytes_get(expected_h, i) & 255))
+        difference = difference | ((bytes.at(h, i) & 255) ^ (bytes.at(expected_h, i) & 255))
         i += 1
     }
     if difference != 0 then {

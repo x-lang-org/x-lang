@@ -97,7 +97,7 @@ function flate_reader_read_byte(reader: FlateReader) -> Result<integer, Error> {
     if r.position >= bytes.length(r.output) then {
         return Result.error(problem: errors.new(kind: ErrorKind.not_found, message: "flate: EOF"))
     }
-    let value = _runtime_bytes_get(r.output, r.position) & 255
+    let value = bytes.at(r.output, r.position) & 255
     r.position += 1
     return Result.ok(value: value)
 }

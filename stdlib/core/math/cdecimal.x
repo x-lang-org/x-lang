@@ -131,7 +131,7 @@ function cdecimal_negate(value: CDecimal) -> CDecimal {
 
 function cdecimal_pow10(count: integer) -> BigInt {
     if count < 0 then {
-        _runtime_fail("cdecimal: negative power of ten")
+        errors.panic("cdecimal: negative power of ten")
     }
     return bigint.pow(bigint.from_integer(10), count)
 }
@@ -885,8 +885,150 @@ function cdecimal_d64_sqrt(a: CDecimal) -> CDecimal {
 
 // ---- strfromd formatting ---------------------------------------------------
 
+function cdecimal_hex_nibbles(value: integer, count: integer) -> string {
+    let alphabet = "0123456789abcdef"
+    let mutable out = ""
+    let mutable i = count - 1
+    while i >= 0 {
+        let digit = (value >> (i * 4)) & 15
+        out = out + string(alphabet[digit])
+        i -= 1
+    }
+    return out
+}
+
+function cdecimal_hex_trim_zeros(text: string) -> string {
+    let mutable end = text.length()
+    while end > 0 and text[end - 1] == '0' {
+        end -= 1
+    }
+    return text[from 0 until end]
+}
+
+// Formats a binary64 value in C23 printf %a/%A hexadecimal notation,
+// including sign, precision rounding, width and padding flags.
+function cdecimal_strfromd_hex(value: float, conversion: character, flags: string, width: integer, precision: integer, has_precision: boolean) -> string {
+    let uppercase = conversion == 'A'
+    let negative = math.signbit(value)
+    let mutable sign = ""
+    if negative then {
+        sign = "-"
+    } else if strings.contains(flags, "+") then {
+        sign = "+"
+    } else if strings.contains(flags, " ") then {
+        sign = " "
+    }
+    let is_nan = math.is_nan(value)
+    let is_inf = math.is_infinite(value)
+    let mutable body = ""
+    if is_nan then {
+        body = "nan"
+    } else if is_inf then {
+        body = "inf"
+    } else {
+        let bits = math.to_bits(math.abs(value))
+        let exponent_field = (bits >> 52) & 2047
+        let fraction = bits & 4503599627370495
+        let mutable lead = 1
+        let mutable exponent = 0
+        if exponent_field == 0 then {
+            lead = 0
+            if fraction == 0 then {
+                exponent = 0
+            } else {
+                exponent = -1022
+            }
+        } else {
+            exponent = exponent_field - 1023
+        }
+        let mutable frac_digits = ""
+        let mutable keep_point = false
+        if not has_precision then {
+            // Default precision is the exact value with trailing zeros trimmed.
+            frac_digits = cdecimal_hex_trim_zeros(cdecimal_hex_nibbles(fraction, 13))
+            if frac_digits.length() > 0 then {
+                keep_point = true
+            } else if strings.contains(flags, "#") then {
+                keep_point = true
+            }
+        } else if precision == 0 then {
+            // Round the fractional part to an integer with ties-to-even.
+            let half = 2251799813685248
+            let mutable increment = false
+            if fraction > half then {
+                increment = true
+            } else if fraction == half and (lead % 2) != 0 then {
+                increment = true
+            }
+            if increment then {
+                lead += 1
+            }
+            if strings.contains(flags, "#") then {
+                keep_point = true
+            }
+        } else if precision < 13 then {
+            // Round to `precision` hexadecimal fraction digits, ties-to-even.
+            let discarded = 52 - precision * 4
+            let kept = fraction >> discarded
+            let mask = (1 << discarded) - 1
+            let remainder = fraction & mask
+            let half = 1 << (discarded - 1)
+            let mutable rounded = kept
+            let mutable increment = false
+            if remainder > half then {
+                increment = true
+            } else if remainder == half and (rounded % 2) != 0 then {
+                increment = true
+            }
+            if increment then {
+                rounded += 1
+            }
+            let limit = 1 << (precision * 4)
+            if rounded >= limit then {
+                rounded = 0
+                lead += 1
+            }
+            frac_digits = cdecimal_hex_nibbles(rounded, precision)
+            keep_point = true
+        } else {
+            frac_digits = cdecimal_hex_nibbles(fraction, 13)
+            let mutable extra = precision - 13
+            while extra > 0 {
+                frac_digits = frac_digits + "0"
+                extra -= 1
+            }
+            keep_point = true
+        }
+        body = "0x" + format.integer(lead)
+        if keep_point then {
+            body = body + "." + frac_digits
+        }
+        if exponent < 0 then {
+            body = body + "p" + format.integer(exponent)
+        } else {
+            body = body + "p+" + format.integer(exponent)
+        }
+    }
+    if uppercase then {
+        body = strings.to_ascii_upper(body)
+    }
+    let slot = sign + body
+    if width > slot.length() then {
+        let missing = width - slot.length()
+        if strings.contains(flags, "-") then {
+            return slot + strings.repeat(" ", missing)
+        }
+        if strings.contains(flags, "0") and not is_nan and not is_inf then {
+            // Zero padding goes after the sign and the 0x/0X base prefix.
+            return sign + body[from 0 until 2] + strings.repeat("0", missing) + body[from 2 until body.length()]
+        }
+        return strings.repeat(" ", missing) + slot
+    }
+    return slot
+}
+
 // strfromd formats a double according to a printf-style format string
-// (%[flags][width][.precision][f|F|e|E|g|G]) and returns the string.
+// (%[flags][width][.precision][f|F|e|E|g|G|a|A]) and returns the string.
 function cdecimal_strfromd(value: float, format_text: string) -> Result<string, Error> {
     let n = format_text.length()
     if n == 0 or format_text[0] != '%' then {
@@ -936,6 +1078,9 @@ function cdecimal_strfromd(value: float, format_text: string) -> Result<string, 
     pos += 1
     if pos != n then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_input, message: "cdecimal.strfromd: trailing characters after conversion"))
+    }
+    if conversion == 'a' or conversion == 'A' then {
+        return Result.ok(value: cdecimal_strfromd_hex(value, conversion, flags, width, precision, has_precision))
     }
     let mutable mut_special = 0
     if math.is_nan(value) then {

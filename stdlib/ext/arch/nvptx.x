@@ -10,6 +10,7 @@ module nvptx
 import arch
 import bits
 import math
+import errors
 
 // ---- f16 helpers (IEEE binary16, round to nearest even) ----
 function nvptx_f16_round(x: float) -> float {
@@ -131,10 +132,10 @@ function nvptx__thread_idx_x() -> integer { return 0 }
 function nvptx__thread_idx_y() -> integer { return 0 }
 function nvptx__thread_idx_z() -> integer { return 0 }
 function nvptx__syncthreads() -> unit { arch_fence_issue() }
-function nvptx_trap() -> unit { _runtime_fail("nvptx: trap") }
+function nvptx_trap() -> unit { errors.panic("nvptx: trap") }
 function nvptx_vprintf(format: [integer], offset: integer = 0, valist: integer = 0) -> integer { return 0 }
 function nvptx___assert_fail(message: [integer], file: [integer], line: integer, function_name: [integer]) -> unit {
-    _runtime_fail("nvptx: assertion failed")
+    errors.panic("nvptx: assertion failed")
 }
 function nvptx_malloc(size: integer) -> [integer] {
     let mutable out: [integer] = []

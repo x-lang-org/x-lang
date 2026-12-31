@@ -120,7 +120,7 @@ function htmltmpl_url_normalize(s: string) -> string {
     let mutable out = new_string_builder()
     let mutable i = 0
     while i < count {
-        let b = _runtime_bytes_get(data, i)
+        let b = bytes.at(data, i)
         let ch = b as character
         let mutable keep = false
         if ch == '-' or ch == '.' or ch == '_' or ch == '~' then {
@@ -128,8 +128,8 @@ function htmltmpl_url_normalize(s: string) -> string {
         } else if (ch >= 'a' and ch <= 'z') or (ch >= 'A' and ch <= 'Z') or (ch >= '0' and ch <= '9') then {
             keep = true
         } else if ch == '%' and i + 2 < count then {
-            let c1 = _runtime_bytes_get(data, i + 1) as character
-            let c2 = _runtime_bytes_get(data, i + 2) as character
+            let c1 = bytes.at(data, i + 1) as character
+            let c2 = bytes.at(data, i + 2) as character
             if htmltmpl_is_hex_char(c1) and htmltmpl_is_hex_char(c2) then { keep = true }
         } else if ch == '!' or ch == '#' or ch == '$' or ch == '&' or ch == '*' or ch == '+' or ch == ',' or ch == '/' or ch == ':' or ch == ';' or ch == '=' or ch == '?' or ch == '@' or ch == '[' or ch == ']' then {
             keep = true

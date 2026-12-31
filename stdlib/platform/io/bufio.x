@@ -42,7 +42,7 @@ function bufio_is_space(byte: integer) -> boolean {
 
 function bufio_new_scanner(handle: integer, mode: ScanMode = ScanMode.lines, capacity: integer = 4096) -> Scanner {
     if capacity <= 0 then {
-        _runtime_fail("bufio.new_scanner: capacity must be positive")
+        errors.panic("bufio.new_scanner: capacity must be positive")
     }
     return Scanner(
         reader: io.buffered_reader(handle, capacity),
@@ -312,7 +312,7 @@ function bufio_reader_read_rune(mutable reader: BufferedReader) -> Result<Option
             if bytes.length(data) == 0 then {
                 return Result.ok(value: Option.none)
             }
-            let b0 = _runtime_bytes_get(data, 0)
+            let b0 = bytes.at(data, 0)
             let mutable need = 1
             if b0 >= 240 then {
                 need = 4
@@ -354,7 +354,7 @@ function bufio_reader_unread_rune(mutable reader: BufferedReader) -> Result<unit
     }
     let mutable pos = reader.position - 1
     let mutable steps = 0
-    while pos > 0 and steps < 3 and utf8.is_continuation(_runtime_bytes_get(reader.buffer, pos)) {
+    while pos > 0 and steps < 3 and utf8.is_continuation(bytes.at(reader.buffer, pos)) {
         pos -= 1
         steps += 1
     }

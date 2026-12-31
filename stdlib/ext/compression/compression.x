@@ -71,7 +71,7 @@ function compression_br_read_bits(mutable reader: BitReader, count: integer) -> 
         if reader.byte_pos >= reader.length then {
             return Result.error(problem: compression_data_error("compression: unexpected end of compressed data"))
         }
-        let byte = _runtime_bytes_get(reader.data, reader.byte_pos)
+        let byte = bytes.at(reader.data, reader.byte_pos)
         reader.byte_pos += 1
         value = value | (byte << bits)
         bits += 8
@@ -97,7 +97,7 @@ function compression_bw_write_bits(mutable writer: BitWriter, value: integer, co
         return
     }
     if count > 16 then {
-        _runtime_fail("compression: internal bit writer count is too large")
+        errors.panic("compression: internal bit writer count is too large")
     }
     let mask = (1 << count) - 1
     writer.bit_buf = writer.bit_buf | ((value & mask) << writer.bit_count)
@@ -383,7 +383,7 @@ function compression_inflate_codes(mutable reader: BitReader, literal_table: Huf
             let mutable copied = 0
             while copied < match_length {
                 let source_index = bytes.length(out) - distance
-                bytes.append(out, _runtime_bytes_get(out, source_index))
+                bytes.append(out, bytes.at(out, source_index))
                 copied += 1
             }
         }
@@ -395,8 +395,8 @@ function compression_inflate_stored(mutable reader: BitReader, mutable out: Byte
     if reader.byte_pos + 4 > reader.length then {
         return Result.error(problem: compression_data_error("compression: truncated stored block header"))
     }
-    let len = _runtime_bytes_get(reader.data, reader.byte_pos) | (_runtime_bytes_get(reader.data, reader.byte_pos + 1) << 8)
-    let nlen = _runtime_bytes_get(reader.data, reader.byte_pos + 2) | (_runtime_bytes_get(reader.data, reader.byte_pos + 3) << 8)
+    let len = bytes.at(reader.data, reader.byte_pos) | (bytes.at(reader.data, reader.byte_pos + 1) << 8)
+    let nlen = bytes.at(reader.data, reader.byte_pos + 2) | (bytes.at(reader.data, reader.byte_pos + 3) << 8)
     reader.byte_pos += 4
     if (len ^ 65535) != nlen then {
         return Result.error(problem: compression_data_error("compression: stored block length check failed"))
@@ -409,7 +409,7 @@ function compression_inflate_stored(mutable reader: BitReader, mutable out: Byte
     }
     let mutable index = 0
     while index < len {
-        bytes.append(out, _runtime_bytes_get(reader.data, reader.byte_pos + index))
+        bytes.append(out, bytes.at(reader.data, reader.byte_pos + index))
         index += 1
     }
     reader.byte_pos += len
@@ -550,9 +550,9 @@ function compression_inflate_dynamic(mutable reader: BitReader, mutable out: Byt
 // ------------------------------------------------------------- deflating
 
 function compression_hash3(data: Bytes, position: integer) -> integer {
-    let b0 = _runtime_bytes_get(data, position)
-    let b1 = _runtime_bytes_get(data, position + 1)
-    let b2 = _runtime_bytes_get(data, position + 2)
+    let b0 = bytes.at(data, position)
+    let b1 = bytes.at(data, position + 1)
+    let b2 = bytes.at(data, position + 2)
     return (((b0 * 251) + b1) * 251 + b2) & 32767
 }
 
@@ -594,7 +594,7 @@ function compression_deflate_fixed(data: Bytes) -> Bytes {
             }
             while candidate >= 0 and position - candidate <= 32768 and chain < 64 {
                 let mutable match_length = 0
-                while match_length < longest and _runtime_bytes_get(data, candidate + match_length) == _runtime_bytes_get(data, position + match_length) {
+                while match_length < longest and bytes.at(data, candidate + match_length) == bytes.at(data, position + match_length) {
                     match_length += 1
                 }
                 if match_length >= 3 and match_length > best_length then {
@@ -619,7 +619,7 @@ function compression_deflate_fixed(data: Bytes) -> Bytes {
             }
             position += best_length
         } else {
-            compression_fixed_write_symbol(writer, _runtime_bytes_get(data, position))
+            compression_fixed_write_symbol(writer, bytes.at(data, position))
             position += 1
         }
     }
@@ -752,18 +752,18 @@ function compression_inflate(data: Bytes, max_output: integer = 67108864) -> Res
 // --------------------------------------------------------- zlib and gzip
 
 function compression_read_u32_be(data: Bytes, offset: integer) -> integer {
-    let b0 = _runtime_bytes_get(data, offset)
-    let b1 = _runtime_bytes_get(data, offset + 1)
-    let b2 = _runtime_bytes_get(data, offset + 2)
-    let b3 = _runtime_bytes_get(data, offset + 3)
+    let b0 = bytes.at(data, offset)
+    let b1 = bytes.at(data, offset + 1)
+    let b2 = bytes.at(data, offset + 2)
+    let b3 = bytes.at(data, offset + 3)
     return (b0 << 24) | (b1 << 16) | (b2 << 8) | b3
 }
 
 function compression_read_u32_le(data: Bytes, offset: integer) -> integer {
-    let b0 = _runtime_bytes_get(data, offset)
-    let b1 = _runtime_bytes_get(data, offset + 1)
-    let b2 = _runtime_bytes_get(data, offset + 2)
-    let b3 = _runtime_bytes_get(data, offset + 3)
+    let b0 = bytes.at(data, offset)
+    let b1 = bytes.at(data, offset + 1)
+    let b2 = bytes.at(data, offset + 2)
+    let b3 = bytes.at(data, offset + 3)
     return b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)
 }
 
@@ -818,8 +818,8 @@ function compression_zlib_decompress(data: Bytes, max_output: integer = 67108864
     if total < 6 then {
         return Result.error(problem: compression_data_error("compression.zlib_decompress: input is too short"))
     }
-    let cmf = _runtime_bytes_get(data, 0)
-    let flg = _runtime_bytes_get(data, 1)
+    let cmf = bytes.at(data, 0)
+    let flg = bytes.at(data, 1)
     if (cmf & 15) != 8 then {
         return Result.error(problem: compression_data_error("compression.zlib_decompress: unsupported compression method"))
     }
@@ -878,7 +878,7 @@ function compression_gzip_compress(data: Bytes, level: integer = 6) -> Result<By
 function compression_gzip_skip_zero_terminated(data: Bytes, position: integer, limit: integer) -> Result<integer, Error> {
     let mutable pos = position
     while pos < limit {
-        if _runtime_bytes_get(data, pos) == 0 then {
+        if bytes.at(data, pos) == 0 then {
             return Result.ok(value: pos + 1)
         }
         pos += 1
@@ -890,13 +890,13 @@ function compression_gzip_header_end(data: Bytes, member_start: integer, total: 
     if total - member_start < 18 then {
         return Result.error(problem: compression_data_error("compression.gzip_decompress: input is too short"))
     }
-    if _runtime_bytes_get(data, member_start) != 31 or _runtime_bytes_get(data, member_start + 1) != 139 then {
+    if bytes.at(data, member_start) != 31 or bytes.at(data, member_start + 1) != 139 then {
         return Result.error(problem: compression_data_error("compression.gzip_decompress: bad gzip magic"))
     }
-    if _runtime_bytes_get(data, member_start + 2) != 8 then {
+    if bytes.at(data, member_start + 2) != 8 then {
         return Result.error(problem: compression_data_error("compression.gzip_decompress: unsupported compression method"))
     }
-    let flags = _runtime_bytes_get(data, member_start + 3)
+    let flags = bytes.at(data, member_start + 3)
     if (flags & 224) != 0 then {
         return Result.error(problem: compression_data_error("compression.gzip_decompress: reserved flags are set"))
     }
@@ -906,7 +906,7 @@ function compression_gzip_header_end(data: Bytes, member_start: integer, total: 
         if position + 2 > trailer_floor then {
             return Result.error(problem: compression_data_error("compression.gzip_decompress: truncated extra field"))
         }
-        let extra_length = _runtime_bytes_get(data, position) | (_runtime_bytes_get(data, position + 1) << 8)
+        let extra_length = bytes.at(data, position) | (bytes.at(data, position + 1) << 8)
         position += 2
         if position + extra_length > trailer_floor then {
             return Result.error(problem: compression_data_error("compression.gzip_decompress: truncated extra field"))
@@ -931,7 +931,7 @@ function compression_gzip_header_end(data: Bytes, member_start: integer, total: 
         if position + 2 > trailer_floor then {
             return Result.error(problem: compression_data_error("compression.gzip_decompress: truncated header CRC"))
         }
-        let expected_header_crc = _runtime_bytes_get(data, position) | (_runtime_bytes_get(data, position + 1) << 8)
+        let expected_header_crc = bytes.at(data, position) | (bytes.at(data, position + 1) << 8)
         let actual_header_crc = hash.crc32(bytes.slice(data, member_start, position)) & 65535
         if expected_header_crc != actual_header_crc then {
             return Result.error(problem: compression_data_error("compression.gzip_decompress: header CRC mismatch"))

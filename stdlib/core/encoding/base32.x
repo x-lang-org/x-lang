@@ -56,7 +56,7 @@ function base32_new_encoding(alphabet: string) -> Result<Base32Encoding, Error> 
     }
     i = 0
     while i < 32 {
-        let b = _runtime_bytes_get(raw, i) & 255
+        let b = bytes.at(raw, i) & 255
         if b == 10 or b == 13 then {
             return Result.error(problem: errors.new(kind: ErrorKind.invalid_input, message: "encoding alphabet contains newline character"))
         }
@@ -71,14 +71,14 @@ function base32_new_encoding(alphabet: string) -> Result<Base32Encoding, Error> 
 
 function base32_with_padding(enc: Base32Encoding, pad: integer) -> Base32Encoding {
     if pad < -1 or pad > 255 or pad == 10 or pad == 13 then {
-        _runtime_fail("invalid padding")
+        errors.panic("invalid padding")
     }
     if pad != -1 then {
         let raw = bytes.from_string(enc.alphabet)
         let mutable i = 0
         while i < 32 {
-            if (_runtime_bytes_get(raw, i) & 255) == pad then {
-                _runtime_fail("padding contained in alphabet")
+            if (bytes.at(raw, i) & 255) == pad then {
+                errors.panic("padding contained in alphabet")
             }
             i += 1
         }
@@ -92,7 +92,7 @@ function base32_encode_value(enc: Base32Encoding, index: integer) -> character {
 
 function base32_byte_for_value(enc: Base32Encoding, index: integer) -> integer {
     let raw = bytes.from_string(enc.alphabet)
-    return _runtime_bytes_get(raw, index) & 255
+    return bytes.at(raw, index) & 255
 }
 
 function base32_decode_value(enc: Base32Encoding, ch: character) -> integer {
@@ -101,7 +101,7 @@ function base32_decode_value(enc: Base32Encoding, ch: character) -> integer {
     let raw = bytes.from_string(enc.alphabet)
     let mutable i = 0
     while i < 32 {
-        if (_runtime_bytes_get(raw, i) & 255) == code then {
+        if (bytes.at(raw, i) & 255) == code then {
             return i
         }
         i += 1
@@ -110,7 +110,7 @@ function base32_decode_value(enc: Base32Encoding, ch: character) -> integer {
         let upper = code - 32
         i = 0
         while i < 32 {
-            if (_runtime_bytes_get(raw, i) & 255) == upper then {
+            if (bytes.at(raw, i) & 255) == upper then {
                 return i
             }
             i += 1
@@ -141,14 +141,14 @@ function base32_decoded_len(enc: Base32Encoding, length: integer) -> integer {
 
 function base32_encode(enc: Base32Encoding, data: Bytes) -> string {
     let out = bytes.new()
-    let count = _runtime_bytes_length(data)
+    let count = bytes.length(data)
     let mutable index = 0
     while index + 5 <= count {
-        let b0 = _runtime_bytes_get(data, index) & 255
-        let b1 = _runtime_bytes_get(data, index + 1) & 255
-        let b2 = _runtime_bytes_get(data, index + 2) & 255
-        let b3 = _runtime_bytes_get(data, index + 3) & 255
-        let b4 = _runtime_bytes_get(data, index + 4) & 255
+        let b0 = bytes.at(data, index) & 255
+        let b1 = bytes.at(data, index + 1) & 255
+        let b2 = bytes.at(data, index + 2) & 255
+        let b3 = bytes.at(data, index + 3) & 255
+        let b4 = bytes.at(data, index + 4) & 255
         bytes.append(out, base32_byte_for_value(enc, b0 >> 3))
         bytes.append(out, base32_byte_for_value(enc, ((b0 & 7) << 2) | (b1 >> 6)))
         bytes.append(out, base32_byte_for_value(enc, (b1 >> 1) & 31))
@@ -161,13 +161,13 @@ function base32_encode(enc: Base32Encoding, data: Bytes) -> string {
     }
     let remaining = count - index
     if remaining > 0 then {
-        let b0 = _runtime_bytes_get(data, index) & 255
+        let b0 = bytes.at(data, index) & 255
         let mutable b1 = 0
         let mutable b2 = 0
         let mutable b3 = 0
-        if remaining >= 2 then { b1 = _runtime_bytes_get(data, index + 1) & 255 }
-        if remaining >= 3 then { b2 = _runtime_bytes_get(data, index + 2) & 255 }
-        if remaining >= 4 then { b3 = _runtime_bytes_get(data, index + 3) & 255 }
+        if remaining >= 2 then { b1 = bytes.at(data, index + 1) & 255 }
+        if remaining >= 3 then { b2 = bytes.at(data, index + 2) & 255 }
+        if remaining >= 4 then { b3 = bytes.at(data, index + 3) & 255 }
         let digits: [integer] = [b0 >> 3, ((b0 & 7) << 2) | (b1 >> 6), (b1 >> 1) & 31,
             ((b1 & 1) << 4) | (b2 >> 4), ((b2 & 15) << 1) | (b3 >> 7), (b3 >> 2) & 31,
             (b3 & 3) << 3, 0]
@@ -189,7 +189,7 @@ function base32_encode(enc: Base32Encoding, data: Bytes) -> string {
     let converted = bytes.to_string(out)
     when converted is {
         Result.ok(value: text) => { return text }
-        Result.error(problem: e) => { _runtime_fail("base32.encode: encoded bytes are not valid UTF-8") }
+        Result.error(problem: e) => { errors.panic("base32.encode: encoded bytes are not valid UTF-8") }
     }
     return ""
 }
@@ -222,7 +222,7 @@ function base32_decode_quantum(enc: Base32Encoding, src: Bytes, start: integer) 
                 finished = true
             }
         } else {
-            let input = _runtime_bytes_get(src, si) & 255
+            let input = bytes.at(src, si) & 255
             si += 1
             let remaining = n - si
             if has_pad and input == pad_byte and j >= 2 and remaining < 8 then {
@@ -234,7 +234,7 @@ function base32_decode_quantum(enc: Base32Encoding, src: Bytes, start: integer) 
                     let mutable k = 0
                     let mutable bad = -1
                     while k < 7 - j {
-                        if k < remaining and (_runtime_bytes_get(src, si + k) & 255) != pad_byte then {
+                        if k < remaining and (bytes.at(src, si + k) & 255) != pad_byte then {
                             bad = si + k - 1
                         }
                         k += 1
@@ -308,7 +308,7 @@ function base32_decode_input(enc: Base32Encoding, code: integer) -> integer {
     let raw = bytes.from_string(enc.alphabet)
     let mutable i = 0
     while i < 32 {
-        if (_runtime_bytes_get(raw, i) & 255) == code then {
+        if (bytes.at(raw, i) & 255) == code then {
             return i
         }
         i += 1
@@ -321,7 +321,7 @@ function base32_strip_newlines(src: Bytes) -> Bytes {
     let n = bytes.length(src)
     let mutable i = 0
     while i < n {
-        let b = _runtime_bytes_get(src, i) & 255
+        let b = bytes.at(src, i) & 255
         if b != 10 and b != 13 then {
             bytes.append(out, b)
         }
@@ -510,7 +510,7 @@ function base32_decoder_read(mutable d: Base32Decoder) -> Result<Bytes, Error> {
             bytes.append_bytes(out, chunk)
             consumed += 8
             // A padded final group ends decoding.
-            if (_runtime_bytes_get(group, 7) & 255) == (d.encoding.pad & 255) then {
+            if (bytes.at(group, 7) & 255) == (d.encoding.pad & 255) then {
                 d.ended = true
             }
         }

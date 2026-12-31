@@ -26,6 +26,30 @@ function thread_available_parallelism() -> integer {
     return _runtime_thread_available_parallelism()
 }
 
+// Raw thread handle primitives.  These are the single boundary for the
+// runtime's _runtime_thread_* handle family; typed wrappers such as
+// threadx.JoinHandle build on them.
+
+function thread_spawn<T>(action: function() -> T) -> integer {
+    return _runtime_thread_spawn(action)
+}
+
+function thread_spawn_with_stack<T>(action: function() -> T, stack_size: integer) -> integer {
+    return _runtime_thread_spawn_with_stack(action, stack_size)
+}
+
+function thread_join(handle: integer) -> (integer, any) {
+    return _runtime_thread_join(handle)
+}
+
+function thread_detach(handle: integer) -> (integer, any) {
+    return _runtime_thread_detach(handle)
+}
+
+function thread_is_finished(handle: integer) -> boolean {
+    return _runtime_thread_is_finished(handle)
+}
+
 function thread_sleep(duration: Duration) {
     time.sleep(duration)
 }

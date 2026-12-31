@@ -397,6 +397,140 @@ def _apply() -> None:
         _require_key(key)
         MAPPING[key] = ("gap", "", common.clean(note))
 
+    _apply_wave10()
+
+
+# ---------------------------------------------------------------------------
+# Wave 10 (Round 3): pure-X `x cargo` / `x rustc` / `x rustfmt` / `x clippy` /
+# `x rustdoc` drivers.
+#
+# Native project-state commands: new, init, clean, tree, metadata, pkg
+# add/remove/update/search/publish.  Forwarded to the host tools: build,
+# check, run, test, bench, doc, fmt, clippy, version, help; rustc; rustfmt;
+# clippy; rustdoc.  Registry/ecosystem commands (publish/login/logout/owner/
+# yank/search/install/uninstall/vendor/package) stay non-goals.
+# ---------------------------------------------------------------------------
+
+# cargo option group -> token for commands forwarded by `x cargo`
+_RUST_CARGO_FORWARD = {
+    "cargo build": "x cargo build",
+    "cargo check": "x cargo check",
+    "cargo run": "x cargo run",
+    "cargo test": "x cargo test",
+    "cargo bench": "x cargo bench",
+    "cargo doc": "x cargo doc",
+    "cargo fmt": "x cargo fmt",
+    "cargo clippy": "x cargo clippy",
+    "cargo version": "x cargo version",
+    "cargo help": "x cargo help",
+}
+
+# Options actually accepted by each native cargo command's parser (stage0
+# OCaml xcli_toolchain_rust.ml and stage1 stage1_toolchain_rust.x).
+_RUST_CARGO_NATIVE_ACCEPTED = {
+    "cargo new": {"--name", "--lib", "--bin", "--vcs", "--edition", "--registry", "--json", "-h"},
+    "cargo init": {"--name", "--lib", "--bin", "--vcs", "--edition", "--registry", "--json", "-h"},
+    "cargo clean": {"--target-dir", "--manifest-path", "--release", "-r", "--profile", "--doc", "--dry-run", "-n", "--json", "--workspace", "--target", "--package", "-p", "-q", "-v", "-h"},
+    "cargo tree": {"--depth", "--manifest-path", "--no-deps", "--json", "--charset", "--prefix", "--format", "-f", "--edges", "-e", "--invert", "-i", "--prune", "--target", "--package", "-p", "--exclude", "--workspace", "--no-dedupe", "--all-features", "--no-default-features", "--features", "-F", "-d", "-h", "-q", "-v", "--color"},
+    "cargo metadata": {"--manifest-path", "--no-deps", "--format-version", "--all-features", "--no-default-features", "--features", "-F", "--filter-platform", "--color", "-q", "-v", "-h"},
+}
+
+
+def _apply_wave10() -> None:
+    for item in _ITEMS:
+        group = item["group"]
+        name = item["name"]
+        key = common.item_key(item)
+        if item["kind"] != "option":
+            continue
+        # `x rustc`: options are validated and forwarded to the host rustc.
+        if group == "rustc":
+            if name == "-h":
+                continue  # already mapped to x --help
+            MAPPING[key] = ("covered", "x rustc", "调整：x rustc 校验参数后转发宿主 rustc（保持原选项语义）")
+            continue
+        # `x rustc -C <flag>`: codegen flags forwarded verbatim (removed
+        # options already marked non_goal above stay non_goal).
+        if group == "rustc -C":
+            if MAPPING[key][0] != "non_goal":
+                MAPPING[key] = ("covered", "x rustc -C", "调整：x rustc -C <flag> 转发宿主 rustc（保持原选项语义）")
+            continue
+        # `x rustfmt` / `x rustdoc` / `x clippy`: forwarded to host tools.
+        if group == "rustfmt" and MAPPING[key][0] == "gap":
+            MAPPING[key] = ("covered", "x rustfmt", "调整：x rustfmt 校验参数后转发宿主 rustfmt（保持原选项语义）")
+            continue
+        if group == "rustdoc" and MAPPING[key][0] == "gap":
+            MAPPING[key] = ("covered", "x rustdoc", "调整：x rustdoc 校验参数后转发宿主 rustdoc（保持原选项语义）")
+            continue
+        if group == "cargo clippy" and MAPPING[key][0] == "gap":
+            MAPPING[key] = ("covered", "x cargo clippy", "调整：x cargo clippy / x clippy 转发宿主 cargo clippy（保持原选项语义）")
+            continue
+        if group in _RUST_CARGO_FORWARD and MAPPING[key][0] == "gap":
+            MAPPING[key] = ("covered", _RUST_CARGO_FORWARD[group], "调整：x cargo 校验参数后转发宿主 cargo（保持原选项语义）")
+            continue
+        if group in _RUST_CARGO_NATIVE_ACCEPTED:
+            token = "x " + group.replace(" ", " ", 1)
+            token_map = {"cargo new": "x cargo new", "cargo init": "x cargo init", "cargo clean": "x cargo clean", "cargo tree": "x cargo tree", "cargo metadata": "x cargo metadata"}
+            token = token_map[group]
+            if token not in _CATALOG:
+                raise SystemExit(f"map_rust wave10 token not in catalog: {token!r}")
+            if name in _RUST_CARGO_NATIVE_ACCEPTED[group]:
+                if MAPPING[key][0] == "gap":
+                    MAPPING[key] = ("covered", token, "调整：x cargo 原生实现接受并处理该选项")
+            elif MAPPING[key][0] == "gap":
+                MAPPING[key] = ("non_goal", "", f"属于原生命令 `{group}` 未接受的 Cargo 选项：x cargo 原生实现会报 unknown option，由宿主 cargo 处理，非目标")
+            continue
+        # `cargo pkg ...` option rows (host cargo add/remove/update commands).
+        if group in ("cargo add", "cargo remove", "cargo update") and MAPPING[key][0] == "gap":
+            MAPPING[key] = ("non_goal", "", f"属于 `{group}` 的 Cargo 选项：X 侧本地清单工作流（x cargo pkg {group.split()[1]}）只接受 --manifest-path/--json/--dev/--build/--features/--path/--git 子集，其余非目标")
+            continue
+
+    # Top-level cargo commands not in the x cargo dispatch table: explicit gaps
+    # with honest notes (newer/unstable cargo subcommands that x cargo rejects
+    # as unknown commands; no X counterpart).
+    gap_notes = {
+        "cargo/config": "cargo config 查看/设置 cargo 配置；x cargo 未提供等价子命令（X 无 Cargo 配置模型），缺口",
+        "cargo/fetch": "cargo fetch 预取依赖到本地缓存；X 零第三方依赖、不联网取包，缺口",
+        "cargo/fix": "cargo fix 自动应用 rustc 建议修复；X 无自动修复（x vet 只报告），缺口",
+        "cargo/generate-lockfile": "cargo generate-lockfile 生成锁文件；x cargo pkg update 可刷新本地 Cargo.lock，独立命令未提供，缺口",
+        "cargo/info": "cargo info 查询 registry 包信息；X 零注册表，缺口",
+        "cargo/locate-project": "cargo locate-project 定位 Cargo.toml；x cargo 无独立定位命令，缺口",
+        "cargo/pkgid": "cargo pkgid 打印完整包规格；x cargo 无等价子命令，缺口",
+        "cargo/report": "cargo report 生成诊断报告（future-incompat 等）；X 无等价报告，缺口",
+        "cargo/rustc": "cargo rustc 向整个包构建传递 rustc 参数；x cargo 未提供等价子命令（单文件编译用 x rustc），缺口",
+        "cargo/rustdoc": "cargo rustdoc 向包文档构建传递 rustdoc 参数；x cargo 未提供等价子命令（单文件文档用 x rustdoc），缺口",
+    }
+    for _cmd, _note in gap_notes.items():
+        _key = _cmd
+        if _key in MAPPING and MAPPING[_key][0] == "gap":
+            MAPPING[_key] = ("gap", "", common.clean(_note))
+        _og = _key.replace("/", " ")
+        for _item in _ITEMS:
+            if _item["group"] == _og and _item["kind"] == "option":
+                _k2 = common.item_key(_item)
+                if MAPPING[_k2][0] == "gap":
+                    MAPPING[_k2] = ("gap", "", common.clean(f"属于 {_og}（{_note}）"))
+
+    # Top-level cargo commands backed by the new driver.
+    _set_command("cargo/tree", "x cargo tree", "调整：x cargo tree 原生从 Cargo.toml/Cargo.lock 输出依赖树（--depth/--json/--no-deps/--manifest-path 等）")
+    _set_command("cargo/metadata", "x cargo metadata", "调整：x cargo metadata 原生输出包元数据 JSON（--format-version/--no-deps/--manifest-path 等）")
+    _set_command("cargo/add", "x cargo pkg add", "调整：cargo add 在 X 中经本地清单工作流 `x cargo pkg add` 实现（写 Cargo.toml 与 Cargo.lock，不联网）")
+    _set_command("cargo/remove", "x cargo pkg remove", "调整：cargo remove 在 X 中经 `x cargo pkg remove` 实现（写 Cargo.toml 与 Cargo.lock，不联网）")
+    _set_command("cargo/update", "x cargo pkg update", "调整：cargo update 在 X 中经 `x cargo pkg update` 实现（按 Cargo.toml 要求刷新本地 Cargo.lock，不联网）")
+    # cargo/clean is natively `x cargo clean` now; keep the x clean mapping and
+    # add the native token as an alternative.
+    if "cargo/clean" in MAPPING:
+        MAPPING["cargo/clean"] = ("covered", "x clean / x cargo clean", common.clean(
+            "调整：cargo clean 删除 target 产物由原生 `x cargo clean` 实现（--dry-run/--json/--target-dir/--release/--profile/--doc/--target/--workspace）；x clean 删除解析后的 XCACHE 目录"))
+
+
+def _set_command(key: str, token: str, note: str) -> None:
+    if key not in MAPPING:
+        raise SystemExit(f"map_rust wave10 unknown key: {key}")
+    if token not in _CATALOG:
+        raise SystemExit(f"map_rust wave10 token not in catalog: {token!r}")
+    MAPPING[key] = ("covered", token, common.clean(note))
+
 
 _apply()
 

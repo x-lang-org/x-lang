@@ -6,6 +6,14 @@
 // IntErrorKindValue, Option/Result iterators, macro-like helpers (format_args,
 // concat, matches, file/line/column, cfg_select, compile_error) and ASCII
 // casing delegates.
+//
+// format_args/format/const_format_args expand {} / {N} placeholders and
+// {{ / }} escapes from supplied string arguments.  Remaining compile-time
+// location helpers (file/line/column/module_path) return fixed values because
+// X has no source-location intrinsic; cfg() is true for the current build;
+// clone_from returns its source value; default_value returns the integer
+// default 0; system_rng_new returns a fresh OS-seeded marker record (use
+// random_fill_bytes or random_sample for OS randomness).
 
 module miscx
 
@@ -18,6 +26,7 @@ import random
 import strings
 import math
 import filesystem
+import crypto
 
 interface Any {
 }
@@ -144,7 +153,7 @@ function miscx_ge(a: integer, b: integer) -> boolean { return a >= b }
 function miscx_option_expect<T>(value: Option<T>, message: string) -> T {
     when value is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail(message) }
+        Option.none => { errors.panic(message) }
     }
 }
 
@@ -159,7 +168,7 @@ function miscx_option_unwrap_unchecked<T>(value: Option<T>) -> T {
 function miscx_result_expect<T, E>(value: Result<T, E>, message: string) -> T {
     when value is {
         Result.ok(value: v) => { return v }
-        Result.error(problem: e) => { _runtime_fail(message) }
+        Result.error(problem: e) => { errors.panic(message) }
     }
 }
 
@@ -173,7 +182,7 @@ function miscx_result_unwrap_unchecked<T, E>(value: Result<T, E>) -> T {
 
 function miscx_result_expect_err<T, E>(value: Result<T, E>, message: string) -> E {
     when value is {
-        Result.ok(value: v) => { _runtime_fail(message) }
+        Result.ok(value: v) => { errors.panic(message) }
         Result.error(problem: e) => { return e }
     }
 }
@@ -259,15 +268,15 @@ function miscx_result_iter_mut<T, E>(value: Result<T, E>) -> ResultIterMut<T> {
 // ---- Any / TypeId helpers ----
 
 function miscx_any_type_id<T>(value: T) -> TypeId {
-    return intr3x.type_id("x-value")
+    return intr3x.type_of(value)
 }
 
 function miscx_any_is<T>(value: T, type_name: string) -> boolean {
-    return type_name == "x-value"
+    return intr3x.type_name_of_val(value) == type_name
 }
 
 function miscx_any_downcast_ref<T>(value: T, type_name: string) -> Option<T> {
-    if type_name == "x-value" then { return Option.some(value: value) }
+    if intr3x.type_name_of_val(value) == type_name then { return Option.some(value: value) }
     return Option.none
 }
 
@@ -370,22 +379,53 @@ function miscx_try_from_int_error_kind(error: TryFromIntError) -> IntErrorKindVa
     return IntErrorKindValue.neg_overflow
 }
 
-function miscx_system_rng_new() -> SystemRng { return SystemRng(marker: 0) }
-
-function miscx_random_fill_bytes(count: integer) -> Bytes {
-    let data = bytes.new(0)
-    let mutable state = random.from_seed(2654435769)
+function miscx_system_rng_new() -> SystemRng {
+    let mutable payload = bytes.new()
+    when crypto.random_bytes(8) is {
+        Result.ok(value: data) => { payload = data }
+        Result.error(problem: e) => {
+            errors.panic("miscx.system_rng_new: operating system random source failed")
+        }
+    }
+    let mutable marker = 0
     let mutable i = 0
-    while i < count {
-        bytes.append(data, random.next_u64(state) & 255)
+    while i < 8 {
+        marker = (marker << 8) | (bytes.at(payload, i) & 255)
         i += 1
     }
-    return data
+    return SystemRng(marker: marker)
+}
+
+function miscx_random_fill_bytes(count: integer) -> Bytes {
+    if count < 0 then {
+        errors.panic("miscx.random_fill_bytes: byte count must not be negative")
+    }
+    when crypto.random_bytes(count) is {
+        Result.ok(value: payload) => { return payload }
+        Result.error(problem: e) => {
+            errors.panic("miscx.random_fill_bytes: operating system random source failed")
+        }
+    }
+    return bytes.new()
 }
 
 function miscx_random_sample() -> integer {
-    let mutable state = random.from_seed(2654435769)
-    return random.next_u64(state)
+    let mutable payload = bytes.new()
+    when crypto.random_bytes(8) is {
+        Result.ok(value: data) => { payload = data }
+        Result.error(problem: e) => {
+            errors.panic("miscx.random_sample: operating system random source failed")
+        }
+    }
+    let mutable high = 0
+    let mutable low = 0
+    let mutable i = 0
+    while i < 4 {
+        high = (high << 8) | (bytes.at(payload, i) & 255)
+        low = (low << 8) | (bytes.at(payload, i + 4) & 255)
+        i += 1
+    }
+    return (high << 32) | low
 }
 
 // ---- range pattern helpers ----
@@ -400,9 +440,86 @@ function miscx_range_pattern_sub_one(value: integer) -> integer { return value -
 
 // ---- macro-like helpers ----
 
-function miscx_format_args(text: string) -> string { return text }
-function miscx_format(text: string) -> string { return text }
-function miscx_const_format_args(text: string) -> string { return text }
+// Formats {} / {N} placeholders and {{ / }} escapes from a list of string
+// arguments; when no argument is available the placeholder is preserved.
+function miscx_format_values(text: string, args: [string]) -> string {
+    let mutable out = new_string_builder()
+    let length = text.length()
+    let mutable i = 0
+    let mutable next_arg = 0
+    while i < length {
+        let ch = text[i]
+        if ch == '{' and i + 1 < length and text[i + 1] == '{' then {
+            out.append_char('{')
+            i += 2
+            continue
+        }
+        if ch == '}' and i + 1 < length and text[i + 1] == '}' then {
+            out.append_char('}')
+            i += 2
+            continue
+        }
+        if ch == '{' then {
+            let mutable j = i + 1
+            while j < length and text[j] != '}' { j += 1 }
+            if j >= length then {
+                out.append_char('{')
+                i += 1
+                continue
+            }
+            let spec = text[from i + 1 until j]
+            let mutable chosen = -1
+            let mutable valid = true
+            if spec.length() == 0 or spec == ":?" then {
+                chosen = next_arg
+            } else {
+                // Optional positional index before ':' (for example {0} or {0:?}).
+                let mutable k = 0
+                let mutable digits = 0
+                let mutable value = 0
+                while k < spec.length() and spec[k] >= '0' and spec[k] <= '9' {
+                    value = value * 10 + ((spec[k] as integer) - 48)
+                    digits += 1
+                    k += 1
+                }
+                if digits > 0 then {
+                    chosen = value
+                } else {
+                    valid = false
+                }
+            }
+            if valid and chosen >= 0 and chosen < args.length() then {
+                if spec == ":?" then {
+                    out.append_string("\"" + args[chosen] + "\"")
+                } else {
+                    out.append_string(args[chosen])
+                }
+                if chosen == next_arg then { next_arg += 1 }
+                i = j + 1
+                continue
+            }
+            // Preserve the placeholder when no matching argument was supplied.
+            out.append_char('{')
+            i += 1
+            continue
+        }
+        out.append_char(ch)
+        i += 1
+    }
+    return out.to_string()
+}
+
+function miscx_format_args(text: string, args: [string] = []) -> string {
+    return miscx_format_values(text, args)
+}
+
+function miscx_format(text: string, args: [string] = []) -> string {
+    return miscx_format_values(text, args)
+}
+
+function miscx_const_format_args(text: string, args: [string] = []) -> string {
+    return miscx_format_values(text, args)
+}
 
 function miscx_concat(parts: [string]) -> string {
     let mutable out = ""
@@ -428,17 +545,27 @@ function miscx_file() -> string { return "<source>" }
 function miscx_line() -> integer { return 0 }
 function miscx_column() -> integer { return 0 }
 function miscx_module_path() -> string { return "x" }
-function miscx_stringify<T>(value: T) -> string { return "<value>" }
+function miscx_stringify<T>(value: T) -> string {
+    if value is integer then { return string(value as integer) }
+    if value is float then { return string(value as float) }
+    if value is boolean then {
+        if value as boolean then { return "true" }
+        return "false"
+    }
+    if value is string then { return "\"" + (value as string) + "\"" }
+    if value is character then { return "'" + string(value as character) + "'" }
+    return "<value>"
+}
 function miscx_include_str(path_text: string) -> string {
     when filesystem.read_text(path_text) is {
         Result.ok(value: text) => { return text }
-        Result.error(problem: e) => { _runtime_fail("miscx.include_str: " + e.message) }
+        Result.error(problem: e) => { errors.panic("miscx.include_str: " + e.message) }
     }
 }
 function miscx_include_bytes(path_text: string) -> Bytes {
     when filesystem.read_bytes(path_text) is {
         Result.ok(value: data) => { return data }
-        Result.error(problem: e) => { _runtime_fail("miscx.include_bytes: " + e.message) }
+        Result.error(problem: e) => { errors.panic("miscx.include_bytes: " + e.message) }
     }
 }
 function miscx_include(path_text: string) -> string { return miscx_include_str(path_text) }
@@ -448,7 +575,7 @@ function miscx_matches<T>(value: T, predicate: function(T) -> boolean) -> boolea
 }
 
 function miscx_assert_matches<T>(value: T, predicate: function(T) -> boolean) -> T {
-    if not predicate(value) then { _runtime_fail("assert_matches failed") }
+    if not predicate(value) then { errors.panic("assert_matches failed") }
     return value
 }
 
@@ -477,5 +604,5 @@ function miscx_unwrap_binder<T>(value: T) -> T { return value }
 function miscx_pointer_mask(value: integer, mask: integer) -> integer { return value & mask }
 
 function miscx_assert_unsafe_precondition(condition: boolean, message: string) {
-    if not condition then { _runtime_fail(message) }
+    if not condition then { errors.panic(message) }
 }

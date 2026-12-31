@@ -12,6 +12,7 @@ import bits
 import bytes
 import math
 import numbers
+import errors
 
 record F16 {
     bits: integer,
@@ -373,7 +374,7 @@ function f16x_algebraic_rem(a: F16, b: F16) -> F16 { return f16x_rem(a, b) }
 function f16x_byte_at(data: Bytes, index: integer) -> integer {
     when bytes.get(data, index) is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("f16x: byte index out of range") }
+        Option.none => { errors.panic("f16x: byte index out of range") }
     }
 }
 

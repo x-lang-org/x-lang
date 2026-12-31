@@ -1390,7 +1390,7 @@ function zigbuild_abi_fuzz_weights_from_slice(data: Bytes) -> [integer] {
     let mutable out: [integer] = []
     let mutable i = 0
     while i < bytes.length(data) {
-        out.push(_runtime_bytes_get(data, i))
+        out.push(bytes.at(data, i))
         i += 1
     }
     return out

@@ -149,6 +149,7 @@ class Suite:
             [
                 str(self.compiler),
                 "build",
+                "--legacy-c",
                 str(source),
                 "-o",
                 str(out_stem),
@@ -192,6 +193,7 @@ class Suite:
             [
                 str(self.compiler),
                 "build",
+                "--legacy-c",
                 str(source),
                 "-o",
                 str(tmp / (name + "_2")),
@@ -246,7 +248,7 @@ class Suite:
         # Compile first via `run` so both frontend diagnostics and runtime
         # failures are covered; isolate any artifacts in a temp cwd.
         with tempfile.TemporaryDirectory(prefix="xneg-") as td:
-            result = run_cmd([str(self.compiler), "run", str(source)], cwd=td)
+            result = run_cmd([str(self.compiler), "run", "--legacy-c", str(source)], cwd=td)
         if result is None:
             self.record(f"negative/{name}", False, "timed out")
             return
@@ -272,7 +274,7 @@ class Suite:
         env = dict(os.environ)
         env["X_STDLIB"] = str(CYCLE / "lib")
         with tempfile.TemporaryDirectory(prefix="xcycle-") as td:
-            result = run_cmd([str(self.compiler), "run", str(source)], cwd=td, env=env)
+            result = run_cmd([str(self.compiler), "run", "--legacy-c", str(source)], cwd=td, env=env)
         if result is None:
             self.record("negative/cycle", False, "timed out")
             return
@@ -291,7 +293,7 @@ class Suite:
         source = POSITIVE / (name + ".x")
         xir_file = tmp / (name + "_only.xir")
         result = run_cmd(
-            [str(self.compiler), "build", str(source), "-o", str(tmp / (name + "_x")), "--emit-xir", str(xir_file)],
+            [str(self.compiler), "build", "--legacy-c", str(source), "-o", str(tmp / (name + "_x")), "--emit-xir", str(xir_file)],
             cwd=ROOT,
         )
         if result is None or result.returncode != 0:

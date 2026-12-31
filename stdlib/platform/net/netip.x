@@ -139,8 +139,8 @@ function netip_parse_v6_body(text: string) -> Bytes {
         let tail = text[from colon_pos + 1 until text.length()]
         let v4 = netip_parse_v4(tail)
         if bytes.length(v4) != 4 then { return bytes.new() }
-        let high = ((_runtime_bytes_get(v4, 0) & 255) << 8) | (_runtime_bytes_get(v4, 1) & 255)
-        let low = ((_runtime_bytes_get(v4, 2) & 255) << 8) | (_runtime_bytes_get(v4, 3) & 255)
+        let high = ((bytes.at(v4, 0) & 255) << 8) | (bytes.at(v4, 1) & 255)
+        let low = ((bytes.at(v4, 2) & 255) << 8) | (bytes.at(v4, 3) & 255)
         text = text[from 0 until colon_pos + 1] + netip_hex_group(high) + ":" + netip_hex_group(low)
     }
     let dc = strings.find(text, "::")
@@ -249,21 +249,21 @@ function netip_is_v4_in6_raw(raw: NetipAddrRaw) -> boolean {
     if not raw.valid or not raw.is6 then { return false }
     let mutable i = 0
     while i < 10 {
-        if (_runtime_bytes_get(raw.octets, i) & 255) != 0 then { return false }
+        if (bytes.at(raw.octets, i) & 255) != 0 then { return false }
         i += 1
     }
-    return (_runtime_bytes_get(raw.octets, 10) & 255) == 255 and (_runtime_bytes_get(raw.octets, 11) & 255) == 255
+    return (bytes.at(raw.octets, 10) & 255) == 255 and (bytes.at(raw.octets, 11) & 255) == 255
 }
 
 function netip_format_v4(octets: Bytes) -> string {
-    return string(_runtime_bytes_get(octets, 0) & 255) + "." + string(_runtime_bytes_get(octets, 1) & 255) + "." + string(_runtime_bytes_get(octets, 2) & 255) + "." + string(_runtime_bytes_get(octets, 3) & 255)
+    return string(bytes.at(octets, 0) & 255) + "." + string(bytes.at(octets, 1) & 255) + "." + string(bytes.at(octets, 2) & 255) + "." + string(bytes.at(octets, 3) & 255)
 }
 
 function netip_format_v6_plain(octets: Bytes) -> string {
     let mutable groups = netip_new_groups()
     let mutable i = 0
     while i < 8 {
-        groups[i] = ((_runtime_bytes_get(octets, i * 2) & 255) << 8) | (_runtime_bytes_get(octets, i * 2 + 1) & 255)
+        groups[i] = ((bytes.at(octets, i * 2) & 255) << 8) | (bytes.at(octets, i * 2 + 1) & 255)
         i += 1
     }
     let mutable best_start = -1
@@ -307,7 +307,7 @@ function netip_format_raw(raw: NetipAddrRaw) -> string {
             let mutable tail = bytes.new()
             let mutable i = 12
             while i < 16 {
-                bytes.append(tail, _runtime_bytes_get(raw.octets, i) & 255)
+                bytes.append(tail, bytes.at(raw.octets, i) & 255)
                 i += 1
             }
             text = "::ffff:" + netip_format_v4(tail)
@@ -342,15 +342,15 @@ function netip_raw_bit_length(raw: NetipAddrRaw) -> integer {
 function netip_addr_raw_is_loopback(raw: NetipAddrRaw) -> boolean {
     if not raw.valid then { return false }
     if not raw.is6 then {
-        return (_runtime_bytes_get(raw.octets, 0) & 255) == 127
+        return (bytes.at(raw.octets, 0) & 255) == 127
     }
     let mutable zero_prefix = true
     let mutable i = 0
     while i < 15 {
-        if (_runtime_bytes_get(raw.octets, i) & 255) != 0 then { zero_prefix = false }
+        if (bytes.at(raw.octets, i) & 255) != 0 then { zero_prefix = false }
         i += 1
     }
-    return zero_prefix and (_runtime_bytes_get(raw.octets, 15) & 255) == 1
+    return zero_prefix and (bytes.at(raw.octets, 15) & 255) == 1
 }
 
 function netip_addr_raw_is_unspecified(raw: NetipAddrRaw) -> boolean {
@@ -359,7 +359,7 @@ function netip_addr_raw_is_unspecified(raw: NetipAddrRaw) -> boolean {
     let count = bytes.length(raw.octets)
     let mutable i = 0
     while i < count {
-        if (_runtime_bytes_get(raw.octets, i) & 255) != 0 then { return false }
+        if (bytes.at(raw.octets, i) & 255) != 0 then { return false }
         i += 1
     }
     return true
@@ -368,34 +368,34 @@ function netip_addr_raw_is_unspecified(raw: NetipAddrRaw) -> boolean {
 function netip_addr_raw_is_multicast(raw: NetipAddrRaw) -> boolean {
     if not raw.valid then { return false }
     if not raw.is6 then {
-        let first = _runtime_bytes_get(raw.octets, 0) & 255
+        let first = bytes.at(raw.octets, 0) & 255
         return first >= 224 and first <= 239
     }
-    return (_runtime_bytes_get(raw.octets, 0) & 255) == 255
+    return (bytes.at(raw.octets, 0) & 255) == 255
 }
 
 function netip_addr_raw_is_link_local_unicast(raw: NetipAddrRaw) -> boolean {
     if not raw.valid then { return false }
     if not raw.is6 then {
-        return (_runtime_bytes_get(raw.octets, 0) & 255) == 169 and (_runtime_bytes_get(raw.octets, 1) & 255) == 254
+        return (bytes.at(raw.octets, 0) & 255) == 169 and (bytes.at(raw.octets, 1) & 255) == 254
     }
-    let first = _runtime_bytes_get(raw.octets, 0) & 255
-    let second = _runtime_bytes_get(raw.octets, 1) & 255
+    let first = bytes.at(raw.octets, 0) & 255
+    let second = bytes.at(raw.octets, 1) & 255
     return first == 254 and (second & 192) == 128
 }
 
 function netip_addr_raw_is_link_local_multicast(raw: NetipAddrRaw) -> boolean {
     if not raw.valid then { return false }
     if not raw.is6 then {
-        return (_runtime_bytes_get(raw.octets, 0) & 255) == 224 and (_runtime_bytes_get(raw.octets, 1) & 255) == 0 and (_runtime_bytes_get(raw.octets, 2) & 255) == 0
+        return (bytes.at(raw.octets, 0) & 255) == 224 and (bytes.at(raw.octets, 1) & 255) == 0 and (bytes.at(raw.octets, 2) & 255) == 0
     }
-    return (_runtime_bytes_get(raw.octets, 0) & 255) == 255 and (_runtime_bytes_get(raw.octets, 1) & 255) == 2
+    return (bytes.at(raw.octets, 0) & 255) == 255 and (bytes.at(raw.octets, 1) & 255) == 2
 }
 
 function netip_addr_raw_is_interface_local_multicast(raw: NetipAddrRaw) -> boolean {
     if not raw.valid then { return false }
     if not raw.is6 then { return false }
-    return (_runtime_bytes_get(raw.octets, 0) & 255) == 255 and (_runtime_bytes_get(raw.octets, 1) & 255) == 1
+    return (bytes.at(raw.octets, 0) & 255) == 255 and (bytes.at(raw.octets, 1) & 255) == 1
 }
 
 function netip_addr_raw_is_private(raw: NetipAddrRaw) -> boolean {
@@ -404,18 +404,18 @@ function netip_addr_raw_is_private(raw: NetipAddrRaw) -> boolean {
         let mutable tail = bytes.new()
         let mutable i = 12
         while i < 16 {
-            bytes.append(tail, _runtime_bytes_get(r.octets, i) & 255)
+            bytes.append(tail, bytes.at(r.octets, i) & 255)
             i += 1
         }
         r = NetipAddrRaw(valid: true, is6: false, octets: tail, zone: "")
     }
     if not r.valid then { return false }
     if not r.is6 then {
-        let a = _runtime_bytes_get(r.octets, 0) & 255
-        let b = _runtime_bytes_get(r.octets, 1) & 255
+        let a = bytes.at(r.octets, 0) & 255
+        let b = bytes.at(r.octets, 1) & 255
         return a == 10 or (a == 172 and (b & 240) == 16) or (a == 192 and b == 168)
     }
-    return ((_runtime_bytes_get(r.octets, 0) & 255) & 254) == 252
+    return ((bytes.at(r.octets, 0) & 255) & 254) == 252
 }
 
 function netip_addr_raw_is_global_unicast(raw: NetipAddrRaw) -> boolean {
@@ -424,17 +424,17 @@ function netip_addr_raw_is_global_unicast(raw: NetipAddrRaw) -> boolean {
         let mutable tail = bytes.new()
         let mutable i = 12
         while i < 16 {
-            bytes.append(tail, _runtime_bytes_get(r.octets, i) & 255)
+            bytes.append(tail, bytes.at(r.octets, i) & 255)
             i += 1
         }
         r = NetipAddrRaw(valid: true, is6: false, octets: tail, zone: "")
     }
     if not r.valid then { return false }
     if not r.is6 then {
-        let a = _runtime_bytes_get(r.octets, 0) & 255
-        let b = _runtime_bytes_get(r.octets, 1) & 255
-        let c = _runtime_bytes_get(r.octets, 2) & 255
-        let d = _runtime_bytes_get(r.octets, 3) & 255
+        let a = bytes.at(r.octets, 0) & 255
+        let b = bytes.at(r.octets, 1) & 255
+        let c = bytes.at(r.octets, 2) & 255
+        let d = bytes.at(r.octets, 3) & 255
         if (a == 0 and b == 0 and c == 0 and d == 0) or (a == 255 and b == 255 and c == 255 and d == 255) then { return false }
     }
     return (not netip_addr_raw_is_unspecified(r)) and (not netip_addr_raw_is_loopback(r)) and (not netip_addr_raw_is_multicast(r)) and (not netip_addr_raw_is_link_local_unicast(r))
@@ -485,7 +485,7 @@ function netip_addr_unmap(ip: IpAddress) -> IpAddress {
         let mutable tail = bytes.new()
         let mutable i = 12
         while i < 16 {
-            bytes.append(tail, _runtime_bytes_get(raw.octets, i) & 255)
+            bytes.append(tail, bytes.at(raw.octets, i) & 255)
             i += 1
         }
         return netip_to_ip(NetipAddrRaw(valid: true, is6: false, octets: tail, zone: ""))
@@ -503,7 +503,7 @@ function netip_addr_as4(ip: IpAddress) -> Bytes {
     if netip_is_v4_in6_raw(raw) then {
         let mutable i = 12
         while i < 16 {
-            bytes.append(out, _runtime_bytes_get(raw.octets, i) & 255)
+            bytes.append(out, bytes.at(raw.octets, i) & 255)
             i += 1
         }
         return out
@@ -547,8 +547,8 @@ function netip_addr_compare(first: IpAddress, second: IpAddress) -> integer {
     let count = bytes.length(a.octets)
     let mutable i = 0
     while i < count {
-        let xa = _runtime_bytes_get(a.octets, i) & 255
-        let xb = _runtime_bytes_get(b.octets, i) & 255
+        let xa = bytes.at(a.octets, i) & 255
+        let xb = bytes.at(b.octets, i) & 255
         if xa < xb then { return -1 }
         if xa > xb then { return 1 }
         i += 1
@@ -571,11 +571,11 @@ function netip_addr_next(ip: IpAddress) -> IpAddress {
     let mutable i = bytes.length(out) - 1
     let mutable carry = true
     while i >= 0 and carry {
-        let v = (_runtime_bytes_get(out, i) & 255) + 1
+        let v = (bytes.at(out, i) & 255) + 1
         if v > 255 then {
-            _runtime_bytes_set(out, i, 0)
+            bytes.set(out, i, 0)
         } else {
-            _runtime_bytes_set(out, i, v)
+            bytes.set(out, i, v)
             carry = false
         }
         i -= 1
@@ -591,11 +591,11 @@ function netip_addr_prev(ip: IpAddress) -> IpAddress {
     let mutable i = bytes.length(out) - 1
     let mutable borrow = true
     while i >= 0 and borrow {
-        let v = (_runtime_bytes_get(out, i) & 255)
+        let v = (bytes.at(out, i) & 255)
         if v == 0 then {
-            _runtime_bytes_set(out, i, 255)
+            bytes.set(out, i, 255)
         } else {
-            _runtime_bytes_set(out, i, v - 1)
+            bytes.set(out, i, v - 1)
             borrow = false
         }
         i -= 1
@@ -613,7 +613,7 @@ function netip_addr_string_expanded(ip: IpAddress) -> string {
     let mutable i = 0
     while i < 8 {
         if i > 0 then { sb.append(":") }
-        let g = ((_runtime_bytes_get(raw.octets, i * 2) & 255) << 8) | (_runtime_bytes_get(raw.octets, i * 2 + 1) & 255)
+        let g = ((bytes.at(raw.octets, i * 2) & 255) << 8) | (bytes.at(raw.octets, i * 2 + 1) & 255)
         sb.append_char(digits[(g >> 12) & 15])
         sb.append_char(digits[(g >> 8) & 15])
         sb.append_char(digits[(g >> 4) & 15])
@@ -732,7 +732,7 @@ function netip_parse_addr(text: string) -> Result<IpAddress, Error> {
 function netip_must_parse_addr(text: string) -> IpAddress {
     when netip_parse_addr(text) is {
         Result.ok(value: ip) => { return ip }
-        Result.error(problem: e) => { _runtime_fail(e.message) }
+        Result.error(problem: e) => { errors.panic(e.message) }
     }
     return IpAddress(text: "", family: IpFamily.ipv4)
 }
@@ -765,23 +765,23 @@ function netip_ipv6_unspecified() -> IpAddress {
 
 function netip_ipv6_loopback() -> IpAddress {
     let out = netip_zeros(16)
-    _runtime_bytes_set(out, 15, 1)
+    bytes.set(out, 15, 1)
     return netip_addr_from16(out)
 }
 
 function netip_ipv6_link_local_all_nodes() -> IpAddress {
     let out = netip_zeros(16)
-    _runtime_bytes_set(out, 0, 255)
-    _runtime_bytes_set(out, 1, 2)
-    _runtime_bytes_set(out, 15, 1)
+    bytes.set(out, 0, 255)
+    bytes.set(out, 1, 2)
+    bytes.set(out, 15, 1)
     return netip_addr_from16(out)
 }
 
 function netip_ipv6_link_local_all_routers() -> IpAddress {
     let out = netip_zeros(16)
-    _runtime_bytes_set(out, 0, 255)
-    _runtime_bytes_set(out, 1, 2)
-    _runtime_bytes_set(out, 15, 2)
+    bytes.set(out, 0, 255)
+    bytes.set(out, 1, 2)
+    bytes.set(out, 15, 2)
     return netip_addr_from16(out)
 }
 
@@ -843,8 +843,8 @@ function netip_prefix_masked(prefix: NetipPrefix) -> NetipPrefix {
         let byte_index = bit_index / 8
         let bit_in_byte = 7 - (bit_index % 8)
         if bit_index >= prefix.bits then {
-            let old = _runtime_bytes_get(out, byte_index) & 255
-            _runtime_bytes_set(out, byte_index, old & ~(1 << bit_in_byte))
+            let old = bytes.at(out, byte_index) & 255
+            bytes.set(out, byte_index, old & ~(1 << bit_in_byte))
         }
         bit_index += 1
     }
@@ -863,8 +863,8 @@ function netip_prefix_contains(prefix: NetipPrefix, ip: IpAddress) -> boolean {
     while bit_index < prefix.bits {
         let byte_index = bit_index / 8
         let mask = 1 << (7 - (bit_index % 8))
-        let a = (_runtime_bytes_get(masked.octets, byte_index) & 255) & mask
-        let b = (_runtime_bytes_get(raw.octets, byte_index) & 255) & mask
+        let a = (bytes.at(masked.octets, byte_index) & 255) & mask
+        let b = (bytes.at(raw.octets, byte_index) & 255) & mask
         if a != b then { return false }
         bit_index += 1
     }
@@ -884,7 +884,7 @@ function netip_prefix_overlaps(prefix: NetipPrefix, other: NetipPrefix) -> boole
     while bit_index < min_bits {
         let byte_index = bit_index / 8
         let mask = 1 << (7 - (bit_index % 8))
-        if ((_runtime_bytes_get(masked_a.octets, byte_index) & 255) & mask) != ((_runtime_bytes_get(masked_b.octets, byte_index) & 255) & mask) then {
+        if ((bytes.at(masked_a.octets, byte_index) & 255) & mask) != ((bytes.at(masked_b.octets, byte_index) & 255) & mask) then {
             return false
         }
         bit_index += 1
@@ -972,7 +972,7 @@ function netip_parse_prefix(text: string) -> Result<NetipPrefix, Error> {
 function netip_must_parse_prefix(text: string) -> NetipPrefix {
     when netip_parse_prefix(text) is {
         Result.ok(value: prefix) => { return prefix }
-        Result.error(problem: e) => { _runtime_fail(e.message) }
+        Result.error(problem: e) => { errors.panic(e.message) }
     }
     return NetipPrefix(addr: IpAddress(text: "", family: IpFamily.ipv4), bits: -1, valid: false)
 }
@@ -1009,7 +1009,7 @@ function netip_prefix_unmarshal_binary(data: Bytes) -> Result<NetipPrefix, Error
     when addr_result is {
         Result.error(problem: e) => { return Result.error(problem: e) }
         Result.ok(value: addr) => {
-            let bits = _runtime_bytes_get(data, n - 1) & 255
+            let bits = bytes.at(data, n - 1) & 255
             return Result.ok(value: netip_prefix_from(addr, bits))
         }
     }
@@ -1118,7 +1118,7 @@ function netip_parse_addr_port(text: string) -> Result<SocketAddress, Error> {
 function netip_must_parse_addr_port(text: string) -> SocketAddress {
     when netip_parse_addr_port(text) is {
         Result.ok(value: ap) => { return ap }
-        Result.error(problem: e) => { _runtime_fail(e.message) }
+        Result.error(problem: e) => { errors.panic(e.message) }
     }
     return SocketAddress(ip: IpAddress(text: "", family: IpFamily.ipv4), port: 0)
 }
@@ -1145,7 +1145,7 @@ function netip_addr_port_unmarshal_binary(data: Bytes) -> Result<SocketAddress, 
     when addr_result is {
         Result.error(problem: e) => { return Result.error(problem: e) }
         Result.ok(value: addr) => {
-            let port = (_runtime_bytes_get(data, n - 2) & 255) | ((_runtime_bytes_get(data, n - 1) & 255) << 8)
+            let port = (bytes.at(data, n - 2) & 255) | ((bytes.at(data, n - 1) & 255) << 8)
             return Result.ok(value: SocketAddress(ip: addr, port: port))
         }
     }

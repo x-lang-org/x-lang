@@ -163,7 +163,7 @@ function ascii_char_to_u8(value: integer) -> integer {
 
 function ascii_char_to_char(value: integer) -> character {
     if value < 0 or value > 127 then {
-        _runtime_fail("ascii_char.to_char: value out of ASCII range")
+        errors.panic("ascii_char.to_char: value out of ASCII range")
     }
     return value as character
 }
@@ -226,7 +226,7 @@ function ascii_char_digit(value: integer) -> Option<integer> {
 function ascii_char_digit_unchecked(value: integer) -> integer {
     let digit = ascii_char_digit_value(value)
     if digit < 0 then {
-        _runtime_fail("ascii_char.digit_unchecked: not an ASCII digit")
+        errors.panic("ascii_char.digit_unchecked: not an ASCII digit")
     }
     return digit
 }
@@ -238,7 +238,7 @@ function ascii_char_hex_digit(value: integer) -> string {
 
 function ascii_char_escape_ascii(value: integer) -> string {
     if value < 0 or value > 127 then {
-        _runtime_fail("ascii_char.escape_ascii: value out of ASCII range")
+        errors.panic("ascii_char.escape_ascii: value out of ASCII range")
     }
     if value == 9 then { return "\\t" }
     if value == 13 then { return "\\r" }

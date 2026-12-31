@@ -332,7 +332,7 @@ function cthreads_mtx_timedlock(mutable m: CMutex, timeout_seconds: integer, tim
         m.depth[0] = m.depth[0] + 1
         return Result.ok(value: true)
     }
-    let now_ns = _runtime_time_wall_ns()
+    let now_ns = time.wall_ns()
     let deadline_ns = timeout_seconds * 1000000000 + timeout_nanoseconds
     let remaining_ns = deadline_ns - now_ns
     if remaining_ns <= 0 then {
@@ -401,7 +401,7 @@ function cthreads_cnd_wait(mutable c: CCond, mutex: CMutex) -> Result<unit, Erro
 }
 
 function cthreads_cnd_timedwait(mutable c: CCond, mutex: CMutex, timeout_seconds: integer, timeout_nanoseconds: integer) -> Result<boolean, Error> {
-    let now_ns = _runtime_time_wall_ns()
+    let now_ns = time.wall_ns()
     let deadline_ns = timeout_seconds * 1000000000 + timeout_nanoseconds
     let remaining_ns = deadline_ns - now_ns
     if remaining_ns <= 0 then {
@@ -419,11 +419,7 @@ function cthreads_cnd_broadcast(c: CCond) {
 }
 
 function cthreads_cnd_destroy(c: CCond) -> Result<unit, Error> {
-    let (status, payload) = _runtime_sync_destroy(c.cond.handle)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: ())
+    return threadx.condvar_destroy(c.cond)
 }
 
 // ---- thread-local storage -------------------------------------------------

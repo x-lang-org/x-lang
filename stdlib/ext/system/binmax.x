@@ -73,7 +73,7 @@ function binmax_decode(order: ByteOrder, data: Bytes, offset: integer, width: in
     let mutable value = 0
     let mutable i = 0
     while i < width {
-        let b = _runtime_bytes_get(data, offset + i) & 255
+        let b = bytes.at(data, offset + i) & 255
         if big then { value = (value << 8) | b } else { value = value | (b << (i * 8)) }
         i += 1
     }
@@ -164,7 +164,7 @@ function binmax_read(order: ByteOrder, data: Bytes) -> Result<[integer], Error> 
     let mutable out: [integer] = []
     let mutable i = 0
     while i < bytes.length(data) {
-        out.push(_runtime_bytes_get(data, i) & 255)
+        out.push(bytes.at(data, i) & 255)
         i += 1
     }
     let _ = order

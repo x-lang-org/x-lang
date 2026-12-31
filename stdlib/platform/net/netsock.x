@@ -169,13 +169,13 @@ function netsock_library_name() -> string {
 }
 
 function netsock_symbol_in(library_name: string, symbol: string) -> Result<integer, Error> {
-    let (hstatus, handle) = _runtime_ffi_load(library_name)
+    let (hstatus, handle) = _runtime_native_ffi_load(library_name)
     if hstatus != 0 then {
         return Result.error(problem: errors.from_runtime(hstatus, handle))
     }
-    let (sstatus, address) = _runtime_ffi_lookup(handle, symbol)
+    let (sstatus, address) = _runtime_native_ffi_lookup(handle, symbol)
     if sstatus != 0 then {
-        let (cstatus, cpayload) = _runtime_ffi_close(handle)
+        let (cstatus, cpayload) = _runtime_native_ffi_close(handle)
         return Result.error(problem: errors.from_runtime(sstatus, address))
     }
     return Result.ok(value: address)
@@ -186,7 +186,7 @@ function netsock_symbol(symbol: string) -> Result<integer, Error> {
 }
 
 function netsock_ffi_alloc(size: integer) -> Result<integer, Error> {
-    let (status, pointer) = _runtime_ffi_alloc(size)
+    let (status, pointer) = _runtime_native_ffi_alloc(size)
     if status != 0 then {
         return Result.error(problem: errors.from_runtime(status, pointer))
     }
@@ -194,7 +194,7 @@ function netsock_ffi_alloc(size: integer) -> Result<integer, Error> {
 }
 
 function netsock_ffi_read(pointer: integer, length: integer) -> Result<Bytes, Error> {
-    let (status, payload) = _runtime_ffi_read(pointer, length)
+    let (status, payload) = _runtime_native_ffi_read(pointer, length)
     if status != 0 then {
         return Result.error(problem: errors.from_runtime(status, payload))
     }
@@ -202,7 +202,7 @@ function netsock_ffi_read(pointer: integer, length: integer) -> Result<Bytes, Er
 }
 
 function netsock_ffi_write(pointer: integer, data: Bytes) -> Result<unit, Error> {
-    let (status, payload) = _runtime_ffi_write(pointer, data)
+    let (status, payload) = _runtime_native_ffi_write(pointer, data)
     if status != 0 then {
         return Result.error(problem: errors.from_runtime(status, payload))
     }
@@ -484,7 +484,7 @@ function netsock_shutdown(fd: integer, how: integer) -> Result<unit, Error> {
         Result.ok(value: address) => { symbol = address }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let rc = _runtime_ffi_call2(symbol, fd, how)
+    let rc = _runtime_native_ffi_call2(symbol, fd, how)
     if rc != 0 then {
         return Result.error(problem: netsock_error("netsock: shutdown failed"))
     }
@@ -509,12 +509,12 @@ function netsock_interface_mtu(name: string, index: integer) -> integer {
         let write_result = netsock_ffi_write(buffer + 512, netsock_le32(index))
         when write_result is {
             Result.error(problem: _) => {
-                _runtime_ffi_free(buffer)
+                _runtime_native_ffi_free(buffer)
                 return 0
             }
             Result.ok(value: _) => {}
         }
-        let rc = _runtime_ffi_call1(get_if_entry, buffer)
+        let rc = _runtime_native_ffi_call1(get_if_entry, buffer)
         let mutable mtu = 0
         if rc == 0 then {
             when netsock_ffi_read(buffer + 520, 4) is {
@@ -522,7 +522,7 @@ function netsock_interface_mtu(name: string, index: integer) -> integer {
                 Result.error(problem: _) => { mtu = 0 }
             }
         }
-        _runtime_ffi_free(buffer)
+        _runtime_native_ffi_free(buffer)
         return mtu
     }
     // POSIX: socket(AF_INET, SOCK_DGRAM, 0) + ioctl(SIOCGIFMTU).
@@ -541,28 +541,28 @@ function netsock_interface_mtu(name: string, index: integer) -> integer {
         Result.ok(value: address) => { close_symbol = address }
         Result.error(problem: _) => { return 0 }
     }
-    let fd = _runtime_ffi_call3(socket_symbol, 2, 2, 0)
+    let fd = _runtime_native_ffi_call3(socket_symbol, 2, 2, 0)
     if fd < 0 or fd > 2147483647 then { return 0 }
     let mutable buffer = 0
     when netsock_ffi_alloc(64) is {
         Result.ok(value: pointer) => { buffer = pointer }
         Result.error(problem: _) => {
-            let ignored = _runtime_ffi_call1(close_symbol, fd)
+            let ignored = _runtime_native_ffi_call1(close_symbol, fd)
             return 0
         }
     }
     let write_result = netsock_ffi_write(buffer, bytes.from_string(name))
     when write_result is {
         Result.error(problem: _) => {
-            _runtime_ffi_free(buffer)
-            let ignored = _runtime_ffi_call1(close_symbol, fd)
+            _runtime_native_ffi_free(buffer)
+            let ignored = _runtime_native_ffi_call1(close_symbol, fd)
             return 0
         }
         Result.ok(value: _) => {}
     }
     let mutable request = 0x8921
     if os.is_macos() then { request = 0xc0206933 }
-    let rc = _runtime_ffi_call3(ioctl_symbol, fd, request, buffer)
+    let rc = _runtime_native_ffi_call3(ioctl_symbol, fd, request, buffer)
     let mutable mtu = 0
     if rc == 0 then {
         when netsock_ffi_read(buffer + 16, 4) is {
@@ -570,7 +570,7 @@ function netsock_interface_mtu(name: string, index: integer) -> integer {
             Result.error(problem: _) => { mtu = 0 }
         }
     }
-    _runtime_ffi_free(buffer)
-    let ignored_close = _runtime_ffi_call1(close_symbol, fd)
+    _runtime_native_ffi_free(buffer)
+    let ignored_close = _runtime_native_ffi_call1(close_symbol, fd)
     return mtu
 }

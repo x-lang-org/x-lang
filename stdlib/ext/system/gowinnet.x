@@ -15,6 +15,7 @@ import gowinffi
 import strings
 import syscall
 import utf8
+import winffi
 
 record GowinWSAData {
     version: integer,
@@ -345,11 +346,11 @@ function gowinnet_wsa_startup_impl(version_requested: integer) -> Result<GowinWS
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(408)
+    let buffer = winffi.mem_alloc(408)
     let result = gowinffi.call_raw(address, [version_requested, buffer])
     let rc = result.r1 & 4294967295
     if rc != 0 then {
-        _runtime_mem_free(buffer)
+        winffi.mem_free(buffer)
         return Result.error(problem: gowinnet_wsa_error(rc))
     }
     let info = GowinWSAData(
@@ -360,7 +361,7 @@ function gowinnet_wsa_startup_impl(version_requested: integer) -> Result<GowinWS
         maxsockets: gowinffi.read_u16(buffer, 4),
         maxudpdg: gowinffi.read_u16(buffer, 6),
         vendorinfo: gowinffi.read_pointer(buffer, 8))
-    _runtime_mem_free(buffer)
+    winffi.mem_free(buffer)
     gowinnet_state_add_ref(GOWINNET_STATE)
     return Result.ok(value: info)
 }
@@ -389,8 +390,8 @@ function gowinnet_wsacleanup() -> Result<unit, Error> {
 
 function gowinnet_u16_be(data: Bytes, offset: integer) -> integer {
     if offset < 0 or offset + 1 >= bytes.length(data) then { return 0 }
-    let hi = _runtime_bytes_get(data, offset)
-    let lo = _runtime_bytes_get(data, offset + 1)
+    let hi = bytes.at(data, offset)
+    let lo = bytes.at(data, offset + 1)
     return (hi << 8) | lo
 }
 
@@ -480,7 +481,7 @@ function gowinnet_parse_sockaddr(data: Bytes) -> Result<Sockaddr, Error> {
     if bytes.length(data) < 2 then {
         return Result.error(problem: gowinnet_wsa_error(10022))
     }
-    let family = _runtime_bytes_get(data, 0) | (_runtime_bytes_get(data, 1) << 8)
+    let family = bytes.at(data, 0) | (bytes.at(data, 1) << 8)
     if family == 2 then {
         if bytes.length(data) < 8 then {
             return Result.error(problem: gowinnet_wsa_error(10022))
@@ -495,10 +496,10 @@ function gowinnet_parse_sockaddr(data: Bytes) -> Result<Sockaddr, Error> {
         }
         let port = gowinnet_u16_be(data, 2)
         let addr = bytes.slice(data, 8, 24)
-        let b0 = _runtime_bytes_get(data, 24)
-        let b1 = _runtime_bytes_get(data, 25)
-        let b2 = _runtime_bytes_get(data, 26)
-        let b3 = _runtime_bytes_get(data, 27)
+        let b0 = bytes.at(data, 24)
+        let b1 = bytes.at(data, 25)
+        let b2 = bytes.at(data, 26)
+        let b3 = bytes.at(data, 27)
         let zone = b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)
         return Result.ok(value: Sockaddr.inet6(value: SockaddrInet6(port: port, zoneid: zone, addr: addr)))
     }
@@ -508,19 +509,19 @@ function gowinnet_parse_sockaddr(data: Bytes) -> Result<Sockaddr, Error> {
         let mutable limit = 110
         if count < 110 then { limit = count }
         if limit > 2 then {
-            if _runtime_bytes_get(data, 2) == 0 then {
+            if bytes.at(data, 2) == 0 then {
                 // Abstract Unix-domain socket: rewrite the leading NUL as '@'
                 // and keep scanning until the next NUL or the path end.
                 bytes.append(path, 64)
                 let mutable index = 3
-                while index < limit and _runtime_bytes_get(data, index) != 0 {
-                    bytes.append(path, _runtime_bytes_get(data, index))
+                while index < limit and bytes.at(data, index) != 0 {
+                    bytes.append(path, bytes.at(data, index))
                     index += 1
                 }
             } else {
                 let mutable index = 2
-                while index < limit and _runtime_bytes_get(data, index) != 0 {
-                    bytes.append(path, _runtime_bytes_get(data, index))
+                while index < limit and bytes.at(data, index) != 0 {
+                    bytes.append(path, bytes.at(data, index))
                     index += 1
                 }
             }
@@ -605,11 +606,11 @@ function gowinnet_bind(fd: integer, sa: Sockaddr) -> Result<unit, Error> {
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(length)
-    _runtime_mem_write(buffer, data)
+    let buffer = winffi.mem_alloc(length)
+    winffi.mem_write(buffer, data)
     let result = gowinffi.call_raw(address, [fd, buffer, length])
     let err = gowinnet_wsa_last_error()
-    _runtime_mem_free(buffer)
+    winffi.mem_free(buffer)
     if gowinnet_is_socket_error(result.r1) then {
         return Result.error(problem: gowinnet_wsa_error(err))
     }
@@ -638,11 +639,11 @@ function gowinnet_connect(fd: integer, sa: Sockaddr) -> Result<unit, Error> {
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(length)
-    _runtime_mem_write(buffer, data)
+    let buffer = winffi.mem_alloc(length)
+    winffi.mem_write(buffer, data)
     let result = gowinffi.call_raw(address, [fd, buffer, length])
     let err = gowinnet_wsa_last_error()
-    _runtime_mem_free(buffer)
+    winffi.mem_free(buffer)
     if gowinnet_is_socket_error(result.r1) then {
         return Result.error(problem: gowinnet_wsa_error(err))
     }
@@ -689,8 +690,8 @@ function gowinnet_getsockname(fd: integer) -> Result<Sockaddr, Error> {
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(128)
-    let len_ptr = _runtime_mem_alloc(4)
+    let buffer = winffi.mem_alloc(128)
+    let len_ptr = winffi.mem_alloc(4)
     gowinffi.write_u32(len_ptr, 0, 128)
     let result = gowinffi.call_raw(address, [fd, buffer, len_ptr])
     let err = gowinnet_wsa_last_error()
@@ -701,8 +702,8 @@ function gowinnet_getsockname(fd: integer) -> Result<Sockaddr, Error> {
         if actual > 128 then { actual = 128 }
         data = gowinffi.read_bytes(buffer, actual)
     }
-    _runtime_mem_free(buffer)
-    _runtime_mem_free(len_ptr)
+    winffi.mem_free(buffer)
+    winffi.mem_free(len_ptr)
     if gowinnet_is_socket_error(result.r1) then {
         return Result.error(problem: gowinnet_wsa_error(err))
     }
@@ -720,8 +721,8 @@ function gowinnet_getpeername(fd: integer) -> Result<Sockaddr, Error> {
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(128)
-    let len_ptr = _runtime_mem_alloc(4)
+    let buffer = winffi.mem_alloc(128)
+    let len_ptr = winffi.mem_alloc(4)
     gowinffi.write_u32(len_ptr, 0, 128)
     let result = gowinffi.call_raw(address, [fd, buffer, len_ptr])
     let err = gowinnet_wsa_last_error()
@@ -732,8 +733,8 @@ function gowinnet_getpeername(fd: integer) -> Result<Sockaddr, Error> {
         if actual > 128 then { actual = 128 }
         data = gowinffi.read_bytes(buffer, actual)
     }
-    _runtime_mem_free(buffer)
-    _runtime_mem_free(len_ptr)
+    winffi.mem_free(buffer)
+    winffi.mem_free(len_ptr)
     if gowinnet_is_socket_error(result.r1) then {
         return Result.error(problem: gowinnet_wsa_error(err))
     }
@@ -750,8 +751,8 @@ function gowinnet_getsockopt(fd: integer, level: integer, optname: integer, max_
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(max_len)
-    let len_ptr = _runtime_mem_alloc(4)
+    let buffer = winffi.mem_alloc(max_len)
+    let len_ptr = winffi.mem_alloc(4)
     gowinffi.write_u32(len_ptr, 0, max_len)
     let result = gowinffi.call_raw(address, [fd, level, optname, buffer, len_ptr])
     let err = gowinnet_wsa_last_error()
@@ -762,8 +763,8 @@ function gowinnet_getsockopt(fd: integer, level: integer, optname: integer, max_
         if actual > max_len then { actual = max_len }
         if actual > 0 then { data = gowinnet_read_bytes_safe(buffer, actual) }
     }
-    _runtime_mem_free(buffer)
-    _runtime_mem_free(len_ptr)
+    winffi.mem_free(buffer)
+    winffi.mem_free(len_ptr)
     if gowinnet_is_socket_error(result.r1) then {
         return Result.error(problem: gowinnet_wsa_error(err))
     }
@@ -781,15 +782,15 @@ function gowinnet_getsockopt_int(fd: integer, level: integer, opt: integer) -> R
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(4)
-    let len_ptr = _runtime_mem_alloc(4)
+    let buffer = winffi.mem_alloc(4)
+    let len_ptr = winffi.mem_alloc(4)
     gowinffi.write_u32(buffer, 0, 0)
     gowinffi.write_u32(len_ptr, 0, 4)
     let result = gowinffi.call_raw(address, [fd, level, opt, buffer, len_ptr])
     let err = gowinnet_wsa_last_error()
     let value = gowinffi.read_i32(buffer, 0)
-    _runtime_mem_free(buffer)
-    _runtime_mem_free(len_ptr)
+    winffi.mem_free(buffer)
+    winffi.mem_free(len_ptr)
     if gowinnet_is_socket_error(result.r1) then {
         return Result.error(problem: gowinnet_wsa_error(err))
     }
@@ -810,12 +811,12 @@ function gowinnet_setsockopt_bytes(fd: integer, level: integer, optname: integer
     let length = bytes.length(value)
     let mutable buffer = 0
     if length > 0 then {
-        buffer = _runtime_mem_alloc(length)
-        _runtime_mem_write(buffer, value)
+        buffer = winffi.mem_alloc(length)
+        winffi.mem_write(buffer, value)
     }
     let result = gowinffi.call_raw(address, [fd, level, optname, buffer, length])
     let err = gowinnet_wsa_last_error()
-    if buffer != 0 then { _runtime_mem_free(buffer) }
+    if buffer != 0 then { winffi.mem_free(buffer) }
     if gowinnet_is_socket_error(result.r1) then {
         return Result.error(problem: gowinnet_wsa_error(err))
     }
@@ -898,12 +899,12 @@ function gowinnet_wsa_ioctl(s: integer, iocc: integer, inbuf: Bytes, out_size: i
     let in_len = bytes.length(inbuf)
     let mutable in_ptr = 0
     if in_len > 0 then {
-        in_ptr = _runtime_mem_alloc(in_len)
-        _runtime_mem_write(in_ptr, inbuf)
+        in_ptr = winffi.mem_alloc(in_len)
+        winffi.mem_write(in_ptr, inbuf)
     }
     let mutable out_ptr = 0
-    if out_size > 0 then { out_ptr = _runtime_mem_alloc(out_size) }
-    let returned_ptr = _runtime_mem_alloc(4)
+    if out_size > 0 then { out_ptr = winffi.mem_alloc(out_size) }
+    let returned_ptr = winffi.mem_alloc(4)
     gowinffi.write_u32(returned_ptr, 0, 0)
     let result = gowinffi.call_raw(address, [s, iocc, in_ptr, in_len, out_ptr, out_size, returned_ptr, overlapped, completion_routine])
     let err = gowinnet_wsa_last_error()
@@ -914,9 +915,9 @@ function gowinnet_wsa_ioctl(s: integer, iocc: integer, inbuf: Bytes, out_size: i
         if actual > out_size then { actual = out_size }
         if actual > 0 and out_ptr != 0 then { data = gowinffi.read_bytes(out_ptr, actual) }
     }
-    _runtime_mem_free(returned_ptr)
-    if in_ptr != 0 then { _runtime_mem_free(in_ptr) }
-    if out_ptr != 0 then { _runtime_mem_free(out_ptr) }
+    winffi.mem_free(returned_ptr)
+    if in_ptr != 0 then { winffi.mem_free(in_ptr) }
+    if out_ptr != 0 then { winffi.mem_free(out_ptr) }
     if gowinnet_is_socket_error(result.r1) then {
         return Result.error(problem: gowinnet_wsa_error(err))
     }
@@ -984,34 +985,34 @@ function gowinnet_wsa_enum_protocols(protocols: [integer]) -> Result<[GowinProto
     }
     let mutable proto_ptr = 0
     if protocols.length() > 0 then {
-        proto_ptr = _runtime_mem_alloc(protocols.length() * 4)
+        proto_ptr = winffi.mem_alloc(protocols.length() * 4)
         let mutable i = 0
         while i < protocols.length() {
             gowinffi.write_u32(proto_ptr, i * 4, protocols[i])
             i += 1
         }
     }
-    let len_ptr = _runtime_mem_alloc(4)
+    let len_ptr = winffi.mem_alloc(4)
     gowinffi.write_u32(len_ptr, 0, 0)
     let first = gowinffi.call_raw(address, [proto_ptr, 0, len_ptr])
     let first_err = gowinnet_wsa_last_error()
     let mutable needed = gowinffi.read_u32(len_ptr, 0)
     if not gowinnet_is_socket_error(first.r1) then {
-        _runtime_mem_free(len_ptr)
-        if proto_ptr != 0 then { _runtime_mem_free(proto_ptr) }
+        winffi.mem_free(len_ptr)
+        if proto_ptr != 0 then { winffi.mem_free(proto_ptr) }
         return Result.ok(value: [])
     }
     if first_err != 10055 and first_err != 122 then {
-        _runtime_mem_free(len_ptr)
-        if proto_ptr != 0 then { _runtime_mem_free(proto_ptr) }
+        winffi.mem_free(len_ptr)
+        if proto_ptr != 0 then { winffi.mem_free(proto_ptr) }
         return Result.error(problem: gowinnet_wsa_error(first_err))
     }
     if needed <= 0 or needed > 16777216 then {
-        _runtime_mem_free(len_ptr)
-        if proto_ptr != 0 then { _runtime_mem_free(proto_ptr) }
+        winffi.mem_free(len_ptr)
+        if proto_ptr != 0 then { winffi.mem_free(proto_ptr) }
         return Result.error(problem: gowinnet_wsa_error(10055))
     }
-    let buffer = _runtime_mem_alloc(needed)
+    let buffer = winffi.mem_alloc(needed)
     gowinffi.write_u32(len_ptr, 0, needed)
     let second = gowinffi.call_raw(address, [proto_ptr, buffer, len_ptr])
     let second_err = gowinnet_wsa_last_error()
@@ -1020,9 +1021,9 @@ function gowinnet_wsa_enum_protocols(protocols: [integer]) -> Result<[GowinProto
     if not gowinnet_is_socket_error(second.r1) then {
         items = gowinnet_enum_protocols_parse(buffer, count)
     }
-    _runtime_mem_free(buffer)
-    _runtime_mem_free(len_ptr)
-    if proto_ptr != 0 then { _runtime_mem_free(proto_ptr) }
+    winffi.mem_free(buffer)
+    winffi.mem_free(len_ptr)
+    if proto_ptr != 0 then { winffi.mem_free(proto_ptr) }
     if gowinnet_is_socket_error(second.r1) then {
         return Result.error(problem: gowinnet_wsa_error(second_err))
     }
@@ -1051,11 +1052,11 @@ function gowinnet_connect_ex(fd: integer, sa: Sockaddr, send_buf: integer, send_
         }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(length)
-    _runtime_mem_write(buffer, data)
+    let buffer = winffi.mem_alloc(length)
+    winffi.mem_write(buffer, data)
     let result = gowinffi.call_raw(address, [fd, buffer, length, send_buf, send_data_len, bytes_sent, overlapped])
     let wsa = gowinnet_wsa_last_error()
-    _runtime_mem_free(buffer)
+    winffi.mem_free(buffer)
     if result.r1 != 0 then { return Result.ok(value: ()) }
     let mutable code = wsa
     if code == 0 then { code = result.errno }
@@ -1145,7 +1146,7 @@ function gowinnet_get_proto_by_name(name: string) -> Result<GowinProtoent, Error
         let aliases = gowinnet_read_string_list(aliases_ptr)
         entry = GowinProtoent(name: pname, aliases: aliases, proto: proto)
     }
-    _runtime_mem_free(cname)
+    winffi.mem_free(cname)
     if pointer == 0 then {
         let mutable code = wsa
         if code == 0 then { code = 11004 }
@@ -1182,8 +1183,8 @@ function gowinnet_get_serv_by_name(name: string, proto: string) -> Result<GowinS
         let sproto = gowinffi.read_cstr(proto_ptr)
         entry = GowinServent(name: sname, aliases: aliases, proto: sproto, port: port)
     }
-    _runtime_mem_free(cname)
-    _runtime_mem_free(cproto)
+    winffi.mem_free(cname)
+    winffi.mem_free(cproto)
     if pointer == 0 then {
         let mutable code = wsa
         if code == 0 then { code = 11004 }
@@ -1218,31 +1219,31 @@ function gowinnet_get_adapters_info() -> Result<[GowinIpAdapterInfo], Error> {
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let size_ptr = _runtime_mem_alloc(4)
+    let size_ptr = winffi.mem_alloc(4)
     gowinffi.write_u32(size_ptr, 0, 0)
     let first = gowinffi.call_raw(address, [0, size_ptr])
     let first_rc = first.r1 & 4294967295
     let mutable size = gowinffi.read_u32(size_ptr, 0)
     if first_rc != 0 and first_rc != 111 then {
-        _runtime_mem_free(size_ptr)
+        winffi.mem_free(size_ptr)
         return Result.error(problem: gowinffi.win_error_code(first_rc))
     }
     if size == 0 then {
-        _runtime_mem_free(size_ptr)
+        winffi.mem_free(size_ptr)
         return Result.ok(value: [])
     }
     let mutable buffer = 0
     let mutable rc = 0
     let mutable attempt = 0
     while attempt < 4 {
-        buffer = _runtime_mem_alloc(size)
+        buffer = winffi.mem_alloc(size)
         gowinffi.write_u32(size_ptr, 0, size)
         let call_result = gowinffi.call_raw(address, [buffer, size_ptr])
         rc = call_result.r1 & 4294967295
         if rc == 0 then { break }
         if rc == 111 then {
             let next_size = gowinffi.read_u32(size_ptr, 0)
-            _runtime_mem_free(buffer)
+            winffi.mem_free(buffer)
             buffer = 0
             if next_size <= size then { break }
             size = next_size
@@ -1251,9 +1252,9 @@ function gowinnet_get_adapters_info() -> Result<[GowinIpAdapterInfo], Error> {
         }
         attempt += 1
     }
-    _runtime_mem_free(size_ptr)
+    winffi.mem_free(size_ptr)
     if rc != 0 then {
-        if buffer != 0 then { _runtime_mem_free(buffer) }
+        if buffer != 0 then { winffi.mem_free(buffer) }
         return Result.error(problem: gowinffi.win_error_code(rc))
     }
     let mutable out: [GowinIpAdapterInfo] = []
@@ -1310,7 +1311,7 @@ function gowinnet_get_adapters_info() -> Result<[GowinIpAdapterInfo], Error> {
         current = next
         guard += 1
     }
-    if buffer != 0 then { _runtime_mem_free(buffer) }
+    if buffer != 0 then { winffi.mem_free(buffer) }
     return Result.ok(value: out)
 }
 
@@ -1321,12 +1322,12 @@ function gowinnet_get_if_entry(index: integer) -> Result<GowinMibIfRow, Error> {
         Result.ok(value: proc) => { address = proc }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let buffer = _runtime_mem_alloc(860)
+    let buffer = winffi.mem_alloc(860)
     gowinffi.write_u32(buffer, 512, index)
     let result = gowinffi.call_raw(address, [buffer])
     let rc = result.r1 & 4294967295
     if rc != 0 then {
-        _runtime_mem_free(buffer)
+        winffi.mem_free(buffer)
         return Result.error(problem: gowinffi.win_error_code(rc))
     }
     let units = gowinnet_wide_units(buffer, 256)
@@ -1358,7 +1359,7 @@ function gowinnet_get_if_entry(index: integer) -> Result<GowinMibIfRow, Error> {
     let mutable descr_max = descrlen
     if descr_max > 256 then { descr_max = 256 }
     let descr = gowinffi.read_cstr_fixed(buffer + 604, descr_max)
-    _runtime_mem_free(buffer)
+    winffi.mem_free(buffer)
     return Result.ok(value: GowinMibIfRow(
         name: name,
         index: if_index,

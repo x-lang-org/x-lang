@@ -42,7 +42,7 @@ function gostrings_reader_boundary(data: Bytes, offset: integer) -> integer {
     if offset <= 0 then { return 0 }
     if offset >= total then { return total }
     let mutable pos = offset
-    while pos > 0 and (_runtime_bytes_get(data, pos) & 192) == 128 {
+    while pos > 0 and (bytes.at(data, pos) & 192) == 128 {
         pos -= 1
     }
     return pos
@@ -57,7 +57,7 @@ function gostrings_reader_read(mutable r: GoStringReader, count: integer) -> str
     // X strings hold valid UTF-8 only; clamp a request that ends inside a
     // multi-byte scalar to the preceding scalar boundary.
     let mutable end = r.index + take
-    while end > r.index and end < bytes.length(r.data) and (_runtime_bytes_get(r.data, end) & 192) == 128 {
+    while end > r.index and end < bytes.length(r.data) and (bytes.at(r.data, end) & 192) == 128 {
         end -= 1
     }
     if end < r.index then { end = r.index }
@@ -76,7 +76,7 @@ function gostrings_reader_read_at(r: GoStringReader, offset: integer, count: int
     let mutable take = count
     if offset + take > bytes.length(r.data) then { take = bytes.length(r.data) - offset }
     let mutable end = offset + take
-    while end > offset and end < bytes.length(r.data) and (_runtime_bytes_get(r.data, end) & 192) == 128 {
+    while end > offset and end < bytes.length(r.data) and (bytes.at(r.data, end) & 192) == 128 {
         end -= 1
     }
     if end <= offset then { return "" }
@@ -90,7 +90,7 @@ function gostrings_reader_read_at(r: GoStringReader, offset: integer, count: int
 
 function gostrings_reader_read_byte(mutable r: GoStringReader) -> Option<integer> {
     if r.index >= bytes.length(r.data) then { return Option.none }
-    let code = _runtime_bytes_get(r.data, r.index) & 255
+    let code = bytes.at(r.data, r.index) & 255
     r.index += 1
     r.prev_rune_size = 0
     return Option.some(value: code)
@@ -99,7 +99,7 @@ function gostrings_reader_read_byte(mutable r: GoStringReader) -> Option<integer
 function gostrings_reader_read_rune(mutable r: GoStringReader) -> Option<integer> {
     let total = bytes.length(r.data)
     if r.index >= total then { return Option.none }
-    let first = _runtime_bytes_get(r.data, r.index) & 255
+    let first = bytes.at(r.data, r.index) & 255
     if first < 128 then {
         r.index += 1
         r.prev_rune_size = 1
@@ -123,7 +123,7 @@ function gostrings_reader_read_rune(mutable r: GoStringReader) -> Option<integer
     }
     let mutable code = first
     if width == 2 then {
-        let b1 = _runtime_bytes_get(r.data, r.index + 1) & 255
+        let b1 = bytes.at(r.data, r.index + 1) & 255
         if (b1 & 192) != 128 then {
             r.index += 1
             r.prev_rune_size = 1
@@ -131,8 +131,8 @@ function gostrings_reader_read_rune(mutable r: GoStringReader) -> Option<integer
         }
         code = ((first & 31) << 6) | (b1 & 63)
     } else if width == 3 then {
-        let b1 = _runtime_bytes_get(r.data, r.index + 1) & 255
-        let b2 = _runtime_bytes_get(r.data, r.index + 2) & 255
+        let b1 = bytes.at(r.data, r.index + 1) & 255
+        let b2 = bytes.at(r.data, r.index + 2) & 255
         let mutable ok = (b1 & 192) == 128 and (b2 & 192) == 128
         if first == 224 and b1 < 160 then { ok = false }
         if first == 237 and b1 > 159 then { ok = false }
@@ -143,9 +143,9 @@ function gostrings_reader_read_rune(mutable r: GoStringReader) -> Option<integer
         }
         code = ((first & 15) << 12) | ((b1 & 63) << 6) | (b2 & 63)
     } else if width == 4 then {
-        let b1 = _runtime_bytes_get(r.data, r.index + 1) & 255
-        let b2 = _runtime_bytes_get(r.data, r.index + 2) & 255
-        let b3 = _runtime_bytes_get(r.data, r.index + 3) & 255
+        let b1 = bytes.at(r.data, r.index + 1) & 255
+        let b2 = bytes.at(r.data, r.index + 2) & 255
+        let b3 = bytes.at(r.data, r.index + 3) & 255
         let mutable ok = (b1 & 192) == 128 and (b2 & 192) == 128 and (b3 & 192) == 128
         if first == 240 and b1 < 144 then { ok = false }
         if first == 244 and b1 > 143 then { ok = false }
@@ -312,7 +312,7 @@ function gostrings_builder_cap(sb: StringBuilder) -> integer {
 // strings.Builder.Grow: reserves room for at least n more bytes.
 function gostrings_builder_grow(mutable sb: StringBuilder, n: integer) {
     if n < 0 then {
-        _runtime_fail("strings: negative Builder.Grow count")
+        errors.panic("strings: negative Builder.Grow count")
     }
     _runtime_builder_reserve(sb, n)
 }

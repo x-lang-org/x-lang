@@ -82,12 +82,8 @@ type ctx = {
 
 let warn ctx (pos : Ast.pos) message =
   let d =
-    {
-      (Xcli_json.error_diag ~file:ctx.file ~line:pos.line ~column:pos.col
-         ~message)
-      with
-      severity = "warning";
-    }
+    Xdiag.warning_diag ~phase:"vet" ~file:ctx.file ~line:pos.line
+      ~column:pos.col ~message ()
   in
   ctx.diags <- d :: ctx.diags
 
@@ -366,7 +362,9 @@ let main args =
        match src with
        | Error msg ->
            had_missing := true;
-           add_diag (Xcli_json.error_diag ~file ~line:0 ~column:0 ~message:msg);
+           add_diag
+             (Xdiag.error_diag ~phase:"io" ~file ~line:0 ~column:0 ~message:msg
+                ());
            if not !json then Printf.eprintf "x: %s\n" msg
        | Ok src -> (
            try
@@ -384,16 +382,20 @@ let main args =
            | Ast.Error (pos, msg) ->
                had_problem := true;
                add_diag
-                 (Xcli_json.error_diag ~file ~line:pos.Ast.line
-                    ~column:pos.Ast.col ~message:msg);
+                 (Xdiag.error_diag ~phase:"parse" ~file ~line:pos.Ast.line
+                    ~column:pos.Ast.col ~message:msg ());
                if not !json then report_error file src pos msg
            | Failure msg ->
                had_problem := true;
-               add_diag (Xcli_json.error_diag ~file ~line:0 ~column:0 ~message:msg);
+               add_diag
+                 (Xdiag.error_diag ~phase:"internal" ~file ~line:0 ~column:0
+                    ~message:msg ());
                if not !json then Printf.eprintf "%s: error: %s\n" file msg
            | Sys_error msg ->
                had_problem := true;
-               add_diag (Xcli_json.error_diag ~file ~line:0 ~column:0 ~message:msg);
+               add_diag
+                 (Xdiag.error_diag ~phase:"io" ~file ~line:0 ~column:0
+                    ~message:msg ());
                if not !json then Printf.eprintf "x: %s\n" msg))
     files;
   let diags = List.rev !all_diags in

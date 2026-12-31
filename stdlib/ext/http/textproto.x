@@ -90,10 +90,10 @@ function textproto_is_space_byte(b: integer) -> boolean {
 function textproto_trim_bytes(data: Bytes) -> Bytes {
     let mutable start = 0
     let mutable end = bytes.length(data)
-    while start < end and textproto_is_space_byte(_runtime_bytes_get(data, start) & 255) {
+    while start < end and textproto_is_space_byte(bytes.at(data, start) & 255) {
         start += 1
     }
-    while end > start and textproto_is_space_byte(_runtime_bytes_get(data, end - 1) & 255) {
+    while end > start and textproto_is_space_byte(bytes.at(data, end - 1) & 255) {
         end -= 1
     }
     return bytes.slice(data, start, end)
@@ -208,7 +208,7 @@ function textproto_read_byte(mutable reader: TextprotoReader) -> Result<integer,
                     if bytes.length(chunk) == 0 then {
                         return Result.ok(value: -1)
                     }
-                    return Result.ok(value: _runtime_bytes_get(chunk, 0) & 255)
+                    return Result.ok(value: bytes.at(chunk, 0) & 255)
                 }
             }
             return Result.ok(value: -1)
@@ -225,13 +225,13 @@ function textproto_read_byte(mutable reader: TextprotoReader) -> Result<integer,
                         if bytes.length(chunk) == 0 then {
                             return Result.ok(value: -1)
                         }
-                        return Result.ok(value: _runtime_bytes_get(chunk, 0) & 255)
+                        return Result.ok(value: bytes.at(chunk, 0) & 255)
                     }
                 }
             }
             Option.none => {
                 if reader.pos < bytes.length(reader.data) then {
-                    let b = _runtime_bytes_get(reader.data, reader.pos) & 255
+                    let b = bytes.at(reader.data, reader.pos) & 255
                     reader.pos += 1
                     return Result.ok(value: b)
                 }
@@ -247,7 +247,7 @@ function textproto_read_byte(mutable reader: TextprotoReader) -> Result<integer,
             if bytes.length(chunk) == 0 then {
                 return Result.ok(value: -1)
             }
-            return Result.ok(value: _runtime_bytes_get(chunk, 0) & 255)
+            return Result.ok(value: bytes.at(chunk, 0) & 255)
         }
     }
     return Result.ok(value: -1)
@@ -404,10 +404,10 @@ function textproto_read_dot_lines(mutable reader: TextprotoReader) -> Result<[st
                     Option.none => { return Result.error(problem: textproto_error("unexpected EOF in dot block")) }
                     Option.some(value: raw) => {
                         let mutable data = raw
-                        if bytes.length(data) == 1 and (_runtime_bytes_get(data, 0) & 255) == 46 then {
+                        if bytes.length(data) == 1 and (bytes.at(data, 0) & 255) == 46 then {
                             keep_going = false
                         } else {
-                            if bytes.length(data) > 0 and (_runtime_bytes_get(data, 0) & 255) == 46 then {
+                            if bytes.length(data) > 0 and (bytes.at(data, 0) & 255) == 46 then {
                                 data = bytes.slice(data, 1, bytes.length(data))
                             }
                             let text = bytes.to_string(data)
@@ -449,7 +449,7 @@ function textproto_reader_dot_reader(mutable reader: TextprotoReader) -> Result<
 function textproto_find_colon(line: Bytes) -> integer {
     let mutable i = 0
     while i < bytes.length(line) {
-        if (_runtime_bytes_get(line, i) & 255) == 58 then { return i }
+        if (bytes.at(line, i) & 255) == 58 then { return i }
         i += 1
     }
     return -1
@@ -486,7 +486,7 @@ function textproto_canonical_mime_key(raw: Bytes) -> Result<string, Error> {
     let mutable all_token = true
     let mutable i = 0
     while i < bytes.length(raw) {
-        let b = _runtime_bytes_get(raw, i) & 255
+        let b = bytes.at(raw, i) & 255
         if not textproto_valid_field_byte(b) then {
             if b == 32 then {
                 all_token = false
@@ -511,7 +511,7 @@ function textproto_canonical_mime_key(raw: Bytes) -> Result<string, Error> {
     let mutable upper = true
     i = 0
     while i < bytes.length(raw) {
-        let b = _runtime_bytes_get(raw, i) & 255
+        let b = bytes.at(raw, i) & 255
         let mutable c = b
         if upper and b >= 97 and b <= 122 then {
             c = b - 32
@@ -673,7 +673,7 @@ function textproto_read_mime_header(mutable reader: TextprotoReader, max_memory:
                             }
                             let mutable vi = 0
                             while vi < bytes.length(val_bytes) {
-                                let vb = _runtime_bytes_get(val_bytes, vi) & 255
+                                let vb = bytes.at(val_bytes, vi) & 255
                                 if not textproto_valid_value_byte(vb) then {
                                     return Result.error(problem: textproto_error("malformed MIME header line: \"" + textproto_bytes_debug(line_bytes) + "\""))
                                 }
@@ -682,7 +682,7 @@ function textproto_read_mime_header(mutable reader: TextprotoReader, max_memory:
                             // skip initial spaces/tabs in the value, as Go does
                             let mutable vs = 0
                             while vs < bytes.length(val_bytes) {
-                                let vb = _runtime_bytes_get(val_bytes, vs) & 255
+                                let vb = bytes.at(val_bytes, vs) & 255
                                 if vb == 32 or vb == 9 then {
                                     vs += 1
                                 } else {
@@ -909,11 +909,11 @@ function textproto_writer_dot_writer(mutable writer: TextprotoWriter, data: Byte
     while line_start < total {
         if i == total then {
             let mutable line_end = total
-            if line_end > line_start and (_runtime_bytes_get(data, line_end - 1) & 255) == 13 then {
+            if line_end > line_start and (bytes.at(data, line_end - 1) & 255) == 13 then {
                 line_end -= 1
             }
             let line = bytes.slice(data, line_start, line_end)
-            if bytes.length(line) > 0 and (_runtime_bytes_get(line, 0) & 255) == 46 then {
+            if bytes.length(line) > 0 and (bytes.at(line, 0) & 255) == 46 then {
                 bytes.append(out, 46)
             }
             bytes.append_bytes(out, line)
@@ -921,13 +921,13 @@ function textproto_writer_dot_writer(mutable writer: TextprotoWriter, data: Byte
             bytes.append(out, 10)
             line_start = total
         } else {
-            if (_runtime_bytes_get(data, i) & 255) == 10 then {
+            if (bytes.at(data, i) & 255) == 10 then {
                 let mutable line_end = i
-                if line_end > line_start and (_runtime_bytes_get(data, line_end - 1) & 255) == 13 then {
+                if line_end > line_start and (bytes.at(data, line_end - 1) & 255) == 13 then {
                     line_end -= 1
                 }
                 let line = bytes.slice(data, line_start, line_end)
-                if bytes.length(line) > 0 and (_runtime_bytes_get(line, 0) & 255) == 46 then {
+                if bytes.length(line) > 0 and (bytes.at(line, 0) & 255) == 46 then {
                     bytes.append(out, 46)
                 }
                 bytes.append_bytes(out, line)

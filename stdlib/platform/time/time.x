@@ -211,7 +211,38 @@ function time_duration_total_milliseconds(duration: Duration) -> integer {
 }
 
 function time_monotonic() -> Instant {
-    return Instant(nanoseconds: _runtime_time_monotonic_ns())
+    return Instant(nanoseconds: time_monotonic_ns())
+}
+
+// Raw monotonic clock reading in nanoseconds.  This is the single boundary
+// for _runtime_time_monotonic_ns; other modules call time.monotonic_ns().
+function time_monotonic_ns() -> integer {
+    return _runtime_time_monotonic_ns()
+}
+
+// Raw UTC wall-clock reading in nanoseconds since the Unix epoch.  Single
+// boundary for _runtime_time_wall_ns.
+function time_wall_ns() -> integer {
+    return _runtime_time_wall_ns()
+}
+
+// Sleeps for the given number of nanoseconds.  Single boundary for
+// _runtime_time_sleep_ns.
+function time_sleep_ns(nanoseconds: integer) {
+    _runtime_time_sleep_ns(nanoseconds)
+}
+
+// Local civil calendar fields (year, month, day, hour, minute, second,
+// utc offset seconds) for the given Unix seconds.  Single boundary for
+// _runtime_time_local_parts.
+function time_local_parts(seconds: integer) -> (integer, integer, integer, integer, integer, integer, integer) {
+    return _runtime_time_local_parts(seconds)
+}
+
+// UTC civil calendar fields for the given Unix seconds (offset is 0).
+// Single boundary for _runtime_time_utc_parts.
+function time_utc_parts(seconds: integer) -> (integer, integer, integer, integer, integer, integer, integer) {
+    return _runtime_time_utc_parts(seconds)
 }
 
 function time_instant_from_unix_nanoseconds(nanoseconds: integer) -> Instant {
@@ -224,7 +255,7 @@ function time_since(start: Instant) -> Duration {
 }
 
 function time_monotonic_seconds() -> float {
-    return (_runtime_time_monotonic_ns() as float) / 1000000000.0
+    return (time_monotonic_ns() as float) / 1000000000.0
 }
 
 function time_instant_add(instant: Instant, duration: Duration) -> Instant {
@@ -247,9 +278,9 @@ function time_instant_compare(a: Instant, b: Instant) -> integer {
 
 function time_sleep(duration: Duration) {
     if duration.nanoseconds < 0 then {
-        _runtime_fail("time.sleep: duration must not be negative")
+        errors.panic("time.sleep: duration must not be negative")
     }
-    _runtime_time_sleep_ns(duration.nanoseconds)
+    time_sleep_ns(duration.nanoseconds)
 }
 
 function time_is_leap_year(year: integer) -> boolean {
@@ -361,13 +392,13 @@ function time_from_unix_seconds(seconds: integer, nanosecond: integer = 0, offse
 }
 
 function time_now_utc() -> DateTime {
-    let wall = _runtime_time_wall_ns() as integer
+    let wall = time_wall_ns()
     let seconds = wall / 1000000000
     let nanosecond = wall % 1000000000
     let dt = time_from_unix_seconds(seconds, nanosecond, 0)
     when dt is {
         Result.ok(value: value) => { return value }
-        Result.error(problem: e) => { _runtime_fail(e.message) }
+        Result.error(problem: e) => { errors.panic(e.message) }
     }
     return DateTime(
         year: 1970, month: 1, day: 1, hour: 0, minute: 0, second: 0,
@@ -375,10 +406,10 @@ function time_now_utc() -> DateTime {
 }
 
 function time_now_local() -> Result<DateTime, Error> {
-    let wall = _runtime_time_wall_ns() as integer
+    let wall = time_wall_ns()
     let seconds = wall / 1000000000
     let nanosecond = wall % 1000000000
-    let (year, month, day, hour, minute, second, offset) = _runtime_time_local_parts(seconds)
+    let (year, month, day, hour, minute, second, offset) = time_local_parts(seconds)
     if not time_valid_time(hour, minute, second, nanosecond) then {
         return Result.error(problem: errors.new(
             kind: ErrorKind.io_failure,
@@ -419,7 +450,7 @@ function time_to_unix_seconds(dt: DateTime) -> Result<integer, Error> {
 function time_to_iso8601(dt: DateTime) -> string {
     let check = time_to_unix_seconds(dt)
     when check is {
-        Result.error(problem: e) => { _runtime_fail(e.message) }
+        Result.error(problem: e) => { errors.panic(e.message) }
         Result.ok(value: ignored) => { }
     }
     let mutable out = format.padded_integer(dt.year, 4, "0")
@@ -834,7 +865,7 @@ function time_parse_zone_token(token: string) -> Option<integer> {
 function time_format_rfc2822(dt: DateTime) -> string {
     let check = time_to_unix_seconds(dt)
     when check is {
-        Result.error(problem: e) => { _runtime_fail(e.message) }
+        Result.error(problem: e) => { errors.panic(e.message) }
         Result.ok(value: ignored) => { }
     }
     let mutable out = time_weekday_short_name(dt)

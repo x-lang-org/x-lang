@@ -49,7 +49,7 @@ function goembed_new(entries: [GoEmbedEntry]) -> GoEmbedFS {
     while i < entries.length() {
         let entry = entries[i]
         if not iofs.valid_path(entry.name) or entry.name == "." then {
-            _runtime_fail("goembed: invalid entry name: {entry.name}")
+            errors.panic("goembed: invalid entry name: {entry.name}")
         }
         checked.push(entry)
         i += 1

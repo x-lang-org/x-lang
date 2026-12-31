@@ -24,7 +24,8 @@ function crc64_poly_from_selector(table: integer) -> integer {
     return CRC64_ISO_POLY
 }
 
-// Poly selector exposed by old callers; preserves the 0/1 table indices.
+// Poly selector exposed by old callers; preserves the 0/1 table indices
+// (0 = ISO, 1 = ECMA; any other selector falls back to ISO).
 function crc64_poly(table: integer) -> integer {
     if table == 1 then { return 0xc96c5795d7870f42 }
     return 0xd800000000000000
@@ -35,7 +36,7 @@ function crc64_update_with_poly(crc: integer, data: Bytes, poly: integer) -> int
     let count = bytes.length(data)
     let mutable i = 0
     while i < count {
-        let b = _runtime_bytes_get(data, i) & 255
+        let b = bytes.at(data, i) & 255
         value = value ^ b
         let mutable bit = 0
         while bit < 8 {
@@ -61,7 +62,10 @@ function crc64_update(crc: integer, data: Bytes, table: integer = 0) -> integer 
 }
 
 // MakeTable maps a reflected polynomial to its selector code (0 = ISO,
-// 1 = ECMA); arbitrary polynomials are accepted by crc64_update_poly.
+// 1 = ECMA); unknown polynomials map to 0 (ISO), matching Go's
+// crc64.MakeTable returning the ISO table for unknown polynomials.
+// crc64_checksum_poly/crc64_update_poly accept arbitrary reflected
+// polynomials directly.
 function crc64_make_table(poly: integer) -> integer {
     if poly == CRC64_ECMA_POLY or (poly & 0xffffffffffffffff) == 0xc96c5795d7870f42 then { return 1 }
     return 0

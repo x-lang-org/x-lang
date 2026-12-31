@@ -56,7 +56,7 @@ function tls_ech_read_u8(mutable r: TlsECHReader) -> Result<integer, Error> {
     if r.pos + 1 > bytes.length(r.data) then {
         return Result.error(problem: tls_ech_error("tls: malformed ECHConfig, invalid field"))
     }
-    let v = _runtime_bytes_get(r.data, r.pos) & 255
+    let v = bytes.at(r.data, r.pos) & 255
     r.pos += 1
     return Result.ok(value: v)
 }
@@ -65,7 +65,7 @@ function tls_ech_read_u16(mutable r: TlsECHReader) -> Result<integer, Error> {
     if r.pos + 2 > bytes.length(r.data) then {
         return Result.error(problem: tls_ech_error("tls: malformed ECHConfig, invalid field"))
     }
-    let v = ((_runtime_bytes_get(r.data, r.pos) & 255) << 8) | (_runtime_bytes_get(r.data, r.pos + 1) & 255)
+    let v = ((bytes.at(r.data, r.pos) & 255) << 8) | (bytes.at(r.data, r.pos + 1) & 255)
     r.pos += 2
     return Result.ok(value: v)
 }
@@ -101,8 +101,8 @@ function tls_ech_parse_single(data: Bytes) -> Result<Option<TlsECHConfig>, Error
     if bytes.length(data) < 4 then {
         return Result.error(problem: tls_ech_error("tls: malformed ECHConfig"))
     }
-    let version = ((_runtime_bytes_get(data, 0) & 255) << 8) | (_runtime_bytes_get(data, 1) & 255)
-    let declared_length = ((_runtime_bytes_get(data, 2) & 255) << 8) | (_runtime_bytes_get(data, 3) & 255)
+    let version = ((bytes.at(data, 0) & 255) << 8) | (bytes.at(data, 1) & 255)
+    let declared_length = ((bytes.at(data, 2) & 255) << 8) | (bytes.at(data, 3) & 255)
     if bytes.length(data) != 4 + declared_length then {
         return Result.error(problem: tls_ech_error("tls: malformed ECHConfig, invalid length field"))
     }
@@ -142,8 +142,8 @@ function tls_ech_parse_single(data: Bytes) -> Result<Option<TlsECHConfig>, Error
     let mutable suites: [TlsECHCipherSuite] = []
     let mutable spi = 0
     while spi < bytes.length(suites_bytes) {
-        let kdf_id = ((_runtime_bytes_get(suites_bytes, spi) & 255) << 8) | (_runtime_bytes_get(suites_bytes, spi + 1) & 255)
-        let aead_id = ((_runtime_bytes_get(suites_bytes, spi + 2) & 255) << 8) | (_runtime_bytes_get(suites_bytes, spi + 3) & 255)
+        let kdf_id = ((bytes.at(suites_bytes, spi) & 255) << 8) | (bytes.at(suites_bytes, spi + 1) & 255)
+        let aead_id = ((bytes.at(suites_bytes, spi + 2) & 255) << 8) | (bytes.at(suites_bytes, spi + 3) & 255)
         suites.push(TlsECHCipherSuite(kdf_id: kdf_id, aead_id: aead_id))
         spi += 4
     }
@@ -212,7 +212,7 @@ function tls_ech_parse_config_list(data: Bytes) -> Result<[TlsECHConfig], Error>
     if bytes.length(data) < 2 then {
         return Result.error(problem: tls_ech_error("tls: malformed ECHConfigList"))
     }
-    let list_length = ((_runtime_bytes_get(data, 0) & 255) << 8) | (_runtime_bytes_get(data, 1) & 255)
+    let list_length = ((bytes.at(data, 0) & 255) << 8) | (bytes.at(data, 1) & 255)
     if list_length != bytes.length(data) - 2 then {
         return Result.error(problem: tls_ech_error("tls: malformed ECHConfigList"))
     }
@@ -223,7 +223,7 @@ function tls_ech_parse_config_list(data: Bytes) -> Result<[TlsECHConfig], Error>
         if pos + 4 > total then {
             return Result.error(problem: tls_ech_error("tls: malformed ECHConfig"))
         }
-        let config_len = ((_runtime_bytes_get(data, pos + 2) & 255) << 8) | (_runtime_bytes_get(data, pos + 3) & 255)
+        let config_len = ((bytes.at(data, pos + 2) & 255) << 8) | (bytes.at(data, pos + 3) & 255)
         if pos + 4 + config_len > total then {
             return Result.error(problem: tls_ech_error("tls: malformed ECHConfig, invalid length field"))
         }
@@ -557,7 +557,7 @@ function tls_ech_parse_extension(data: Bytes) -> Result<TlsECHParsedExtension, E
     if bytes.length(data) < 1 then {
         return Result.error(problem: tls_ech_error("tls: malformed encrypted_client_hello extension"))
     }
-    let kind = _runtime_bytes_get(data, 0) & 255
+    let kind = bytes.at(data, 0) & 255
     if kind == 1 then {
         if bytes.length(data) != 1 then {
             return Result.error(problem: tls_ech_error("tls: malformed encrypted_client_hello extension"))
@@ -815,7 +815,7 @@ function tls_ech_parse_hello_parts(body: Bytes) -> Result<TlsECHHelloParts, Erro
     }
     let prefix = bytes.slice(body, 0, 34)
     let mutable pos = 34
-    let sid_len = _runtime_bytes_get(body, pos) & 255
+    let sid_len = bytes.at(body, pos) & 255
     pos += 1
     if pos + sid_len > total then {
         return Result.error(problem: tls_ech_error("tls: malformed ClientHello"))
@@ -825,7 +825,7 @@ function tls_ech_parse_hello_parts(body: Bytes) -> Result<TlsECHHelloParts, Erro
     if pos + 2 > total then {
         return Result.error(problem: tls_ech_error("tls: malformed ClientHello"))
     }
-    let suites_len = ((_runtime_bytes_get(body, pos) & 255) << 8) | (_runtime_bytes_get(body, pos + 1) & 255)
+    let suites_len = ((bytes.at(body, pos) & 255) << 8) | (bytes.at(body, pos + 1) & 255)
     let suites_start = pos
     pos += 2
     if pos + suites_len > total then {
@@ -836,7 +836,7 @@ function tls_ech_parse_hello_parts(body: Bytes) -> Result<TlsECHHelloParts, Erro
     if pos + 1 > total then {
         return Result.error(problem: tls_ech_error("tls: malformed ClientHello"))
     }
-    let comp_len = _runtime_bytes_get(body, pos) & 255
+    let comp_len = bytes.at(body, pos) & 255
     let comp_start = pos
     pos += 1
     if pos + comp_len > total then {
@@ -847,7 +847,7 @@ function tls_ech_parse_hello_parts(body: Bytes) -> Result<TlsECHHelloParts, Erro
     if pos + 2 > total then {
         return Result.error(problem: tls_ech_error("tls: malformed ClientHello"))
     }
-    let exts_len = ((_runtime_bytes_get(body, pos) & 255) << 8) | (_runtime_bytes_get(body, pos + 1) & 255)
+    let exts_len = ((bytes.at(body, pos) & 255) << 8) | (bytes.at(body, pos + 1) & 255)
     pos += 2
     if pos + exts_len > total then {
         return Result.error(problem: tls_ech_error("tls: malformed ClientHello"))
@@ -865,8 +865,8 @@ function tls_ech_parse_raw_extensions(data: Bytes) -> Result<[TlsECHRawExtension
         if pos + 4 > total then {
             return Result.error(problem: tls_ech_error("tls: malformed ClientHello extension"))
         }
-        let ext_type = ((_runtime_bytes_get(data, pos) & 255) << 8) | (_runtime_bytes_get(data, pos + 1) & 255)
-        let ext_len = ((_runtime_bytes_get(data, pos + 2) & 255) << 8) | (_runtime_bytes_get(data, pos + 3) & 255)
+        let ext_type = ((bytes.at(data, pos) & 255) << 8) | (bytes.at(data, pos + 1) & 255)
+        let ext_len = ((bytes.at(data, pos + 2) & 255) << 8) | (bytes.at(data, pos + 3) & 255)
         pos += 4
         if pos + ext_len > total then {
             return Result.error(problem: tls_ech_error("tls: malformed ClientHello extension"))
@@ -891,8 +891,8 @@ function tls_ech_client_hello_ext_span(body: Bytes, wanted: integer) -> Result<O
         if pos + 4 > total then {
             return Result.error(problem: tls_ech_error("tls: malformed ClientHello extension"))
         }
-        let ext_type = ((_runtime_bytes_get(parts.extensions, pos) & 255) << 8) | (_runtime_bytes_get(parts.extensions, pos + 1) & 255)
-        let ext_len = ((_runtime_bytes_get(parts.extensions, pos + 2) & 255) << 8) | (_runtime_bytes_get(parts.extensions, pos + 3) & 255)
+        let ext_type = ((bytes.at(parts.extensions, pos) & 255) << 8) | (bytes.at(parts.extensions, pos + 1) & 255)
+        let ext_len = ((bytes.at(parts.extensions, pos + 2) & 255) << 8) | (bytes.at(parts.extensions, pos + 3) & 255)
         pos += 4
         if pos + ext_len > total then {
             return Result.error(problem: tls_ech_error("tls: malformed ClientHello extension"))
@@ -942,15 +942,15 @@ function tls_ech_outer_payload_span(body: Bytes) -> Result<(integer, integer), E
     if len < 10 then {
         return Result.error(problem: tls_ech_error("tls: malformed encrypted_client_hello extension"))
     }
-    if (_runtime_bytes_get(body, start) & 255) != 0 then {
+    if (bytes.at(body, start) & 255) != 0 then {
         return Result.error(problem: tls_ech_error("tls: malformed encrypted_client_hello extension"))
     }
-    let enc_len = ((_runtime_bytes_get(body, start + 6) & 255) << 8) | (_runtime_bytes_get(body, start + 7) & 255)
+    let enc_len = ((bytes.at(body, start + 6) & 255) << 8) | (bytes.at(body, start + 7) & 255)
     let payload_len_off = 8 + enc_len
     if payload_len_off + 2 > len then {
         return Result.error(problem: tls_ech_error("tls: malformed encrypted_client_hello extension"))
     }
-    let payload_len = ((_runtime_bytes_get(body, start + payload_len_off) & 255) << 8) | (_runtime_bytes_get(body, start + payload_len_off + 1) & 255)
+    let payload_len = ((bytes.at(body, start + payload_len_off) & 255) << 8) | (bytes.at(body, start + payload_len_off + 1) & 255)
     let payload_start = start + payload_len_off + 2
     if payload_len_off + 2 + payload_len != len then {
         return Result.error(problem: tls_ech_error("tls: malformed encrypted_client_hello extension"))
@@ -973,7 +973,7 @@ function tls_ech_outer_aad(body: Bytes) -> Result<Bytes, Error> {
     let out = bytes.copy(body)
     let mutable i = 0
     while i < len {
-        _runtime_bytes_set(out, start + i, 0)
+        bytes.set(out, start + i, 0)
         i += 1
     }
     return Result.ok(value: out)
@@ -997,7 +997,7 @@ function tls_ech_install_outer_payload(body: Bytes, payload: Bytes) -> Result<By
     let out = bytes.copy(body)
     let mutable i = 0
     while i < len {
-        _runtime_bytes_set(out, start + i, _runtime_bytes_get(payload, i))
+        bytes.set(out, start + i, bytes.at(payload, i))
         i += 1
     }
     return Result.ok(value: out)
@@ -1021,7 +1021,7 @@ function tls_ech_decode_inner_client_hello(outer_body: Bytes, encoded: Bytes) ->
     }
     let mutable pi = inner.end_pos
     while pi < bytes.length(encoded) {
-        if (_runtime_bytes_get(encoded, pi) & 255) != 0 then {
+        if (bytes.at(encoded, pi) & 255) != 0 then {
             return Result.error(problem: tls_ech_error("tls: invalid inner client hello"))
         }
         pi += 1
@@ -1053,14 +1053,14 @@ function tls_ech_decode_inner_client_hello(outer_body: Bytes, encoded: Bytes) ->
             if bytes.length(data) < 3 then {
                 return Result.error(problem: tls_ech_error("tls: invalid outer extensions"))
             }
-            let list_len = _runtime_bytes_get(data, 0) & 255
+            let list_len = bytes.at(data, 0) & 255
             if list_len + 1 != bytes.length(data) or list_len == 0 or list_len % 2 != 0 then {
                 return Result.error(problem: tls_ech_error("tls: invalid outer extensions"))
             }
             let mutable referenced: [integer] = []
             let mutable p = 1
             while p + 2 <= bytes.length(data) {
-                let referenced_type = ((_runtime_bytes_get(data, p) & 255) << 8) | (_runtime_bytes_get(data, p + 1) & 255)
+                let referenced_type = ((bytes.at(data, p) & 255) << 8) | (bytes.at(data, p + 1) & 255)
                 p += 2
                 if referenced_type == 0xfe0d or referenced_type == 0xfd00 then {
                     return Result.error(problem: tls_ech_error("tls: invalid outer extensions"))
@@ -1106,19 +1106,19 @@ function tls_ech_decode_inner_client_hello(outer_body: Bytes, encoded: Bytes) ->
     while ei < rebuilt_exts.length() {
         let ext = rebuilt_exts[ei]
         if ext.type_id == 0xfe0d then {
-            if bytes.length(ext.data) != 1 or (_runtime_bytes_get(ext.data, 0) & 255) != 1 then {
+            if bytes.length(ext.data) != 1 or (bytes.at(ext.data, 0) & 255) != 1 then {
                 return Result.error(problem: tls_ech_error("tls: client sent invalid encrypted_client_hello extension"))
             }
             ech_inner_ok = true
         } else if ext.type_id == 43 then {
             let d = ext.data
             if bytes.length(d) >= 1 then {
-                let versions_len = _runtime_bytes_get(d, 0) & 255
+                let versions_len = bytes.at(d, 0) & 255
                 let mutable vp = 1
                 let mutable vend = 1 + versions_len
                 if vend > bytes.length(d) then { vend = bytes.length(d) }
                 while vp + 2 <= vend {
-                    let v = ((_runtime_bytes_get(d, vp) & 255) << 8) | (_runtime_bytes_get(d, vp + 1) & 255)
+                    let v = ((bytes.at(d, vp) & 255) << 8) | (bytes.at(d, vp + 1) & 255)
                     if v == 0x0304 then {
                         has_tls13 = true
                     } else if v < 0x0304 then {

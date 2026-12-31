@@ -8,6 +8,8 @@
 
 module memaux
 
+import errors
+
 record MemAlignment {
     value: integer,
 }
@@ -42,7 +44,7 @@ function memaux_alignment_new(alignment: integer) -> Option<MemAlignment> {
 
 function memaux_alignment_new_unchecked(alignment: integer) -> MemAlignment {
     if not memaux_is_valid_alignment(alignment) then {
-        _runtime_fail("memaux: alignment must be a nonzero power of two")
+        errors.panic("memaux: alignment must be a nonzero power of two")
     }
     return MemAlignment(value: alignment)
 }
@@ -107,7 +109,7 @@ function memaux_maybeuninit_write<T>(slot: MaybeUninit<T>, value: T) {
 function memaux_maybeuninit_assume_init<T>(slot: MaybeUninit<T>) -> T {
     when slot.cells[0] is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("memaux: assume_init on uninitialized MaybeUninit") }
+        Option.none => { errors.panic("memaux: assume_init on uninitialized MaybeUninit") }
     }
 }
 
@@ -125,7 +127,7 @@ function memaux_maybeuninit_assume_init_read<T>(slot: MaybeUninit<T>) -> T {
     c[0] = Option.none
     when old is {
         Option.some(value: v) => { return v }
-        Option.none => { _runtime_fail("memaux: assume_init_read on uninitialized MaybeUninit") }
+        Option.none => { errors.panic("memaux: assume_init_read on uninitialized MaybeUninit") }
     }
 }
 
@@ -195,7 +197,7 @@ function memaux_take<T>(slot: [Option<T>]) -> Option<T> {
 function memaux_replace<T>(slot: [T], value: T) -> T {
     let mutable s = slot
     if s.length() == 0 then {
-        _runtime_fail("memaux: replace on empty slot")
+        errors.panic("memaux: replace on empty slot")
     }
     let old = s[0]
     s[0] = value

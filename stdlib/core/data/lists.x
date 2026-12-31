@@ -96,7 +96,7 @@ function lists_concat<T>(a: [T], b: [T]) -> [T] {
 
 function lists_repeat<T>(value: T, count: integer) -> [T] {
     if count < 0 then {
-        _runtime_fail("lists.repeat: count must not be negative")
+        errors.panic("lists.repeat: count must not be negative")
     }
     let mutable out: [T] = []
     let mutable i = 0
@@ -213,7 +213,7 @@ function lists_pop<T>(mutable items: [T]) -> Option<T> {
 function lists_insert<T>(mutable items: [T], index: integer, value: T) {
     let count = items.length()
     if index < 0 or index > count then {
-        _runtime_fail("lists.insert: index out of range")
+        errors.panic("lists.insert: index out of range")
     }
     items.push(value)
     let mutable i = count
@@ -273,7 +273,7 @@ function lists_extend<T>(mutable items: [T], other: [T]) {
 
 function lists_truncate<T>(mutable items: [T], length: integer) {
     if length < 0 then {
-        _runtime_fail("lists.truncate: length must not be negative")
+        errors.panic("lists.truncate: length must not be negative")
     }
     while items.length() > length {
         items.pop()
@@ -282,7 +282,7 @@ function lists_truncate<T>(mutable items: [T], length: integer) {
 
 function lists_resize<T>(mutable items: [T], length: integer, value: T) {
     if length < 0 then {
-        _runtime_fail("lists.resize: length must not be negative")
+        errors.panic("lists.resize: length must not be negative")
     }
     while items.length() > length {
         items.pop()
@@ -359,7 +359,7 @@ function lists_drain<T>(mutable items: [T], start: integer, end: integer) -> [T]
 function lists_split_off<T>(mutable items: [T], index: integer) -> [T] {
     let count = items.length()
     if index < 0 or index > count then {
-        _runtime_fail("lists.split_off: index out of range")
+        errors.panic("lists.split_off: index out of range")
     }
     let mutable tail: [T] = []
     let mutable i = index
@@ -460,7 +460,7 @@ function lists_compact<T>(items: [T]) -> [T] {
 
 function lists_chunk<T>(items: [T], size: integer) -> [[T]] {
     if size <= 0 then {
-        _runtime_fail("lists.chunk: size must be positive")
+        errors.panic("lists.chunk: size must be positive")
     }
     let mutable out: [[T]] = []
     let mutable start = 0
@@ -482,7 +482,7 @@ function lists_chunk<T>(items: [T], size: integer) -> [[T]] {
 
 function lists_windows<T>(items: [T], size: integer) -> [[T]] {
     if size <= 0 then {
-        _runtime_fail("lists.windows: size must be positive")
+        errors.panic("lists.windows: size must be positive")
     }
     let mutable out: [[T]] = []
     let count = items.length()
@@ -505,7 +505,7 @@ function lists_windows<T>(items: [T], size: integer) -> [[T]] {
 
 function lists_repeat_items<T>(items: [T], count: integer) -> [T] {
     if count < 0 then {
-        _runtime_fail("lists.repeat_items: count must not be negative")
+        errors.panic("lists.repeat_items: count must not be negative")
     }
     let mutable out: [T] = []
     let mutable c = 0
@@ -613,7 +613,7 @@ function lists_max_floats(items: [float]) -> Option<float> {
 function lists_split_at<T>(items: [T], index: integer) -> ([T], [T]) {
     let count = items.length()
     if index < 0 or index > count then {
-        _runtime_fail("lists.split_at: index out of range")
+        errors.panic("lists.split_at: index out of range")
     }
     let mutable left: [T] = []
     let mutable compress = 0
@@ -666,7 +666,7 @@ function lists_split_last<T>(items: [T]) -> Option<(T, [T])> {
 // trailing partial chunk is discarded.
 function lists_chunks_exact<T>(items: [T], size: integer) -> [[T]] {
     if size <= 0 then {
-        _runtime_fail("lists.chunks_exact: size must be positive")
+        errors.panic("lists.chunks_exact: size must be positive")
     }
     let count = items.length()
     let mutable out: [[T]] = []
@@ -845,7 +845,7 @@ function lists_split_at_checked<T>(items: [T], index: integer) -> Option<([T], [
 function lists_replace<T>(items: [T], start: integer, end: integer, replacement: [T]) -> [T] {
     let count = items.length()
     if start < 0 or end < start or end > count then {
-        _runtime_fail("lists.replace: range out of bounds")
+        errors.panic("lists.replace: range out of bounds")
     }
     let mutable out: [T] = []
     let mutable i = 0

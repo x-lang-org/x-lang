@@ -262,7 +262,7 @@ function ecdsa_der_integer(value: BigInt) -> Bytes {
         bytes.append(out, 0)
         return out
     }
-    let need_pad = ((_runtime_bytes_get(raw, 0) & 255) & 128) != 0
+    let need_pad = ((bytes.at(raw, 0) & 255) & 128) != 0
     let mutable prefix = 0
     if need_pad then {
         prefix = 1
@@ -288,11 +288,11 @@ function ecdsa_marshal_signature(signature: EcdsaSignature) -> Bytes {
 
 function ecdsa_unmarshal_signature(data: Bytes) -> Result<EcdsaSignature, Error> {
     let count = bytes.length(data)
-    if count < 8 or (_runtime_bytes_get(data, 0) & 255) != 48 then {
+    if count < 8 or (bytes.at(data, 0) & 255) != 48 then {
         return Result.error(problem: ecdsa_error("ecdsa: invalid ASN.1 signature"))
     }
     let mutable offset = 1
-    let len_byte = _runtime_bytes_get(data, offset) & 255
+    let len_byte = bytes.at(data, offset) & 255
     offset += 1
     let mutable seq_len = 0
     if (len_byte & 128) == 0 then {
@@ -304,11 +304,11 @@ function ecdsa_unmarshal_signature(data: Bytes) -> Result<EcdsaSignature, Error>
         }
         let mutable k = 0
         while k < nbytes {
-            seq_len = (seq_len << 8) | (_runtime_bytes_get(data, offset + k) & 255)
+            seq_len = (seq_len << 8) | (bytes.at(data, offset + k) & 255)
             k += 1
         }
         offset += nbytes
-        if seq_len < 128 or (nbytes > 1 and (_runtime_bytes_get(data, offset - nbytes) & 255) == 0) then {
+        if seq_len < 128 or (nbytes > 1 and (bytes.at(data, offset - nbytes) & 255) == 0) then {
             return Result.error(problem: ecdsa_error("ecdsa: non-minimal ASN.1 length"))
         }
     }
@@ -322,10 +322,10 @@ function ecdsa_unmarshal_signature(data: Bytes) -> Result<EcdsaSignature, Error>
         if offset + 2 > count then {
             return Result.error(problem: ecdsa_error("ecdsa: truncated ASN.1 signature"))
         }
-        if (_runtime_bytes_get(data, offset) & 255) != 2 then {
+        if (bytes.at(data, offset) & 255) != 2 then {
             return Result.error(problem: ecdsa_error("ecdsa: expected INTEGER in signature"))
         }
-        let ilen_byte = _runtime_bytes_get(data, offset + 1) & 255
+        let ilen_byte = bytes.at(data, offset + 1) & 255
         offset += 2
         let mutable length = 0
         if (ilen_byte & 128) == 0 then {
@@ -337,11 +337,11 @@ function ecdsa_unmarshal_signature(data: Bytes) -> Result<EcdsaSignature, Error>
             }
             let mutable m = 0
             while m < nbytes {
-                length = (length << 8) | (_runtime_bytes_get(data, offset + m) & 255)
+                length = (length << 8) | (bytes.at(data, offset + m) & 255)
                 m += 1
             }
             offset += nbytes
-            if length < 128 or (nbytes > 1 and (_runtime_bytes_get(data, offset - nbytes) & 255) == 0) then {
+            if length < 128 or (nbytes > 1 and (bytes.at(data, offset - nbytes) & 255) == 0) then {
                 return Result.error(problem: ecdsa_error("ecdsa: non-minimal INTEGER length in signature"))
             }
         }
@@ -352,11 +352,11 @@ function ecdsa_unmarshal_signature(data: Bytes) -> Result<EcdsaSignature, Error>
         // minimally encoded: the first content byte must not have its sign
         // bit set, and a leading 0x00 is allowed only to keep the next byte's
         // sign bit clear.
-        let first_byte = _runtime_bytes_get(data, offset) & 255
+        let first_byte = bytes.at(data, offset) & 255
         if (first_byte & 128) != 0 then {
             return Result.error(problem: ecdsa_error("ecdsa: negative INTEGER in signature"))
         }
-        if length > 1 and first_byte == 0 and ((_runtime_bytes_get(data, offset + 1) & 255) & 128) == 0 then {
+        if length > 1 and first_byte == 0 and ((bytes.at(data, offset + 1) & 255) & 128) == 0 then {
             return Result.error(problem: ecdsa_error("ecdsa: non-minimal INTEGER encoding in signature"))
         }
         let value = elliptic.to_big_be(data, offset, length)
@@ -458,17 +458,32 @@ function ecdsa_private_key_scalar_base_mult(private: EcdsaPrivateKey, k: BigInt)
     return (result.x, result.y)
 }
 
+function ecdsa_curve_to_ecdh(curve: EllipticCurveParams) -> Result<EcdhCurve, Error> {
+    if curve.name == "P-256" then { return Result.ok(value: ecdh.p256()) }
+    if curve.name == "P-384" then { return Result.ok(value: ecdh.p384()) }
+    if curve.name == "P-521" then { return Result.ok(value: ecdh.p521()) }
+    return Result.error(problem: ecdsa_error("ecdsa: unsupported curve for ECDH"))
+}
+
 function ecdsa_public_key_ecdh(public: EcdsaPublicKey) -> Result<EcdhPublicKey, Error> {
-    if public.curve.name != "P-256" then {
-        return Result.error(problem: ecdsa_error("ecdsa: unsupported curve for ECDH"))
+    let converted = ecdsa_curve_to_ecdh(public.curve)
+    when converted is {
+        Result.error(problem: e) => { return Result.error(problem: e) }
+        Result.ok(value: curve) => {
+            return ecdh.new_public_key(curve, ecdsa_marshal_public_key(public))
+        }
     }
-    return ecdh.new_public_key(ecdh.p256(), ecdsa_marshal_public_key(public))
+    return Result.error(problem: ecdsa_error("ecdsa: unsupported curve for ECDH"))
 }
 
 function ecdsa_private_key_ecdh(private: EcdsaPrivateKey) -> Result<EcdhPrivateKey, Error> {
-    if private.public_key.curve.name != "P-256" then {
-        return Result.error(problem: ecdsa_error("ecdsa: unsupported curve for ECDH"))
+    let converted = ecdsa_curve_to_ecdh(private.public_key.curve)
+    when converted is {
+        Result.error(problem: e) => { return Result.error(problem: e) }
+        Result.ok(value: curve) => {
+            let scalar = ecdsa_private_key_bytes(private)
+            return ecdh.new_private_key(curve, scalar)
+        }
     }
-    let scalar = ecdsa_private_key_bytes(private)
-    return ecdh.new_private_key(ecdh.p256(), scalar)
+    return Result.error(problem: ecdsa_error("ecdsa: unsupported curve for ECDH"))
 }

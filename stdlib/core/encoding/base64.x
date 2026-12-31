@@ -71,21 +71,21 @@ function base64_decode_value(ch: character, url_safe: boolean) -> integer {
 }
 
 function base64_encode(data: Bytes, alphabet: Base64Alphabet = Base64Alphabet.standard, padding: boolean = true) -> string {
-    let count = _runtime_bytes_length(data)
+    let count = bytes.length(data)
     let url_safe = base64_is_url_safe(alphabet)
     let mutable out = new_string_builder()
     let mutable index = 0
     while index < count {
-        let first = _runtime_bytes_get(data, index)
+        let first = bytes.at(data, index)
         let has_second = index + 1 < count
         let has_third = index + 2 < count
         let mutable second = 0
         let mutable third = 0
         if has_second then {
-            second = _runtime_bytes_get(data, index + 1)
+            second = bytes.at(data, index + 1)
         }
         if has_third then {
-            third = _runtime_bytes_get(data, index + 2)
+            third = bytes.at(data, index + 2)
         }
         let value = (first << 16) | (second << 8) | third
         out.append_char(base64_encode_value((value >> 18) & 63, url_safe))
@@ -221,7 +221,7 @@ function base64_decode(text: string, alphabet: Base64Alphabet = Base64Alphabet.s
 // Returns the encoded length in characters for length input bytes.
 function base64_encoded_length(length: integer, padding: boolean = true) -> integer {
     if length < 0 then {
-        _runtime_fail("base64.encoded_length: length must not be negative")
+        errors.panic("base64.encoded_length: length must not be negative")
     }
     let full = length / 3
     let remainder = length % 3
@@ -237,7 +237,7 @@ function base64_encoded_length(length: integer, padding: boolean = true) -> inte
 // Returns the decoded length in bytes for length encoded characters.
 function base64_decoded_length(length: integer, padding: boolean = true) -> integer {
     if length < 0 then {
-        _runtime_fail("base64.decoded_length: length must not be negative")
+        errors.panic("base64.decoded_length: length must not be negative")
     }
     if padding then {
         return (length / 4) * 3

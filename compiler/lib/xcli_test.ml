@@ -58,6 +58,12 @@ type options = {
   exec_wrapper : string list option;
   program_args : string list;
   includes : string list;
+  opt_level : string;
+  debug : bool;
+  target : string option;
+  cc : string;
+  cflags : string;
+  c_compile_args : string list;
   paths : string list;
   fullpath : bool;
   print_commands : bool;
@@ -250,6 +256,12 @@ let parse_args ~verbose args =
   let exec_wrapper = ref None in
   let program_args = ref [] in
   let includes = ref [] in
+  let opt_level = ref "3" in
+  let debug = ref false in
+  let target = ref None in
+  let cc = ref (Xcli_env.cc_command ()) in
+  let cflags = ref (Xcli_env.cflags ()) in
+  let c_compile_args = ref [] in
   let paths = ref [] in
   let fullpath = ref false in
   let print_commands = ref false in
@@ -280,6 +292,36 @@ let parse_args ~verbose args =
         (Printf.sprintf
            "include directory `%s` does not exist or is not a directory" v);
     if not (List.mem v !includes) then includes := !includes @ [ v ]
+  in
+  let validate_opt v =
+    match v with
+    | "0" | "1" | "2" | "3" | "s" -> v
+    | _ ->
+        fail_usage
+          (Printf.sprintf
+             "invalid optimization level `%s` (expected 0, 1, 2, 3, or s)" v)
+  in
+  let set_target v =
+    match Xcli_env.resolve_target v with
+    | Ok resolved -> target := Some resolved
+    | Error bad -> fail_usage (Printf.sprintf "unsupported target `%s`" bad)
+  in
+  let nonempty_macro opt v =
+    if String.trim v = "" then
+      fail_usage
+        (Printf.sprintf "option `%s` requires a non-empty macro" opt);
+    v
+  in
+  let add_compile xs = c_compile_args := !c_compile_args @ xs in
+  let add_isystem v =
+    if String.trim v = "" then
+      fail_usage "option `-isystem` requires a non-empty directory";
+    if not (Xcli_util.is_dir v) then
+      fail_usage
+        (Printf.sprintf
+           "system include directory `%s` does not exist or is not a directory"
+           v);
+    add_compile [ "-isystem"; v ]
   in
   let set_output_dir v =
     if v = "" then
@@ -389,6 +431,71 @@ let parse_args ~verbose args =
         parse tl
     | "-x" :: tl ->
         print_commands := true;
+        parse tl
+    | "--cc" :: [] -> fail_usage "option `--cc` requires a value"
+    | "--cc" :: v :: tl ->
+        cc := v;
+        parse tl
+    | "--cflags" :: [] -> fail_usage "option `--cflags` requires a value"
+    | "--cflags" :: v :: tl ->
+        cflags := v;
+        parse tl
+    | "-O" :: v :: tl ->
+        opt_level := validate_opt v;
+        parse tl
+    | "--opt" :: v :: tl ->
+        opt_level := validate_opt v;
+        parse tl
+    | ("-O" | "--opt") :: [] ->
+        fail_usage "option `-O`/`--opt` requires a value"
+    | tok :: tl
+      when Xcli_util.has_prefix ~prefix:"-O" tok && String.length tok > 2 -> (
+        match Xcli_util.strip_prefix ~prefix:"-O" tok with
+        | Some v ->
+            opt_level := validate_opt v;
+            parse tl
+        | None -> parse tl)
+    | tok :: tl when Xcli_util.has_prefix ~prefix:"--opt=" tok -> (
+        match Xcli_util.strip_prefix ~prefix:"--opt=" tok with
+        | Some v ->
+            opt_level := validate_opt v;
+            parse tl
+        | None -> parse tl)
+    | ("-g" | "--debug") :: tl ->
+        debug := true;
+        parse tl
+    | "--release" :: tl ->
+        opt_level := "3";
+        parse tl
+    | "--target" :: [] -> fail_usage "option `--target` requires a value"
+    | "--target" :: v :: tl ->
+        set_target v;
+        parse tl
+    | "-D" :: [] -> fail_usage "option `-D` requires a value"
+    | "-D" :: v :: tl ->
+        add_compile [ "-D"; nonempty_macro "-D" v ];
+        parse tl
+    | tok :: tl
+      when Xcli_util.has_prefix ~prefix:"-D" tok && String.length tok > 2 -> (
+        match Xcli_util.strip_prefix ~prefix:"-D" tok with
+        | Some v ->
+            add_compile [ "-D"; nonempty_macro "-D" v ];
+            parse tl
+        | None -> parse tl)
+    | "-U" :: [] -> fail_usage "option `-U` requires a value"
+    | "-U" :: v :: tl ->
+        add_compile [ "-U"; nonempty_macro "-U" v ];
+        parse tl
+    | tok :: tl
+      when Xcli_util.has_prefix ~prefix:"-U" tok && String.length tok > 2 -> (
+        match Xcli_util.strip_prefix ~prefix:"-U" tok with
+        | Some v ->
+            add_compile [ "-U"; nonempty_macro "-U" v ];
+            parse tl
+        | None -> parse tl)
+    | "-isystem" :: [] -> fail_usage "option `-isystem` requires a value"
+    | "-isystem" :: v :: tl ->
+        add_isystem v;
         parse tl
     | "-vet" :: [] -> fail_usage "option `-vet` requires a value"
     | "-vet" :: v :: tl ->
@@ -503,6 +610,12 @@ let parse_args ~verbose args =
     exec_wrapper = !exec_wrapper;
     program_args = !program_args;
     includes = !includes;
+    opt_level = !opt_level;
+    debug = !debug;
+    target = !target;
+    cc = !cc;
+    cflags = !cflags;
+    c_compile_args = !c_compile_args;
     paths = !paths;
     fullpath = !fullpath;
     print_commands = !print_commands;
@@ -737,7 +850,7 @@ let vet_check opts tc =
         | Sys_error msg -> Some ("vet: error: " ^ msg)
       with Sys_error msg -> Some ("vet: error: " ^ msg))
 
-let prepare_compile tc ~tmp ~out_exe =
+let prepare_compile opts tc ~tmp ~out_exe =
   let src =
     try Ok (Xcli_util.read_file tc.tc_fs)
     with Sys_error msg -> Error ("cannot read source: " ^ msg)
@@ -749,11 +862,10 @@ let prepare_compile tc ~tmp ~out_exe =
         let c_file = Filename.concat tmp "test.c" in
         let c = Driver.compile_to_c src in
         Xcli_util.write_file c_file c;
-        let cc = Xcli_env.cc_command () in
-        let cflags = Xcli_env.cflags () in
         let prog, args =
-          Xcli_env.compile_argv ~mode:Xcli_env.Link ~cc ~cflags
-            ~opt_level:"3" ~debug:false ~target:None ~c_compile_args:[]
+          Xcli_env.compile_argv ~mode:Xcli_env.Link ~cc:opts.cc
+            ~cflags:opts.cflags ~opt_level:opts.opt_level ~debug:opts.debug
+            ~target:opts.target ~c_compile_args:opts.c_compile_args
             ~c_link_args:[] ~c_file ~out_file:out_exe
         in
         Ok (prog, args)
@@ -769,7 +881,7 @@ let prepare_compile tc ~tmp ~out_exe =
             (Printf.sprintf "error: %s (%s %s)" (Unix.error_message e) fn arg))
 
 let compile_test_exe opts tc ~tmp ~out_exe ~cmds =
-  match prepare_compile tc ~tmp ~out_exe with
+  match prepare_compile opts tc ~tmp ~out_exe with
   | Error msg -> Error msg
   | Ok (prog, args) ->
       record_command opts cmds
@@ -1170,7 +1282,7 @@ let start_compile opts stop_scheduling job =
     else Filename.concat tmp ("test" ^ exe_suffix ())
   in
   job.j_exe <- exe;
-  match prepare_compile tc ~tmp ~out_exe:exe with
+  match prepare_compile opts tc ~tmp ~out_exe:exe with
   | Error msg ->
       finish_job_failed opts stop_scheduling job ~exit_code:(-1) msg;
       false

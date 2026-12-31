@@ -236,3 +236,129 @@ function process_shell(command: string) -> Result<integer, Error> {
     }
     return Result.ok(value: payload)
 }
+
+// ---------------------------------------------------------------- raw handle bridge
+//
+// Thin pure-X adapters over the existing process primitive boundary.  They
+// expose the raw handle API used by the pure-X XIR interpreter without
+// closing stdin at spawn time or adding any new C runtime entry point.
+
+function process_raw_spawn(program: string, arguments: [string], working_directory: string) -> Result<integer, Error> {
+    let (status, payload) = _runtime_process_spawn(program, arguments, working_directory)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: payload)
+}
+
+function process_raw_spawn_ex(program: string, arguments: [string], working_directory: string, flags: integer) -> Result<integer, Error> {
+    let (status, payload) = _runtime_process_spawn_ex(program, arguments, working_directory, flags)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: payload)
+}
+
+function process_raw_pid(handle: integer) -> Result<integer, Error> {
+    let (status, payload) = _runtime_process_id(handle)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: payload)
+}
+
+function process_raw_read_stdout(handle: integer, max_bytes: integer) -> Result<Bytes, Error> {
+    let (status, payload) = _runtime_process_read_stdout(handle, max_bytes)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: payload)
+}
+
+function process_raw_read_stderr(handle: integer, max_bytes: integer) -> Result<Bytes, Error> {
+    let (status, payload) = _runtime_process_read_stderr(handle, max_bytes)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: payload)
+}
+
+function process_raw_write_stdin(handle: integer, data: Bytes) -> Result<integer, Error> {
+    let (status, payload) = _runtime_process_write_stdin(handle, data)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: payload)
+}
+
+function process_raw_close_stdin(handle: integer) -> Result<unit, Error> {
+    let (status, payload) = _runtime_process_close_stdin(handle)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: ())
+}
+
+function process_raw_wait(handle: integer) -> Result<(integer, integer), Error> {
+    let (status, payload) = _runtime_process_wait(handle)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: payload)
+}
+
+function process_raw_try_wait(handle: integer) -> Result<(boolean, integer, integer), Error> {
+    let (status, payload) = _runtime_process_try_wait(handle)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: payload)
+}
+
+function process_raw_kill(handle: integer) -> Result<unit, Error> {
+    let (status, payload) = _runtime_process_kill(handle)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: ())
+}
+
+function process_raw_kill_tree(handle: integer) -> Result<unit, Error> {
+    let (status, payload) = _runtime_process_kill_tree(handle)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: ())
+}
+
+function process_raw_group_leader(handle: integer) -> Result<integer, Error> {
+    let (status, payload) = _runtime_process_group_leader(handle)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: payload)
+}
+
+function process_raw_signal_group(handle: integer, signal_number: integer) -> Result<unit, Error> {
+    let (status, payload) = _runtime_process_signal_group(handle, signal_number)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: ())
+}
+
+function process_raw_setpgid(handle: integer, pgid: integer) -> Result<unit, Error> {
+    let (status, payload) = _runtime_process_setpgid(handle, pgid)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: ())
+}
+
+function process_raw_destroy(handle: integer) -> Result<unit, Error> {
+    let (status, payload) = _runtime_process_destroy(handle)
+    if status != 0 then {
+        return Result.error(problem: errors.from_runtime(status, payload))
+    }
+    return Result.ok(value: ())
+}

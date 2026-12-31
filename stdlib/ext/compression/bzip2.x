@@ -66,7 +66,7 @@ function bzip2_structural_error_message(e: Bzip2StructuralError) -> string {
 
 function bzip2_u8(data: Bytes, offset: integer) -> integer {
     if offset < 0 or offset >= bytes.length(data) then { return 0 }
-    return _runtime_bytes_get(data, offset) & 255
+    return bytes.at(data, offset) & 255
 }
 
 function bzip2_check_header(data: Bytes) -> Result<integer, Error> {
@@ -118,7 +118,7 @@ function bzip2_br_read_bits(mutable reader: Bzip2BitReader, count: integer) -> i
             bzip2_br_fail(reader, "bzip2: unexpected end of compressed data")
             return 0
         }
-        let b = _runtime_bytes_get(reader.data, reader.pos) & 255
+        let b = bytes.at(reader.data, reader.pos) & 255
         reader.pos += 1
         reader.buf = (reader.buf << 8) | b
         reader.bits += 8
@@ -296,7 +296,7 @@ function bzip2_crc_update(crc: integer, data: Bytes, start: integer, end: intege
     let mutable c = (crc ^ 0xffffffff) & 0xffffffff
     let mutable i = start
     while i < end {
-        let b = _runtime_bytes_get(data, i) & 255
+        let b = bytes.at(data, i) & 255
         c = (c ^ (b << 24)) & 0xffffffff
         let mutable bit = 0
         while bit < 8 {

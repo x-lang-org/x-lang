@@ -911,7 +911,7 @@ constant OSX_MODE_CHAR_DEVICE = 2097152
 constant OSX_MODE_STICKY = 1048576
 constant OSX_MODE_IRREGULAR = 524288
 constant OSX_MODE_PERM = 511
-constant OSX_MODE_TYPE = 2181038080
+constant OSX_MODE_TYPE = 2401763328
 
 // Open flags mirroring Go's os.O_* constants on Windows.
 constant OSX_O_RDONLY = 0

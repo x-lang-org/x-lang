@@ -65,14 +65,14 @@ function netfinal_canceled_error() -> Error {
 function netfinal_lock(mutex: SyncMutex) {
     when sync.mutex_lock(mutex) is {
         Result.ok(value: _) => {}
-        Result.error(problem: e) => { _runtime_fail("netfinal: mutex lock failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("netfinal: mutex lock failed: " + e.message) }
     }
 }
 
 function netfinal_unlock(mutex: SyncMutex) {
     when sync.mutex_unlock(mutex) is {
         Result.ok(value: _) => {}
-        Result.error(problem: e) => { _runtime_fail("netfinal: mutex unlock failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("netfinal: mutex unlock failed: " + e.message) }
     }
 }
 
@@ -83,7 +83,7 @@ function netfinal_wait_cond(cond: Condvar, mutex: SyncMutex, deadline_ns: intege
     if deadline_ns <= 0 then {
         return threadx_condvar_wait(cond, mutex)
     }
-    let now = _runtime_time_monotonic_ns()
+    let now = time.monotonic_ns()
     if now >= deadline_ns then {
         return Result.error(problem: netfinal_timeout_error())
     }
@@ -98,7 +98,7 @@ function netfinal_deadline_from_ms(deadline_ms: integer) -> integer {
     if deadline_ms <= 0 then {
         return 0
     }
-    let now = _runtime_time_monotonic_ns()
+    let now = time.monotonic_ns()
     let add = deadline_ms * 1000000
     if add < 0 then {
         return 0
@@ -191,7 +191,7 @@ function netfinal_dialer_min_deadline(dialer: NetfinalDialer, ctx: Context) -> i
     }
     let timeout_ns = time.duration_nanoseconds(dialer.timeout)
     if timeout_ns > 0 then {
-        let candidate = _runtime_time_monotonic_ns() + timeout_ns
+        let candidate = time.monotonic_ns() + timeout_ns
         if deadline == 0 or candidate < deadline then { deadline = candidate }
     }
     when context.deadline(ctx) is {
@@ -214,7 +214,7 @@ function netfinal_dialer_canceled(dialer: NetfinalDialer, deadline_ns: integer) 
         }
         Option.none => {}
     }
-    if deadline_ns > 0 and _runtime_time_monotonic_ns() >= deadline_ns then {
+    if deadline_ns > 0 and time.monotonic_ns() >= deadline_ns then {
         return true
     }
     return false
@@ -222,7 +222,7 @@ function netfinal_dialer_canceled(dialer: NetfinalDialer, deadline_ns: integer) 
 
 function netfinal_deadline_remaining_ms(deadline_ns: integer) -> integer {
     if deadline_ns <= 0 then { return 0 }
-    let now = _runtime_time_monotonic_ns()
+    let now = time.monotonic_ns()
     if now >= deadline_ns then { return -1 }
     return (deadline_ns - now + 999999) / 1000000
 }
@@ -408,7 +408,7 @@ function netfinal_dialer_dial_context(dialer: NetfinalDialer, ctx: Context, netw
             if delay_ns > 0 then {
                 let mutable sleep_ns = delay_ns
                 if deadline_ns > 0 then {
-                    let remaining = deadline_ns - _runtime_time_monotonic_ns()
+                    let remaining = deadline_ns - time.monotonic_ns()
                     if remaining <= 0 then { return Result.error(problem: netfinal_timeout_error()) }
                     if sleep_ns > remaining then { sleep_ns = remaining }
                 }

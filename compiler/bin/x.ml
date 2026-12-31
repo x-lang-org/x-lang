@@ -1,5 +1,10 @@
 (* Command-line interface for the X compiler. *)
 
+(* Diagnostics and JSON must be byte-identical on every platform: keep
+   stdout/stderr in binary mode on Windows (OCaml text mode turns LF into
+   CRLF, which breaks LF-normalised goldens and JSON line framing). *)
+let () = if Sys.win32 then (set_binary_mode_out stdout true; set_binary_mode_out stderr true)
+
 let read_file path =
   let ic = open_in_bin path in
   Fun.protect
@@ -13,8 +18,15 @@ let write_file path content =
     (fun () -> output_string oc content)
 
 let report_error file src (pos : Ast.pos) msg =
+  (* Strip a trailing CR from the echoed source line and write diagnostics
+     with explicit LF on Windows so human-readable errors match the JSON
+     diagnostics (which are always LF) and the stage1 frontend. *)
+  let strip_cr line =
+    let n = String.length line in
+    if n > 0 && line.[n - 1] = '\r' then String.sub line 0 (n - 1) else line
+  in
   Printf.eprintf "%s:%d:%d: error: %s\n" file pos.Ast.line pos.Ast.col msg;
-  let lines = String.split_on_char '\n' src in
+  let lines = String.split_on_char '\n' src |> List.map strip_cr in
   if pos.line >= 1 && pos.line <= List.length lines then begin
     let line = List.nth lines (pos.line - 1) in
     Printf.eprintf "  %s\n" line;
@@ -22,6 +34,23 @@ let report_error file src (pos : Ast.pos) msg =
     let prefix = if prefix_len > String.length line then String.length line else prefix_len in
     Printf.eprintf "  %s^\n" (String.make prefix ' ')
   end
+
+(* Frontend pipeline identical to [Driver.lower_source], but reports which
+   phase raised [Ast.Error] so diagnostic classification can choose the right
+   fallback code when a message template is not yet in [Xdiag]. *)
+let lower_source_phased src =
+  let phase = ref "parse" in
+  try
+    let prog = Driver.parse_source src in
+    phase := "load";
+    let prog = Stdlib_loader.load_imports prog in
+    phase := "interface";
+    Interface_check.check_program prog;
+    phase := "lower";
+    Ok (Lower.lower_program prog)
+  with Ast.Error (pos, msg) -> Error (!phase, pos, msg)
+
+exception Frontend_error of string * Ast.pos * string
 
 let run_process prog args =
   let argv = Array.of_list (prog :: args) in
@@ -31,6 +60,33 @@ let run_process prog args =
   | Unix.WEXITED c -> c
   | Unix.WSIGNALED s -> 128 + s
   | Unix.WSTOPPED s -> 128 + s
+
+(* Locate the LLVM IR compiler used by the zero-C LLVM release backend.
+   Honours X_CLANG / X_LLVM_CC, then the default LLVM install on Windows,
+   and finally falls back to `clang` on PATH. *)
+let find_clang () =
+  let from_env name =
+    match Sys.getenv_opt name with
+    | Some v when String.trim v <> "" -> Some (String.trim v)
+    | _ -> None
+  in
+  match from_env "X_CLANG" with
+  | Some v -> v
+  | None -> (
+      match from_env "X_LLVM_CC" with
+      | Some v -> v
+      | None ->
+          if Sys.win32 then
+            let candidates =
+              [
+                "C:/Program Files/LLVM/bin/clang.exe";
+                "C:/Program Files/LLVM/bin/clang";
+              ]
+            in
+            (match List.find_opt Sys.file_exists candidates with
+             | Some p -> p
+             | None -> "clang")
+          else "clang")
 
 let compile_argv ~mode ~cc ~cflags ~opt ~debug ~target ~c_compile_args
     ~c_link_args ~c_file ~out_file =
@@ -180,6 +236,13 @@ let validate_opt_level ~cmd v =
 let validate_message_format ~cmd fmt =
   if fmt = "json" then true
   else fail_cmd cmd (Printf.sprintf "unsupported message format `%s` (expected json)" fmt)
+
+let validate_jobs ~cmd v =
+  match int_of_string_opt (String.trim v) with
+  | Some n when n > 0 -> n
+  | _ ->
+      fail_cmd cmd
+        (Printf.sprintf "invalid job count `%s` (expected a positive integer)" v)
 
 (* ---- C compiler pass-through options (x build / x run) ------------------ *)
 
@@ -385,6 +448,7 @@ let parse_chdir ~cmd st args =
         fail_cmd cmd
           (Printf.sprintf
              "working directory `%s` does not exist or is not a directory" v);
+      ignore (Xcache.build_id ());
       (try Sys.chdir v
        with Sys_error msg ->
          fail_cmd cmd
@@ -544,7 +608,8 @@ let handle_check g rest =
   let fail_pattern ~arg msg =
     if !json then begin
       print_json_diagnostics ~ok:false
-        [ Xcli_json.error_diag ~file:arg ~line:0 ~column:0 ~message:msg ];
+        [ Xdiag.error_diag ~phase:"cli" ~file:arg ~line:0 ~column:0 ~message:msg
+            () ];
       exit 2
     end else begin
       Printf.eprintf "x check: %s\n" msg;
@@ -574,23 +639,34 @@ let handle_check g rest =
         | Error msg ->
             if !json then
               diagnostics :=
-                Xcli_json.error_diag ~file ~line:0 ~column:0 ~message:msg :: !diagnostics
+                Xdiag.error_diag ~phase:"io" ~file ~line:0 ~column:0
+                  ~message:msg ()
+                :: !diagnostics
             else Printf.eprintf "x: %s\n" msg;
             had_missing := true
         | Ok src ->
-            (try ignore (Driver.lower_source src) with
-             | Ast.Error (pos, msg) ->
+            let outcome =
+              try
+                match lower_source_phased src with
+                | Ok _ -> `Ok
+                | Error (phase, pos, msg) -> `Frontend (phase, pos, msg)
+              with Failure msg -> `Failure msg
+            in
+            (match outcome with
+             | `Ok -> ()
+             | `Frontend (phase, pos, msg) ->
                  if !json then
                    diagnostics :=
-                     Xcli_json.error_diag ~file ~line:pos.Ast.line ~column:pos.Ast.col
-                       ~message:msg
+                     Xdiag.error_diag ~phase ~file ~line:pos.Ast.line
+                       ~column:pos.Ast.col ~message:msg ()
                      :: !diagnostics
                  else report_error file src pos msg;
                  had_error := true
-             | Failure msg ->
+             | `Failure msg ->
                  if !json then
                    diagnostics :=
-                     Xcli_json.error_diag ~file ~line:0 ~column:0 ~message:msg
+                     Xdiag.error_diag ~phase:"internal" ~file ~line:0
+                       ~column:0 ~message:msg ()
                      :: !diagnostics
                  else Printf.eprintf "%s: error: %s\n" file msg;
                  had_error := true);
@@ -615,11 +691,49 @@ let parse_emit_kind = function
       fail_cmd "build"
         (Printf.sprintf "invalid --emit value `%s` (expected c, xir, or exe)" v)
 
+(* ---- stage0 FTLC-aligned driver helpers (pipeline/facts/cache) --------- *)
+
+let default_cache_enabled () =
+  match Sys.getenv_opt "X_BUILD_CACHE" with
+  | Some s -> (
+      match String.lowercase_ascii (String.trim s) with
+      | "1" | "on" | "true" | "yes" -> true
+      | _ -> false)
+  | None -> false
+
+let stage0_cache_root () = Filename.concat (Xcli_env.cache ()) "stage0"
+
+let resolve_pipeline ~cmd spec =
+  match Xir_pipeline.resolve spec with
+  | Ok (name, passes) -> (name, passes)
+  | Error msg -> fail_cmd cmd msg
+
+let run_pipeline_for_cli ~cmd ~source ~pipeline ~facts ?jobs xir =
+  let pipeline_name, passes = resolve_pipeline ~cmd pipeline in
+  if passes = [] && facts = None then xir
+  else
+    let policy =
+      match jobs with
+      | Some n -> Xparallel.default_policy_with_workers n
+      | None -> Xparallel.default_policy ()
+    in
+    let result =
+      Xir_pipeline.run_program ~policy ~pipeline_name ~passes xir
+    in
+    (match facts with
+     | Some path ->
+         let build_id = Xcache.build_id () in
+         write_file path
+           (Xir_facts.render ~source ~version:Xcli_env.version ~build_id result)
+     | None -> ());
+    result.output_program
+
 let handle_build g rest =
   let out = ref None in
   let emit_c = ref None in
   let emit_xir = ref None in
   let emit_kind = ref Emit_exe in
+  let native = ref false in
   let cc = ref (Xcli_env.cc_command ()) in
   let cflags = ref (Xcli_env.cflags ()) in
   let opt = ref "3" in
@@ -632,6 +746,17 @@ let handle_build g rest =
   let xflag = ref false in
   let includes = ref [] in
   let commands = ref [] in
+  let pipeline = ref "legacy" in
+  let facts = ref None in
+  let jobs = ref None in
+  let cache_on = ref (default_cache_enabled ()) in
+  let force_rebuild = ref false in
+  let emit_llvm = ref None in
+  let jit = ref false in
+  let interp = ref false in
+  let legacy_c = ref false in
+  let release = ref false in
+  let gc = ref Xcli_hooks.default_gc in
   let add_include v =
     if v = "" then fail_cmd "build" "option `-I` requires a non-empty directory";
     if not (is_existing_dir v) then
@@ -686,8 +811,47 @@ let handle_build g rest =
                         xflag := true;
                         parse tl
                     | "-a" :: tl ->
-                        (* X has no build cache: every build is a full rebuild. *)
+                        force_rebuild := true;
                         parse tl
+                    | "--cache" :: tl ->
+                        cache_on := true;
+                        parse tl
+                    | "--no-cache" :: tl ->
+                        cache_on := false;
+                        parse tl
+                    | "--pipeline" :: v :: tl ->
+                        pipeline := v;
+                        parse tl
+                    | "--pipeline" :: [] ->
+                        fail_cmd "build" "option `--pipeline` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"--pipeline=" tok -> (
+                        match strip_prefix ~prefix:"--pipeline=" tok with
+                        | Some v ->
+                            pipeline := v;
+                            parse tl
+                        | None -> parse tl)
+                    | "--facts" :: v :: tl ->
+                        facts := Some v;
+                        parse tl
+                    | "--facts" :: [] ->
+                        fail_cmd "build" "option `--facts` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"--facts=" tok -> (
+                        match strip_prefix ~prefix:"--facts=" tok with
+                        | Some v ->
+                            facts := Some v;
+                            parse tl
+                        | None -> parse tl)
+                    | ("-j" | "--jobs") :: v :: tl ->
+                        jobs := Some (validate_jobs ~cmd:"build" v);
+                        parse tl
+                    | ("-j" | "--jobs") :: [] ->
+                        fail_cmd "build" "option `-j`/`--jobs` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"--jobs=" tok -> (
+                        match strip_prefix ~prefix:"--jobs=" tok with
+                        | Some v ->
+                            jobs := Some (validate_jobs ~cmd:"build" v);
+                            parse tl
+                        | None -> parse tl)
                     | "-I" :: v :: tl ->
                         add_include v;
                         parse tl
@@ -698,6 +862,55 @@ let handle_build g rest =
                         | Some v ->
                             add_include v;
                             parse tl
+                        | None -> parse tl)
+                    | "--native" :: tl ->
+                        native := true;
+                        legacy_c := false;
+                        parse tl
+                    | "--legacy-c" :: tl ->
+                        legacy_c := true;
+                        native := false;
+                        parse tl
+                    | "--emit-llvm" :: v :: tl ->
+                        emit_llvm := Some v;
+                        parse tl
+                    | "--emit-llvm" :: [] ->
+                        fail_cmd "build" "option `--emit-llvm` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"--emit-llvm=" tok -> (
+                        match strip_prefix ~prefix:"--emit-llvm=" tok with
+                        | Some v ->
+                            emit_llvm := Some v;
+                            parse tl
+                        | None -> parse tl)
+                    | "--jit" :: tl ->
+                        jit := true;
+                        parse tl
+                    | "--interp" :: tl ->
+                        interp := true;
+                        parse tl
+                    | "--gc" :: v :: tl -> (
+                        match Xcli_hooks.parse_gc v with
+                        | Some g ->
+                            gc := g;
+                            parse tl
+                        | None ->
+                            fail_cmd "build"
+                              (Printf.sprintf
+                                 "invalid --gc value `%s` (expected lxr, zgc, greentea, or datas)"
+                                 v))
+                    | "--gc" :: [] -> fail_cmd "build" "option `--gc` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"--gc=" tok -> (
+                        match strip_prefix ~prefix:"--gc=" tok with
+                        | Some v -> (
+                            match Xcli_hooks.parse_gc v with
+                            | Some g ->
+                                gc := g;
+                                parse tl
+                            | None ->
+                                fail_cmd "build"
+                                  (Printf.sprintf
+                                     "invalid --gc value `%s` (expected lxr, zgc, greentea, or datas)"
+                                     v))
                         | None -> parse tl)
                     | "--emit" :: v :: tl ->
                         emit_kind := parse_emit_kind v;
@@ -744,6 +957,7 @@ let handle_build g rest =
                         parse tl
                     | "--release" :: tl ->
                         opt := "3";
+                        release := true;
                         parse tl
                     | "--target" :: v :: tl -> (
                         match Xcli_env.resolve_target v with
@@ -787,7 +1001,8 @@ let handle_build g rest =
   let fail_pattern msg =
     if !json then begin
       print_json_diagnostics ~ok:false
-        [ Xcli_json.error_diag ~file ~line:0 ~column:0 ~message:msg ];
+        [ Xdiag.error_diag ~phase:"cli" ~file ~line:0 ~column:0 ~message:msg
+            () ];
       exit 2
     end else begin
       Printf.eprintf "x build: %s\n" msg;
@@ -817,6 +1032,16 @@ let handle_build g rest =
   then fail_cmd "build" "-o must be a directory when building multiple files";
   if List.length files > 1 && (!emit_c <> None || !emit_xir <> None) then
     fail_cmd "build" "--emit-c and --emit-xir require a single input file";
+  if List.length files > 1 && !facts <> None then
+    fail_cmd "build" "--facts requires a single input file";
+  let pipeline_name, pipeline_passes = resolve_pipeline ~cmd:"build" !pipeline in
+  let _ = (pipeline_name, pipeline_passes) in
+  Xcli_hooks.select_gc !gc;
+  if !emit_llvm <> None && !jit then
+    fail_cmd "build" "cannot combine --emit-llvm with --jit";
+  if !emit_llvm <> None && !interp then
+    fail_cmd "build" "cannot combine --emit-llvm with --interp";
+  if !jit && !interp then fail_cmd "build" "cannot combine --jit with --interp";
   let emit_only =
     match !emit_kind with Emit_c | Emit_xir -> true | _ -> false
   in
@@ -833,13 +1058,19 @@ let handle_build g rest =
     | Xcli_env.Compile_only -> ".o"
     | Xcli_env.Asm -> ".s"
   in
+  let selected_backend =
+    if !legacy_c then Xcli_hooks.Backend_c
+    else if !native then Xcli_hooks.Backend_native
+    else Xcli_hooks.default_backend_for ~release:!release
+  in
   let compile_one file =
     let src =
       try read_file file
       with Sys_error msg ->
         if !json then begin
           print_json_diagnostics ~ok:false
-            [ Xcli_json.error_diag ~file ~line:0 ~column:0 ~message:msg ];
+            [ Xdiag.error_diag ~phase:"io" ~file ~line:0 ~column:0
+                ~message:msg () ];
           exit 2
         end else begin
           Printf.eprintf "x: %s\n" msg;
@@ -847,16 +1078,192 @@ let handle_build g rest =
         end
     in
     let base = source_base file in
-  let json_diag_dump line column message =
+  let json_diag_dump ?(phase = "lower") line column message =
     print_json_diagnostics ~ok:false
-      [ Xcli_json.error_diag ~file ~line ~column ~message ]
+      [ Xdiag.error_diag ~phase ~file ~line ~column ~message () ]
   in
   try
-    let xir = Driver.lower_source src in
+    let non_c_backend = selected_backend <> Xcli_hooks.Backend_c in
+    let backend_name = Xcli_hooks.backend_name selected_backend in
+    let gc_name = Xcli_hooks.gc_name (Xcli_hooks.gc ()) in
+    let target_name =
+      match !target with Some t -> t | None -> Xcli_env.host_triple ()
+    in
+    (* Zero-C executable cache: keyed by source content, backend, release mode
+       and GC; stores the real Native PE image or LLVM IR text.  The lookup
+       happens before lowering, so a hit skips both lowering and codegen. *)
+    let cache_eligible =
+      non_c_backend && !emit_kind = Emit_exe && !mode = Xcli_env.Link
+      && !emit_llvm = None && !emit_c = None && !emit_xir = None
+      && (not !jit) && (not !interp) && !facts = None
+    in
+    let cache_ctx =
+      if cache_eligible && !cache_on && not !dry_run then begin
+        let root = stage0_cache_root () in
+        let build_id = Xcache.build_id () in
+        let src_digest = Xsha256.sha256_string src in
+        let deps =
+          [ Xcache.dep_content "source" src_digest (String.length src) ]
+        in
+        let request =
+          Printf.sprintf
+            "backend=%s;mode=link;release=%b;gc=%s;target=%s;pipeline=%s;debug=%b"
+            backend_name !release gc_name target_name !pipeline !debug
+        in
+        let query =
+          Printf.sprintf "stage0:build:%s:link:%s" backend_name
+            (Xcli_env.absolute_path file)
+        in
+        Some (root, build_id, query, request, deps)
+      end
+      else None
+    in
+    let cache_hit =
+      match cache_ctx with
+      | Some (root, build_id, query, request, deps) when not !force_rebuild ->
+          (try
+             Xcache.ensure_layout root;
+             match Xcache.lookup ~root ~build_id ~query ~request ~deps with
+             | Some h ->
+                 if g.verbose then
+                   Printf.printf "cache: hit %s\n%!"
+                     (String.sub h.result_key 0 16);
+                 Some h
+             | None ->
+                 if g.verbose then
+                   Printf.printf "cache: miss %s\n%!"
+                     (String.sub (Xcache.query_key query) 0 16);
+                 None
+           with _ -> None)
+      | _ -> None
+    in
+    let out_file_for_link () =
+      let out_path =
+        resolve_output ~create:(not !dry_run) ~cmd:"build" ~out:!out ~base
+          ~ext:output_ext
+      in
+      actual_executable out_path
+    in
+    let clang_link_ir_file ir_file out_file =
+      let cc = find_clang () in
+      let args =
+        ["-x"; "ir"; (if !release then "-O3" else "-O0"); "-Wno-override-module"]
+        @ (if !debug then ["-g"] else [])
+        @ [ir_file; "-o"; out_file]
+      in
+      let cmdline = Xcli_util.command_line cc args in
+      if !json then begin
+        if g.verbose || !xflag || !dry_run then commands := cmdline :: !commands
+      end else if g.verbose then
+        Printf.printf "compile %s: %s\n%!" file cmdline
+      else if !xflag || !dry_run then Printf.printf "%s\n%!" cmdline;
+      let rc = if !dry_run then 0 else run_process cc args in
+      if rc <> 0 then begin
+        if !json then begin
+          json_diag_dump ~phase:"build" 0 0
+            (Printf.sprintf "LLVM compiler exited with status %d" rc);
+          exit rc
+        end else begin
+          Printf.eprintf "x: LLVM compiler exited with status %d\n" rc;
+          exit rc
+        end
+      end
+    in
+    match cache_hit with
+    | Some h when selected_backend = Xcli_hooks.Backend_native -> (
+        let out_file = out_file_for_link () in
+        if not !dry_run then Xcache.copy_hit_to h ~dst:out_file ~mode:0o755;
+        if g.verbose then
+          Printf.printf
+            "native %s -> %s (cache hit, %d bytes, key %s)\n%!" file out_file
+            h.artifact_size (String.sub h.result_key 0 16);
+        raise Exit)
+    | Some h when selected_backend = Xcli_hooks.Backend_llvm -> (
+        let out_file = out_file_for_link () in
+        let ir = read_file h.artifact_path in
+        let ir_file = Filename.temp_file "xllvm" ".ll" in
+        if not !dry_run then write_file ir_file ir;
+        clang_link_ir_file ir_file out_file;
+        (try Sys.remove ir_file with _ -> ());
+        if g.verbose then
+          Printf.printf
+            "llvm %s -> %s (release=%b, %d bytes IR, cache hit key %s)\n%!"
+            file out_file !release (String.length ir)
+            (String.sub h.result_key 0 16);
+        raise Exit)
+    | _ ->
+    let xir =
+      match lower_source_phased src with
+      | Ok xir -> xir
+      | Error (phase, pos, msg) -> raise (Frontend_error (phase, pos, msg))
+    in
+    let xir =
+      run_pipeline_for_cli ~cmd:"build" ~source:file ~pipeline:!pipeline
+        ~facts:!facts ?jobs:!jobs xir
+    in
+    (match !emit_llvm with
+     | Some p -> (
+         match Xcli_hooks.hooks.emit_llvm xir with
+         | Some text ->
+             if not !dry_run then write_file p text;
+             raise Exit
+         | None ->
+             let msg = Xcli_hooks.unavailable_message ~backend:"LLVM" ~stage:"stage0" in
+             if !json then begin
+               json_diag_dump ~phase:"native" 0 0 msg;
+               exit 1
+             end else begin
+               Printf.eprintf "%s: error: %s\n" file msg;
+               exit 1
+             end)
+     | None -> ());
+    if !jit || !interp then begin
+      let backend = if !jit then "JIT" else "interpreter" in
+      let result =
+        if !jit then Xcli_hooks.hooks.jit_run xir []
+        else Xcli_hooks.hooks.interp_run xir []
+      in
+      match result with
+      | Some code -> exit code
+      | None ->
+          let msg = Xcli_hooks.unavailable_message ~backend ~stage:"stage0" in
+          if !json then begin
+            json_diag_dump ~phase:"native" 0 0 msg;
+            exit 1
+          end else begin
+            Printf.eprintf "%s: error: %s\n" file msg;
+            exit 1
+          end
+    end;
     let xir_text = lazy (Xir.dump_program xir) in
     (match !emit_xir with
      | Some p -> if not !dry_run then write_file p (Lazy.force xir_text)
      | None -> ());
+    let build_native_executable () =
+         (match !emit_c with
+          | Some p ->
+              if not !dry_run then write_file p (Codegen.emit_program xir)
+          | None -> ());
+         let out_file = out_file_for_link () in
+         let image, entry_rva = Native_codegen.compile_program xir in
+         if not !dry_run then write_file out_file (Bytes.to_string image);
+         if g.verbose then
+           Printf.printf "native %s -> %s (%d bytes, entry 0x%x)\n%!" file
+             out_file (Bytes.length image) entry_rva;
+         (match cache_ctx with
+          | Some (root, build_id, query, request, deps) when not !dry_run -> (
+              try
+                match
+                  Xcache.store ~root ~build_id ~query ~request ~deps
+                    ~artifact_path:out_file ~artifact_name:"program.exe"
+                with
+                | Some h when g.verbose ->
+                    Printf.printf "cache: store %s\n%!"
+                      (String.sub h.result_key 0 16)
+                | _ -> ()
+              with _ -> ())
+          | _ -> ())
+    in
     (match !emit_kind with
      | Emit_xir ->
          let p = resolve_output ~create:true ~cmd:"build" ~out:!out ~base ~ext:".xir" in
@@ -868,18 +1275,137 @@ let handle_build g rest =
          (match !emit_c with
           | Some p2 when p2 <> p -> write_file p2 c
           | _ -> ())
+     | Emit_exe when selected_backend <> Xcli_hooks.Backend_c -> (
+         match !mode with
+         | Xcli_env.Compile_only ->
+             let out_path =
+               resolve_output ~create:(not !dry_run) ~cmd:"build" ~out:!out
+                 ~base ~ext:output_ext
+             in
+             let elf =
+               match !target with
+               | Some t ->
+                   Xcli_toolchain_util.contains ~sub:"linux" t
+                   || Xcli_toolchain_util.contains ~sub:"elf" t
+                   || Xcli_toolchain_util.contains ~sub:"unix" t
+               | None -> not Sys.win32
+             in
+             if not !dry_run then begin
+               match
+                 Xcli_toolchain_pure.compile_xir_to_object ~elf ~xsrc:src xir
+                   out_path
+               with
+               | Ok () -> ()
+               | Error msg ->
+                   if !json then begin
+                     json_diag_dump ~phase:"native" 0 0 msg;
+                     exit 1
+                   end else begin
+                     Printf.eprintf "%s: error: %s\n" file msg;
+                     exit 1
+                   end
+             end;
+             if g.verbose then
+               Printf.printf "object %s -> %s (%s, zero-C)\n%!" file out_path
+                 (if elf then "elf64" else "coff")
+         | Xcli_env.Asm -> (
+             let out_path =
+               resolve_output ~create:(not !dry_run) ~cmd:"build" ~out:!out
+                 ~base ~ext:output_ext
+             in
+             match Emit_llvm.emit_program_opt xir with
+             | None ->
+                 let msg =
+                   Printf.sprintf "cannot emit assembly for %s: LLVM IR lowering failed"
+                     file
+                 in
+                 if !json then begin
+                   json_diag_dump ~phase:"native" 0 0 msg;
+                   exit 1
+                 end else begin
+                   Printf.eprintf "%s: error: %s\n" file msg;
+                   exit 1
+                 end
+             | Some ir ->
+                 let cc = find_clang () in
+                 let ir_file = Filename.temp_file "xllvm" ".ll" in
+                 if not !dry_run then write_file ir_file ir;
+                 let args =
+                   [ "-x"; "ir"; "-S"; (if !release then "-O3" else "-O0");
+                     "-Wno-override-module" ]
+                   @ (if !debug then [ "-g" ] else [])
+                   @ [ ir_file; "-o"; out_path ]
+                 in
+                 let cmdline = Xcli_util.command_line cc args in
+                 if !json then begin
+                   if g.verbose || !xflag || !dry_run then
+                     commands := cmdline :: !commands
+                 end else if g.verbose then
+                   Printf.printf "compile %s: %s\n%!" file cmdline
+                 else if !xflag || !dry_run then Printf.printf "%s\n%!" cmdline;
+                 let rc = if !dry_run then 0 else run_process cc args in
+                 (try Sys.remove ir_file with _ -> ());
+                 if rc <> 0 then begin
+                   if !json then begin
+                     json_diag_dump ~phase:"build" 0 0
+                       (Printf.sprintf "LLVM compiler exited with status %d" rc);
+                     exit rc
+                   end else begin
+                     Printf.eprintf "x: LLVM compiler exited with status %d\n" rc;
+                     exit rc
+                   end
+                 end;
+                 if g.verbose then
+                   Printf.printf "asm %s -> %s (release=%b, zero-C)\n%!" file
+                     out_path !release)
+         | Xcli_env.Link -> (
+             if selected_backend = Xcli_hooks.Backend_llvm then begin
+               match Emit_llvm.emit_program_opt xir with
+               | Some ir ->
+                   (match !emit_c with
+                    | Some p ->
+                        if not !dry_run then
+                          write_file p (Codegen.emit_program xir)
+                    | None -> ());
+                   let out_file = out_file_for_link () in
+                   let ir_file = Filename.temp_file "xllvm" ".ll" in
+                   if not !dry_run then write_file ir_file ir;
+                   clang_link_ir_file ir_file out_file;
+                   (match cache_ctx with
+                    | Some (root, build_id, query, request, deps) when not !dry_run -> (
+                        try
+                          match
+                            Xcache.store ~root ~build_id ~query ~request ~deps
+                              ~artifact_path:ir_file ~artifact_name:"program.ll"
+                          with
+                          | Some h when g.verbose ->
+                              Printf.printf "cache: store %s\n%!"
+                                (String.sub h.result_key 0 16)
+                          | _ -> ()
+                        with _ -> ())
+                    | _ -> ());
+                   (try Sys.remove ir_file with _ -> ());
+                   if g.verbose then
+                     Printf.printf "llvm %s -> %s (release=%b, %d bytes IR)\n%!"
+                       file out_file !release (String.length ir)
+               | None ->
+                   let msg =
+                     Printf.sprintf
+                       "LLVM backend failed to lower %s to LLVM IR (release=%b)"
+                       file !release
+                   in
+                   if !json then begin
+                     json_diag_dump ~phase:"native" 0 0 msg;
+                     exit 1
+                   end else begin
+                     Printf.eprintf "%s: error: %s\n" file msg;
+                     exit 1
+                   end
+             end
+             else build_native_executable ())
+     )
      | Emit_exe ->
          let c = Codegen.emit_program xir in
-         let c_file, temp_c =
-           match !emit_c with
-           | Some p ->
-               if not !dry_run then write_file p c;
-               (p, false)
-           | None ->
-               let p = Filename.temp_file "xcc" ".c" in
-               if not !dry_run then write_file p c;
-               (p, true)
-         in
          let out_path =
            resolve_output ~create:(not !dry_run) ~cmd:"build" ~out:!out
              ~base ~ext:output_ext
@@ -889,33 +1415,156 @@ let handle_build g rest =
            | Xcli_env.Link -> actual_executable out_path
            | _ -> out_path
          in
-         let prog, args, cmdline =
-           compile_argv ~cc:!cc ~cflags:!cflags ~opt:!opt ~debug:!debug
-             ~target:!target ~mode:!mode
-             ~c_compile_args:passthrough.c_compile_args
-             ~c_link_args:passthrough.c_link_args ~c_file ~out_file
+         let out_mode =
+           match !mode with
+           | Xcli_env.Link -> 0o755
+           | _ -> 0o644
          in
-         if !json then begin
-           if g.verbose || !xflag || !dry_run then
-             commands := cmdline :: !commands
-         end else if g.verbose then
-           Printf.printf "compile %s: %s\n%!" file cmdline
-         else if !xflag || !dry_run then Printf.printf "%s\n%!" cmdline;
-         let rc = if !dry_run then 0 else run_process prog args in
-         if temp_c then (try Sys.remove c_file with _ -> ());
-         if rc <> 0 then begin
-           if !json then begin
-             json_diag_dump 0 0 (Printf.sprintf "C compiler exited with status %d" rc);
-             exit rc
-           end else begin
-             Printf.eprintf "x: C compiler exited with status %d\n" rc;
-             exit rc
-           end
-         end)
+         let mode_name =
+           match !mode with
+           | Xcli_env.Link -> "link"
+           | Xcli_env.Compile_only -> "obj"
+           | Xcli_env.Asm -> "asm"
+         in
+         let cache_ctx =
+           if !cache_on && not !dry_run then
+             let root = stage0_cache_root () in
+             let build_id = Xcache.build_id () in
+             let c_digest = Xsha256.sha256_string c in
+             let deps =
+               [ Xcache.dep_content "generated-c" c_digest (String.length c) ]
+             in
+             let target_name =
+               match !target with Some t -> t | None -> "host"
+             in
+             let request =
+               String.concat ";"
+                 [
+                   "mode=" ^ mode_name;
+                   "cc=" ^ !cc;
+                   "cflags=" ^ !cflags;
+                   "opt=" ^ !opt;
+                   "debug=" ^ string_of_bool !debug;
+                   "target=" ^ target_name;
+                   "c_compile_args=" ^ String.concat "," passthrough.c_compile_args;
+                   "c_link_args=" ^ String.concat "," passthrough.c_link_args;
+                   "c_digest=" ^ c_digest;
+                 ]
+             in
+             let query =
+               Printf.sprintf "stage0:build:c:%s:%s:%s"
+                 (Xcli_env.absolute_path file) mode_name target_name
+             in
+             Some (root, build_id, query, request, deps)
+           else None
+         in
+         let hit =
+           match cache_ctx with
+           | Some (root, build_id, query, request, deps) when not !force_rebuild ->
+               (try
+                  Xcache.ensure_layout root;
+                  match Xcache.lookup ~root ~build_id ~query ~request ~deps with
+                  | Some h ->
+                      if not !dry_run then
+                        Xcache.copy_hit_to h ~dst:out_file ~mode:out_mode;
+                      if g.verbose then
+                        Printf.printf "cache: hit %s\n%!"
+                          (String.sub h.result_key 0 16);
+                      Some h
+                  | None ->
+                      if g.verbose then
+                        Printf.printf "cache: miss %s\n%!"
+                          (String.sub (Xcache.query_key query) 0 16);
+                      None
+                with _ -> None)
+           | _ -> None
+         in
+         (match hit with
+          | Some _ ->
+              (match !emit_c with
+               | Some p -> if not !dry_run then write_file p c
+               | None -> ())
+          | None ->
+              let c_file, temp_c =
+                match !emit_c with
+                | Some p ->
+                    if not !dry_run then write_file p c;
+                    (p, false)
+                | None ->
+                    let p = Filename.temp_file "xcc" ".c" in
+                    if not !dry_run then write_file p c;
+                    (p, true)
+              in
+              let prog, args, cmdline =
+                compile_argv ~cc:!cc ~cflags:!cflags ~opt:!opt ~debug:!debug
+                  ~target:!target ~mode:!mode
+                  ~c_compile_args:passthrough.c_compile_args
+                  ~c_link_args:passthrough.c_link_args ~c_file ~out_file
+              in
+              if !json then begin
+                if g.verbose || !xflag || !dry_run then
+                  commands := cmdline :: !commands
+              end else if g.verbose then
+                Printf.printf "compile %s: %s\n%!" file cmdline
+              else if !xflag || !dry_run then Printf.printf "%s\n%!" cmdline;
+              let rc = if !dry_run then 0 else run_process prog args in
+              if temp_c then (try Sys.remove c_file with _ -> ());
+              if rc <> 0 then begin
+                if !json then begin
+                  json_diag_dump ~phase:"build" 0 0
+                    (Printf.sprintf "C compiler exited with status %d" rc);
+                  exit rc
+                end else begin
+                  Printf.eprintf "x: C compiler exited with status %d\n" rc;
+                  exit rc
+                end
+              end
+              else
+                (match cache_ctx with
+                 | Some (root, build_id, query, request, deps)
+                   when not !dry_run -> (
+                     try
+                       match
+                         Xcache.store ~root ~build_id ~query ~request ~deps
+                           ~artifact_path:out_file
+                           ~artifact_name:(Filename.basename out_file)
+                       with
+                       | Some h when g.verbose ->
+                           Printf.printf "cache: store %s\n%!"
+                             (String.sub h.result_key 0 16)
+                       | _ -> ()
+                     with _ -> ())
+                 | _ -> ()))
+    )
   with
+  | Exit -> ()
+  | Xir_pipeline.Pipeline_error msg ->
+      if !json then begin
+        json_diag_dump ~phase:"pipeline" 0 0 msg;
+        exit 4
+      end else begin
+        Printf.eprintf "%s: pipeline self-check failed: %s\n" file msg;
+        exit 4
+      end
+  | Native_codegen.Native_error msg ->
+      if !json then begin
+        json_diag_dump ~phase:"native" 0 0 msg;
+        exit 1
+      end else begin
+        Printf.eprintf "%s: error: %s\n" file msg;
+        exit 1
+      end
+  | Frontend_error (phase, pos, msg) ->
+      if !json then begin
+        json_diag_dump ~phase pos.Ast.line pos.Ast.col msg;
+        exit 1
+      end else begin
+        report_error file src pos msg;
+        exit 1
+      end
   | Ast.Error (pos, msg) ->
       if !json then begin
-        json_diag_dump pos.Ast.line pos.Ast.col msg;
+        json_diag_dump ~phase:"parse" pos.Ast.line pos.Ast.col msg;
         exit 1
       end else begin
         report_error file src pos msg;
@@ -923,7 +1572,7 @@ let handle_build g rest =
       end
   | Failure msg ->
       if !json then begin
-        json_diag_dump 0 0 msg;
+        json_diag_dump ~phase:"internal" 0 0 msg;
         exit 1
       end else begin
         Printf.eprintf "%s: error: %s\n" file msg;
@@ -931,7 +1580,7 @@ let handle_build g rest =
       end
   | Sys_error msg ->
       if !json then begin
-        json_diag_dump 0 0 msg;
+        json_diag_dump ~phase:"io" 0 0 msg;
         exit 2
       end else begin
         Printf.eprintf "x: %s\n" msg;
@@ -962,6 +1611,17 @@ let handle_run g rest =
   let debug = ref false in
   let xflag = ref false in
   let includes = ref [] in
+  let pipeline = ref "legacy" in
+  let facts = ref None in
+  let jobs = ref None in
+  let cache_on = ref (default_cache_enabled ()) in
+  let force_rebuild = ref false in
+  let jit = ref false in
+  let interp = ref false in
+  let native = ref false in
+  let legacy_c = ref false in
+  let release = ref false in
+  let gc = ref Xcli_hooks.default_gc in
   let add_include v =
     if v = "" then fail_cmd "run" "option `-I` requires a non-empty directory";
     if not (is_existing_dir v) then
@@ -994,6 +1654,46 @@ let handle_run g rest =
                     | "-x" :: tl ->
                         xflag := true;
                         parse tl
+                    | "-a" :: tl ->
+                        force_rebuild := true;
+                        parse tl
+                    | "--cache" :: tl ->
+                        cache_on := true;
+                        parse tl
+                    | "--no-cache" :: tl ->
+                        cache_on := false;
+                        parse tl
+                    | "--pipeline" :: v :: tl ->
+                        pipeline := v;
+                        parse tl
+                    | "--pipeline" :: [] -> fail_cmd "run" "option `--pipeline` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"--pipeline=" tok -> (
+                        match strip_prefix ~prefix:"--pipeline=" tok with
+                        | Some v ->
+                            pipeline := v;
+                            parse tl
+                        | None -> parse tl)
+                    | "--facts" :: v :: tl ->
+                        facts := Some v;
+                        parse tl
+                    | "--facts" :: [] -> fail_cmd "run" "option `--facts` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"--facts=" tok -> (
+                        match strip_prefix ~prefix:"--facts=" tok with
+                        | Some v ->
+                            facts := Some v;
+                            parse tl
+                        | None -> parse tl)
+                    | ("-j" | "--jobs") :: v :: tl ->
+                        jobs := Some (validate_jobs ~cmd:"run" v);
+                        parse tl
+                    | ("-j" | "--jobs") :: [] ->
+                        fail_cmd "run" "option `-j`/`--jobs` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"--jobs=" tok -> (
+                        match strip_prefix ~prefix:"--jobs=" tok with
+                        | Some v ->
+                            jobs := Some (validate_jobs ~cmd:"run" v);
+                            parse tl
+                        | None -> parse tl)
                     | "-I" :: v :: tl ->
                         add_include v;
                         parse tl
@@ -1038,7 +1738,46 @@ let handle_run g rest =
                         parse tl
                     | "--release" :: tl ->
                         opt := "3";
+                        release := true;
                         parse tl
+                    | "--jit" :: tl ->
+                        jit := true;
+                        parse tl
+                    | "--interp" :: tl ->
+                        interp := true;
+                        parse tl
+                    | "--native" :: tl ->
+                        native := true;
+                        legacy_c := false;
+                        parse tl
+                    | "--legacy-c" :: tl ->
+                        legacy_c := true;
+                        native := false;
+                        parse tl
+                    | "--gc" :: v :: tl -> (
+                        match Xcli_hooks.parse_gc v with
+                        | Some g ->
+                            gc := g;
+                            parse tl
+                        | None ->
+                            fail_cmd "run"
+                              (Printf.sprintf
+                                 "invalid --gc value `%s` (expected lxr, zgc, greentea, or datas)"
+                                 v))
+                    | "--gc" :: [] -> fail_cmd "run" "option `--gc` requires a value"
+                    | tok :: tl when has_prefix ~prefix:"--gc=" tok -> (
+                        match strip_prefix ~prefix:"--gc=" tok with
+                        | Some v -> (
+                            match Xcli_hooks.parse_gc v with
+                            | Some g ->
+                                gc := g;
+                                parse tl
+                            | None ->
+                                fail_cmd "run"
+                                  (Printf.sprintf
+                                     "invalid --gc value `%s` (expected lxr, zgc, greentea, or datas)"
+                                     v))
+                        | None -> parse tl)
                     | tok :: _ when is_option tok ->
                         fail_cmd "run" (Printf.sprintf "unknown option `%s`" tok)
                     | tok :: tl -> (
@@ -1052,6 +1791,16 @@ let handle_run g rest =
                             extra := !extra @ (tok :: tl))))))
   in
   parse rest;
+  let _ = resolve_pipeline ~cmd:"run" !pipeline in
+  Xcli_hooks.select_gc !gc;
+  let selected_backend =
+    if !legacy_c then Xcli_hooks.Backend_c
+    else if !native then Xcli_hooks.Backend_native
+    else Xcli_hooks.default_backend_for ~release:!release
+  in
+  if !jit && !interp then fail_cmd "run" "cannot combine --jit with --interp";
+  if !native && (!jit || !interp) then
+    fail_cmd "run" "cannot combine --native with --jit or --interp";
   List.iter Stdlib_loader.add_search_dir !includes;
   let file =
     match !file with Some f -> f | None -> fail_cmd "run" "missing input file"
@@ -1064,24 +1813,163 @@ let handle_run g rest =
       exit 2
   in
   try
-    let c = Driver.compile_to_c src in
-    let c_file = Filename.temp_file "xrun" ".c" in
-    write_file c_file c;
-    let exe = Filename.temp_file "xrun" (if Sys.win32 then ".exe" else "") in
-    let prog, args, cmdline =
-      compile_argv ~mode:Xcli_env.Link ~cc:!cc ~cflags:!cflags ~opt:!opt
-        ~debug:!debug ~target:None
-        ~c_compile_args:passthrough.c_compile_args
-        ~c_link_args:passthrough.c_link_args ~c_file ~out_file:exe
+    let xir =
+      match lower_source_phased src with
+      | Ok xir -> xir
+      | Error (phase, pos, msg) -> raise (Frontend_error (phase, pos, msg))
     in
-    if g.verbose then Printf.printf "compile %s: %s\n%!" file cmdline
-    else if !xflag then Printf.printf "%s\n%!" cmdline;
-    let rc = run_process prog args in
-    (try Sys.remove c_file with _ -> ());
-    if rc <> 0 then begin
-      (try Sys.remove exe with _ -> ());
-      exit rc
+    let xir =
+      run_pipeline_for_cli ~cmd:"run" ~source:file ~pipeline:!pipeline
+        ~facts:!facts ?jobs:!jobs xir
+    in
+    if !jit || !interp then begin
+      let backend = if !jit then "JIT" else "interpreter" in
+      let result =
+        if !jit then Xcli_hooks.hooks.jit_run xir extra_args
+        else Xcli_hooks.hooks.interp_run xir extra_args
+      in
+      match result with
+      | Some code -> exit code
+      | None ->
+          Printf.eprintf "%s: error: %s\n" file
+            (Xcli_hooks.unavailable_message ~backend ~stage:"stage0");
+          exit 1
     end;
+    let run_native () =
+      (* Native x86-64 backend: write the in-process PE image to a temporary
+         executable and run it. *)
+      let image, _entry_rva = Native_codegen.compile_program xir in
+      let exe = Filename.temp_file "xrun_native" (if Sys.win32 then ".exe" else "") in
+      write_file exe (Bytes.to_string image);
+      (try Unix.chmod exe 0o755 with _ -> ());
+      let argv = Array.of_list (exe :: extra_args) in
+      let pid = Unix.create_process exe argv Unix.stdin Unix.stdout Unix.stderr in
+      let _, status = Unix.waitpid [] pid in
+      (try Sys.remove exe with _ -> ());
+      match status with
+      | Unix.WEXITED c -> exit c
+      | Unix.WSIGNALED s -> exit (128 + s)
+      | Unix.WSTOPPED s -> exit (128 + s)
+    in
+    if selected_backend <> Xcli_hooks.Backend_c then begin
+      let llvm_ir =
+        if selected_backend = Xcli_hooks.Backend_llvm then
+          Emit_llvm.emit_program_opt xir
+        else None
+      in
+      match llvm_ir with
+      | Some ir ->
+          let exe =
+            Filename.temp_file "xrun_llvm" (if Sys.win32 then ".exe" else "")
+          in
+          let ir_file = Filename.temp_file "xrun_llvm" ".ll" in
+          write_file ir_file ir;
+          let cc = find_clang () in
+          let args =
+            ["-x"; "ir"; (if !release then "-O3" else "-O0"); "-Wno-override-module"]
+            @ (if !debug then ["-g"] else [])
+            @ [ir_file; "-o"; exe]
+          in
+          let cmdline = Xcli_util.command_line cc args in
+          if g.verbose then Printf.printf "compile %s: %s\n%!" file cmdline
+          else if !xflag then Printf.printf "%s\n%!" cmdline;
+          let rc = run_process cc args in
+          (try Sys.remove ir_file with _ -> ());
+          if rc <> 0 then begin
+            (try Sys.remove exe with _ -> ());
+            Printf.eprintf "x: LLVM compiler exited with status %d\n" rc;
+            exit rc
+          end;
+          let argv = Array.of_list (exe :: extra_args) in
+          let pid = Unix.create_process exe argv Unix.stdin Unix.stdout Unix.stderr in
+          let _, status = Unix.waitpid [] pid in
+          (try Sys.remove exe with _ -> ());
+          (match status with
+           | Unix.WEXITED c -> exit c
+           | Unix.WSIGNALED s -> exit (128 + s)
+           | Unix.WSTOPPED s -> exit (128 + s))
+      | None -> run_native ()
+    end;
+    let c = Codegen.emit_program xir in
+    let exe = Filename.temp_file "xrun" (if Sys.win32 then ".exe" else "") in
+    let cache_ctx =
+      if !cache_on then
+        let root = stage0_cache_root () in
+        let build_id = Xcache.build_id () in
+        let c_digest = Xsha256.sha256_string c in
+        let deps = [ Xcache.dep_content "generated-c" c_digest (String.length c) ] in
+        let request =
+          String.concat ";"
+            [
+              "mode=link";
+              "cc=" ^ !cc;
+              "cflags=" ^ !cflags;
+              "opt=" ^ !opt;
+              "debug=" ^ string_of_bool !debug;
+              "target=host";
+              "c_compile_args=" ^ String.concat "," passthrough.c_compile_args;
+              "c_link_args=" ^ String.concat "," passthrough.c_link_args;
+              "c_digest=" ^ c_digest;
+            ]
+        in
+        let query = "stage0:run:c:" ^ Xcli_env.absolute_path file in
+        Some (root, build_id, query, request, deps)
+      else None
+    in
+    let hit =
+      match cache_ctx with
+      | Some (root, build_id, query, request, deps) when not !force_rebuild ->
+          (try
+             Xcache.ensure_layout root;
+             match Xcache.lookup ~root ~build_id ~query ~request ~deps with
+             | Some h ->
+                 Xcache.copy_hit_to h ~dst:exe ~mode:0o755;
+                 if g.verbose then
+                   Printf.eprintf "cache: hit %s\n%!"
+                     (String.sub h.result_key 0 16);
+                 Some h
+             | None ->
+                 if g.verbose then
+                   Printf.eprintf "cache: miss %s\n%!"
+                     (String.sub (Xcache.query_key query) 0 16);
+                 None
+           with _ -> None)
+      | _ -> None
+    in
+    (match hit with
+     | Some _ -> ()
+     | None ->
+         let c_file = Filename.temp_file "xrun" ".c" in
+         write_file c_file c;
+         let prog, args, cmdline =
+           compile_argv ~mode:Xcli_env.Link ~cc:!cc ~cflags:!cflags ~opt:!opt
+             ~debug:!debug ~target:None
+             ~c_compile_args:passthrough.c_compile_args
+             ~c_link_args:passthrough.c_link_args ~c_file ~out_file:exe
+         in
+         if g.verbose then begin
+           if !cache_on then Printf.eprintf "compile %s: %s\n%!" file cmdline
+           else Printf.printf "compile %s: %s\n%!" file cmdline
+         end else if !xflag then Printf.printf "%s\n%!" cmdline;
+         let rc = run_process prog args in
+         (try Sys.remove c_file with _ -> ());
+         if rc <> 0 then begin
+           (try Sys.remove exe with _ -> ());
+           exit rc
+         end;
+         (match cache_ctx with
+          | Some (root, build_id, query, request, deps) -> (
+              try
+                match
+                  Xcache.store ~root ~build_id ~query ~request ~deps
+                    ~artifact_path:exe ~artifact_name:"program.exe"
+                with
+                | Some h when g.verbose ->
+                    Printf.eprintf "cache: store %s\n%!"
+                      (String.sub h.result_key 0 16)
+                | _ -> ()
+              with _ -> ())
+          | _ -> ()));
     let prog_args = exe :: extra_args in
     let argv = Array.of_list prog_args in
     let pid = Unix.create_process exe argv Unix.stdin Unix.stdout Unix.stderr in
@@ -1092,6 +1980,16 @@ let handle_run g rest =
     | Unix.WSIGNALED s -> exit (128 + s)
     | Unix.WSTOPPED s -> exit (128 + s)
   with
+  | Xir_pipeline.Pipeline_error msg ->
+      Printf.eprintf "%s: pipeline self-check failed: %s\n" file msg;
+      exit 4
+  | Native_codegen.Native_error msg ->
+      Printf.eprintf "%s: error: %s\n" file msg;
+      exit 1
+  | Frontend_error (phase, pos, msg) ->
+      let _ = phase in
+      report_error file src pos msg;
+      exit 1
   | Ast.Error (pos, msg) ->
       report_error file src pos msg;
       exit 1
@@ -1103,6 +2001,9 @@ let handle_run g rest =
 
 let handle_xir g rest =
   let file = ref None in
+  let pipeline = ref "legacy" in
+  let facts = ref None in
+  let jobs = ref None in
   let rec parse args =
     match consume_global g ~cmd:"xir" args with
     | Some rest -> parse rest
@@ -1112,6 +2013,37 @@ let handle_xir g rest =
         | ("--help" | "-h") :: _ ->
             print_string (help_for "xir");
             exit 0
+        | "--pipeline" :: v :: tl ->
+            pipeline := v;
+            parse tl
+        | "--pipeline" :: [] -> fail_cmd "xir" "option `--pipeline` requires a value"
+        | tok :: tl when has_prefix ~prefix:"--pipeline=" tok -> (
+            match strip_prefix ~prefix:"--pipeline=" tok with
+            | Some v ->
+                pipeline := v;
+                parse tl
+            | None -> parse tl)
+        | "--facts" :: v :: tl ->
+            facts := Some v;
+            parse tl
+        | "--facts" :: [] -> fail_cmd "xir" "option `--facts` requires a value"
+        | tok :: tl when has_prefix ~prefix:"--facts=" tok -> (
+            match strip_prefix ~prefix:"--facts=" tok with
+            | Some v ->
+                facts := Some v;
+                parse tl
+            | None -> parse tl)
+        | ("-j" | "--jobs") :: v :: tl ->
+            jobs := Some (validate_jobs ~cmd:"xir" v);
+            parse tl
+        | ("-j" | "--jobs") :: [] ->
+            fail_cmd "xir" "option `-j`/`--jobs` requires a value"
+        | tok :: tl when has_prefix ~prefix:"--jobs=" tok -> (
+            match strip_prefix ~prefix:"--jobs=" tok with
+            | Some v ->
+                jobs := Some (validate_jobs ~cmd:"xir" v);
+                parse tl
+            | None -> parse tl)
         | tok :: _ when is_option tok ->
             fail_cmd "xir" (Printf.sprintf "unknown option `%s`" tok)
         | tok :: tl -> (
@@ -1122,6 +2054,7 @@ let handle_xir g rest =
             | Some _ -> fail_cmd "xir" (Printf.sprintf "unexpected argument `%s`" tok)))
   in
   parse rest;
+  let _ = resolve_pipeline ~cmd:"xir" !pipeline in
   let file =
     match !file with Some f -> f | None -> fail_cmd "xir" "missing input file"
   in
@@ -1132,10 +2065,25 @@ let handle_xir g rest =
       exit 2
   in
   try
-    let xir = Driver.lower_source src in
+    let xir =
+      match lower_source_phased src with
+      | Ok xir -> xir
+      | Error (phase, pos, msg) -> raise (Frontend_error (phase, pos, msg))
+    in
+    let xir =
+      run_pipeline_for_cli ~cmd:"xir" ~source:file ~pipeline:!pipeline
+        ~facts:!facts ?jobs:!jobs xir
+    in
     (match Sys.os_type with "Win32" -> set_binary_mode_out stdout true | _ -> ());
     print_string (Xir.dump_program xir)
   with
+  | Xir_pipeline.Pipeline_error msg ->
+      Printf.eprintf "%s: pipeline self-check failed: %s\n" file msg;
+      exit 4
+  | Frontend_error (phase, pos, msg) ->
+      let _ = phase in
+      report_error file src pos msg;
+      exit 1
   | Ast.Error (pos, msg) ->
       report_error file src pos msg;
       exit 1
@@ -1298,6 +2246,7 @@ let () =
   | "profile" :: rest ->
       let rest = filter_globals g ~cmd:"profile" rest in
       exit (Xcli_profile.main ~verbose:g.verbose rest)
+  | "diff-opt" :: rest -> exit (Xcli_diffopt.main rest)
   | "xir" :: rest -> handle_xir g rest
   | "env" :: rest -> handle_env g rest
   | "check" :: rest -> handle_check g rest
@@ -1331,6 +2280,42 @@ let () =
   | "work" :: rest ->
       let rest = filter_globals g ~cmd:"work" rest in
       exit (Xcli_work.main rest)
+  | "cc" :: rest ->
+      let rest = filter_globals g ~cmd:"cc" rest in
+      exit (Xcli_toolchain_c.cc_main rest)
+  | "ar" :: rest ->
+      let rest = filter_globals g ~cmd:"ar" rest in
+      exit (Xcli_toolchain_c.ar_main rest)
+  | "nm" :: rest ->
+      let rest = filter_globals g ~cmd:"nm" rest in
+      exit (Xcli_toolchain_c.nm_main rest)
+  | "objdump" :: rest ->
+      let rest = filter_globals g ~cmd:"objdump" rest in
+      exit (Xcli_toolchain_c.objdump_main rest)
+  | "strip" :: rest ->
+      let rest = filter_globals g ~cmd:"strip" rest in
+      exit (Xcli_toolchain_c.strip_main rest)
+  | "go" :: rest ->
+      let rest = filter_globals g ~cmd:"go" rest in
+      exit (Xcli_toolchain_go.go_main rest)
+  | "zig" :: rest ->
+      let rest = filter_globals g ~cmd:"zig" rest in
+      exit (Xcli_toolchain_zig.zig_main rest)
+  | "cargo" :: rest ->
+      let rest = filter_globals g ~cmd:"cargo" rest in
+      exit (Xcli_toolchain_rust.cargo_main rest)
+  | "rustc" :: rest ->
+      let rest = filter_globals g ~cmd:"rustc" rest in
+      exit (Xcli_toolchain_rust.rustc_main rest)
+  | "rustfmt" :: rest ->
+      let rest = filter_globals g ~cmd:"rustfmt" rest in
+      exit (Xcli_toolchain_rust.rustfmt_main rest)
+  | "clippy" :: rest ->
+      let rest = filter_globals g ~cmd:"clippy" rest in
+      exit (Xcli_toolchain_rust.clippy_main rest)
+  | "rustdoc" :: rest ->
+      let rest = filter_globals g ~cmd:"rustdoc" rest in
+      exit (Xcli_toolchain_rust.rustdoc_main rest)
   | cmd :: _ when is_option cmd ->
       Printf.eprintf "x: unknown option `%s`\n%s\n" cmd Xcli_help.usage;
       exit 2

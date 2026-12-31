@@ -40,7 +40,7 @@ function ioext_unwrap_boolean(result: Result<boolean, Error>) -> boolean {
     let mutable out = false
     when result is {
         Result.ok(value: value) => { out = value }
-        Result.error(problem: e) => { _runtime_fail("ioext: atomic operation failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("ioext: atomic operation failed: " + e.message) }
     }
     return out
 }
@@ -49,7 +49,7 @@ function ioext_unwrap_integer(result: Result<integer, Error>) -> integer {
     let mutable out = 0
     when result is {
         Result.ok(value: value) => { out = value }
-        Result.error(problem: e) => { _runtime_fail("ioext: atomic operation failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("ioext: atomic operation failed: " + e.message) }
     }
     return out
 }
@@ -191,7 +191,7 @@ function ioext_event_set(event: IoEvent) {
     let result = sync.atomic_boolean_store(event.flag, true)
     when result is {
         Result.ok(value: ignored) => { }
-        Result.error(problem: e) => { _runtime_fail("ioext: event set failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("ioext: event set failed: " + e.message) }
     }
 }
 
@@ -199,7 +199,7 @@ function ioext_event_reset(event: IoEvent) {
     let result = sync.atomic_boolean_store(event.flag, false)
     when result is {
         Result.ok(value: ignored) => { }
-        Result.error(problem: e) => { _runtime_fail("ioext: event reset failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("ioext: event reset failed: " + e.message) }
     }
 }
 
@@ -245,7 +245,7 @@ function ioext_semaphore_post(semaphore: IoSemaphore) {
     let result = sync.atomic_integer_add(semaphore.permits, 1)
     when result is {
         Result.ok(value: ignored) => { }
-        Result.error(problem: e) => { _runtime_fail("ioext: semaphore post failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("ioext: semaphore post failed: " + e.message) }
     }
 }
 
@@ -267,7 +267,7 @@ function ioext_semaphore_try_wait(semaphore: IoSemaphore) -> boolean {
                     }
                 }
                 Result.error(problem: e) => {
-                    _runtime_fail("ioext: semaphore wait failed: " + e.message)
+                    errors.panic("ioext: semaphore wait failed: " + e.message)
                 }
             }
         }

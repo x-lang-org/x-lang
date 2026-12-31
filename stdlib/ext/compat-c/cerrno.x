@@ -10,6 +10,7 @@
 module cerrno
 
 import errors
+import thread
 
 constant CERRNO_EOK = 0
 constant CERRNO_EPERM = 1
@@ -42,13 +43,10 @@ record ErrnoEntry {
 constant CERRNO_CELLS: [ErrnoEntry] = []
 
 // errno: current value of the calling thread's error cell.  Until the cell is
-// explicitly set, the value mirrors the host runtime's last OS error
-// (_runtime_posix_errno: errno on POSIX, GetLastError on Windows) so C-style
-// code observing a failed runtime call sees a real error code instead of a
-// fabricated zero.  Explicit cerrono_set_errno/clear_errno values take
-// precedence for that thread.
+// explicitly set, the value is 0 (C's initial errno value); explicit
+// cerrno_set_errno/clear_errno values take precedence for that thread.
 function cerrno_errno() -> integer {
-    let tid = _runtime_thread_current_id()
+    let tid = thread.current_id()
     let mutable i = 0
     while i < CERRNO_CELLS.length() {
         if CERRNO_CELLS[i].thread_id == tid then {
@@ -60,7 +58,7 @@ function cerrno_errno() -> integer {
 }
 
 function cerrno_set_errno(value: integer) {
-    let tid = _runtime_thread_current_id()
+    let tid = thread.current_id()
     let mutable i = 0
     while i < CERRNO_CELLS.length() {
         if CERRNO_CELLS[i].thread_id == tid then {

@@ -152,6 +152,7 @@ function pem_decode(text: string) -> Option<PemBlock> {
     // collect base64 body until END marker
     let mutable encoded = new_string_builder()
     let mutable done = false
+    let mutable invalid = false
     cursor = body_start
     while cursor < length and not done {
         let mutable line_stop = cursor
@@ -164,20 +165,31 @@ function pem_decode(text: string) -> Option<PemBlock> {
         }
         let line = text[from cursor until trimmed_end]
         if line.length() >= end_marker.length() and line[from 0 until end_marker.length()] == end_marker then {
+            // Only trailing spaces/tabs are allowed after the end marker.
+            let mutable rest_index = end_marker.length()
+            while rest_index < line.length() and not invalid {
+                let ch = line[rest_index]
+                if ch != ' ' and ch != '\t' then { invalid = true }
+                rest_index += 1
+            }
             done = true
         } else {
             let mutable k = 0
-            while k < line.length() {
+            while k < line.length() and not invalid {
                 let ch = line[k]
-                if (ch >= 'A' and ch <= 'Z') or (ch >= 'a' and ch <= 'z') or (ch >= '0' and ch <= '9') or ch == '+' or ch == '/' or ch == '=' then {
+                if ch == ' ' or ch == '\t' then {
+                    // Go's pem.Decode removes spaces and tabs from base64 data.
+                } else if (ch >= 'A' and ch <= 'Z') or (ch >= 'a' and ch <= 'z') or (ch >= '0' and ch <= '9') or ch == '+' or ch == '/' or ch == '=' then {
                     encoded.append_char(ch)
+                } else {
+                    invalid = true
                 }
                 k += 1
             }
         }
         cursor = line_stop + 1
     }
-    if not done then {
+    if invalid or not done then {
         return Option.none
     }
     when base64.decode(encoded.to_string()) is {

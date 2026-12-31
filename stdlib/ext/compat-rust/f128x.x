@@ -145,18 +145,18 @@ function f128x_one() -> F128 { return F128(hi: 1.0, lo: 0.0) }
 function f128x_infinity() -> F128 { return F128(hi: math.INFINITY, lo: 0.0) }
 function f128x_neg_infinity() -> F128 { return F128(hi: math.NEG_INFINITY, lo: 0.0) }
 function f128x_nan() -> F128 { return F128(hi: math.NAN, lo: 0.0) }
-function f128x_epsilon() -> F128 { return F128(hi: 4.930380657631324e-32, lo: 0.0) }
+function f128x_epsilon() -> F128 { return F128(hi: 1.9259299443872359e-34, lo: 0.0) }
 function f128x_max_value() -> F128 { return F128(hi: 1.7976931348623157e308, lo: 0.0) }
 function f128x_min_value() -> F128 { return F128(hi: 0.0 - 1.7976931348623157e308, lo: 0.0) }
 function f128x_min_positive() -> F128 { return F128(hi: 2.2250738585072014e-308, lo: 0.0) }
 function f128x_value_bits() -> integer { return 128 }
-function f128x_value_digits() -> integer { return 33 }
+function f128x_value_digits() -> integer { return 34 }
 function f128x_value_mantissa_digits() -> integer { return 113 }
 function f128x_value_radix() -> integer { return 2 }
-function f128x_value_max_exp() -> integer { return 1024 }
-function f128x_value_min_exp() -> integer { return -1021 }
-function f128x_value_max_10_exp() -> integer { return 308 }
-function f128x_value_min_10_exp() -> integer { return -307 }
+function f128x_value_max_exp() -> integer { return 16383 }
+function f128x_value_min_exp() -> integer { return -16382 }
+function f128x_value_max_10_exp() -> integer { return 4932 }
+function f128x_value_min_10_exp() -> integer { return -4931 }
 
 function f128x_copysign(a: F128, b: F128) -> F128 {
     let sign_a = math.to_bits(a.hi) < 0

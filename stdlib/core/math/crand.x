@@ -9,6 +9,7 @@ module crand
 import bigint
 import bytes
 import errors
+import crypto
 
 record CrandReader {
     marker: integer,
@@ -23,11 +24,7 @@ function crand_reader_read(reader: CrandReader, count: integer) -> Result<Bytes,
 }
 
 function crand_bytes(count: integer) -> Result<Bytes, Error> {
-    let (status, payload) = _runtime_crypto_random_bytes(count)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: payload)
+    return crypto.random_bytes(count)
 }
 
 function crand_int(max: BigInt) -> Result<BigInt, Error> {
@@ -52,7 +49,7 @@ function crand_int(max: BigInt) -> Result<BigInt, Error> {
                 if excess > 0 then {
                     let mask = (1 << (8 - excess)) - 1
                     adjusted = bytes.copy(raw)
-                    _runtime_bytes_set(adjusted, 0, (_runtime_bytes_get(raw, 0) & 255) & mask)
+                    bytes.set(adjusted, 0, (bytes.at(raw, 0) & 255) & mask)
                 }
                 let value = bigint_set_bytes(adjusted)
                 if bigint_compare(value, max) < 0 then {
@@ -133,7 +130,7 @@ function crand_prime(bits: integer) -> Result<BigInt, Error> {
             Result.error(problem: e) => { return Result.error(problem: e) }
             Result.ok(value: raw) => {
                 let candidate_bytes = bytes.copy(raw)
-                let mutable first = _runtime_bytes_get(candidate_bytes, 0) & 255
+                let mutable first = bytes.at(candidate_bytes, 0) & 255
                 if excess > 0 then {
                     first = first & ((1 << (8 - excess)) - 1)
                 }
@@ -146,20 +143,20 @@ function crand_prime(bits: integer) -> Result<BigInt, Error> {
                     // the high bit of the next byte (bits like 9, 17, ...).
                     first = first | 1
                     if byte_count >= 2 then {
-                        let mutable second = _runtime_bytes_get(candidate_bytes, 1) & 255
+                        let mutable second = bytes.at(candidate_bytes, 1) & 255
                         second = second | (1 << 7)
-                        _runtime_bytes_set(candidate_bytes, 1, second)
+                        bytes.set(candidate_bytes, 1, second)
                     }
                 }
                 // The integer is big-endian: make the least significant byte odd.
                 let last_index = byte_count - 1
-                let mutable last = _runtime_bytes_get(candidate_bytes, last_index) & 255
+                let mutable last = bytes.at(candidate_bytes, last_index) & 255
                 last = last | 1
-                _runtime_bytes_set(candidate_bytes, last_index, last)
+                bytes.set(candidate_bytes, last_index, last)
                 if byte_count == 1 then {
                     first = first | 1
                 }
-                _runtime_bytes_set(candidate_bytes, 0, first)
+                bytes.set(candidate_bytes, 0, first)
                 let candidate = bigint_set_bytes(candidate_bytes)
                 if crand_is_probable_prime(candidate, 20) then {
                     found = candidate
@@ -178,12 +175,12 @@ function crand_text() -> string {
         Result.ok(value: raw) => {
             let mutable i = 0
             while i < 26 {
-                let idx = (_runtime_bytes_get(raw, i) & 255) % 32
+                let idx = (bytes.at(raw, i) & 255) % 32
                 out.append_char(alphabet[idx])
                 i += 1
             }
         }
-        Result.error(problem: e) => { _runtime_fail("crypto/rand: Text failed") }
+        Result.error(problem: e) => { errors.panic("crypto/rand: Text failed") }
     }
     return out.to_string()
 }

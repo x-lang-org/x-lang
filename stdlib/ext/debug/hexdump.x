@@ -104,7 +104,7 @@ function hexdump_dump(data: Bytes) -> string {
         let mutable i = 0
         while i < 16 {
             if i < count then {
-                let b = _runtime_bytes_get(data, offset + i) & 255
+                let b = bytes.at(data, offset + i) & 255
                 out.append_char(hex_digit_char(b >> 4))
                 out.append_char(hex_digit_char(b & 15))
             } else {
@@ -116,7 +116,7 @@ function hexdump_dump(data: Bytes) -> string {
         out.append_string(" ")
         i = 0
         while i < count {
-            let b = _runtime_bytes_get(data, offset + i) & 255
+            let b = bytes.at(data, offset + i) & 255
             if b >= 32 and b < 127 then {
                 out.append_char(b as character)
             } else {

@@ -5,6 +5,8 @@
 
 module bits
 
+import errors
+
 // Pure X implementations of the 64-bit bit operations (two's-complement bit
 // pattern semantics).  No runtime bit primitives are used, so `bits` and
 // everything above it stay within plain X integer arithmetic.
@@ -673,8 +675,8 @@ function bits_bit_width_u64(value: integer) -> integer {
 // C/Rust integer division convention (the quotient is rounded toward zero and
 // then adjusted toward +infinity when the division is not exact).
 function bits_div_ceil(a: integer, b: integer) -> integer {
-    if b == 0 then { _runtime_fail("bits.div_ceil: divisor must not be zero") }
-    if a == -9223372036854775807 - 1 and b == -1 then { _runtime_fail("bits.div_ceil: result overflows integer") }
+    if b == 0 then { errors.panic("bits.div_ceil: divisor must not be zero") }
+    if a == -9223372036854775807 - 1 and b == -1 then { errors.panic("bits.div_ceil: result overflows integer") }
     let q = a / b
     let r = a % b
     if r != 0 and ((r < 0) == (b < 0)) then {
@@ -687,11 +689,11 @@ function bits_div_ceil(a: integer, b: integer) -> integer {
 // value already divisible by factor returns value itself; negative values
 // round upward toward positive infinity (for example -7 with factor 3 is -6).
 function bits_next_multiple_of(value: integer, factor: integer) -> integer {
-    if factor == 0 then { _runtime_fail("bits.next_multiple_of: factor must not be zero") }
+    if factor == 0 then { errors.panic("bits.next_multiple_of: factor must not be zero") }
     let mutable magnitude = factor
     if magnitude < 0 then {
         if magnitude == -9223372036854775807 - 1 then {
-            _runtime_fail("bits.next_multiple_of: result overflows integer")
+            errors.panic("bits.next_multiple_of: result overflows integer")
         }
         magnitude = -magnitude
     }

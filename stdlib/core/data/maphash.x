@@ -1,10 +1,14 @@
-// Seeded hash helpers in the spirit of Go hash/maphash: deterministic mixing
-// of byte slices, strings and integer values with a per-hasher seed.
+// Seeded streaming hash helpers in the spirit of Go hash/maphash: an
+// OS-random seed (or explicit seed) initializes an FNV-1a 64-bit stream so
+// write chunking and order do not change the result for the same byte sequence.
 
 module maphash
 
 import bytes
 import hash
+import math
+import errors
+import crypto
 
 record MapHashSeed {
     seed: integer,
@@ -17,15 +21,39 @@ record MapHash {
 }
 
 function maphash_make_seed() -> MapHashSeed {
-    return MapHashSeed(seed: 0x5bd1e995)
+    let mutable payload = bytes.new()
+    when crypto.random_bytes(8) is {
+        Result.ok(value: data) => { payload = data }
+        Result.error(problem: e) => { errors.panic("maphash.make_seed: operating system random source failed") }
+    }
+    let mutable value = 0
+    let mutable index = 0
+    while index < 8 {
+        value = (value << 8) | (bytes.at(payload, index) & 255)
+        index += 1
+    }
+    return MapHashSeed(seed: value)
 }
 
 function maphash_make_seed_with(seed: integer) -> MapHashSeed {
     return MapHashSeed(seed: seed)
 }
 
+// One FNV-1a 64-bit step: streaming writes process bytes in order, so the
+// result depends on the byte sequence rather than on write chunk boundaries.
+function maphash_mix_byte(state: integer, byte: integer) -> integer {
+    return math.wrapping_mul(state ^ (byte & 255), 1099511628211)
+}
+
 function maphash_bytes(seed: MapHashSeed, data: Bytes) -> integer {
-    return seed.seed ^ hash.fnv1a_64(data)
+    let mutable state = seed.seed
+    let count = bytes.length(data)
+    let mutable index = 0
+    while index < count {
+        state = maphash_mix_byte(state, bytes.at(data, index))
+        index += 1
+    }
+    return state
 }
 
 function maphash_string(seed: MapHashSeed, text: string) -> integer {
@@ -33,7 +61,7 @@ function maphash_string(seed: MapHashSeed, text: string) -> integer {
 }
 
 function maphash_comparable(seed: MapHashSeed, value: integer) -> integer {
-    return seed.seed ^ (value * 1099511628211)
+    return seed.seed ^ math.wrapping_mul(value, 1099511628211)
 }
 
 function maphash_new(seed: MapHashSeed) -> MapHash {
@@ -41,8 +69,13 @@ function maphash_new(seed: MapHashSeed) -> MapHash {
 }
 
 function maphash_write(mutable h: MapHash, data: Bytes) -> integer {
-    h.state = (h.state ^ hash.fnv1a_64(data)) & 0x7fffffffffffffff
-    h.count += bytes.length(data)
+    let count = bytes.length(data)
+    let mutable index = 0
+    while index < count {
+        h.state = maphash_mix_byte(h.state, bytes.at(data, index))
+        index += 1
+    }
+    h.count += count
     return h.count
 }
 
@@ -51,9 +84,9 @@ function maphash_write_string(mutable h: MapHash, text: string) -> integer {
 }
 
 function maphash_write_byte(mutable h: MapHash, value: integer) -> integer {
-    let one = bytes.new()
-    bytes.append(one, value & 255)
-    return maphash_write(h, one)
+    h.state = maphash_mix_byte(h.state, value)
+    h.count += 1
+    return h.count
 }
 
 function maphash_sum64(h: MapHash) -> integer {
@@ -113,7 +146,7 @@ function maphash_hasher_new(seed: MapHashSeed) -> MapHashHasher {
 }
 
 function maphash_hasher_hash(mutable h: MapHashHasher, value: integer) -> integer {
-    h.state = h.state ^ (value * 1099511628211)
+    h.state = h.state ^ math.wrapping_mul(value, 1099511628211)
     return h.state
 }
 

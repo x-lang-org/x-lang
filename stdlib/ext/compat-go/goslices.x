@@ -20,6 +20,7 @@ module goslices
 import goiter
 import gosort
 import lists
+import errors
 
 function goslices_all<T>(items: [T]) -> GoIterSeq2<integer, T> {
     let mutable pairs: [(integer, T)] = []
@@ -61,7 +62,7 @@ function goslices_append_seq<T>(mutable dst: [T], seq: GoIterSeq<T>) -> [T] {
 
 function goslices_chunk<T>(items: [T], size: integer) -> GoIterSeq<[T]> {
     if size < 1 then {
-        _runtime_fail("goslices.chunk: size cannot be less than 1")
+        errors.panic("goslices.chunk: size cannot be less than 1")
     }
     let mutable chunks: [[T]] = []
     let mutable start = 0
@@ -211,7 +212,7 @@ function goslices_contains_func<T>(items: [T], predicate: function(T) -> boolean
 function goslices_delete<T>(mutable items: [T], start: integer, end: integer) -> [T] {
     let count = items.length()
     if start < 0 or end < start or end > count then {
-        _runtime_fail("goslices.delete: invalid slice bounds")
+        errors.panic("goslices.delete: invalid slice bounds")
     }
     let mutable read = end
     let mutable write = start
@@ -270,7 +271,7 @@ function goslices_equal_func<T>(a: [T], b: [T], equal: function(T, T) -> boolean
 
 function goslices_grow<T>(items: [T], count: integer) -> [T] {
     if count < 0 then {
-        _runtime_fail("goslices.grow: cannot be negative")
+        errors.panic("goslices.grow: cannot be negative")
     }
     // Capacity is an implementation detail of dynamic X lists.
     return items
@@ -301,7 +302,7 @@ function goslices_index_func<T>(items: [T], predicate: function(T) -> boolean) -
 function goslices_insert<T>(mutable items: [T], index: integer, values: [T]) -> [T] {
     let count = items.length()
     if index < 0 or index > count then {
-        _runtime_fail("goslices.insert: index out of range")
+        errors.panic("goslices.insert: index out of range")
     }
     let additions = lists.copy(values)
     let mutable out: [T] = []
@@ -353,7 +354,7 @@ function goslices_is_sorted_func<T>(items: [T], compare: function(T, T) -> integ
 
 function goslices_max<T>(items: [T]) -> T {
     if items.length() < 1 then {
-        _runtime_fail("goslices.max: empty list")
+        errors.panic("goslices.max: empty list")
     }
     let mutable best = items[0]
     let mutable i = 1
@@ -369,7 +370,7 @@ function goslices_max<T>(items: [T]) -> T {
 
 function goslices_max_func<T>(items: [T], compare: function(T, T) -> integer) -> T {
     if items.length() < 1 then {
-        _runtime_fail("goslices.max_func: empty list")
+        errors.panic("goslices.max_func: empty list")
     }
     let mutable best = items[0]
     let mutable i = 1
@@ -384,7 +385,7 @@ function goslices_max_func<T>(items: [T], compare: function(T, T) -> integer) ->
 
 function goslices_min<T>(items: [T]) -> T {
     if items.length() < 1 then {
-        _runtime_fail("goslices.min: empty list")
+        errors.panic("goslices.min: empty list")
     }
     let mutable best = items[0]
     let mutable i = 1
@@ -399,7 +400,7 @@ function goslices_min<T>(items: [T]) -> T {
 
 function goslices_min_func<T>(items: [T], compare: function(T, T) -> integer) -> T {
     if items.length() < 1 then {
-        _runtime_fail("goslices.min_func: empty list")
+        errors.panic("goslices.min_func: empty list")
     }
     let mutable best = items[0]
     let mutable i = 1
@@ -414,7 +415,7 @@ function goslices_min_func<T>(items: [T], compare: function(T, T) -> integer) ->
 
 function goslices_repeat<T>(items: [T], count: integer) -> [T] {
     if count < 0 then {
-        _runtime_fail("goslices.repeat: count cannot be negative")
+        errors.panic("goslices.repeat: count cannot be negative")
     }
     let mutable out: [T] = []
     let mutable c = 0
@@ -432,7 +433,7 @@ function goslices_repeat<T>(items: [T], count: integer) -> [T] {
 function goslices_replace<T>(mutable items: [T], start: integer, end: integer, replacement: [T]) -> [T] {
     let count = items.length()
     if start < 0 or end < start or end > count then {
-        _runtime_fail("goslices.replace: invalid slice bounds")
+        errors.panic("goslices.replace: invalid slice bounds")
     }
     let addition = lists.copy(replacement)
     let mutable out: [T] = []

@@ -54,7 +54,7 @@ function ed25519_le_to_big(data: Bytes, offset: integer, length: integer) -> Big
     let factor = bigint_from_integer(256)
     let mutable i = length - 1
     while i >= 0 {
-        let b = _runtime_bytes_get(data, offset + i) & 255
+        let b = bytes.at(data, offset + i) & 255
         value = bigint_add(bigint_mul(value, factor), bigint_from_integer(b))
         i -= 1
     }
@@ -173,7 +173,7 @@ function ed25519_point_mult(scalar: BigInt, point: EdPoint, params: EdParams) ->
     let count = bytes.length(scalar_bytes)
     let mutable index = 0
     while index < count {
-        let byte_value = _runtime_bytes_get(scalar_bytes, index) & 255
+        let byte_value = bytes.at(scalar_bytes, index) & 255
         let mutable bit = 7
         while bit >= 0 {
             result = ed25519_point_add(result, result, params)
@@ -196,7 +196,7 @@ function ed25519_encode_point(point: EdPoint, params: EdParams) -> Result<Bytes,
             let y = ed25519_modp(bigint_mul(point.y, z_inv), params.p)
             let encoded = ed25519_big_to_le(y, 32)
             if bigint_is_odd(x) then {
-                bytes.set(encoded, 31, (_runtime_bytes_get(encoded, 31) & 255) | 128)
+                bytes.set(encoded, 31, (bytes.at(encoded, 31) & 255) | 128)
             }
             return Result.ok(value: encoded)
         }
@@ -209,8 +209,8 @@ function ed25519_decode_point(data: Bytes, offset: integer, params: EdParams) ->
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "ed25519: point encoding too short"))
     }
     let encoded = bytes.copy(bytes.slice(data, offset, offset + 32))
-    let sign = (_runtime_bytes_get(encoded, 31) >> 7) & 1
-    bytes.set(encoded, 31, (_runtime_bytes_get(encoded, 31) & 255) & 127)
+    let sign = (bytes.at(encoded, 31) >> 7) & 1
+    bytes.set(encoded, 31, (bytes.at(encoded, 31) & 255) & 127)
     let y = ed25519_le_to_big(encoded, 0, 32)
     if bigint_compare(y, params.p) >= 0 then {
         return Result.error(problem: errors.new(kind: ErrorKind.invalid_data, message: "ed25519: invalid point encoding"))
@@ -232,8 +232,8 @@ function ed25519_expand_seed(seed: Bytes) -> Result<EdExpanded, Error> {
     }
     let h = crypto.sha512(seed)
     let a_bytes = bytes.copy(bytes.slice(h, 0, 32))
-    bytes.set(a_bytes, 0, (_runtime_bytes_get(a_bytes, 0) & 255) & 248)
-    bytes.set(a_bytes, 31, ((_runtime_bytes_get(a_bytes, 31) & 255) & 63) | 64)
+    bytes.set(a_bytes, 0, (bytes.at(a_bytes, 0) & 255) & 248)
+    bytes.set(a_bytes, 31, ((bytes.at(a_bytes, 31) & 255) & 63) | 64)
     let scalar = ed25519_le_to_big(a_bytes, 0, 32)
     let prefix = bytes.copy(bytes.slice(h, 32, 64))
     return Result.ok(value: EdExpanded(scalar: scalar, prefix: prefix))

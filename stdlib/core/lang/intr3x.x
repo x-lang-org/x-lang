@@ -73,26 +73,26 @@ interface StdFloat {
 // path, while the default keeps the zero-argument Rust-compatible call valid.
 function intr3x_assert_inhabited<T>(condition: boolean = true) {
     if not condition then {
-        _runtime_fail("intr3x.assert_inhabited: type is not inhabited")
+        errors.panic("intr3x.assert_inhabited: type is not inhabited")
     }
 }
 
 function intr3x_assert_mem_uninitialized_valid<T>(condition: boolean = true) {
     if not condition then {
-        _runtime_fail("intr3x.assert_mem_uninitialized_valid: type does not permit uninitialized memory")
+        errors.panic("intr3x.assert_mem_uninitialized_valid: type does not permit uninitialized memory")
     }
 }
 
 function intr3x_assert_zero_valid<T>(condition: boolean = true) {
     if not condition then {
-        _runtime_fail("intr3x.assert_zero_valid: all-zero bit pattern is invalid for type")
+        errors.panic("intr3x.assert_zero_valid: all-zero bit pattern is invalid for type")
     }
 }
 
 // Rust const_allocate allocates `size` zeroed bytes (a const block of memory).
 // bytes.new(size) only reserves capacity, so fill the visible length as well.
 function intr3x_const_allocate<T>(size: integer) -> Bytes {
-    if size < 0 then { _runtime_fail("intr3x.const_allocate: size must not be negative") }
+    if size < 0 then { errors.panic("intr3x.const_allocate: size must not be negative") }
     let data = bytes.new(size)
     if size > 0 then {
         bytes.append_byte_times(data, 0, size)
@@ -117,11 +117,11 @@ function intr3x_const_make_global<T>(value: T) -> T {
 }
 
 function intr3x_contract_check_requires(condition: boolean) {
-    if not condition then { _runtime_fail("contract requires failed") }
+    if not condition then { errors.panic("contract requires failed") }
 }
 
 function intr3x_contract_check_ensures(condition: boolean) {
-    if not condition then { _runtime_fail("contract ensures failed") }
+    if not condition then { errors.panic("contract ensures failed") }
 }
 
 function intr3x_non_exhaustive() -> boolean {
@@ -133,6 +133,10 @@ function intr3x_offload<T>(action: function() -> T) -> T {
 }
 
 function intr3x_return_address() -> string {
+    let (status, payload) = _runtime_backtrace_capture(0)
+    if status == 0 and payload.length() > 0 then {
+        return payload[0]
+    }
     return "<return address unavailable>"
 }
 
@@ -154,12 +158,37 @@ function intr3x_type_name(id: TypeId) -> string {
     return id.type_name
 }
 
-function intr3x_type_name_of_val<T>(value: T) -> string {
+function intr3x_runtime_type_name<T>(value: T) -> string {
+    if value is integer then { return "integer" }
+    if value is float then { return "float" }
+    if value is boolean then { return "boolean" }
+    if value is string then { return "string" }
+    if value is character then { return "character" }
     return "x-value"
 }
 
+function intr3x_type_name_of_val<T>(value: T) -> string {
+    return intr3x_runtime_type_name(value)
+}
+
 function intr3x_type_of<T>(value: T) -> TypeId {
-    return intr3x_type_id_of("x-value", 8, false)
+    let name = intr3x_runtime_type_name(value)
+    if name == "integer" then {
+        return intr3x_type_id_of(name, 8, true)
+    }
+    if name == "float" then {
+        return intr3x_type_id_of(name, 8, false)
+    }
+    if name == "boolean" then {
+        return intr3x_type_id_of(name, 1, false)
+    }
+    if name == "character" then {
+        return intr3x_type_id_of(name, 4, false)
+    }
+    if name == "string" then {
+        return intr3x_type_id_of(name, 16, false)
+    }
+    return intr3x_type_id_of(name, 8, false)
 }
 
 function intr3x_type_id_eq(first: TypeId, second: TypeId) -> boolean {

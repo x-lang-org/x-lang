@@ -156,8 +156,8 @@ function ecdh_generate_key(curve: EcdhCurve) -> Result<EcdhPrivateKey, Error> {
                 Result.error(problem: e) => { return Result.error(problem: e) }
                 Result.ok(value: data) => {
                     let candidate = bytes.copy(data)
-                    let first = (_runtime_bytes_get(candidate, 0) & 255) & top_mask
-                    _runtime_bytes_set(candidate, 0, first)
+                    let first = (bytes.at(candidate, 0) & 255) & top_mask
+                    bytes.set(candidate, 0, first)
                     let scalar = elliptic.to_big_be(candidate, 0, field_bytes)
                     if ecdh_curve_scalar_valid(curve, scalar) then {
                         return ecdh_new_private_key(curve, candidate)
@@ -204,7 +204,7 @@ function ecdh_public_key_equal(first: EcdhPublicKey, second: EcdhPublicKey) -> b
 function ecdh_all_zero(data: Bytes) -> boolean {
     let mutable i = 0
     while i < bytes.length(data) {
-        if (_runtime_bytes_get(data, i) & 255) != 0 then { return false }
+        if (bytes.at(data, i) & 255) != 0 then { return false }
         i += 1
     }
     return true

@@ -93,7 +93,7 @@ function cmath_round_direction(x: float, round: integer) -> float {
     if round == 5 or round == 256 then {
         return math.round(x)
     }
-    _runtime_fail("cmath.fromfp: invalid rounding mode")
+    errors.panic("cmath.fromfp: invalid rounding mode")
     return x
 }
 

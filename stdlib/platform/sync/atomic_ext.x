@@ -9,6 +9,7 @@
 module atomic_ext
 
 import sync
+import errors
 
 record AtomicRef<T> {
     mutex: SyncMutex,
@@ -24,7 +25,7 @@ function atomic_ext_lock(mutex: SyncMutex) {
     let locked = sync.mutex_lock(mutex)
     when locked is {
         Result.ok(value: _) => { }
-        Result.error(problem: e) => { _runtime_fail("atomic_ext: lock failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("atomic_ext: lock failed: " + e.message) }
     }
 }
 
@@ -32,7 +33,7 @@ function atomic_ext_unlock(mutex: SyncMutex) {
     let unlocked = sync.mutex_unlock(mutex)
     when unlocked is {
         Result.ok(value: _) => { }
-        Result.error(problem: e) => { _runtime_fail("atomic_ext: unlock failed: " + e.message) }
+        Result.error(problem: e) => { errors.panic("atomic_ext: unlock failed: " + e.message) }
     }
 }
 

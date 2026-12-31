@@ -53,6 +53,7 @@ import compression
 import errors
 import os
 import strings
+import time
 
 // ---- public records (Go runtime.Frame / Frames / Func) ----
 
@@ -188,15 +189,15 @@ function goruntime_ensure_symbol_path() {
             if slash > 0 then {
                 directory = exe_path[from 0 until slash]
             }
-            let (load_status, library) = _runtime_ffi_load("dbghelp.dll")
+            let (load_status, library) = _runtime_native_ffi_load("dbghelp.dll")
             if load_status != 0 then { return }
-            let (lookup_status, set_path_address) = _runtime_ffi_lookup(library, "SymSetSearchPathW")
+            let (lookup_status, set_path_address) = _runtime_native_ffi_lookup(library, "SymSetSearchPathW")
             if lookup_status != 0 then { return }
-            let (alloc_status, wide_directory) = _runtime_ffi_alloc_wide(directory)
+            let (alloc_status, wide_directory) = _runtime_native_ffi_alloc_wide(directory)
             if alloc_status != 0 then { return }
             // GetCurrentProcess() pseudo handle is -1.
-            let _ = _runtime_ffi_call2(set_path_address, -1, wide_directory)
-            _runtime_ffi_free(wide_directory)
+            let _ = _runtime_native_ffi_call2(set_path_address, -1, wide_directory)
+            _runtime_native_ffi_free(wide_directory)
         }
         Result.error(problem: e) => {}
     }
@@ -439,7 +440,7 @@ function goruntime_cpu_profile_start() -> Result<unit, Error> {
             message: "goruntime: CPU profiling already started"))
     }
     _runtime_profile_reset()
-    let wall_now = _runtime_time_wall_ns() as integer
+    let wall_now = time.wall_ns() as integer
     let cpu_now = _runtime_profile_cpu_ns()
     goruntime_state_begin(GORUNTIME_PROFILE_STATE, wall_now, cpu_now)
     return Result.ok(value: ())
@@ -453,7 +454,7 @@ function goruntime_cpu_profile_record(skip: integer = 0) -> Result<unit, Error> 
             message: "goruntime: CPU profiling is not active"))
     }
     let cpu_now = _runtime_profile_cpu_ns()
-    let wall_now = _runtime_time_wall_ns() as integer
+    let wall_now = time.wall_ns() as integer
     let mutable effective_skip = skip
     if effective_skip < 0 then { effective_skip = 0 }
     let (status, payload) = _runtime_profile_record(effective_skip)
@@ -488,7 +489,7 @@ function goruntime_profile_stop() -> Result<Bytes, Error> {
 
 function goruntime_pb_varint(out: Bytes, value: integer) {
     if value < 0 then {
-        _runtime_fail("goruntime: negative protobuf varint")
+        errors.panic("goruntime: negative protobuf varint")
     }
     let mutable v = value
     while v >= 128 {
@@ -685,7 +686,7 @@ function goruntime_cpu_profile_stop() -> Result<Bytes, Error> {
             message: "goruntime: CPU profiling is not active"))
     }
     let end_cpu = _runtime_profile_cpu_ns()
-    let end_wall = _runtime_time_wall_ns() as integer
+    let end_wall = time.wall_ns() as integer
     let start_wall = GORUNTIME_PROFILE_STATE.start_wall_ns
     let start_cpu = GORUNTIME_PROFILE_STATE.start_cpu_ns
     let mutable cpu_weights = GORUNTIME_PROFILE_STATE.sample_cpu_weights

@@ -172,33 +172,152 @@ function cstring_strnlen_s(text: string, maxsize: integer) -> integer {
 // ErrorKind code.  Common C errno values use the portable POSIX numbering
 // exported by cerrno; other small values fall back to the X ErrorKind table.
 function cstring_strerror(code: integer) -> string {
+    // Codes 0..11 are the X ErrorKind codes returned by errors.kind_code and
+    // keep their X ErrorKind descriptions (the historical contract).  Codes
+    // above 11 use the portable POSIX/Linux errno numbering exported by
+    // cerrno (messages are implementation-defined in ISO C; the English POSIX
+    // table is used consistently across platforms).
+    if code <= 11 then {
+        let kind = errors.kind_from_code(code)
+        when kind is {
+            ErrorKind.not_found => { return "not found" }
+            ErrorKind.permission_denied => { return "permission denied" }
+            ErrorKind.already_exists => { return "already exists" }
+            ErrorKind.invalid_input => { return "invalid input" }
+            ErrorKind.invalid_data => { return "invalid data" }
+            ErrorKind.out_of_range => { return "out of range" }
+            ErrorKind.unsupported => { return "unsupported operation" }
+            ErrorKind.interrupted => { return "interrupted" }
+            ErrorKind.would_block => { return "operation would block" }
+            ErrorKind.io_failure => { return "I/O failure" }
+            ErrorKind.invalid_state => { return "invalid state" }
+            ErrorKind.other => { return "error" }
+        }
+    }
     if code == 12 then { return "Cannot allocate memory" }
     if code == 13 then { return "Permission denied" }
+    if code == 14 then { return "Bad address" }
+    if code == 15 then { return "Block device required" }
+    if code == 16 then { return "Device or resource busy" }
     if code == 17 then { return "File exists" }
     if code == 18 then { return "Invalid cross-device link" }
+    if code == 19 then { return "No such device" }
+    if code == 20 then { return "Not a directory" }
+    if code == 21 then { return "Is a directory" }
     if code == 22 then { return "Invalid argument" }
+    if code == 23 then { return "Too many open files in system" }
+    if code == 24 then { return "Too many open files" }
+    if code == 25 then { return "Inappropriate ioctl for device" }
+    if code == 26 then { return "Text file busy" }
+    if code == 27 then { return "File too large" }
     if code == 28 then { return "No space left on device" }
+    if code == 29 then { return "Illegal seek" }
+    if code == 30 then { return "Read-only file system" }
+    if code == 31 then { return "Too many links" }
     if code == 32 then { return "Broken pipe" }
     if code == 33 then { return "Numerical argument out of domain" }
     if code == 34 then { return "Numerical result out of range" }
+    if code == 35 then { return "Resource deadlock avoided" }
+    if code == 36 then { return "File name too long" }
+    if code == 37 then { return "No locks available" }
+    if code == 38 then { return "Function not implemented" }
+    if code == 39 then { return "Directory not empty" }
+    if code == 40 then { return "Too many levels of symbolic links" }
+    if code == 42 then { return "No message of desired type" }
+    if code == 43 then { return "Identifier removed" }
+    if code == 44 then { return "Channel number out of range" }
+    if code == 45 then { return "Level 2 not synchronized" }
+    if code == 46 then { return "Level 3 halted" }
+    if code == 47 then { return "Level 3 reset" }
+    if code == 48 then { return "Link number out of range" }
+    if code == 49 then { return "Protocol driver not attached" }
+    if code == 50 then { return "No CSI structure available" }
+    if code == 51 then { return "Level 2 halted" }
+    if code == 52 then { return "Invalid exchange" }
+    if code == 53 then { return "Invalid request descriptor" }
+    if code == 54 then { return "Exchange full" }
+    if code == 55 then { return "No anode" }
+    if code == 56 then { return "Invalid request code" }
+    if code == 57 then { return "Invalid slot" }
+    if code == 59 then { return "Bad font file format" }
+    if code == 60 then { return "Device not a stream" }
+    if code == 61 then { return "No data available" }
+    if code == 62 then { return "Timer expired" }
+    if code == 63 then { return "Out of streams resources" }
+    if code == 64 then { return "Machine is not on the network" }
+    if code == 65 then { return "Package not installed" }
+    if code == 66 then { return "Object is remote" }
+    if code == 67 then { return "Link has been severed" }
+    if code == 68 then { return "Advertise error" }
+    if code == 69 then { return "Srmount error" }
+    if code == 70 then { return "Communication error on send" }
+    if code == 71 then { return "Protocol error" }
+    if code == 72 then { return "Multihop attempted" }
+    if code == 73 then { return "RFS specific error" }
+    if code == 74 then { return "Bad message" }
     if code == 75 then { return "Value too large for defined data type" }
+    if code == 76 then { return "Name not unique on network" }
+    if code == 77 then { return "File descriptor in bad state" }
+    if code == 78 then { return "Remote address changed" }
+    if code == 79 then { return "Can not access a needed shared library" }
+    if code == 80 then { return "Accessing a corrupted shared library" }
+    if code == 81 then { return ".lib section in a.out corrupted" }
+    if code == 82 then { return "Attempting to link in too many shared libraries" }
+    if code == 83 then { return "Cannot exec a shared library directly" }
     if code == 84 then { return "Invalid or incomplete multibyte or wide character" }
-    if code > 11 then { return "Unknown error " + string(code) }
-    let kind = errors.kind_from_code(code)
-    when kind is {
-        ErrorKind.not_found => { return "not found" }
-        ErrorKind.permission_denied => { return "permission denied" }
-        ErrorKind.already_exists => { return "already exists" }
-        ErrorKind.invalid_input => { return "invalid input" }
-        ErrorKind.invalid_data => { return "invalid data" }
-        ErrorKind.out_of_range => { return "out of range" }
-        ErrorKind.unsupported => { return "unsupported operation" }
-        ErrorKind.interrupted => { return "interrupted" }
-        ErrorKind.would_block => { return "operation would block" }
-        ErrorKind.io_failure => { return "I/O failure" }
-        ErrorKind.invalid_state => { return "invalid state" }
-        ErrorKind.other => { return "error" }
+    if code == 85 then { return "Interrupted system call should be restarted" }
+    if code == 86 then { return "Streams pipe error" }
+    if code == 87 then { return "Too many users" }
+    if code == 88 then { return "Socket operation on non-socket" }
+    if code == 89 then { return "Destination address required" }
+    if code == 90 then { return "Message too long" }
+    if code == 91 then { return "Protocol wrong type for socket" }
+    if code == 92 then { return "Protocol not available" }
+    if code == 93 then { return "Protocol not supported" }
+    if code == 94 then { return "Socket type not supported" }
+    if code == 95 then { return "Operation not supported" }
+    if code == 96 then { return "Protocol family not supported" }
+    if code == 97 then { return "Address family not supported by protocol" }
+    if code == 98 then { return "Address already in use" }
+    if code == 99 then { return "Cannot assign requested address" }
+    if code == 100 then { return "Network is down" }
+    if code == 101 then { return "Network is unreachable" }
+    if code == 102 then { return "Network dropped connection on reset" }
+    if code == 103 then { return "Software caused connection abort" }
+    if code == 104 then { return "Connection reset by peer" }
+    if code == 105 then { return "No buffer space available" }
+    if code == 106 then { return "Transport endpoint is already connected" }
+    if code == 107 then { return "Transport endpoint is not connected" }
+    if code == 108 then { return "Cannot send after transport endpoint shutdown" }
+    if code == 109 then { return "Too many references: cannot splice" }
+    if code == 110 then { return "Connection timed out" }
+    if code == 111 then { return "Connection refused" }
+    if code == 112 then { return "Host is down" }
+    if code == 113 then { return "No route to host" }
+    if code == 114 then { return "Operation already in progress" }
+    if code == 115 then { return "Operation now in progress" }
+    if code == 116 then { return "Stale file handle" }
+    if code == 117 then { return "Structure needs cleaning" }
+    if code == 118 then { return "Not a XENIX named type file" }
+    if code == 119 then { return "No XENIX semaphores available" }
+    if code == 120 then { return "Is a named type file" }
+    if code == 121 then { return "Remote I/O error" }
+    if code == 122 then { return "Disk quota exceeded" }
+    if code == 123 then { return "No medium found" }
+    if code == 124 then { return "Wrong medium type" }
+    if code == 125 then { return "Operation canceled" }
+    if code == 126 then { return "Required key not available" }
+    if code == 127 then { return "Key has expired" }
+    if code == 128 then { return "Key has been revoked" }
+    if code == 129 then { return "Key was rejected by service" }
+    if code == 130 then { return "Owner died" }
+    if code == 131 then { return "State not recoverable" }
+    if code == 132 then { return "Operation not possible due to RF-kill" }
+    if code == 133 then { return "Memory page has hardware error" }
+    if code < 0 or code > 133 then {
+        return "Unknown error " + string(code)
     }
+    return "Unknown error " + string(code)
 }
 
 function cstring_strerror_s(code: integer, buffer_size: integer) -> string {

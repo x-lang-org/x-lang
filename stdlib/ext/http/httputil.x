@@ -517,11 +517,11 @@ function httputil_chunked_decode(data: Bytes) -> Result<Bytes, Error> {
         let mutable line_len = 0
         let mutable scan = pos
         while scan < total {
-            let b = _runtime_bytes_get(data, scan)
+            let b = bytes.at(data, scan)
             if b == 10 then {
                 line_end = scan
                 line_len = scan - pos
-                if line_len > 0 and _runtime_bytes_get(data, scan - 1) == 13 then {
+                if line_len > 0 and bytes.at(data, scan - 1) == 13 then {
                     line_len -= 1
                 }
                 break
@@ -536,7 +536,7 @@ function httputil_chunked_decode(data: Bytes) -> Result<Bytes, Error> {
         let mutable digits = 0
         let mutable i = 0
         while i < line_len {
-            let ch = _runtime_bytes_get(data, pos + i) as character
+            let ch = bytes.at(data, pos + i) as character
             if ch == ';' then { break }
             if ch == ' ' or ch == '\t' then {
                 i += 1
@@ -557,12 +557,12 @@ function httputil_chunked_decode(data: Bytes) -> Result<Bytes, Error> {
         if size == 0 then {
             // Consume trailers up to the terminating blank line.
             while pos < total {
-                let b = _runtime_bytes_get(data, pos)
+                let b = bytes.at(data, pos)
                 if b == 10 then { pos += 1 }
                 else if b == 13 then { pos += 1 }
                 else {
                     let mutable next = pos
-                    while next < total and _runtime_bytes_get(data, next) != 10 { next += 1 }
+                    while next < total and bytes.at(data, next) != 10 { next += 1 }
                     if next >= total then { break }
                     pos = next + 1
                 }
@@ -574,8 +574,8 @@ function httputil_chunked_decode(data: Bytes) -> Result<Bytes, Error> {
         }
         bytes.append_bytes(out, bytes.slice(data, pos, pos + size))
         pos += size
-        if pos < total and _runtime_bytes_get(data, pos) == 13 then { pos += 1 }
-        if pos < total and _runtime_bytes_get(data, pos) == 10 then { pos += 1 }
+        if pos < total and bytes.at(data, pos) == 13 then { pos += 1 }
+        if pos < total and bytes.at(data, pos) == 10 then { pos += 1 }
     }
     return Result.ok(value: out)
 }

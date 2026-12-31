@@ -13,6 +13,7 @@ module riscv64
 import arch
 import bits
 import errors
+import thread
 
 constant riscv64_XLEN = 64
 constant riscv64_XLEN_MASK = 0xffffffffffffffff
@@ -623,7 +624,7 @@ function riscv64_orc_b(a: integer) -> integer {
     return mut_r
 }
 function riscv64_pause() -> unit {
-    _runtime_thread_yield()
+    thread.yield()
     return
 }
 function riscv64_pbsad(a: integer, b: integer) -> integer {

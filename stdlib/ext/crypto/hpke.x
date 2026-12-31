@@ -687,8 +687,8 @@ function hpke_kem_derive_key_pair(kem: HpkeKEM, ikm: Bytes) -> Result<HpkePrivat
             Result.ok(value: candidate) => {
                 let mutable sk = bytes.copy(candidate)
                 if kem.id == 0x0012 then {
-                    let first = (_runtime_bytes_get(sk, 0) & 255) & 1
-                    _runtime_bytes_set(sk, 0, first)
+                    let first = (bytes.at(sk, 0) & 255) & 1
+                    bytes.set(sk, 0, first)
                 }
                 let parsed = hpke_kem_new_private_key(kem, sk)
                 when parsed is {
@@ -721,8 +721,8 @@ function hpke_private_key_public_key(key: HpkePrivateKey) -> HpkePublicKey {
 function hpke_private_key_bytes(key: HpkePrivateKey) -> Bytes {
     let out = bytes.copy(key.raw)
     if key.kem.id == 0x0020 then {
-        _runtime_bytes_set(out, 0, (_runtime_bytes_get(out, 0) & 255) & 248)
-        _runtime_bytes_set(out, 31, ((_runtime_bytes_get(out, 31) & 255) & 127) | 64)
+        bytes.set(out, 0, (bytes.at(out, 0) & 255) & 248)
+        bytes.set(out, 31, ((bytes.at(out, 31) & 255) & 127) | 64)
     }
     return out
 }
@@ -1104,8 +1104,8 @@ function hpke_next_nonce(base_nonce: Bytes, seq: integer) -> Bytes {
         let shift = (7 - i) * 8
         let counter_byte = (seq >> shift) & 255
         let idx = start + i
-        let old = _runtime_bytes_get(out, idx) & 255
-        _runtime_bytes_set(out, idx, old ^ counter_byte)
+        let old = bytes.at(out, idx) & 255
+        bytes.set(out, idx, old ^ counter_byte)
         i += 1
     }
     return out

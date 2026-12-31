@@ -298,7 +298,7 @@ function cgi_parse_response_headers(data: Bytes) -> Result<CgiHeaderState, Error
         let mutable line_end = -1
         let mutable scan = pos
         while scan < total {
-            if _runtime_bytes_get(data, scan) == 10 then {
+            if bytes.at(data, scan) == 10 then {
                 line_end = scan
                 break
             }
@@ -311,7 +311,7 @@ function cgi_parse_response_headers(data: Bytes) -> Result<CgiHeaderState, Error
             pos = total
         } else {
             let mutable end = line_end
-            if end > pos and _runtime_bytes_get(data, end - 1) == 13 then { end -= 1 }
+            if end > pos and bytes.at(data, end - 1) == 13 then { end -= 1 }
             line_bytes = bytes.slice(data, pos, end)
             pos = line_end + 1
         }

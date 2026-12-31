@@ -26,17 +26,17 @@ function utf8_is_continuation(byte: integer) -> boolean {
 
 // Returns the byte offset of the first malformed sequence, or -1 if valid.
 function utf8_validation_error_offset(data: Bytes) -> integer {
-    let count = _runtime_bytes_length(data)
+    let count = bytes.length(data)
     let mutable index = 0
     while index < count {
-        let first = _runtime_bytes_get(data, index)
+        let first = bytes.at(data, index)
         if first < 128 then {
             index += 1
         } else if first >= 194 and first <= 223 then {
             if index + 1 >= count then {
                 return index
             }
-            if not utf8_is_continuation(_runtime_bytes_get(data, index + 1)) then {
+            if not utf8_is_continuation(bytes.at(data, index + 1)) then {
                 return index
             }
             index += 2
@@ -44,11 +44,11 @@ function utf8_validation_error_offset(data: Bytes) -> integer {
             if index + 2 >= count then {
                 return index
             }
-            let second = _runtime_bytes_get(data, index + 1)
+            let second = bytes.at(data, index + 1)
             if second < 160 or second > 191 then {
                 return index
             }
-            if not utf8_is_continuation(_runtime_bytes_get(data, index + 2)) then {
+            if not utf8_is_continuation(bytes.at(data, index + 2)) then {
                 return index
             }
             index += 3
@@ -56,10 +56,10 @@ function utf8_validation_error_offset(data: Bytes) -> integer {
             if index + 2 >= count then {
                 return index
             }
-            if not utf8_is_continuation(_runtime_bytes_get(data, index + 1)) then {
+            if not utf8_is_continuation(bytes.at(data, index + 1)) then {
                 return index
             }
-            if not utf8_is_continuation(_runtime_bytes_get(data, index + 2)) then {
+            if not utf8_is_continuation(bytes.at(data, index + 2)) then {
                 return index
             }
             index += 3
@@ -67,11 +67,11 @@ function utf8_validation_error_offset(data: Bytes) -> integer {
             if index + 2 >= count then {
                 return index
             }
-            let second = _runtime_bytes_get(data, index + 1)
+            let second = bytes.at(data, index + 1)
             if second < 128 or second > 159 then {
                 return index
             }
-            if not utf8_is_continuation(_runtime_bytes_get(data, index + 2)) then {
+            if not utf8_is_continuation(bytes.at(data, index + 2)) then {
                 return index
             }
             index += 3
@@ -79,14 +79,14 @@ function utf8_validation_error_offset(data: Bytes) -> integer {
             if index + 3 >= count then {
                 return index
             }
-            let second = _runtime_bytes_get(data, index + 1)
+            let second = bytes.at(data, index + 1)
             if second < 144 or second > 191 then {
                 return index
             }
-            if not utf8_is_continuation(_runtime_bytes_get(data, index + 2)) then {
+            if not utf8_is_continuation(bytes.at(data, index + 2)) then {
                 return index
             }
-            if not utf8_is_continuation(_runtime_bytes_get(data, index + 3)) then {
+            if not utf8_is_continuation(bytes.at(data, index + 3)) then {
                 return index
             }
             index += 4
@@ -94,13 +94,13 @@ function utf8_validation_error_offset(data: Bytes) -> integer {
             if index + 3 >= count then {
                 return index
             }
-            if not utf8_is_continuation(_runtime_bytes_get(data, index + 1)) then {
+            if not utf8_is_continuation(bytes.at(data, index + 1)) then {
                 return index
             }
-            if not utf8_is_continuation(_runtime_bytes_get(data, index + 2)) then {
+            if not utf8_is_continuation(bytes.at(data, index + 2)) then {
                 return index
             }
-            if not utf8_is_continuation(_runtime_bytes_get(data, index + 3)) then {
+            if not utf8_is_continuation(bytes.at(data, index + 3)) then {
                 return index
             }
             index += 4
@@ -108,14 +108,14 @@ function utf8_validation_error_offset(data: Bytes) -> integer {
             if index + 3 >= count then {
                 return index
             }
-            let second = _runtime_bytes_get(data, index + 1)
+            let second = bytes.at(data, index + 1)
             if second < 128 or second > 143 then {
                 return index
             }
-            if not utf8_is_continuation(_runtime_bytes_get(data, index + 2)) then {
+            if not utf8_is_continuation(bytes.at(data, index + 2)) then {
                 return index
             }
-            if not utf8_is_continuation(_runtime_bytes_get(data, index + 3)) then {
+            if not utf8_is_continuation(bytes.at(data, index + 3)) then {
                 return index
             }
             index += 4
@@ -151,11 +151,11 @@ function utf8_scalar_count(data: Bytes) -> Result<integer, Error> {
             kind: ErrorKind.invalid_data,
             message: "utf8.scalar_count: invalid UTF-8 at byte {string(offset)}"))
     }
-    let count = _runtime_bytes_length(data)
+    let count = bytes.length(data)
     let mutable index = 0
     let mutable scalars = 0
     while index < count {
-        let first = _runtime_bytes_get(data, index)
+        let first = bytes.at(data, index)
         if first < 128 then {
             index += 1
         } else if first < 224 then {
@@ -171,13 +171,13 @@ function utf8_scalar_count(data: Bytes) -> Result<integer, Error> {
 }
 
 function utf8_decode_scalar(data: Bytes, offset: integer) -> Result<Utf8Scalar, Error> {
-    let count = _runtime_bytes_length(data)
+    let count = bytes.length(data)
     if offset < 0 or offset >= count then {
         return Result.error(problem: errors.new(
             kind: ErrorKind.out_of_range,
             message: "utf8.decode_scalar: offset {string(offset)} is out of range"))
     }
-    let first = _runtime_bytes_get(data, offset)
+    let first = bytes.at(data, offset)
     let mutable code = 0
     let mutable width = 0
     if first < 128 then {
@@ -189,7 +189,7 @@ function utf8_decode_scalar(data: Bytes, offset: integer) -> Result<Utf8Scalar, 
                 kind: ErrorKind.invalid_data,
                 message: "utf8.decode_scalar: truncated sequence at byte {string(offset)}"))
         }
-        let second = _runtime_bytes_get(data, offset + 1)
+        let second = bytes.at(data, offset + 1)
         if not utf8_is_continuation(second) then {
             return Result.error(problem: errors.new(
                 kind: ErrorKind.invalid_data,
@@ -203,8 +203,8 @@ function utf8_decode_scalar(data: Bytes, offset: integer) -> Result<Utf8Scalar, 
                 kind: ErrorKind.invalid_data,
                 message: "utf8.decode_scalar: truncated sequence at byte {string(offset)}"))
         }
-        let second = _runtime_bytes_get(data, offset + 1)
-        let third = _runtime_bytes_get(data, offset + 2)
+        let second = bytes.at(data, offset + 1)
+        let third = bytes.at(data, offset + 2)
         let mutable second_ok = utf8_is_continuation(second)
         if first == 224 then {
             second_ok = second >= 160 and second <= 191
@@ -229,9 +229,9 @@ function utf8_decode_scalar(data: Bytes, offset: integer) -> Result<Utf8Scalar, 
                 kind: ErrorKind.invalid_data,
                 message: "utf8.decode_scalar: truncated sequence at byte {string(offset)}"))
         }
-        let second = _runtime_bytes_get(data, offset + 1)
-        let third = _runtime_bytes_get(data, offset + 2)
-        let fourth = _runtime_bytes_get(data, offset + 3)
+        let second = bytes.at(data, offset + 1)
+        let third = bytes.at(data, offset + 2)
+        let fourth = bytes.at(data, offset + 3)
         let mutable second_ok = utf8_is_continuation(second)
         if first == 240 then {
             second_ok = second >= 144 and second <= 191
@@ -326,7 +326,7 @@ function utf8_append_scalar(data: Bytes, ch: character) -> unit {
 // Decodes all of data as strict UTF-8 and returns the sequence of Unicode
 // scalars.  Invalid or truncated input returns ErrorKind.invalid_data.
 function utf8_decode_all(data: Bytes) -> Result<[character], Error> {
-    let count = _runtime_bytes_length(data)
+    let count = bytes.length(data)
     let mutable out: [character] = []
     let mutable index = 0
     while index < count {
@@ -348,12 +348,12 @@ function utf8_decode_all(data: Bytes) -> Result<[character], Error> {
 // replacement and keeping valid sequences unchanged.  The result is always
 // a valid X string.  An empty replacement removes invalid runs.
 function utf8_to_valid_string(data: Bytes, replacement: string = "\uFFFD") -> string {
-    let count = _runtime_bytes_length(data)
+    let count = bytes.length(data)
     let mutable out = new_string_builder()
     let mutable offset = 0
     let mutable in_invalid = false
     while offset < count {
-        let first = _runtime_bytes_get(data, offset)
+        let first = bytes.at(data, offset)
         if first < 128 then {
             out.append_char(first as character)
             in_invalid = false
@@ -544,8 +544,8 @@ function utf8_utf16_le_decode(data: Bytes) -> Result<string, Error> {
     let mutable units: [integer] = []
     let mutable i = 0
     while i < count {
-        let low = _runtime_bytes_get(data, i)
-        let high = _runtime_bytes_get(data, i + 1)
+        let low = bytes.at(data, i)
+        let high = bytes.at(data, i + 1)
         units.push(low | (high << 8))
         i += 2
     }
