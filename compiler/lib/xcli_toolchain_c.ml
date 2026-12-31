@@ -38,10 +38,52 @@ let cc_emit_error msg =
   Printf.eprintf "x cc: %s\n" msg;
   1
 
-let cc_translate_c path =
+(* Preprocessor options collected from -D/-U/-I plus X_CFLAGS. *)
+type cc_preproc_flags = {
+  pf_defines : string list;
+  pf_undefs : string list;
+  pf_includes : string list;
+}
+
+let cc_pair_values items =
+  let rec loop acc = function
+    | tag :: v :: tl when String.length tag > 0 && tag.[0] = '-' -> loop (v :: acc) tl
+    | _ :: tl -> loop acc tl
+    | [] -> List.rev acc
+  in
+  loop [] items
+
+let cc_preproc_flags ~includes ~defines ~undefs ~env_flags =
+  let defs = ref (cc_pair_values defines) in
+  let undefs_l = ref (cc_pair_values undefs) in
+  let incs = ref (cc_pair_values includes) in
+  let rec scan = function
+    | [] -> ()
+    | "-D" :: v :: tl -> defs := !defs @ [ v ]; scan tl
+    | "-U" :: v :: tl -> undefs_l := !undefs_l @ [ v ]; scan tl
+    | "-I" :: v :: tl -> incs := !incs @ [ v ]; scan tl
+    | t :: tl ->
+        let len = String.length t in
+        if len > 2 && t.[0] = '-' && t.[1] = 'D' then defs := !defs @ [ String.sub t 2 (len - 2) ]
+        else if len > 2 && t.[0] = '-' && t.[1] = 'U' then
+          undefs_l := !undefs_l @ [ String.sub t 2 (len - 2) ]
+        else if len > 2 && t.[0] = '-' && t.[1] = 'I' then
+          incs := !incs @ [ String.sub t 2 (len - 2) ];
+        scan tl
+  in
+  scan env_flags;
+  { pf_defines = !defs; pf_undefs = !undefs_l; pf_includes = !incs }
+
+let cc_preprocess flags path =
+  let src = read_file path in
+  Xcli_toolchain_pure.preprocess_c ~defines:flags.pf_defines ~undefs:flags.pf_undefs
+    ~include_dirs:flags.pf_includes ~file:path src
+
+let cc_translate_c flags path =
   try
     let src = read_file path in
-    let parsed = Xcli_toolchain_pure.parse_dialect Xcli_toolchain_pure.DC src in
+    let expanded = cc_preprocess flags path in
+    let parsed = Xcli_toolchain_pure.parse_dialect Xcli_toolchain_pure.DC expanded in
     let body, used = Xcli_toolchain_pure.emit_build Xcli_toolchain_pure.DC parsed in
     Ok (src, body, used)
   with
@@ -73,22 +115,24 @@ let cc_is_object_input path =
   ends_with ~suffix:".o" lower || ends_with ~suffix:".obj" lower
   || ends_with ~suffix:".a" lower || ends_with ~suffix:".lib" lower
 
-let cc_compile_one_object ~elf input out_path =
-  match cc_translate_c input with
+let cc_compile_one_object ~elf flags input out_path =
+  match cc_translate_c flags input with
   | Error e -> Error e
   | Ok (_src, body, used) ->
       let full = Xcli_toolchain_pure.prelude_for used ^ body in
       Xcli_toolchain_pure.compile_x_to_object ~full_src:full ~body_src:body ~elf out_path
 
-let cc_emit_preprocessed out_path inputs =
+let cc_emit_preprocessed flags out_path inputs =
   let b = Buffer.create 1024 in
   let rec loop = function
     | [] -> Ok (Buffer.contents b)
     | input :: rest -> (
         try
-          Buffer.add_string b (Xcli_toolchain_pure.strip_c_preproc (read_file input));
+          Buffer.add_string b (cc_preprocess flags input);
           loop rest
-        with Sys_error msg -> Error (Printf.sprintf "%s: %s" input msg))
+        with
+        | Xcli_toolchain_pure.Pure_error msg -> Error (Printf.sprintf "%s: %s" input msg)
+        | Sys_error msg -> Error (Printf.sprintf "%s: %s" input msg))
   in
   match loop inputs with
   | Error e -> Error e
@@ -97,8 +141,8 @@ let cc_emit_preprocessed out_path inputs =
       | Some p -> (try write_file p text; Ok () with Sys_error msg -> Error msg)
       | None -> print_string text; Ok ())
 
-let cc_emit_asm out_path input =
-  match cc_translate_c input with
+let cc_emit_asm flags out_path input =
+  match cc_translate_c flags input with
   | Error e -> Error e
   | Ok (_src, body, used) ->
       let full = Xcli_toolchain_pure.prelude_for used ^ body in
@@ -147,13 +191,13 @@ let cc_emit_asm out_path input =
       (try Sys.remove tmp with _ -> ());
       result
 
-let cc_check_syntax input =
-  match cc_translate_c input with
+let cc_check_syntax flags input =
+  match cc_translate_c flags input with
   | Error e -> Error e
   | Ok (_src, body, used) ->
       Xcli_toolchain_pure.check_x_source (Xcli_toolchain_pure.prelude_for used ^ body)
 
-let cc_link ~elf inputs out_path =
+let cc_link ~elf flags inputs out_path =
   let rec collect bodies = function
     | [] -> Ok (List.rev bodies)
     | input :: rest ->
@@ -162,7 +206,7 @@ let cc_link ~elf inputs out_path =
            | Ok xs -> collect (List.rev_append xs bodies) rest
            | Error e -> Error e)
         else
-          (match cc_translate_c input with
+          (match cc_translate_c flags input with
            | Error e -> Error e
            | Ok (_src, body, _used) -> collect (body :: bodies) rest)
   in
@@ -174,10 +218,10 @@ let cc_link ~elf inputs out_path =
       ignore elf;
       Xcli_toolchain_pure.compile_x_to_exe full out_path
 
-let cc_execute ~mode ~target ~out ~inputs ~json ~verbose =
+let cc_execute ~mode ~target ~out ~inputs ~json ~verbose ~flags =
   let elf = cc_is_elf_target target in
   match mode with
-  | "-E" -> cc_emit_preprocessed out inputs
+  | "-E" -> cc_emit_preprocessed flags out inputs
   | "-S" ->
       let rec loop = function
         | [] -> Ok ()
@@ -189,7 +233,7 @@ let cc_execute ~mode ~target ~out ~inputs ~json ~verbose =
                   if inputs = [ input ] then Some (Filename.remove_extension input ^ ".s")
                   else Some (Filename.remove_extension input ^ ".s")
             in
-            (match cc_emit_asm target_out input with
+            (match cc_emit_asm flags target_out input with
              | Error e -> Error e
              | Ok () -> loop rest)
       in
@@ -205,7 +249,7 @@ let cc_execute ~mode ~target ~out ~inputs ~json ~verbose =
                 | Some p -> p
                 | None -> Filename.remove_extension input ^ (if elf then ".o" else ".o")
               in
-              (match cc_compile_one_object ~elf input out_path with
+              (match cc_compile_one_object ~elf flags input out_path with
                | Error e -> Error e
                | Ok () -> loop rest)
       in
@@ -213,12 +257,12 @@ let cc_execute ~mode ~target ~out ~inputs ~json ~verbose =
   | "syntax" ->
       let rec loop = function
         | [] -> Ok ()
-        | input :: rest -> (match cc_check_syntax input with Error e -> Error e | Ok () -> loop rest)
+        | input :: rest -> (match cc_check_syntax flags input with Error e -> Error e | Ok () -> loop rest)
       in
       loop inputs
   | _ ->
       let out_path = match out with Some p -> p | None -> cc_default_output inputs in
-      cc_link ~elf inputs out_path
+      cc_link ~elf flags inputs out_path
 
 let cc_main args =
   let out = ref None in
@@ -397,12 +441,13 @@ let cc_main args =
     @ !libdirs @ !libs
   in
   let line = command_line cc_display_prog argv in
+  let flags = cc_preproc_flags ~includes:!includes ~defines:!defines ~undefs:!undefs ~env_flags:(cc_env_flags ()) in
   if !json then begin
     if !dry_run then begin
       print_string (json_object [ ("ok", json_bool true); ("command", json_string line) ]);
       exit 0
     end;
-    let result = cc_execute ~mode:!mode ~target:!target ~out:!out ~inputs:!inputs ~json:!json ~verbose:!verbose in
+    let result = cc_execute ~mode:!mode ~target:!target ~out:!out ~inputs:!inputs ~json:!json ~verbose:!verbose ~flags in
     let code = match result with Ok () -> 0 | Error msg -> cc_emit_error msg in
     print_string
       (json_object
@@ -412,7 +457,7 @@ let cc_main args =
   end;
   if !dry_run || !verbose then Printf.printf "%s\n%!" line;
   if !dry_run then exit 0;
-  let result = cc_execute ~mode:!mode ~target:!target ~out:!out ~inputs:!inputs ~json:!json ~verbose:!verbose in
+  let result = cc_execute ~mode:!mode ~target:!target ~out:!out ~inputs:!inputs ~json:!json ~verbose:!verbose ~flags in
   match result with
   | Ok () -> exit 0
   | Error msg -> exit (cc_emit_error msg)

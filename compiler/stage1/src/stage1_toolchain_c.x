@@ -382,12 +382,13 @@ function stage1_toolchain_c_cc_main(args: [string]) {
     if has_out then {
         out_opt = Option.some(value: out)
     }
+    let flags = stp_cc_preproc_flags(includes, defines, undefs, env_flags)
     if json then {
         if dry_run then {
             stage1_toolchain_util_write_stdout(stage1_toolchain_util_json_object([("ok", stage1_toolchain_util_json_bool(true)), ("command", stage1_toolchain_util_json_string(line))]))
             os.exit(0)
         }
-        let code = stage1_toolchain_pure_cc_execute(mode, target, out_opt, inputs)
+        let code = stage1_toolchain_pure_cc_execute(mode, target, out_opt, inputs, flags)
         stage1_toolchain_util_write_stdout(stage1_toolchain_util_json_object([("ok", stage1_toolchain_util_json_bool(code == 0)), ("command", stage1_toolchain_util_json_string(line)), ("exit_code", stage1_toolchain_util_json_int(code))]))
         os.exit(code)
     }
@@ -397,7 +398,7 @@ function stage1_toolchain_c_cc_main(args: [string]) {
     if dry_run then {
         os.exit(0)
     }
-    let code = stage1_toolchain_pure_cc_execute(mode, target, out_opt, inputs)
+    let code = stage1_toolchain_pure_cc_execute(mode, target, out_opt, inputs, flags)
     os.exit(code)
 }
 

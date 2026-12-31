@@ -303,13 +303,13 @@ let write_elf_object ~(text : string) ~(symbols : (string * int) list)
   shdr 6 41 3 0L 0L off_shstrtab (String.length shstr) 0 0 1 0;
   Xcli_toolchain_util.write_file out_path (Bytes.to_string out)
 
-let compile_x_to_object ~(full_src : string) ~(body_src : string) ~(elf : bool)
+(* Compile already-lowered XIR into a COFF (x86-64 Windows) or ELF64 object:
+   each function is emitted as native machine code and recorded as a global
+   symbol in a single `.text` section (plus the debug/source sections used by
+   `x strip` / `x cc` relinking).  Zero external tools are involved. *)
+let compile_xir_to_object ~(elf : bool) ~(xsrc : string) (xir : Xir.program)
     (out_path : string) : (unit, string) result =
   try
-    let prog = Parser.parse_program full_src in
-    let prog = Stdlib_loader.load_imports prog in
-    Interface_check.check_program prog;
-    let xir = Lower.lower_program ~require_main:false prog in
     let target = if elf then Native_codegen.TLinux64 else Native_codegen.TWin64 in
     let strtab = Hashtbl.create 16 in
     let globtab = Hashtbl.create 16 in
@@ -331,9 +331,19 @@ let compile_x_to_object ~(full_src : string) ~(body_src : string) ~(elf : bool)
       xir.Xir.functions;
     let text = Buffer.contents buf in
     let debug_bytes = "XDBG" ^ String.make 28 '\000' in
-    if elf then write_elf_object ~text ~symbols:!syms ~debug_bytes ~xsrc:body_src out_path
-    else write_coff_object ~text ~symbols:!syms ~debug_bytes ~xsrc:body_src out_path;
+    if elf then write_elf_object ~text ~symbols:!syms ~debug_bytes ~xsrc out_path
+    else write_coff_object ~text ~symbols:!syms ~debug_bytes ~xsrc out_path;
     Ok ()
+  with e -> Error (error_text e)
+
+let compile_x_to_object ~(full_src : string) ~(body_src : string) ~(elf : bool)
+    (out_path : string) : (unit, string) result =
+  try
+    let prog = Parser.parse_program full_src in
+    let prog = Stdlib_loader.load_imports prog in
+    Interface_check.check_program prog;
+    let xir = Lower.lower_program ~require_main:false prog in
+    compile_xir_to_object ~elf ~xsrc:body_src xir out_path
   with e -> Error (error_text e)
 
 let read_xsrc_from_object (data : string) : (string, string) result =
@@ -441,34 +451,567 @@ let read_escape src i =
       (Buffer.contents b, i + len + 1)
   | c -> (String.make 1 c, i + 1)
 
-let strip_c_preproc src =
-  let b = Buffer.create (String.length src) in
-  let n = String.length src in
+(* ---------------------------------------------------------------- C preprocessor
+
+   Documented-subset C preprocessor for `x cc`: object-like and function-like
+   `#define` macros, `#undef`, `-DNAME` / `-DNAME=VAL`, `-UNAME`, `-I` include
+   directories, `#include "file"` / `#include <file>`, and conditional
+   compilation (`#ifdef` / `#ifndef` / `#if` / `#elif` / `#else` / `#endif`).
+   Angle-bracket includes that cannot be resolved are ignored (the C subset
+   frontend knows the handful of libc entry points it needs). *)
+
+let pp_is_ident_start c = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c = '_'
+let pp_is_ident_char c = pp_is_ident_start c || (c >= '0' && c <= '9')
+let pp_is_digit c = c >= '0' && c <= '9'
+let pp_is_space c = c = ' ' || c = '\t' || c = '\r' || c = '\n' || c = '\012' || c = '\011'
+
+let pp_tok_is_ws t = String.length t > 0 && pp_is_space t.[0]
+let pp_tok_is_ident t =
+  String.length t > 0 && pp_is_ident_start t.[0]
+  && (let ok = ref true in
+      String.iter (fun c -> if not (pp_is_ident_char c) then ok := false) t;
+      !ok)
+
+let pp_lex_simple (text : string) : string list =
+  let n = String.length text in
+  let out = ref [] in
   let i = ref 0 in
-  let at_line_start = ref true in
-  let in_directive = ref false in
+  let add tok = out := tok :: !out in
   while !i < n do
-    let c = src.[!i] in
-    if !in_directive then begin
-      if c = '\n' then begin
-        in_directive := false;
-        at_line_start := true;
-        Buffer.add_char b '\n'
-      end;
-      incr i
-    end else if !at_line_start && (c = ' ' || c = '\t' || c = '\r') then begin
-      Buffer.add_char b c;
-      incr i
-    end else if !at_line_start && c = '#' then begin
-      in_directive := true;
-      incr i
+    let c = text.[!i] in
+    if pp_is_space c then begin
+      let s = !i in
+      while !i < n && pp_is_space text.[!i] do incr i done;
+      add (String.sub text s (!i - s))
+    end else if pp_is_ident_start c then begin
+      let s = !i in
+      while !i < n && pp_is_ident_char text.[!i] do incr i done;
+      add (String.sub text s (!i - s))
+    end else if pp_is_digit c || (c = '.' && !i + 1 < n && pp_is_digit text.[!i + 1]) then begin
+      let s = !i in
+      let prev_exp () =
+        !i > s
+        && (let p = text.[!i - 1] in p = 'e' || p = 'E' || p = 'p' || p = 'P')
+      in
+      let continue_ = ref true in
+      while !continue_ && !i < n do
+        let ch = text.[!i] in
+        if pp_is_ident_char ch || ch = '.' then incr i
+        else if (ch = '+' || ch = '-') && prev_exp () then incr i
+        else continue_ := false
+      done;
+      add (String.sub text s (!i - s))
+    end else if c = '"' then begin
+      let s = !i in
+      incr i;
+      let continue_ = ref true in
+      while !continue_ && !i < n do
+        if text.[!i] = '\\' && !i + 1 < n then i := !i + 2
+        else if text.[!i] = '"' then (incr i; continue_ := false)
+        else incr i
+      done;
+      add (String.sub text s (!i - s))
+    end else if c = '\'' then begin
+      let s = !i in
+      incr i;
+      let continue_ = ref true in
+      while !continue_ && !i < n do
+        if text.[!i] = '\\' && !i + 1 < n then i := !i + 2
+        else if text.[!i] = '\'' then (incr i; continue_ := false)
+        else incr i
+      done;
+      add (String.sub text s (!i - s))
+    end else if c = '/' && !i + 1 < n && text.[!i + 1] = '/' then begin
+      let s = !i in
+      while !i < n && text.[!i] <> '\n' do incr i done;
+      add (String.sub text s (!i - s))
+    end else if c = '/' && !i + 1 < n && text.[!i + 1] = '*' then begin
+      let s = !i in
+      i := !i + 2;
+      while !i + 1 < n && not (text.[!i] = '*' && text.[!i + 1] = '/') do incr i done;
+      if !i + 1 < n then i := !i + 2 else i := n;
+      add (String.sub text s (!i - s))
     end else begin
-      at_line_start := c = '\n';
-      Buffer.add_char b c;
-      incr i
+      let three = if !i + 2 < n then String.sub text !i 3 else "" in
+      let two = if !i + 1 < n then String.sub text !i 2 else "" in
+      if List.mem three [ "<<="; ">>=" ] then (add three; i := !i + 3)
+      else if List.mem two
+                [ "=="; "!="; "<="; ">="; "&&"; "||"; "<<"; ">>"; "++"; "--"; "->";
+                  "+="; "-="; "*="; "/="; "%="; "&="; "|="; "^="; "##" ]
+      then (add two; i := !i + 2)
+      else (add (String.make 1 c); incr i)
     end
   done;
-  Buffer.contents b
+  List.rev !out
+
+type pp_macro = { pm_params : string list option; pm_body : string }
+
+type pp_state = {
+  mutable pp_macros : (string * pp_macro) list;
+  mutable pp_include_depth : int;
+}
+
+let pp_define st name params body =
+  st.pp_macros <-
+    (name, { pm_params = params; pm_body = body })
+    :: List.filter (fun (n, _) -> n <> name) st.pp_macros
+
+let pp_undef st name =
+  st.pp_macros <- List.filter (fun (n, _) -> n <> name) st.pp_macros
+
+let pp_parse_define_spec ?(default_one = false) st (spec : string) =
+  let spec = String.trim spec in
+  let n = String.length spec in
+  if n > 0 && pp_is_ident_start spec.[0] then begin
+    let i = ref 0 in
+    while !i < n && pp_is_ident_char spec.[!i] do incr i done;
+    let name = String.sub spec 0 !i in
+    if !i < n && spec.[!i] = '(' then begin
+      (* function-like macro: parameters up to the matching ')' *)
+      let j = ref (!i + 1) and depth = ref 0 and close = ref (-1) in
+      while !j < n && !close < 0 do
+        (match spec.[!j] with
+         | '(' -> incr depth
+         | ')' -> if !depth = 0 then close := !j else decr depth
+         | _ -> ());
+        incr j
+      done;
+      let k = if !close >= 0 then !close else n in
+      let ps = String.sub spec (!i + 1) (max 0 (k - !i - 1)) in
+      let params =
+        List.filter (fun p -> p <> "")
+          (List.map String.trim (String.split_on_char ',' ps))
+      in
+      let body = if k < n then String.trim (String.sub spec (k + 1) (n - k - 1)) else "" in
+      pp_define st name (Some params) body
+    end else begin
+      let rest_start = ref !i in
+      while !rest_start < n && (spec.[!rest_start] = ' ' || spec.[!rest_start] = '\t') do incr rest_start done;
+      let body =
+        if !rest_start < n && spec.[!rest_start] = '=' then
+          String.trim (String.sub spec (!rest_start + 1) (n - !rest_start - 1))
+        else String.trim (String.sub spec !rest_start (n - !rest_start))
+      in
+      let body = if body = "" && default_one then "1" else body in
+      pp_define st name None body
+    end
+  end
+
+let pp_parse_int_literal s =
+  let b = Buffer.create (String.length s) in
+  String.iter
+    (fun c -> if c <> 'u' && c <> 'U' && c <> 'l' && c <> 'L' then Buffer.add_char b c)
+    s;
+  let t = Buffer.contents b in
+  if t = "" then 0
+  else if String.length t >= 2 && t.[0] = '0' && (t.[1] = 'x' || t.[1] = 'X') then
+    (match int_of_string_opt ("0x" ^ String.sub t 2 (String.length t - 2)) with Some v -> v | None -> 0)
+  else if String.length t >= 2 && t.[0] = '0' && (t.[1] = 'b' || t.[1] = 'B') then begin
+    let v = ref 0 in
+    for i = 2 to String.length t - 1 do
+      v := (!v lsl 1) lor (if t.[i] = '1' then 1 else 0)
+    done;
+    !v
+  end
+  else if String.length t >= 2 && t.[0] = '0' then
+    (match int_of_string_opt ("0o" ^ String.sub t 1 (String.length t - 1)) with Some v -> v | None -> 0)
+  else match int_of_string_opt t with Some v -> v | None -> 0
+
+let pp_char_literal_value s =
+  let n = String.length s in
+  if n < 2 then 0
+  else if s.[1] = '\\' && n >= 3 then
+    match s.[2] with
+    | 'n' -> 10 | 'r' -> 13 | 't' -> 9 | '0' -> 0 | '\\' -> 92 | '\'' -> 39 | '"' -> 34
+    | 'x' ->
+        let v = ref 0 in
+        for i = 3 to n - 2 do
+          let c = s.[i] in
+          let d =
+            if c >= '0' && c <= '9' then Char.code c - 48
+            else if c >= 'a' && c <= 'f' then Char.code c - 87
+            else if c >= 'A' && c <= 'F' then Char.code c - 55
+            else -1
+          in
+          if d >= 0 then v := (!v lsl 4) lor d
+        done;
+        !v
+    | c -> Char.code c
+  else Char.code s.[1]
+
+let rec pp_expand_toks st (toks : (string * string list) list) : string =
+  let q = ref toks in
+  let out = Buffer.create 64 in
+  let guard = ref 0 in
+  while !q <> [] && !guard < 2000000 do
+    incr guard;
+    match !q with
+    | [] -> ()
+    | (t, hide) :: rest ->
+        q := rest;
+        let expanded_macro =
+          if pp_tok_is_ident t && not (List.mem t hide) then
+            match List.assoc_opt t st.pp_macros with
+            | None -> `Emit
+            | Some m -> (
+                match m.pm_params with
+                | None ->
+                    let body_toks = pp_lex_simple m.pm_body in
+                    let hide' = t :: hide in
+                    q := List.map (fun bt -> (bt, hide')) body_toks @ !q;
+                    `Done
+                | Some params ->
+                    let rec split_ws acc = function
+                      | ((x, _) as hd) :: tl when pp_tok_is_ws x -> split_ws (hd :: acc) tl
+                      | r -> (List.rev acc, r)
+                    in
+                    let _, after = split_ws [] !q in
+                    (match after with
+                     | ("(", _) :: after_open ->
+                         let rec parse_args depth cur acc = function
+                           | [] -> None
+                           | (tk, _) :: tl ->
+                               if tk = "(" || tk = "[" || tk = "{" then
+                                 parse_args (depth + 1) (tk :: cur) acc tl
+                               else if tk = ")" then
+                                 if depth = 0 then Some (List.rev ((List.rev cur) :: acc), tl)
+                                 else parse_args (depth - 1) (tk :: cur) acc tl
+                               else if tk = "," && depth = 0 then
+                                 parse_args depth [] ((List.rev cur) :: acc) tl
+                               else parse_args depth (tk :: cur) acc tl
+                         in
+                         (match parse_args 0 [] [] after_open with
+                          | None -> `Emit
+                          | Some (raw_args, after_close) ->
+                              let raw_args =
+                                List.map
+                                  (fun ts -> List.filter (fun x -> not (pp_tok_is_ws x)) ts)
+                                  raw_args
+                              in
+                              let args =
+                                if params = []
+                                   && (raw_args = []
+                                       || (List.length raw_args = 1 && List.hd raw_args = []))
+                                then []
+                                else raw_args
+                              in
+                              if List.length args <> List.length params then `Emit
+                              else begin
+                                let expanded_args =
+                                  List.map
+                                    (fun atoks ->
+                                      pp_expand_toks st (List.map (fun x -> (x, [])) atoks))
+                                    args
+                                in
+                                let arg_map = List.combine params expanded_args in
+                                let body_toks = pp_lex_simple m.pm_body in
+                                let subst =
+                                  List.concat_map
+                                    (fun bt ->
+                                      if pp_tok_is_ident bt then
+                                        match List.assoc_opt bt arg_map with
+                                        | Some s ->
+                                            List.map (fun x -> (x, [])) (pp_lex_simple s)
+                                        | None -> [ (bt, []) ]
+                                      else [ (bt, []) ])
+                                    body_toks
+                                in
+                                let hide' = t :: hide in
+                                q := List.map (fun (bt, _) -> (bt, hide')) subst @ after_close;
+                                `Done
+                              end)
+                     | _ -> `Emit)
+              )
+          else `Emit
+        in
+        (match expanded_macro with
+         | `Emit -> Buffer.add_string out t
+         | `Done -> ())
+  done;
+  Buffer.contents out
+
+let pp_eval_if_tokens st (expr : string) : bool =
+  let toks = List.filter (fun t -> not (pp_tok_is_ws t)) (pp_lex_simple expr) in
+  let rec handle_defined acc = function
+    | [] -> List.rev acc
+    | "defined" :: rest -> (
+        match rest with
+        | "(" :: name :: ")" :: tl ->
+            let v = if List.mem_assoc name st.pp_macros then "1" else "0" in
+            handle_defined (v :: acc) tl
+        | name :: tl when pp_tok_is_ident name ->
+            let v = if List.mem_assoc name st.pp_macros then "1" else "0" in
+            handle_defined (v :: acc) tl
+        | _ -> handle_defined ("0" :: acc) rest)
+    | t :: tl -> handle_defined (t :: acc) tl
+  in
+  let toks1 = handle_defined [] toks in
+  let expanded = pp_expand_toks st (List.map (fun t -> (t, [])) toks1) in
+  let arr =
+    Array.of_list (List.filter (fun t -> not (pp_tok_is_ws t)) (pp_lex_simple expanded))
+  in
+  let len = Array.length arr in
+  let pos = ref 0 in
+  let peek () = if !pos < len then arr.(!pos) else "" in
+  let advance () = if !pos < len then incr pos in
+  let rec parse_or () =
+    let v = ref (parse_and ()) in
+    while peek () = "||" do
+      advance ();
+      let r = parse_and () in
+      v := if !v <> 0 || r <> 0 then 1 else 0
+    done;
+    !v
+  and parse_and () =
+    let v = ref (parse_bitor ()) in
+    while peek () = "&&" do
+      advance ();
+      let r = parse_bitor () in
+      v := if !v <> 0 && r <> 0 then 1 else 0
+    done;
+    !v
+  and parse_bitor () =
+    let v = ref (parse_bitxor ()) in
+    while peek () = "|" do
+      advance ();
+      v := !v lor parse_bitxor ()
+    done;
+    !v
+  and parse_bitxor () =
+    let v = ref (parse_bitand ()) in
+    while peek () = "^" do
+      advance ();
+      v := !v lxor parse_bitand ()
+    done;
+    !v
+  and parse_bitand () =
+    let v = ref (parse_eq ()) in
+    while peek () = "&" do
+      advance ();
+      v := !v land parse_eq ()
+    done;
+    !v
+  and parse_eq () =
+    let v = ref (parse_rel ()) in
+    let continue_ = ref true in
+    while !continue_ && (peek () = "==" || peek () = "!=") do
+      let op = peek () in
+      advance ();
+      let r = parse_rel () in
+      v := if (op = "==" && !v = r) || (op = "!=" && !v <> r) then 1 else 0
+    done;
+    !v
+  and parse_rel () =
+    let v = ref (parse_shift ()) in
+    let continue_ = ref true in
+    while !continue_ && List.mem (peek ()) [ "<"; "<="; ">"; ">=" ] do
+      let op = peek () in
+      advance ();
+      let r = parse_shift () in
+      let c =
+        match op with
+        | "<" -> !v < r | "<=" -> !v <= r | ">" -> !v > r | _ -> !v >= r
+      in
+      v := if c then 1 else 0
+    done;
+    !v
+  and parse_shift () =
+    let v = ref (parse_add ()) in
+    let continue_ = ref true in
+    while !continue_ && (peek () = "<<" || peek () = ">>") do
+      let op = peek () in
+      advance ();
+      let r = parse_add () in
+      v := if op = "<<" then !v lsl r else !v asr r
+    done;
+    !v
+  and parse_add () =
+    let v = ref (parse_mul ()) in
+    let continue_ = ref true in
+    while !continue_ && (peek () = "+" || peek () = "-") do
+      let op = peek () in
+      advance ();
+      let r = parse_mul () in
+      v := if op = "+" then !v + r else !v - r
+    done;
+    !v
+  and parse_mul () =
+    let v = ref (parse_unary ()) in
+    let continue_ = ref true in
+    while !continue_ && List.mem (peek ()) [ "*"; "/"; "%" ] do
+      let op = peek () in
+      advance ();
+      let r = parse_unary () in
+      v :=
+        (match op with
+         | "*" -> !v * r
+         | "/" -> if r = 0 then 0 else !v / r
+         | _ -> if r = 0 then 0 else !v mod r)
+    done;
+    !v
+  and parse_unary () =
+    match peek () with
+    | "!" -> advance (); if parse_unary () = 0 then 1 else 0
+    | "~" -> advance (); lnot (parse_unary ())
+    | "-" -> advance (); -(parse_unary ())
+    | "+" -> advance (); parse_unary ()
+    | _ -> parse_primary ()
+  and parse_primary () =
+    let t = peek () in
+    if t = "(" then begin
+      advance ();
+      let v = parse_or () in
+      if peek () = ")" then advance ();
+      v
+    end
+    else if t = "" then 0
+    else if String.length t >= 1 && pp_is_digit t.[0] then (advance (); pp_parse_int_literal t)
+    else if String.length t >= 1 && t.[0] = '\'' then (advance (); pp_char_literal_value t)
+    else if pp_tok_is_ident t then (advance (); 0)
+    else (advance (); 0)
+  in
+  let v = parse_or () in
+  v <> 0
+
+type pp_cond = {
+  mutable pc_parent : bool;
+  mutable pc_taken : bool;
+  mutable pc_active : bool;
+}
+
+let preprocess_c ~(defines : string list) ~(undefs : string list)
+    ~(include_dirs : string list) ~(file : string) (src : string) : string =
+  let st = { pp_macros = []; pp_include_depth = 0 } in
+  List.iter (pp_parse_define_spec ~default_one:true st) defines;
+  List.iter (fun u -> pp_undef st (String.trim u)) undefs;
+  let out = Buffer.create (String.length src + 64) in
+  let rec process_file ~filepath (text : string) =
+    if st.pp_include_depth > 32 then ()
+    else begin
+      st.pp_include_depth <- st.pp_include_depth + 1;
+      let conds : pp_cond list ref = ref [] in
+      let active () = match !conds with [] -> true | c :: _ -> c.pc_active in
+      let push_cond parent cond =
+        let c = { pc_parent = parent; pc_taken = parent && cond; pc_active = parent && cond } in
+        conds := c :: !conds
+      in
+      let handle_directive trimmed =
+        let s = String.trim (String.sub trimmed 1 (String.length trimmed - 1)) in
+        let n = String.length s in
+        let j = ref 0 in
+        while !j < n && pp_is_ident_char s.[!j] do incr j done;
+        let word = String.sub s 0 !j in
+        let rest = String.trim (String.sub s !j (n - !j)) in
+        match word with
+        | "" -> ()
+        | "define" ->
+            if active () then pp_parse_define_spec st rest
+        | "undef" ->
+            if active () then begin
+              let k = ref 0 in
+              while !k < String.length rest && pp_is_ident_char rest.[!k] do incr k done;
+              if !k > 0 then pp_undef st (String.sub rest 0 !k)
+            end
+        | "ifdef" | "ifndef" ->
+            let parent = active () in
+            let name = String.trim rest in
+            let isdef = List.mem_assoc name st.pp_macros in
+            let cond = if word = "ifdef" then isdef else not isdef in
+            push_cond parent cond
+        | "if" ->
+            let parent = active () in
+            let cond = if parent then pp_eval_if_tokens st rest else false in
+            push_cond parent cond
+        | "elif" -> (
+            match !conds with
+            | c :: _ ->
+                if c.pc_parent && not c.pc_taken then begin
+                  let v = pp_eval_if_tokens st rest in
+                  c.pc_taken <- v;
+                  c.pc_active <- v
+                end else c.pc_active <- false
+            | [] -> ())
+        | "else" -> (
+            match !conds with
+            | c :: _ ->
+                c.pc_active <- c.pc_parent && not c.pc_taken;
+                c.pc_taken <- true
+            | [] -> ())
+        | "endif" -> (
+            match !conds with
+            | _ :: tl -> conds := tl
+            | [] -> ())
+        | "include" ->
+            if active () then begin
+              let load path =
+                if Sys.file_exists path then
+                  try process_file ~filepath:path (Xcli_toolchain_util.read_file path)
+                  with _ -> ()
+              in
+              let try_dirs dirs p =
+                let rec find = function
+                  | [] -> ()
+                  | d :: tl ->
+                      let cand = if d = "" then p else Filename.concat d p in
+                      if Sys.file_exists cand then load cand else find tl
+                in
+                find dirs
+              in
+              if String.length rest >= 2 && rest.[0] = '"' then begin
+                match String.index_from_opt rest 1 '"' with
+                | Some k ->
+                    let p = String.sub rest 1 (k - 1) in
+                    let basedir = Filename.dirname filepath in
+                    let own = if basedir = "" || basedir = "." then p else Filename.concat basedir p in
+                    if Sys.file_exists own then load own
+                    else try_dirs include_dirs p
+                | None -> ()
+              end else if String.length rest >= 2 && rest.[0] = '<' then begin
+                match String.index_from_opt rest 1 '>' with
+                | Some k ->
+                    let p = String.sub rest 1 (k - 1) in
+                    try_dirs include_dirs p
+                | None -> ()
+              end
+            end
+        | _ -> ()
+      in
+      let rec join_cont acc l rest =
+        let len = String.length l in
+        if len > 0 && l.[len - 1] = '\\' then
+          match rest with
+          | r :: tl -> join_cont (acc ^ String.sub l 0 (len - 1) ^ r) r tl
+          | [] -> (acc ^ String.sub l 0 (len - 1), [])
+        else (acc ^ l, rest)
+      in
+      let rec loop = function
+        | [] -> ()
+        | line :: rest ->
+            let line =
+              let len = String.length line in
+              if len > 0 && line.[len - 1] = '\r' then String.sub line 0 (len - 1) else line
+            in
+            let line, rest = join_cont "" line rest in
+            let trimmed = String.trim line in
+            if String.length trimmed > 0 && trimmed.[0] = '#' then begin
+              handle_directive trimmed;
+              Buffer.add_char out '\n'
+            end else if active () then begin
+              Buffer.add_string out
+                (pp_expand_toks st (List.map (fun t -> (t, [])) (pp_lex_simple line)));
+              Buffer.add_char out '\n'
+            end else Buffer.add_char out '\n';
+            loop rest
+      in
+      loop (String.split_on_char '\n' text);
+      st.pp_include_depth <- st.pp_include_depth - 1
+    end
+  in
+  process_file ~filepath:file src;
+  Buffer.contents out
+
+let strip_c_preproc src =
+  preprocess_c ~defines:[] ~undefs:[] ~include_dirs:[] ~file:"" src
 
 let tokenize ~dialect src =
   let src = if dialect = DC then strip_c_preproc src else src in
@@ -1828,6 +2371,23 @@ let merge_parsed ps =
     p_tests = List.concat_map (fun p -> p.p_tests) ps;
   }
 
+(* C `main` returns its status to the C runtime, whose caller exits with it.
+   X programs compiled by the native backends ignore main's return value at
+   process entry, so a C main is emitted as an inner function whose result is
+   passed to the `exit_program` builtin (ExitProcess / exit_group with the
+   status) instead of being returned from the X entry point. *)
+let emit_c_main_function em fd =
+  let inner_name = "__x_tc_c_main" in
+  let inner = emit_function em fd ~xname:inner_name ~as_test:false in
+  let call = inner_name ^ "()" in
+  let body =
+    if fd.fd_ret = TUnit then
+      "    " ^ call ^ "\n    exit_program(0)\n"
+    else
+      "    let __x_tc_main_rc = " ^ call ^ "\n    exit_program(__x_tc_main_rc)\n"
+  in
+  inner ^ "function main() -> integer {\n" ^ body ^ "    return 0\n}\n"
+
 (* Emit normal functions (skipping prototypes and optional main skip). *)
 let emit_build dialect (p : parsed) : string * string list =
   let funcs = List.filter (fun f -> not f.fd_is_proto) p.p_fns in
@@ -1836,7 +2396,10 @@ let emit_build dialect (p : parsed) : string * string list =
   List.iter
     (fun f ->
       if not f.fd_is_proto then
-        Buffer.add_string b (emit_function em f ~xname:(x_fn_name f.fd_name) ~as_test:false))
+        if dialect = DC && f.fd_name = "main" && f.fd_params = [] then
+          Buffer.add_string b (emit_c_main_function em f)
+        else
+          Buffer.add_string b (emit_function em f ~xname:(x_fn_name f.fd_name) ~as_test:false))
     funcs;
   (Buffer.contents b, em.e_used)
 
@@ -2310,12 +2873,55 @@ let rust_bench_harness_body _em entries =
   let b = Buffer.create 512 in
   Buffer.add_string b ("    write_string(\"running " ^ string_of_int (List.length entries) ^ " benchmarks\\n\")\n");
   Buffer.add_string b "    let mutable __x_tc_total_fail = 0\n";
+  let rounds = 5 and iters = 500 in
   List.iteri
     (fun idx (name, xname) ->
       let en = escape_x_string name in
-      let v = "__x_tc_bench_" ^ string_of_int idx in
-      Buffer.add_string b ("    let " ^ v ^ " = " ^ xname ^ "()\n");
-      Buffer.add_string b ("    if " ^ v ^ " == 0 then {\n        write_string(\"test " ^ en ^ " ... bench: 1 ns/iter (+/- 0)\\n\")\n    } else {\n        write_string(\"test " ^ en ^ " ... FAILED\\n\")\n        __x_tc_total_fail = __x_tc_total_fail + 1\n    }\n"))
+      let p = "__x_tc_b" ^ string_of_int idx ^ "_" in
+      let line s = Buffer.add_string b ("        " ^ s ^ "\n") in
+      Buffer.add_string b ("    let " ^ p ^ "v = " ^ xname ^ "()\n");
+      Buffer.add_string b ("    if " ^ p ^ "v == 0 then {\n");
+      line ("let mutable " ^ p ^ "first = 0");
+      line ("let mutable " ^ p ^ "sumd = 0");
+      line ("let mutable " ^ p ^ "sumsqd = 0");
+      line ("let mutable " ^ p ^ "round = 0");
+      line ("while " ^ p ^ "round < " ^ string_of_int rounds ^ " {");
+      line ("    let " ^ p ^ "start = _runtime_time_monotonic_ns()");
+      line ("    let mutable " ^ p ^ "k = 0");
+      line ("    while " ^ p ^ "k < " ^ string_of_int iters ^ " {");
+      line ("        let " ^ p ^ "r = " ^ xname ^ "()");
+      line ("        " ^ p ^ "k = " ^ p ^ "k + 1");
+      line "    }";
+      line ("    let " ^ p ^ "elapsed = _runtime_time_monotonic_ns() - " ^ p ^ "start");
+      line ("    let " ^ p ^ "per = " ^ p ^ "elapsed / " ^ string_of_int iters);
+      line ("    if " ^ p ^ "round == 0 then { " ^ p ^ "first = " ^ p ^ "per }");
+      line ("    let " ^ p ^ "d = " ^ p ^ "per - " ^ p ^ "first");
+      line ("    " ^ p ^ "sumd = " ^ p ^ "sumd + " ^ p ^ "d");
+      line ("    " ^ p ^ "sumsqd = " ^ p ^ "sumsqd + " ^ p ^ "d * " ^ p ^ "d");
+      line ("    " ^ p ^ "round = " ^ p ^ "round + 1");
+      line "}";
+      line ("let " ^ p ^ "meand = " ^ p ^ "sumd / " ^ string_of_int rounds);
+      line ("let " ^ p ^ "mean = " ^ p ^ "first + " ^ p ^ "meand");
+      line
+        ("let mutable " ^ p ^ "var = " ^ p ^ "sumsqd / " ^ string_of_int rounds
+       ^ " - " ^ p ^ "meand * " ^ p ^ "meand");
+      line ("if " ^ p ^ "var < 0 then {");
+      line ("    " ^ p ^ "var = 0");
+      line "}";
+      line ("let mutable " ^ p ^ "sd = 0");
+      line ("if " ^ p ^ "var > 0 then {");
+      line ("    let mutable " ^ p ^ "g = " ^ p ^ "var");
+      line ("    while " ^ p ^ "g > " ^ p ^ "var / " ^ p ^ "g {");
+      line ("        " ^ p ^ "g = (" ^ p ^ "g + " ^ p ^ "var / " ^ p ^ "g) / 2");
+      line "    }";
+      line ("    " ^ p ^ "sd = " ^ p ^ "g");
+      line "}";
+      line
+        ("write_string(\"test " ^ en ^ " ... bench: \" + string(" ^ p ^ "mean) + \" ns/iter (+/- \" + string("
+       ^ p ^ "sd) + \")\\n\")");
+      Buffer.add_string b
+        ("    } else {\n        write_string(\"test " ^ en
+       ^ " ... FAILED\\n\")\n        __x_tc_total_fail = __x_tc_total_fail + 1\n    }\n"))
     entries;
   Buffer.add_string b ("    if __x_tc_total_fail == 0 then {\n        write_string(\"test result: ok. " ^ string_of_int (List.length entries) ^ " benchmarks passed; 0 failed; 0 ignored\\n\")\n        return 0\n    }\n");
   Buffer.add_string b "    write_string(\"test result: FAILED.\\n\")\n    return 1\n";

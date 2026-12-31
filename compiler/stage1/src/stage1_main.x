@@ -51,8 +51,10 @@ import os
 import osx
 import path
 import process
+import stage1_cache
 import stage1_cli_hooks
 import stage1_driver
+import stage1_native_obj
 import stage1_toolchain_c
 import stage1_toolchain_go
 import stage1_toolchain_help
@@ -1418,6 +1420,30 @@ function stage1_main_handle_env(rest: [string]) {
     }
 }
 
+// Applies a parsed `--jobs N` / `-j N` limit to the pipeline scheduler by
+// overriding the `X_JOBS` environment variable (stage1_parallel.default_policy
+// reads X_JOBS), so `--jobs 1` yields a single-worker non-parallel schedule
+// and `--jobs 8` yields up to eight parallel workers.
+function stage1_main_apply_jobs_override(jobs: integer) {
+    if jobs > 0 then {
+        when os.set_environment("X_JOBS", string(jobs)) is {
+            Result.ok(value: _) => { }
+            Result.error(problem: _) => { }
+        }
+    }
+}
+
+function stage1_main_args_have_force_rebuild(args: [string]) -> boolean {
+    let mutable i = 0
+    while i < args.length() {
+        if args[i] == "-a" then {
+            return true
+        }
+        i += 1
+    }
+    return false
+}
+
 // Strips `-j`/`--jobs <n>` / `--jobs=<n>` from xir/emit-c arguments (the
 // stage1 pipeline is single-threaded, the limit is accepted for stage0 CLI
 // parity and validated as a positive integer).
@@ -1431,7 +1457,7 @@ function stage1_main_extract_jobs(command: string, args: [string]) -> Result<[st
                 return Result.error(problem: "option `-j`/`--jobs` requires a value")
             }
             when stage1_driver_parse_positive_int(args[i + 1]) is {
-                Option.some(value: _n) => { }
+                Option.some(value: n) => { stage1_main_apply_jobs_override(n) }
                 Option.none => {
                     return Result.error(problem: "invalid job count `" + args[i + 1] + "` (expected a positive integer)")
                 }
@@ -1440,7 +1466,7 @@ function stage1_main_extract_jobs(command: string, args: [string]) -> Result<[st
         } else if strings.starts_with(a, "--jobs=") then {
             let v = a[from 7 until a.length()]
             when stage1_driver_parse_positive_int(v) is {
-                Option.some(value: _n) => { }
+                Option.some(value: n) => { stage1_main_apply_jobs_override(n) }
                 Option.none => {
                     return Result.error(problem: "invalid job count `" + v + "` (expected a positive integer)")
                 }
@@ -2598,6 +2624,8 @@ function stage1_main_handle_build(rest: [string], initial_verbose: boolean) {
         stage1_main_write_stdout(stage1_main_build_help())
         return
     }
+    stage1_main_apply_jobs_override(parsed.jobs)
+    let force_rebuild = stage1_main_args_have_force_rebuild(hooks.remaining)
     let pipeline_error = stage1_cli_hooks.pipeline_validate(hooks.pipeline)
     if pipeline_error != "" then {
         stage1_main_fail_cmd("build", pipeline_error)
@@ -2666,12 +2694,12 @@ function stage1_main_handle_build(rest: [string], initial_verbose: boolean) {
         if (build_backend == "native" or build_backend == "llvm") and not hooks.has_emit_llvm and not hooks.jit and not hooks.interp then {
             let mutable bi = 0
             while bi < files.length() {
-                stage1_main_build_backend_hook(files[bi], parsed, hooks)
+                stage1_main_build_backend_hook(files[bi], parsed, hooks, force_rebuild)
                 bi += 1
             }
             return
         }
-        stage1_main_build_backend_hook(files[0], parsed, hooks)
+        stage1_main_build_backend_hook(files[0], parsed, hooks, force_rebuild)
         return
     }
     let mutable commands: [string] = []
@@ -2770,31 +2798,221 @@ function stage1_main_llvm_compile_ir(temp_dir: string, ir_text: string, out_path
     return Result.ok(value: ())
 }
 
-// Content-addressed build cache hook for the zero-C native/LLVM backend
-// paths.  The cache key/payload format is shared with the C path; the status
-// lines (`cache: miss` / `cache: hit`) are reported under -v just like
-// `stage1_main_build_compile_one`, while code generation stays zero-C.
-function stage1_main_backend_cache_check(file: string, source: string, parsed: Stage1DriverBuildArgs, hooks: Stage1CliHooksOpts, profile: string) {
-    if not stage1_main_cache_enabled(hooks) or parsed.dry_run or hooks.has_emit_llvm or hooks.jit or hooks.interp then {
-        return
+// Content-addressed artifact cache for the zero-C Native and LLVM backend
+// paths.  The cache key covers the source content, backend, release mode,
+// GC kind, target, pipeline/profile, debug flag and include directories; the
+// stored artifact is the real Native PE/ELF image (native) or the LLVM IR
+// text (llvm) - never C23 source.  A cache hit skips lowering and codegen;
+// `-a` bypasses the lookup and refreshes the entry on rebuild.
+function stage1_main_bool_text(value: boolean) -> string {
+    if value then {
+        return "true"
     }
-    let cache_root = stage1_driver_env_cache(stage1_driver_env_find_root())
-    when stage1_cli_hooks.cache_compile(source, parsed.includes, hooks.pipeline, profile, cache_root, "stage1", true) is {
-        Result.ok(value: res) => {
-            if parsed.verbose then {
-                let key_prefix = stage1_main_key_prefix(res.key)
-                if res.status == "hit" then {
-                    stage1_main_write_stdout("cache: hit " + key_prefix + "\n")
-                } else {
-                    stage1_main_write_stdout("cache: miss " + key_prefix + "\n")
-                    if res.status == "stored" or res.status == "stored-after-corrupt" then {
-                        stage1_main_write_stdout("cache: store " + key_prefix + "\n")
+    return "false"
+}
+
+function stage1_main_target_is_elf(target: Option<string>) -> boolean {
+    when target is {
+        Option.some(value: t) => {
+            let lower = strings.to_lower(t)
+            if strings.contains(lower, "linux") or strings.contains(lower, "elf") or strings.contains(lower, "unix") then {
+                return true
+            }
+            return false
+        }
+        Option.none => { return not os.is_windows() }
+    }
+    return false
+}
+
+function stage1_main_backend_cache_key(source: string, backend: string, is_release: boolean, gc_kind: string, parsed: Stage1DriverBuildArgs, hooks: Stage1CliHooksOpts, profile: string) -> string {
+    let source_hash = stage1_cache.hash_string(source)
+    let target = stage1_driver_host_triple()
+    let mutable fields: [string] = []
+    fields.push("source=" + source_hash)
+    fields.push("backend=" + backend)
+    fields.push("release=" + stage1_main_bool_text(is_release))
+    fields.push("gc=" + gc_kind)
+    fields.push("target=" + target)
+    fields.push("pipeline=" + hooks.pipeline)
+    fields.push("profile=" + profile)
+    fields.push("debug=" + stage1_main_bool_text(parsed.debug))
+    fields.push("includes=" + strings.join(parsed.includes, ","))
+    return stage1_cache.key_from_fields("stage1-backend-artifact-v1", fields)
+}
+
+function stage1_main_llvm_asm_args(ir_file: string, out_path: string, is_release: boolean, debug: boolean) -> [string] {
+    let mutable args: [string] = []
+    args.push("-x")
+    args.push("ir")
+    args.push("-S")
+    if is_release then {
+        args.push("-O3")
+    } else {
+        args.push("-O0")
+        if debug then {
+            args.push("-g")
+        }
+    }
+    args.push("-Wno-override-module")
+    args.push(ir_file)
+    args.push("-o")
+    args.push(out_path)
+    return args
+}
+
+function stage1_main_llvm_compile_ir_to_asm(temp_dir: string, ir_text: string, out_path: string, is_release: boolean, debug: boolean, file: string, verbose: boolean) -> Result<unit, string> {
+    let ir_file = path.join([temp_dir, "xasm_llvm.ll"])
+    when stage1_main_write_file_checked(ir_file, ir_text) is {
+        Result.ok(value: _) => { }
+        Result.error(problem: message) => {
+            return Result.error(problem: message)
+        }
+    }
+    let cc = stage1_main_llvm_cc()
+    let args = stage1_main_llvm_asm_args(ir_file, out_path, is_release, debug)
+    let mutable rc = 0
+    when stage1_main_run_and_forward(cc, args) is {
+        Result.ok(value: code) => { rc = code }
+        Result.error(problem: message) => {
+            return Result.error(problem: message)
+        }
+    }
+    if rc != 0 then {
+        return Result.error(problem: "LLVM compiler exited with status " + string(rc))
+    }
+    if verbose then {
+        stage1_main_write_stdout("asm " + file + " -> " + out_path + "\n")
+    }
+    return Result.ok(value: ())
+}
+
+function stage1_main_build_emit_asm(file: string, xir: Stage1XirProgram, parsed: Stage1DriverBuildArgs, is_release: boolean, gc_kind: string, out_path: string) {
+    when stage1_cli_hooks.emit_llvm_mode(xir, is_release, gc_kind) is {
+        Result.ok(value: ir_text) => {
+            if parsed.dry_run then {
+                if parsed.verbose then {
+                    stage1_main_write_stdout("asm " + file + " -> " + out_path + "\n")
+                }
+                return
+            }
+            let mutable temp_dir = ""
+            when filesystem.temporary_directory() is {
+                Result.ok(value: dir) => { temp_dir = dir }
+                Result.error(problem: e) => {
+                    let message = "cannot create temporary directory: " + e.message
+                    if parsed.json then {
+                        stage1_main_json_fail_phase(file, 0, 0, message, "native")
+                    } else {
+                        stage1_main_write_stderr(file + ": error: " + message + "\n")
                     }
+                    os.exit(1)
+                }
+            }
+            when stage1_main_llvm_compile_ir_to_asm(temp_dir, ir_text, out_path, is_release, parsed.debug, file, parsed.verbose) is {
+                Result.ok(value: _) => {
+                    stage1_main_remove_temp_dir(temp_dir)
+                }
+                Result.error(problem: message) => {
+                    stage1_main_remove_temp_dir(temp_dir)
+                    if parsed.json then {
+                        stage1_main_json_fail_phase(file, 0, 0, message, "native")
+                    } else {
+                        stage1_main_write_stderr(file + ": error: " + message + "\n")
+                    }
+                    os.exit(1)
                 }
             }
         }
+        Result.error(problem: message) => {
+            if parsed.json then {
+                stage1_main_json_fail_phase(file, 0, 0, message, "native")
+            } else {
+                stage1_main_write_stderr(file + ": error: " + message + "\n")
+            }
+            os.exit(1)
+        }
+    }
+}
+
+function stage1_main_build_emit_object(file: string, xir: Stage1XirProgram, parsed: Stage1DriverBuildArgs, out_path: string) {
+    if parsed.dry_run then {
+        if parsed.verbose then {
+            stage1_main_write_stdout("object " + file + " -> " + out_path + " (zero-C)\n")
+        }
+        return
+    }
+    let mutable obj_target = Stage1NativeObjTarget.not_coff
+    if stage1_main_target_is_elf(parsed.target) then {
+        obj_target = Stage1NativeObjTarget.not_elf
+    }
+    when stage1_native_obj.compile_program_bytes(xir, obj_target) is {
+        Result.ok(value: obj_bytes) => {
+            when filesystem.write_bytes(out_path, obj_bytes) is {
+                Result.ok(value: _) => { }
+                Result.error(problem: e) => {
+                    stage1_main_build_fail_io(file, out_path + ": " + e.message, parsed.json)
+                }
+            }
+            if parsed.verbose then {
+                stage1_main_write_stdout("object " + file + " -> " + out_path + " (zero-C)\n")
+            }
+        }
         Result.error(problem: e) => {
-            stage1_main_backend_report_error(file, source, e, parsed.json)
+            let message = "native object lowering: " + stage1_native_obj.error_text(e)
+            if parsed.json then {
+                stage1_main_json_fail_phase(file, 0, 0, message, "native")
+            } else {
+                stage1_main_write_stderr(file + ": error: " + message + "\n")
+            }
+            os.exit(1)
+        }
+    }
+}
+
+function stage1_main_llvm_link_from_ir(file: string, ir_text: string, parsed: Stage1DriverBuildArgs, is_release: boolean) {
+    let base = stage1_driver_source_base(file)
+    let out_opt = stage1_driver_output_arg(parsed.has_output, parsed.output)
+    let mutable out_path = ""
+    when stage1_driver_resolve_output_create(not parsed.dry_run, out_opt, base, "") is {
+        Result.ok(value: p) => {
+            out_path = stage1_driver_actual_executable(p)
+        }
+        Result.error(problem: message) => {
+            stage1_main_fail_cmd("build", message)
+        }
+    }
+    if parsed.dry_run then {
+        if parsed.verbose then {
+            stage1_main_write_stdout("llvm " + file + " -> " + out_path + "\n")
+        }
+        return
+    }
+    let mutable temp_dir = ""
+    when filesystem.temporary_directory() is {
+        Result.ok(value: dir) => { temp_dir = dir }
+        Result.error(problem: e) => {
+            let message = "cannot create temporary directory: " + e.message
+            if parsed.json then {
+                stage1_main_json_fail_phase(file, 0, 0, message, "native")
+            } else {
+                stage1_main_write_stderr(file + ": error: " + message + "\n")
+            }
+            os.exit(1)
+        }
+    }
+    when stage1_main_llvm_compile_ir(temp_dir, ir_text, out_path, is_release, parsed.debug, file, parsed.json, parsed.verbose) is {
+        Result.ok(value: _) => {
+            stage1_main_remove_temp_dir(temp_dir)
+        }
+        Result.error(problem: message) => {
+            stage1_main_remove_temp_dir(temp_dir)
+            if parsed.json then {
+                stage1_main_json_fail_phase(file, 0, 0, message, "native")
+            } else {
+                stage1_main_write_stderr(file + ": error: " + message + "\n")
+            }
+            os.exit(1)
         }
     }
 }
@@ -2802,8 +3020,9 @@ function stage1_main_backend_cache_check(file: string, source: string, parsed: S
 // Handles the wired Round 4 backend hooks (--emit-llvm, --native, --llvm,
 // --jit and --interp) for `x build`.  The hooks live in
 // stage1_cli_hooks.x and dispatch to stage1_backend_api.x with the shared
-// backend options is_release and gc_kind (default GC = lxr).
-function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildArgs, hooks: Stage1CliHooksOpts) {
+// backend options is_release and gc_kind (default GC = lxr).  `-c` emits a
+// real COFF/ELF object and `-S` emits real textual assembly, both zero-C.
+function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildArgs, hooks: Stage1CliHooksOpts, force_rebuild: boolean) {
     let mutable source = ""
     when stage1_main_read_file_checked(file) is {
         Result.ok(value: text) => {
@@ -2817,7 +3036,55 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
     let is_release = stage1_main_build_is_release(parsed)
     let backend = stage1_cli_hooks.resolve_backend_name(hooks, is_release)
     let gc_kind = hooks.gc_name
-    stage1_main_backend_cache_check(file, source, parsed, hooks, profile)
+    let cache_ok = stage1_main_cache_enabled(hooks) and not parsed.dry_run and not hooks.has_emit_llvm and not hooks.jit and not hooks.interp and not parsed.has_emit_c and not hooks.has_facts and parsed.mode == "link" and (backend == "native" or backend == "llvm")
+    let cache_root = stage1_driver_env_cache(stage1_driver_env_find_root())
+    let cache_kind = "stage1-" + backend + "-artifact"
+    let cache_key = stage1_main_backend_cache_key(source, backend, is_release, gc_kind, parsed, hooks, profile)
+    if cache_ok and not force_rebuild then {
+        if backend == "native" then {
+            when stage1_cache.read_bytes(cache_root, cache_kind, cache_key) is {
+                Result.ok(value: image) => {
+                    let base = stage1_driver_source_base(file)
+                    let out_opt = stage1_driver_output_arg(parsed.has_output, parsed.output)
+                    let mutable out_path = ""
+                    when stage1_driver_resolve_output_create(not parsed.dry_run, out_opt, base, "") is {
+                        Result.ok(value: p) => {
+                            out_path = stage1_driver_actual_executable(p)
+                        }
+                        Result.error(problem: message) => {
+                            stage1_main_fail_cmd("build", message)
+                        }
+                    }
+                    when filesystem.write_bytes(out_path, image) is {
+                        Result.ok(value: _) => { }
+                        Result.error(problem: e) => {
+                            stage1_main_build_fail_io(file, out_path + ": " + e.message, parsed.json)
+                        }
+                    }
+                    if parsed.verbose then {
+                        stage1_main_write_stdout("cache: hit " + stage1_main_key_prefix(cache_key) + "\n")
+                        stage1_main_write_stdout("native " + file + " -> " + out_path + "\n")
+                    }
+                    return
+                }
+                Result.error(problem: _) => { }
+            }
+        } else {
+            when stage1_cache.read_text(cache_root, cache_kind, cache_key) is {
+                Result.ok(value: ir_text) => {
+                    if parsed.verbose then {
+                        stage1_main_write_stdout("cache: hit " + stage1_main_key_prefix(cache_key) + "\n")
+                    }
+                    stage1_main_llvm_link_from_ir(file, ir_text, parsed, is_release)
+                    return
+                }
+                Result.error(problem: _) => { }
+            }
+        }
+    }
+    if cache_ok and parsed.verbose then {
+        stage1_main_write_stdout("cache: miss " + stage1_main_key_prefix(cache_key) + "\n")
+    }
     let mutable xir = Stage1XirProgram(functions: [], globals: [], global_kinds: [], init_slots: 0, init_body: [], records: [], choices: [], global_asm: [], main_name: "")
     when stage1_cli_hooks.pipeline_lower(source, parsed.includes, hooks.pipeline, profile) is {
         Result.ok(value: lowered) => {
@@ -2861,10 +3128,19 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
     if backend == "native" then {
         let base = stage1_driver_source_base(file)
         let out_opt = stage1_driver_output_arg(parsed.has_output, parsed.output)
+        let mutable output_ext = ""
+        if parsed.mode == "compile" then {
+            output_ext = ".o"
+        } else if parsed.mode == "asm" then {
+            output_ext = ".s"
+        }
         let mutable out_path = ""
-        when stage1_driver_resolve_output_create(not parsed.dry_run, out_opt, base, "") is {
+        when stage1_driver_resolve_output_create(not parsed.dry_run, out_opt, base, output_ext) is {
             Result.ok(value: p) => {
-                out_path = stage1_driver_actual_executable(p)
+                out_path = p
+                if parsed.mode == "link" then {
+                    out_path = stage1_driver_actual_executable(p)
+                }
             }
             Result.error(problem: message) => {
                 stage1_main_fail_cmd("build", message)
@@ -2883,14 +3159,36 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
                 Result.error(problem: _) => { }
             }
         }
-        let mutable write_path = out_path
-        if parsed.dry_run then {
-            write_path = ""
+        if parsed.mode == "compile" then {
+            stage1_main_build_emit_object(file, xir, parsed, out_path)
+            return
         }
-        when stage1_cli_hooks.native_build_mode(xir, write_path, is_release, gc_kind) is {
-            Result.ok(value: _) => {
-                if parsed.verbose and not parsed.dry_run then {
-                    stage1_main_write_stdout("native " + file + " -> " + out_path + "\n")
+        if parsed.mode == "asm" then {
+            stage1_main_build_emit_asm(file, xir, parsed, is_release, gc_kind, out_path)
+            return
+        }
+        when stage1_cli_hooks.native_image(xir, is_release, gc_kind) is {
+            Result.ok(value: image) => {
+                if not parsed.dry_run then {
+                    when filesystem.write_bytes(out_path, image) is {
+                        Result.ok(value: _) => { }
+                        Result.error(problem: e) => {
+                            stage1_main_build_fail_io(file, out_path + ": " + e.message, parsed.json)
+                        }
+                    }
+                    if cache_ok then {
+                        when stage1_cache.write_bytes(cache_root, cache_kind, cache_key, image) is {
+                            Result.ok(value: _) => {
+                                if parsed.verbose then {
+                                    stage1_main_write_stdout("cache: store " + stage1_main_key_prefix(cache_key) + "\n")
+                                }
+                            }
+                            Result.error(problem: _) => { }
+                        }
+                    }
+                    if parsed.verbose then {
+                        stage1_main_write_stdout("native " + file + " -> " + out_path + "\n")
+                    }
                 }
                 return
             }
@@ -2907,10 +3205,19 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
     if backend == "llvm" then {
         let base = stage1_driver_source_base(file)
         let out_opt = stage1_driver_output_arg(parsed.has_output, parsed.output)
+        let mutable output_ext = ""
+        if parsed.mode == "compile" then {
+            output_ext = ".o"
+        } else if parsed.mode == "asm" then {
+            output_ext = ".s"
+        }
         let mutable out_path = ""
-        when stage1_driver_resolve_output_create(not parsed.dry_run, out_opt, base, "") is {
+        when stage1_driver_resolve_output_create(not parsed.dry_run, out_opt, base, output_ext) is {
             Result.ok(value: p) => {
-                out_path = stage1_driver_actual_executable(p)
+                out_path = p
+                if parsed.mode == "link" then {
+                    out_path = stage1_driver_actual_executable(p)
+                }
             }
             Result.error(problem: message) => {
                 stage1_main_fail_cmd("build", message)
@@ -2929,41 +3236,28 @@ function stage1_main_build_backend_hook(file: string, parsed: Stage1DriverBuildA
                 Result.error(problem: _) => { }
             }
         }
+        if parsed.mode == "compile" then {
+            stage1_main_build_emit_object(file, xir, parsed, out_path)
+            return
+        }
+        if parsed.mode == "asm" then {
+            stage1_main_build_emit_asm(file, xir, parsed, is_release, gc_kind, out_path)
+            return
+        }
         when stage1_cli_hooks.emit_llvm_mode(xir, is_release, gc_kind) is {
             Result.ok(value: ir_text) => {
-                if parsed.dry_run then {
-                    if parsed.verbose then {
-                        stage1_main_write_stdout("llvm " + file + " -> " + out_path + "\n")
-                    }
-                    return
-                }
-                let mutable temp_dir = ""
-                when filesystem.temporary_directory() is {
-                    Result.ok(value: dir) => { temp_dir = dir }
-                    Result.error(problem: e) => {
-                        if parsed.json then {
-                            stage1_main_json_fail_phase(file, 0, 0, "cannot create temporary directory: " + e.message, "native")
-                        } else {
-                            stage1_main_write_stderr(file + ": error: cannot create temporary directory: " + e.message + "\n")
+                if cache_ok and not parsed.dry_run then {
+                    when stage1_cache.write_text(cache_root, cache_kind, cache_key, ir_text) is {
+                        Result.ok(value: _) => {
+                            if parsed.verbose then {
+                                stage1_main_write_stdout("cache: store " + stage1_main_key_prefix(cache_key) + "\n")
+                            }
                         }
-                        os.exit(1)
+                        Result.error(problem: _) => { }
                     }
                 }
-                when stage1_main_llvm_compile_ir(temp_dir, ir_text, out_path, is_release, parsed.debug, file, parsed.json, parsed.verbose) is {
-                    Result.ok(value: _) => {
-                        stage1_main_remove_temp_dir(temp_dir)
-                        return
-                    }
-                    Result.error(problem: message) => {
-                        stage1_main_remove_temp_dir(temp_dir)
-                        if parsed.json then {
-                            stage1_main_json_fail_phase(file, 0, 0, message, "native")
-                        } else {
-                            stage1_main_write_stderr(file + ": error: " + message + "\n")
-                        }
-                        os.exit(1)
-                    }
-                }
+                stage1_main_llvm_link_from_ir(file, ir_text, parsed, is_release)
+                return
             }
             Result.error(problem: message) => {
                 if parsed.json then {
@@ -3019,6 +3313,7 @@ function stage1_main_handle_run(rest: [string], initial_verbose: boolean) {
         stage1_main_write_stdout(stage1_main_run_help())
         return
     }
+    stage1_main_apply_jobs_override(parsed.jobs)
     let pipeline_error = stage1_cli_hooks.pipeline_validate(hooks.pipeline)
     if pipeline_error != "" then {
         stage1_main_fail_cmd("run", pipeline_error)
@@ -3263,6 +3558,7 @@ function stage1_main_handle_interp(rest: [string], initial_verbose: boolean) {
         stage1_main_write_stdout(stage1_main_interp_help())
         return
     }
+    stage1_main_apply_jobs_override(parsed.jobs)
     let pipeline_error = stage1_cli_hooks.pipeline_validate(hooks.pipeline)
     if pipeline_error != "" then {
         stage1_main_fail_cmd("interp", pipeline_error)

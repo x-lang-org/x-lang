@@ -18,6 +18,7 @@ import parse
 import sort
 import strings
 import stage1_driver
+import stage1_interp
 import stage1_backend_api
 import stage1_native_obj
 import stage1_toolchain_obj
@@ -339,34 +340,1040 @@ function stp_read_escape(src: string, i: integer) -> StpEsc {
     return StpEsc(stp_esc_text: b2.to_string(), stp_esc_next: i + 1)
 }
 
-function stp_strip_c_preproc(src: string) -> string {
-    let mutable out = new_string_builder()
-    let n = src.length()
+// ---------------------------------------------------------------- C preprocessor
+//
+// Documented-subset C preprocessor for `x cc`: object-like and function-like
+// `#define` macros, `#undef`, `-DNAME` / `-DNAME=VAL`, `-UNAME`, `-I` include
+// directories, `#include "file"` / `#include <file>`, and conditional
+// compilation (`#ifdef` / `#ifndef` / `#if` / `#elif` / `#else` / `#endif`).
+// Mirrors compiler/lib/xcli_toolchain_pure.ml.
+
+record StpPpMacro {
+    stp_pm_name: string,
+    stp_pm_is_func: boolean,
+    stp_pm_params: [string],
+    stp_pm_body: string,
+}
+
+record StpPpState {
+    stp_pp_macros: [StpPpMacro],
+    stp_pp_depth: integer,
+}
+
+record StpPpTok {
+    stp_pt_text: string,
+    stp_pt_hide: [string],
+}
+
+record StpPpEval {
+    stp_pe_toks: [string],
+    stp_pe_pos: integer,
+}
+
+record StpPpCond {
+    stp_pc_parent: boolean,
+    stp_pc_taken: boolean,
+    stp_pc_active: boolean,
+}
+
+function stp_pp_sub(s: string, start: integer, length: integer) -> string {
+    if length <= 0 then {
+        return ""
+    }
+    if start < 0 then {
+        return stp_substr(s, 0, length)
+    }
+    if start >= s.length() then {
+        return ""
+    }
+    if start + length > s.length() then {
+        return stp_substr(s, start, s.length() - start)
+    }
+    return stp_substr(s, start, length)
+}
+
+function stp_pp_is_ident_start(c: character) -> boolean {
+    let code = c as integer
+    return (code >= 97 and code <= 122) or (code >= 65 and code <= 90) or code == 95
+}
+
+function stp_pp_is_ident_char(c: character) -> boolean {
+    if stp_pp_is_ident_start(c) then {
+        return true
+    }
+    let code = c as integer
+    return code >= 48 and code <= 57
+}
+
+function stp_pp_is_digit(c: character) -> boolean {
+    let code = c as integer
+    return code >= 48 and code <= 57
+}
+
+function stp_pp_is_space(c: character) -> boolean {
+    let code = c as integer
+    return code == 32 or code == 9 or code == 13 or code == 10 or code == 12 or code == 11
+}
+
+function stp_pp_tok_is_ws(t: string) -> boolean {
+    if t.length() == 0 then {
+        return false
+    }
+    return stp_pp_is_space(t[0])
+}
+
+function stp_pp_tok_is_ident(t: string) -> boolean {
+    if t.length() == 0 then {
+        return false
+    }
+    if not stp_pp_is_ident_start(t[0]) then {
+        return false
+    }
+    let mutable i = 1
+    while i < t.length() {
+        if not stp_pp_is_ident_char(t[i]) then {
+            return false
+        }
+        i += 1
+    }
+    return true
+}
+
+function stp_pp_lex(text: string) -> [string] {
+    let n = text.length()
+    let mutable out: [string] = []
     let mutable i = 0
-    let mutable at_line_start = true
-    let mutable in_directive = false
     while i < n {
-        let c = src[i]
-        if in_directive then {
-            if c == '\n' then {
-                in_directive = false
-                at_line_start = true
-                out.append_char('\n')
+        let c = text[i]
+        if stp_pp_is_space(c) then {
+            let s = i
+            while i < n and stp_pp_is_space(text[i]) {
+                i += 1
             }
+            out.push(stp_pp_sub(text, s, i - s))
+        } else if stp_pp_is_ident_start(c) then {
+            let s = i
+            while i < n and stp_pp_is_ident_char(text[i]) {
+                i += 1
+            }
+            out.push(stp_pp_sub(text, s, i - s))
+        } else if stp_pp_is_digit(c) or (c == '.' and i + 1 < n and stp_pp_is_digit(text[i + 1])) then {
+            let s = i
+            let mutable go = true
+            while go and i < n {
+                let ch = text[i]
+                if stp_pp_is_ident_char(ch) or ch == '.' then {
+                    i += 1
+                } else if (ch == '+' or ch == '-') and i > s and (text[i - 1] == 'e' or text[i - 1] == 'E' or text[i - 1] == 'p' or text[i - 1] == 'P') then {
+                    i += 1
+                } else {
+                    go = false
+                }
+            }
+            out.push(stp_pp_sub(text, s, i - s))
+        } else if c == '"' then {
+            let s = i
             i += 1
-        } else if at_line_start and (c == ' ' or c == '\t' or c == '\r') then {
-            out.append_char(c)
+            let mutable go = true
+            while go and i < n {
+                if text[i] == '\\' and i + 1 < n then {
+                    i += 2
+                } else if text[i] == '"' then {
+                    i += 1
+                    go = false
+                } else {
+                    i += 1
+                }
+            }
+            out.push(stp_pp_sub(text, s, i - s))
+        } else if c == '\'' then {
+            let s = i
             i += 1
-        } else if at_line_start and c == '#' then {
-            in_directive = true
-            i += 1
+            let mutable go = true
+            while go and i < n {
+                if text[i] == '\\' and i + 1 < n then {
+                    i += 2
+                } else if text[i] == '\'' then {
+                    i += 1
+                    go = false
+                } else {
+                    i += 1
+                }
+            }
+            out.push(stp_pp_sub(text, s, i - s))
+        } else if c == '/' and i + 1 < n and text[i + 1] == '/' then {
+            let s = i
+            while i < n and text[i] != '\n' {
+                i += 1
+            }
+            out.push(stp_pp_sub(text, s, i - s))
+        } else if c == '/' and i + 1 < n and text[i + 1] == '*' then {
+            let s = i
+            i += 2
+            while i + 1 < n and not (text[i] == '*' and text[i + 1] == '/') {
+                i += 1
+            }
+            if i + 1 < n then {
+                i += 2
+            } else {
+                i = n
+            }
+            out.push(stp_pp_sub(text, s, i - s))
         } else {
-            at_line_start = (c == '\n')
-            out.append_char(c)
+            let mutable three = ""
+            if i + 2 < n then {
+                three = stp_pp_sub(text, i, 3)
+            }
+            let mutable two = ""
+            if i + 1 < n then {
+                two = stp_pp_sub(text, i, 2)
+            }
+            if three == "<<=" or three == ">>=" then {
+                out.push(three)
+                i += 3
+            } else if stp_in_list(["==", "!=", "<=", ">=", "&&", "||", "<<", ">>", "++", "--", "->", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "##"], two) then {
+                out.push(two)
+                i += 2
+            } else {
+                out.push(stp_pp_sub(text, i, 1))
+                i += 1
+            }
+        }
+    }
+    return out
+}
+
+function stp_pp_macro_index(mutable st: StpPpState, name: string) -> integer {
+    let mutable i = 0
+    while i < st.stp_pp_macros.length() {
+        if st.stp_pp_macros[i].stp_pm_name == name then {
+            return i
+        }
+        i += 1
+    }
+    return -1
+}
+
+function stp_pp_define(mutable st: StpPpState, name: string, is_func: boolean, params: [string], body: string) {
+    let m = StpPpMacro(stp_pm_name: name, stp_pm_is_func: is_func, stp_pm_params: params, stp_pm_body: body)
+    let mutable out: [StpPpMacro] = []
+    let mutable i = 0
+    while i < st.stp_pp_macros.length() {
+        if st.stp_pp_macros[i].stp_pm_name != name then {
+            out.push(st.stp_pp_macros[i])
+        }
+        i += 1
+    }
+    out.push(m)
+    st.stp_pp_macros = out
+}
+
+function stp_pp_undef(mutable st: StpPpState, name: string) {
+    let mutable out: [StpPpMacro] = []
+    let mutable i = 0
+    while i < st.stp_pp_macros.length() {
+        if st.stp_pp_macros[i].stp_pm_name != name then {
+            out.push(st.stp_pp_macros[i])
+        }
+        i += 1
+    }
+    st.stp_pp_macros = out
+}
+
+function stp_pp_parse_define_spec(mutable st: StpPpState, raw_spec: string, default_one: boolean) {
+    let spec = strings.trim(raw_spec)
+    let n = spec.length()
+    if n > 0 and stp_pp_is_ident_start(spec[0]) then {
+        let mutable i = 0
+        while i < n and stp_pp_is_ident_char(spec[i]) {
+            i += 1
+        }
+        let name = stp_pp_sub(spec, 0, i)
+        if i < n and spec[i] == '(' then {
+            let mutable j = i + 1
+            let mutable depth = 0
+            let mutable close = -1
+            while j < n and close < 0 {
+                let ch = spec[j]
+                if ch == '(' then {
+                    depth += 1
+                } else if ch == ')' then {
+                    if depth == 0 then {
+                        close = j
+                    } else {
+                        depth -= 1
+                    }
+                }
+                j += 1
+            }
+            let mutable k = n
+            if close >= 0 then {
+                k = close
+            }
+            let params_text = stp_pp_sub(spec, i + 1, k - i - 1)
+            let parts = strings.split(params_text, ",")
+            let mutable params: [string] = []
+            let mutable pi = 0
+            while pi < parts.length() {
+                let pt = strings.trim(parts[pi])
+                if pt != "" then {
+                    params.push(pt)
+                }
+                pi += 1
+            }
+            let mutable body = ""
+            if k < n then {
+                body = strings.trim(stp_pp_sub(spec, k + 1, n - k - 1))
+            }
+            stp_pp_define(st, name, true, params, body)
+        } else {
+            let mutable rs = i
+            while rs < n and (spec[rs] == ' ' or spec[rs] == '\t') {
+                rs += 1
+            }
+            let mutable body = ""
+            if rs < n and spec[rs] == '=' then {
+                body = strings.trim(stp_pp_sub(spec, rs + 1, n - rs - 1))
+            } else if rs < n then {
+                body = strings.trim(stp_pp_sub(spec, rs, n - rs))
+            }
+            if body == "" and default_one then {
+                body = "1"
+            }
+            stp_pp_define(st, name, false, [], body)
+        }
+    }
+}
+
+function stp_pp_join(toks: [string]) -> string {
+    let mutable b = new_string_builder()
+    let mutable i = 0
+    while i < toks.length() {
+        b.append(toks[i])
+        i += 1
+    }
+    return b.to_string()
+}
+
+function stp_pp_to_toks(toks: [string], hide: [string]) -> [StpPpTok] {
+    let mutable out: [StpPpTok] = []
+    let mutable i = 0
+    while i < toks.length() {
+        out.push(StpPpTok(stp_pt_text: toks[i], stp_pt_hide: hide))
+        i += 1
+    }
+    return out
+}
+
+function stp_pp_hide_add(hide: [string], name: string) -> [string] {
+    let mutable out: [string] = [name]
+    let mutable i = 0
+    while i < hide.length() {
+        out.push(hide[i])
+        i += 1
+    }
+    return out
+}
+
+function stp_pp_replace_range(q: [StpPpTok], start: integer, stop: integer, repl: [StpPpTok]) -> [StpPpTok] {
+    let mutable out: [StpPpTok] = []
+    let mutable i = 0
+    while i < start {
+        out.push(q[i])
+        i += 1
+    }
+    i = 0
+    while i < repl.length() {
+        out.push(repl[i])
+        i += 1
+    }
+    i = stop
+    while i < q.length() {
+        out.push(q[i])
+        i += 1
+    }
+    return out
+}
+
+function stp_pp_expand_text(mutable st: StpPpState, text: string) -> string {
+    let q = stp_pp_to_toks(stp_pp_lex(text), [])
+    return stp_pp_join(stp_pp_expand_queue(st, q, []))
+}
+
+function stp_pp_expand_tokens_str(mutable st: StpPpState, toks: [string]) -> string {
+    let q = stp_pp_to_toks(toks, [])
+    return stp_pp_join(stp_pp_expand_queue(st, q, []))
+}
+
+function stp_pp_expand_queue(mutable st: StpPpState, q0: [StpPpTok], out0: [string]) -> [string] {
+    let mutable toks = q0
+    let mutable out = out0
+    let mutable idx = 0
+    while idx < toks.length() {
+        let tok = toks[idx]
+        let t = tok.stp_pt_text
+        if stp_pp_tok_is_ident(t) and not stp_in_list(tok.stp_pt_hide, t) then {
+            let mi = stp_pp_macro_index(st, t)
+            if mi >= 0 then {
+                let m = st.stp_pp_macros[mi]
+                let hide2 = stp_pp_hide_add(tok.stp_pt_hide, t)
+                let mutable mut_substituted = false
+                if not m.stp_pm_is_func then {
+                    let body_tokens = stp_pp_lex(m.stp_pm_body)
+                    let repl = stp_pp_to_toks(body_tokens, hide2)
+                    toks = stp_pp_replace_range(toks, idx, idx + 1, repl)
+                    mut_substituted = true
+                } else {
+                    let mutable j = idx + 1
+                    while j < toks.length() and stp_pp_tok_is_ws(toks[j].stp_pt_text) {
+                        j += 1
+                    }
+                    if j < toks.length() and toks[j].stp_pt_text == "(" then {
+                        let mutable depth = 0
+                        let mutable k = j + 1
+                        let mutable close = -1
+                        let mutable args: [string] = []
+                        let mutable cur = new_string_builder()
+                        while k < toks.length() and close < 0 {
+                            let tk = toks[k].stp_pt_text
+                            if tk == "(" or tk == "[" or tk == "{{" then {
+                                depth += 1
+                                cur.append(tk)
+                            } else if tk == ")" then {
+                                if depth == 0 then {
+                                    args.push(strings.trim(cur.to_string()))
+                                    close = k
+                                } else {
+                                    depth -= 1
+                                    cur.append(tk)
+                                }
+                            } else if tk == "," and depth == 0 then {
+                                args.push(strings.trim(cur.to_string()))
+                                cur = new_string_builder()
+                            } else {
+                                cur.append(tk)
+                            }
+                            k += 1
+                        }
+                        if close >= 0 then {
+                            let mutable ok = false
+                            if m.stp_pm_params.length() == 0 and (args.length() == 0 or (args.length() == 1 and args[0] == "")) then {
+                                ok = true
+                                args = []
+                            } else if args.length() == m.stp_pm_params.length() then {
+                                ok = true
+                            }
+                            if ok then {
+                                let mutable expanded: [string] = []
+                                let mutable ai = 0
+                                while ai < args.length() {
+                                    expanded.push(stp_pp_expand_text(st, args[ai]))
+                                    ai += 1
+                                }
+                                let body_tokens = stp_pp_lex(m.stp_pm_body)
+                                let mutable repl: [StpPpTok] = []
+                                let mutable bi = 0
+                                while bi < body_tokens.length() {
+                                    let bt = body_tokens[bi]
+                                    let mutable done_one = false
+                                    if stp_pp_tok_is_ident(bt) then {
+                                        let mutable pi = 0
+                                        while pi < m.stp_pm_params.length() and not done_one {
+                                            if m.stp_pm_params[pi] == bt then {
+                                                let atoks = stp_pp_lex(expanded[pi])
+                                                let mutable qi = 0
+                                                while qi < atoks.length() {
+                                                    repl.push(StpPpTok(stp_pt_text: atoks[qi], stp_pt_hide: hide2))
+                                                    qi += 1
+                                                }
+                                                done_one = true
+                                            }
+                                            pi += 1
+                                        }
+                                    }
+                                    if not done_one then {
+                                        repl.push(StpPpTok(stp_pt_text: bt, stp_pt_hide: hide2))
+                                    }
+                                    bi += 1
+                                }
+                                toks = stp_pp_replace_range(toks, idx, close + 1, repl)
+                                mut_substituted = true
+                            }
+                        }
+                    }
+                }
+                if not mut_substituted then {
+                    out.push(t)
+                    idx += 1
+                }
+            } else {
+                out.push(t)
+                idx += 1
+            }
+        } else {
+            out.push(t)
+            idx += 1
+        }
+    }
+    return out
+}
+
+function stp_pp_digit_val(c: character) -> integer {
+    let code = c as integer
+    if code >= 48 and code <= 57 then {
+        return code - 48
+    }
+    if code >= 97 and code <= 102 then {
+        return code - 87
+    }
+    if code >= 65 and code <= 70 then {
+        return code - 55
+    }
+    return -1
+}
+
+function stp_pp_parse_int_literal(s: string) -> integer {
+    let n = s.length()
+    let mutable i = 0
+    let mutable base = 10
+    if n >= 2 and s[0] == '0' and (s[1] == 'x' or s[1] == 'X') then {
+        base = 16
+        i = 2
+    } else if n >= 2 and s[0] == '0' and (s[1] == 'b' or s[1] == 'B') then {
+        base = 2
+        i = 2
+    } else if n >= 2 and s[0] == '0' then {
+        base = 8
+        i = 1
+    }
+    let mutable v = 0
+    while i < n {
+        let d = stp_pp_digit_val(s[i])
+        if d >= 0 and d < base then {
+            v = v * base + d
+        }
+        i += 1
+    }
+    return v
+}
+
+function stp_pp_char_literal_value(s: string) -> integer {
+    let n = s.length()
+    if n < 2 then {
+        return 0
+    }
+    if s[1] == '\\' and n >= 3 then {
+        let c = s[2]
+        if c == 'n' then { return 10 }
+        if c == 'r' then { return 13 }
+        if c == 't' then { return 9 }
+        if c == '0' then { return 0 }
+        if c == '\\' then { return 92 }
+        if c == '\'' then { return 39 }
+        if c == '"' then { return 34 }
+        if c == 'x' then {
+            let mutable v = 0
+            let mutable i = 3
+            while i < n - 1 {
+                let d = stp_pp_digit_val(s[i])
+                if d >= 0 then {
+                    v = v * 16 + d
+                }
+                i += 1
+            }
+            return v
+        }
+        return c as integer
+    }
+    return s[1] as integer
+}
+
+function stp_pp_if_prepare(mutable st: StpPpState, expr: string) -> [string] {
+    let raw = stp_pp_lex(expr)
+    let mutable filtered: [string] = []
+    let mutable i = 0
+    while i < raw.length() {
+        if not stp_pp_tok_is_ws(raw[i]) then {
+            filtered.push(raw[i])
+        }
+        i += 1
+    }
+    let mutable toks1: [string] = []
+    i = 0
+    while i < filtered.length() {
+        let t = filtered[i]
+        if t == "defined" then {
+            let mutable name = ""
+            let mutable consumed = 1
+            if i + 3 < filtered.length() and filtered[i + 1] == "(" and filtered[i + 3] == ")" then {
+                name = filtered[i + 2]
+                consumed = 4
+            } else if i + 1 < filtered.length() and stp_pp_tok_is_ident(filtered[i + 1]) then {
+                name = filtered[i + 1]
+                consumed = 2
+            }
+            if stp_pp_macro_index(st, name) >= 0 then {
+                toks1.push("1")
+            } else {
+                toks1.push("0")
+            }
+            i += consumed
+        } else {
+            toks1.push(t)
             i += 1
         }
     }
+    let expanded = stp_pp_expand_tokens_str(st, toks1)
+    let raw2 = stp_pp_lex(expanded)
+    let mutable toks2: [string] = []
+    i = 0
+    while i < raw2.length() {
+        if not stp_pp_tok_is_ws(raw2[i]) then {
+            toks2.push(raw2[i])
+        }
+        i += 1
+    }
+    return toks2
+}
+
+function stp_pp_eval_peek(mutable ev: StpPpEval) -> string {
+    if ev.stp_pe_pos < ev.stp_pe_toks.length() then {
+        return ev.stp_pe_toks[ev.stp_pe_pos]
+    }
+    return ""
+}
+
+function stp_pp_eval_advance(mutable ev: StpPpEval) {
+    if ev.stp_pe_pos < ev.stp_pe_toks.length() then {
+        ev.stp_pe_pos += 1
+    }
+}
+
+function stp_pp_eval_primary(mutable ev: StpPpEval) -> integer {
+    let t = stp_pp_eval_peek(ev)
+    if t == "(" then {
+        stp_pp_eval_advance(ev)
+        let v = stp_pp_eval_or(ev)
+        if stp_pp_eval_peek(ev) == ")" then {
+            stp_pp_eval_advance(ev)
+        }
+        return v
+    }
+    if t == "" then {
+        return 0
+    }
+    if stp_pp_is_digit(t[0]) then {
+        stp_pp_eval_advance(ev)
+        return stp_pp_parse_int_literal(t)
+    }
+    if t[0] == '\'' then {
+        stp_pp_eval_advance(ev)
+        return stp_pp_char_literal_value(t)
+    }
+    stp_pp_eval_advance(ev)
+    return 0
+}
+
+function stp_pp_eval_unary(mutable ev: StpPpEval) -> integer {
+    let t = stp_pp_eval_peek(ev)
+    if t == "!" then {
+        stp_pp_eval_advance(ev)
+        let v = stp_pp_eval_unary(ev)
+        if v == 0 then {
+            return 1
+        }
+        return 0
+    }
+    if t == "~" then {
+        stp_pp_eval_advance(ev)
+        let v = stp_pp_eval_unary(ev)
+        return v ^ (-1)
+    }
+    if t == "-" then {
+        stp_pp_eval_advance(ev)
+        return 0 - stp_pp_eval_unary(ev)
+    }
+    if t == "+" then {
+        stp_pp_eval_advance(ev)
+        return stp_pp_eval_unary(ev)
+    }
+    return stp_pp_eval_primary(ev)
+}
+
+function stp_pp_eval_mul(mutable ev: StpPpEval) -> integer {
+    let mutable v = stp_pp_eval_unary(ev)
+    let mutable go = true
+    while go {
+        let t = stp_pp_eval_peek(ev)
+        if t == "*" or t == "/" or t == "%" then {
+            stp_pp_eval_advance(ev)
+            let r = stp_pp_eval_unary(ev)
+            if t == "*" then {
+                v = v * r
+            } else if t == "/" then {
+                if r == 0 then { v = 0 } else { v = v / r }
+            } else {
+                if r == 0 then { v = 0 } else { v = v % r }
+            }
+        } else {
+            go = false
+        }
+    }
+    return v
+}
+
+function stp_pp_eval_add(mutable ev: StpPpEval) -> integer {
+    let mutable v = stp_pp_eval_mul(ev)
+    let mutable go = true
+    while go {
+        let t = stp_pp_eval_peek(ev)
+        if t == "+" or t == "-" then {
+            stp_pp_eval_advance(ev)
+            let r = stp_pp_eval_mul(ev)
+            if t == "+" then {
+                v = v + r
+            } else {
+                v = v - r
+            }
+        } else {
+            go = false
+        }
+    }
+    return v
+}
+
+function stp_pp_eval_shift(mutable ev: StpPpEval) -> integer {
+    let mutable v = stp_pp_eval_add(ev)
+    let mutable go = true
+    while go {
+        let t = stp_pp_eval_peek(ev)
+        if t == "<<" or t == ">>" then {
+            stp_pp_eval_advance(ev)
+            let r = stp_pp_eval_add(ev)
+            if t == "<<" then {
+                v = v << r
+            } else {
+                v = v >> r
+            }
+        } else {
+            go = false
+        }
+    }
+    return v
+}
+
+function stp_pp_eval_rel(mutable ev: StpPpEval) -> integer {
+    let mutable v = stp_pp_eval_shift(ev)
+    let mutable go = true
+    while go {
+        let t = stp_pp_eval_peek(ev)
+        if t == "<" or t == "<=" or t == ">" or t == ">=" then {
+            stp_pp_eval_advance(ev)
+            let r = stp_pp_eval_shift(ev)
+            let mutable c = false
+            if t == "<" then { c = v < r }
+            else if t == "<=" then { c = v <= r }
+            else if t == ">" then { c = v > r }
+            else { c = v >= r }
+            if c then { v = 1 } else { v = 0 }
+        } else {
+            go = false
+        }
+    }
+    return v
+}
+
+function stp_pp_eval_eq(mutable ev: StpPpEval) -> integer {
+    let mutable v = stp_pp_eval_rel(ev)
+    let mutable go = true
+    while go {
+        let t = stp_pp_eval_peek(ev)
+        if t == "==" or t == "!=" then {
+            stp_pp_eval_advance(ev)
+            let r = stp_pp_eval_rel(ev)
+            let eq = v == r
+            if t == "==" then {
+                if eq then { v = 1 } else { v = 0 }
+            } else {
+                if eq then { v = 0 } else { v = 1 }
+            }
+        } else {
+            go = false
+        }
+    }
+    return v
+}
+
+function stp_pp_eval_bitand(mutable ev: StpPpEval) -> integer {
+    let mutable v = stp_pp_eval_eq(ev)
+    while stp_pp_eval_peek(ev) == "&" {
+        stp_pp_eval_advance(ev)
+        v = v & stp_pp_eval_eq(ev)
+    }
+    return v
+}
+
+function stp_pp_eval_bitxor(mutable ev: StpPpEval) -> integer {
+    let mutable v = stp_pp_eval_bitand(ev)
+    while stp_pp_eval_peek(ev) == "^" {
+        stp_pp_eval_advance(ev)
+        v = v ^ stp_pp_eval_bitand(ev)
+    }
+    return v
+}
+
+function stp_pp_eval_bitor(mutable ev: StpPpEval) -> integer {
+    let mutable v = stp_pp_eval_bitxor(ev)
+    while stp_pp_eval_peek(ev) == "|" {
+        stp_pp_eval_advance(ev)
+        v = v | stp_pp_eval_bitxor(ev)
+    }
+    return v
+}
+
+function stp_pp_eval_and(mutable ev: StpPpEval) -> integer {
+    let mutable v = stp_pp_eval_bitor(ev)
+    while stp_pp_eval_peek(ev) == "&&" {
+        stp_pp_eval_advance(ev)
+        let r = stp_pp_eval_bitor(ev)
+        if v != 0 and r != 0 then { v = 1 } else { v = 0 }
+    }
+    return v
+}
+
+function stp_pp_eval_or(mutable ev: StpPpEval) -> integer {
+    let mutable v = stp_pp_eval_and(ev)
+    while stp_pp_eval_peek(ev) == "||" {
+        stp_pp_eval_advance(ev)
+        let r = stp_pp_eval_and(ev)
+        if v != 0 or r != 0 then { v = 1 } else { v = 0 }
+    }
+    return v
+}
+
+function stp_pp_eval_expr(mutable st: StpPpState, expr_text: string) -> boolean {
+    let toks = stp_pp_if_prepare(st, expr_text)
+    let mutable ev = StpPpEval(stp_pe_toks: toks, stp_pe_pos: 0)
+    let v = stp_pp_eval_or(ev)
+    return v != 0
+}
+
+function stp_pp_dirname(path: string) -> string {
+    let mutable last = -1
+    let mutable i = 0
+    while i < path.length() {
+        let c = path[i]
+        if c == '/' or c == '\\' then {
+            last = i
+        }
+        i += 1
+    }
+    if last < 0 then {
+        return ""
+    }
+    return stp_pp_sub(path, 0, last)
+}
+
+function stp_pp_load_include(mutable st: StpPpState, include_dirs: [string], filepath: string, rest: string, mutable out: StringBuilder) {
+    let n = rest.length()
+    if n >= 2 and rest[0] == '"' then {
+        let mutable q = 1
+        while q < n and rest[q] != '"' {
+            q += 1
+        }
+        if q < n then {
+            let p = stp_pp_sub(rest, 1, q - 1)
+            let mutable found = ""
+            let dir = stp_pp_dirname(filepath)
+            if dir != "" then {
+                let cand = dir + "/" + p
+                if filesystem.is_file(cand) then {
+                    found = cand
+                }
+            }
+            if found == "" and filesystem.is_file(p) then {
+                found = p
+            }
+            let mutable di = 0
+            while found == "" and di < include_dirs.length() {
+                let cand = include_dirs[di] + "/" + p
+                if filesystem.is_file(cand) then {
+                    found = cand
+                }
+                di += 1
+            }
+            if found != "" then {
+                when stp_read_text(found) is {
+                    Result.ok(value: sub) => {
+                        out.append(stp_pp_process_file(st, include_dirs, found, sub))
+                    }
+                    Result.error(problem: _) => { }
+                }
+            }
+        }
+    } else if n >= 2 and rest[0] == '<' then {
+        let mutable q = 1
+        while q < n and rest[q] != '>' {
+            q += 1
+        }
+        if q < n then {
+            let p = stp_pp_sub(rest, 1, q - 1)
+            let mutable found = ""
+            let mutable di = 0
+            while found == "" and di < include_dirs.length() {
+                let cand = include_dirs[di] + "/" + p
+                if filesystem.is_file(cand) then {
+                    found = cand
+                }
+                di += 1
+            }
+            if found != "" then {
+                when stp_read_text(found) is {
+                    Result.ok(value: sub) => {
+                        out.append(stp_pp_process_file(st, include_dirs, found, sub))
+                    }
+                    Result.error(problem: _) => { }
+                }
+            }
+        }
+    }
+}
+
+function stp_pp_process_file(mutable st: StpPpState, include_dirs: [string], filepath: string, text: string) -> string {
+    let mutable out = new_string_builder()
+    if st.stp_pp_depth > 32 then {
+        return ""
+    }
+    st.stp_pp_depth += 1
+    let mutable conds: [StpPpCond] = []
+    let lines = strings.split(text, "\n")
+    let nlines = lines.length()
+    let mutable li = 0
+    while li < nlines {
+        let mutable line = lines[li]
+        if line.length() > 0 and line[line.length() - 1] == '\r' then {
+            line = stp_pp_sub(line, 0, line.length() - 1)
+        }
+        while line.length() > 0 and line[line.length() - 1] == '\\' and li + 1 < nlines {
+            let mutable nxt = lines[li + 1]
+            if nxt.length() > 0 and nxt[nxt.length() - 1] == '\r' then {
+                nxt = stp_pp_sub(nxt, 0, nxt.length() - 1)
+            }
+            line = stp_pp_sub(line, 0, line.length() - 1) + nxt
+            li += 1
+        }
+        let trimmed = strings.trim(line)
+        if trimmed.length() > 0 and trimmed[0] == '#' then {
+            let s = strings.trim(stp_pp_sub(trimmed, 1, trimmed.length() - 1))
+            let sn = s.length()
+            let mutable j = 0
+            while j < sn and stp_pp_is_ident_char(s[j]) {
+                j += 1
+            }
+            let word = stp_pp_sub(s, 0, j)
+            let rest = strings.trim(stp_pp_sub(s, j, sn - j))
+            let mutable active_now = true
+            if conds.length() > 0 then {
+                active_now = conds[conds.length() - 1].stp_pc_active
+            }
+            if word == "define" then {
+                if active_now then {
+                    stp_pp_parse_define_spec(st, rest, false)
+                }
+            } else if word == "undef" then {
+                if active_now then {
+                    let mutable k = 0
+                    while k < rest.length() and stp_pp_is_ident_char(rest[k]) {
+                        k += 1
+                    }
+                    if k > 0 then {
+                        stp_pp_undef(st, stp_pp_sub(rest, 0, k))
+                    }
+                }
+            } else if word == "ifdef" or word == "ifndef" then {
+                let parent = active_now
+                let name = strings.trim(rest)
+                let isdef = stp_pp_macro_index(st, name) >= 0
+                let mutable cond = isdef
+                if word == "ifndef" then {
+                    cond = not isdef
+                }
+                let c = StpPpCond(stp_pc_parent: parent, stp_pc_taken: parent and cond, stp_pc_active: parent and cond)
+                conds.push(c)
+            } else if word == "if" then {
+                let parent = active_now
+                let mutable cond = false
+                if parent then {
+                    cond = stp_pp_eval_expr(st, rest)
+                }
+                let c = StpPpCond(stp_pc_parent: parent, stp_pc_taken: parent and cond, stp_pc_active: parent and cond)
+                conds.push(c)
+            } else if word == "elif" then {
+                if conds.length() > 0 then {
+                    let mutable c = conds[conds.length() - 1]
+                    if c.stp_pc_parent and not c.stp_pc_taken then {
+                        let v = stp_pp_eval_expr(st, rest)
+                        c.stp_pc_taken = v
+                        c.stp_pc_active = v
+                    } else {
+                        c.stp_pc_active = false
+                    }
+                }
+            } else if word == "else" then {
+                if conds.length() > 0 then {
+                    let mutable c = conds[conds.length() - 1]
+                    c.stp_pc_active = c.stp_pc_parent and not c.stp_pc_taken
+                    c.stp_pc_taken = true
+                }
+            } else if word == "endif" then {
+                if conds.length() > 0 then {
+                    let mutable kept: [StpPpCond] = []
+                    let mutable ci = 0
+                    while ci + 1 < conds.length() {
+                        kept.push(conds[ci])
+                        ci += 1
+                    }
+                    conds = kept
+                }
+            } else if word == "include" then {
+                if active_now then {
+                    stp_pp_load_include(st, include_dirs, filepath, rest, out)
+                }
+            }
+            out.append("\n")
+        } else {
+            let mutable mut_active = true
+            if conds.length() > 0 then {
+                mut_active = conds[conds.length() - 1].stp_pc_active
+            }
+            if mut_active then {
+                out.append(stp_pp_expand_text(st, line))
+            }
+            out.append("\n")
+        }
+        li += 1
+    }
+    st.stp_pp_depth -= 1
     return out.to_string()
+}
+
+function stp_preprocess_c(defines: [string], undefs: [string], include_dirs: [string], filepath: string, src: string) -> string {
+    let mutable st = StpPpState(stp_pp_macros: [], stp_pp_depth: 0)
+    let mutable i = 0
+    while i < defines.length() {
+        stp_pp_parse_define_spec(st, defines[i], true)
+        i += 1
+    }
+    i = 0
+    while i < undefs.length() {
+        stp_pp_undef(st, strings.trim(undefs[i]))
+        i += 1
+    }
+    return stp_pp_process_file(st, include_dirs, filepath, src)
+}
+
+function stp_strip_c_preproc(src: string) -> string {
+    return stp_preprocess_c([], [], [], "", src)
 }
 
 function stp_digit_valid(c: character, base: integer) -> boolean {
@@ -2829,6 +3836,17 @@ function stp_emit_function(mutable em: StpEmitter, fd: StpFunc, xname: string, a
     return "function " + xname + "(" + params_str + ")" + ret_str + " {{\n" + body + tail + "\n}}\n"
 }
 
+function stp_emit_c_main_function(mutable em: StpEmitter, f: StpFunc) -> string {
+    let inner = stp_emit_function(em, f, "__x_tc_c_main", false)
+    let mutable body = ""
+    if f.stp_fn_ret == "unit" then {
+        body = "    __x_tc_c_main()\n    exit_program(0)\n"
+    } else {
+        body = "    let __x_tc_main_rc = __x_tc_c_main()\n    exit_program(__x_tc_main_rc)\n"
+    }
+    return inner + "function main() -> integer {{\n" + body + "    return 0\n}}\n"
+}
+
 function stp_merge_parsed(ps: [StpParsed]) -> StpParsed {
     let mutable fns: [StpFunc] = []
     let mutable tests: [StpFunc] = []
@@ -2857,7 +3875,11 @@ function stp_emit_build(dialect: string, p: StpParsed) -> (string, [string]) {
     while i < p.stp_p_fns.length() {
         let f = p.stp_p_fns[i]
         if not f.stp_fn_is_proto then {
-            out.append(stp_emit_function(em, f, stp_x_fn_name(f.stp_fn_name), false))
+            if dialect == "c" and f.stp_fn_name == "main" and f.stp_fn_params.length() == 0 then {
+                out.append(stp_emit_c_main_function(em, f))
+            } else {
+                out.append(stp_emit_function(em, f, stp_x_fn_name(f.stp_fn_name), false))
+            }
         }
         i += 1
     }
@@ -2980,14 +4002,49 @@ function stp_rust_bench_harness_body(entries: [(string, string)]) -> string {
     let mutable b = new_string_builder()
     b.append("    write_string(\"running " + string(entries.length()) + " benchmarks\\n\")\n")
     b.append("    let mutable __x_tc_total_fail = 0\n")
+    let rounds = 5
+    let iters = 500
     let mutable i = 0
     while i < entries.length() {
         let entry = entries[i]
         let (name, xname) = entry
         let en = stp_escape_x_string(name)
-        let v = "__x_tc_bench_" + string(i)
-        b.append("    let " + v + " = " + xname + "()\n")
-        b.append("    if " + v + " == 0 then {{\n        write_string(\"test " + en + " ... bench: 1 ns/iter (+/- 0)\\n\")\n    }} else {{\n        write_string(\"test " + en + " ... FAILED\\n\")\n        __x_tc_total_fail = __x_tc_total_fail + 1\n    }}\n")
+        let p = "__x_tc_b" + string(i) + "_"
+        b.append("    let " + p + "v = " + xname + "()\n")
+        b.append("    if " + p + "v == 0 then {{\n")
+        b.append("        let mutable " + p + "first = 0\n")
+        b.append("        let mutable " + p + "sumd = 0\n")
+        b.append("        let mutable " + p + "sumsqd = 0\n")
+        b.append("        let mutable " + p + "round = 0\n")
+        b.append("        while " + p + "round < " + string(rounds) + " {{\n")
+        b.append("            let " + p + "start = _runtime_time_monotonic_ns()\n")
+        b.append("            let mutable " + p + "k = 0\n")
+        b.append("            while " + p + "k < " + string(iters) + " {{\n")
+        b.append("                let " + p + "r = " + xname + "()\n")
+        b.append("                " + p + "k = " + p + "k + 1\n")
+        b.append("            }}\n")
+        b.append("            let " + p + "elapsed = _runtime_time_monotonic_ns() - " + p + "start\n")
+        b.append("            let " + p + "per = " + p + "elapsed / " + string(iters) + "\n")
+        b.append("            if " + p + "round == 0 then {{ " + p + "first = " + p + "per }}\n")
+        b.append("            let " + p + "d = " + p + "per - " + p + "first\n")
+        b.append("            " + p + "sumd = " + p + "sumd + " + p + "d\n")
+        b.append("            " + p + "sumsqd = " + p + "sumsqd + " + p + "d * " + p + "d\n")
+        b.append("            " + p + "round = " + p + "round + 1\n")
+        b.append("        }}\n")
+        b.append("        let " + p + "meand = " + p + "sumd / " + string(rounds) + "\n")
+        b.append("        let " + p + "mean = " + p + "first + " + p + "meand\n")
+        b.append("        let mutable " + p + "var = " + p + "sumsqd / " + string(rounds) + " - " + p + "meand * " + p + "meand\n")
+        b.append("        if " + p + "var < 0 then {{\n            " + p + "var = 0\n        }}\n")
+        b.append("        let mutable " + p + "sd = 0\n")
+        b.append("        if " + p + "var > 0 then {{\n")
+        b.append("            let mutable " + p + "g = " + p + "var\n")
+        b.append("            while " + p + "g > " + p + "var / " + p + "g {{\n")
+        b.append("                " + p + "g = (" + p + "g + " + p + "var / " + p + "g) / 2\n")
+        b.append("            }}\n")
+        b.append("            " + p + "sd = " + p + "g\n")
+        b.append("        }}\n")
+        b.append("        write_string(\"test " + en + " ... bench: \" + string(" + p + "mean) + \" ns/iter (+/- \" + string(" + p + "sd) + \")\\n\")\n")
+        b.append("    }} else {{\n        write_string(\"test " + en + " ... FAILED\\n\")\n        __x_tc_total_fail = __x_tc_total_fail + 1\n    }}\n")
         i += 1
     }
     b.append("    if __x_tc_total_fail == 0 then {{\n        write_string(\"test result: ok. " + string(entries.length()) + " benchmarks passed; 0 failed; 0 ignored\\n\")\n        return 0\n    }}\n")
@@ -4251,11 +5308,63 @@ record StpCTrans {
     stp_ct_used: [string],
 }
 
-function stp_cc_translate_c(path: string) -> Result<StpCTrans, string> {
+record StpCcFlags {
+    stp_cf_defines: [string],
+    stp_cf_undefs: [string],
+    stp_cf_includes: [string],
+}
+
+function stp_cc_pair_values(items: [string]) -> [string] {
+    let mutable out: [string] = []
+    let mutable i = 0
+    while i + 1 < items.length() {
+        let tag = items[i]
+        if tag.length() > 0 and tag[0] == '-' then {
+            out.push(items[i + 1])
+            i += 2
+        } else {
+            i += 1
+        }
+    }
+    return out
+}
+
+function stp_cc_preproc_flags(includes: [string], defines: [string], undefs: [string], env_flags: [string]) -> StpCcFlags {
+    let mutable defs = stp_cc_pair_values(defines)
+    let mutable undefs_l = stp_cc_pair_values(undefs)
+    let mutable incs = stp_cc_pair_values(includes)
+    let mutable i = 0
+    while i < env_flags.length() {
+        let t = env_flags[i]
+        if t == "-D" and i + 1 < env_flags.length() then {
+            defs.push(env_flags[i + 1])
+            i += 2
+        } else if t == "-U" and i + 1 < env_flags.length() then {
+            undefs_l.push(env_flags[i + 1])
+            i += 2
+        } else if t == "-I" and i + 1 < env_flags.length() then {
+            incs.push(env_flags[i + 1])
+            i += 2
+        } else {
+            if t.length() > 2 and t[0] == '-' and t[1] == 'D' then {
+                defs.push(stp_substr(t, 2, t.length() - 2))
+            } else if t.length() > 2 and t[0] == '-' and t[1] == 'U' then {
+                undefs_l.push(stp_substr(t, 2, t.length() - 2))
+            } else if t.length() > 2 and t[0] == '-' and t[1] == 'I' then {
+                incs.push(stp_substr(t, 2, t.length() - 2))
+            }
+            i += 1
+        }
+    }
+    return StpCcFlags(stp_cf_defines: defs, stp_cf_undefs: undefs_l, stp_cf_includes: incs)
+}
+
+function stp_cc_translate_c(flags: StpCcFlags, path: string) -> Result<StpCTrans, string> {
     when stp_read_text(path) is {
         Result.ok(value: src) => {
             try {
-                let parsed = stp_parse_dialect("c", src)
+                let expanded = stp_preprocess_c(flags.stp_cf_defines, flags.stp_cf_undefs, flags.stp_cf_includes, path, src)
+                let parsed = stp_parse_dialect("c", expanded)
                 let pair = stp_emit_build("c", parsed)
                 let (body, used) = pair
                 return Result.ok(value: StpCTrans(stp_ct_src: src, stp_ct_body: body, stp_ct_used: used))
@@ -4292,8 +5401,8 @@ function stp_cc_read_object_xsrc(path: string) -> Result<[string], string> {
     return Result.error(problem: "unreachable")
 }
 
-function stp_cc_compile_one_object(elf: boolean, input: string, out_path: string) -> Result<unit, string> {
-    when stp_cc_translate_c(input) is {
+function stp_cc_compile_one_object(elf: boolean, flags: StpCcFlags, input: string, out_path: string) -> Result<unit, string> {
+    when stp_cc_translate_c(flags, input) is {
         Result.error(problem: msg) => { return Result.error(problem: msg) }
         Result.ok(value: tr) => {
             let full = stp_prelude_for(tr.stp_ct_used) + tr.stp_ct_body
@@ -4303,12 +5412,12 @@ function stp_cc_compile_one_object(elf: boolean, input: string, out_path: string
     return Result.error(problem: "unreachable")
 }
 
-function stp_cc_emit_preprocessed(out_opt: Option<string>, inputs: [string]) -> Result<unit, string> {
+function stp_cc_emit_preprocessed(flags: StpCcFlags, out_opt: Option<string>, inputs: [string]) -> Result<unit, string> {
     let mutable b = new_string_builder()
     let mutable i = 0
     while i < inputs.length() {
         when stp_read_text(inputs[i]) is {
-            Result.ok(value: src) => { b.append(stp_strip_c_preproc(src)) }
+            Result.ok(value: src) => { b.append(stp_preprocess_c(flags.stp_cf_defines, flags.stp_cf_undefs, flags.stp_cf_includes, inputs[i], src)) }
             Result.error(problem: msg) => { return Result.error(problem: inputs[i] + ": " + msg) }
         }
         i += 1
@@ -4324,8 +5433,8 @@ function stp_cc_emit_preprocessed(out_opt: Option<string>, inputs: [string]) -> 
     return Result.ok(value: ())
 }
 
-function stp_cc_emit_asm(out_opt: Option<string>, input: string) -> Result<unit, string> {
-    when stp_cc_translate_c(input) is {
+function stp_cc_emit_asm(flags: StpCcFlags, out_opt: Option<string>, input: string) -> Result<unit, string> {
+    when stp_cc_translate_c(flags, input) is {
         Result.error(problem: msg) => { return Result.error(problem: msg) }
         Result.ok(value: tr) => {
             let full = stp_prelude_for(tr.stp_ct_used) + tr.stp_ct_body
@@ -4400,8 +5509,8 @@ function stp_cc_emit_asm(out_opt: Option<string>, input: string) -> Result<unit,
     return Result.ok(value: ())
 }
 
-function stp_cc_check_syntax(input: string) -> Result<unit, string> {
-    when stp_cc_translate_c(input) is {
+function stp_cc_check_syntax(flags: StpCcFlags, input: string) -> Result<unit, string> {
+    when stp_cc_translate_c(flags, input) is {
         Result.error(problem: msg) => { return Result.error(problem: msg) }
         Result.ok(value: tr) => {
             let full = stp_prelude_for(tr.stp_ct_used) + tr.stp_ct_body
@@ -4411,7 +5520,7 @@ function stp_cc_check_syntax(input: string) -> Result<unit, string> {
     return Result.ok(value: ())
 }
 
-function stp_cc_link(elf: boolean, inputs: [string], out_path: string) -> Result<unit, string> {
+function stp_cc_link(elf: boolean, flags: StpCcFlags, inputs: [string], out_path: string) -> Result<unit, string> {
     let mutable bodies: [string] = []
     let mutable i = 0
     while i < inputs.length() {
@@ -4428,7 +5537,7 @@ function stp_cc_link(elf: boolean, inputs: [string], out_path: string) -> Result
                 }
             }
         } else {
-            when stp_cc_translate_c(input) is {
+            when stp_cc_translate_c(flags, input) is {
                 Result.error(problem: msg) => { return Result.error(problem: msg) }
                 Result.ok(value: tr) => { bodies.push(tr.stp_ct_body) }
             }
@@ -4439,10 +5548,10 @@ function stp_cc_link(elf: boolean, inputs: [string], out_path: string) -> Result
     return stp_compile_x_to_exe(full, out_path)
 }
 
-function stage1_toolchain_pure_cc_execute(mode: string, target: string, out_opt: Option<string>, inputs: [string]) -> integer {
+function stage1_toolchain_pure_cc_execute(mode: string, target: string, out_opt: Option<string>, inputs: [string], flags: StpCcFlags) -> integer {
     let elf = stp_is_elf_target(target)
     if mode == "-E" then {
-        when stp_cc_emit_preprocessed(out_opt, inputs) is {
+        when stp_cc_emit_preprocessed(flags, out_opt, inputs) is {
             Result.ok(value: _) => { return 0 }
             Result.error(problem: msg) => {
                 stage1_toolchain_util_write_stderr("x cc: " + msg + "\n")
@@ -4459,7 +5568,7 @@ function stage1_toolchain_pure_cc_execute(mode: string, target: string, out_opt:
                 Option.some(value: p) => { target_out = Option.some(value: p) }
                 Option.none => { }
             }
-            when stp_cc_emit_asm(target_out, input) is {
+            when stp_cc_emit_asm(flags, target_out, input) is {
                 Result.error(problem: msg) => {
                     stage1_toolchain_util_write_stderr("x cc: " + msg + "\n")
                     return 1
@@ -4480,7 +5589,7 @@ function stage1_toolchain_pure_cc_execute(mode: string, target: string, out_opt:
                     Option.some(value: p) => { out_path = p }
                     Option.none => { }
                 }
-                when stp_cc_compile_one_object(elf, input, out_path) is {
+                when stp_cc_compile_one_object(elf, flags, input, out_path) is {
                     Result.error(problem: msg) => {
                         stage1_toolchain_util_write_stderr("x cc: " + msg + "\n")
                         return 1
@@ -4495,7 +5604,7 @@ function stage1_toolchain_pure_cc_execute(mode: string, target: string, out_opt:
     if mode == "syntax" then {
         let mutable i = 0
         while i < inputs.length() {
-            when stp_cc_check_syntax(inputs[i]) is {
+            when stp_cc_check_syntax(flags, inputs[i]) is {
                 Result.error(problem: msg) => {
                     stage1_toolchain_util_write_stderr("x cc: " + msg + "\n")
                     return 1
@@ -4517,7 +5626,7 @@ function stage1_toolchain_pure_cc_execute(mode: string, target: string, out_opt:
             }
         }
     }
-    when stp_cc_link(elf, inputs, out_path) is {
+    when stp_cc_link(elf, flags, inputs, out_path) is {
         Result.error(problem: msg) => {
             stage1_toolchain_util_write_stderr("x cc: " + msg + "\n")
             return 1
@@ -8075,6 +9184,31 @@ function stage1_toolchain_pure_cargo_test(bench: boolean, args: [string]) {
                             os.exit(1)
                         }
                         Result.ok(value: s) => { full = s }
+                    }
+                    if bench then {
+                        // Benchmarks time their loop iterations in-process with the
+                        // monotonic clock (`_runtime_time_monotonic_ns`) so each
+                        // report carries measured ns/iter and standard deviation;
+                        // the pure-X interpreter executes the harness (the native
+                        // backends do not expose the host clock builtin).
+                        stp_cargo_print_status(opts, "Compiling", info.stp_ci_name, info.stp_ci_version)
+                        when stage1_driver_lower_source(full) is {
+                            Result.ok(value: xir) => {
+                                when stage1_interp.interp_exec_program(xir, "lxr", opts.stp_co_extra) is {
+                                    Result.ok(value: code) => {
+                                        os.exit(code)
+                                    }
+                                    Result.error(problem: msg) => {
+                                        stage1_toolchain_util_write_stderr("x cargo " + sub + ": " + msg + "\n")
+                                        os.exit(1)
+                                    }
+                                }
+                            }
+                            Result.error(problem: err) => {
+                                stage1_toolchain_util_write_stderr("x cargo " + sub + ": " + stp_driver_error_text(err) + "\n")
+                                os.exit(1)
+                            }
+                        }
                     }
                     let t = stp_make_temp_exe("x_rust_test")
                     when stp_compile_x_to_exe(full, t.stp_te_path) is {

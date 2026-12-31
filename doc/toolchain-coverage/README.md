@@ -33,8 +33,8 @@
 | zig | 44 | 44 | 0 | 0 | 100.00% |
 | rust | 62 | 62 | 0 | 0 | 100.00% |
 
-- 用户拍板口径：**核心子命令 / 高频选项 100% 覆盖** 指每个语言的日常开发闭环——构建、运行、测试、格式化、检查、文档、模块/清单、清理、初始化——在纯 X 工具链（`x cc`/`x ar`/`x nm`/`x objdump`/`x strip`、`x go`、`x zig`、`x cargo`/`x rustc`/`x rustfmt`/`x clippy`/`x rustdoc`）中有真实实现（原生或参数校验后转发宿主工具），逐项表用对应 token 打 ✅；冷门、平台专有（Darwin/WebAssembly/GPU）、上游内部调试（LLVM/AIR/InternPool）与 registry/发布生态选项按核心闭环口径标 `—` 并在说明列给出理由。
-- 本机可用的宿主基线工具（Go 1.27.5、Zig 0.17.1、Rust 1.99.1 的 rustc/cargo/rustfmt/clippy/rustdoc、`zig cc`）在 Round 3 被 `x go`/`x zig`/`x cargo` 等驱动转发使用；X 自身仍是纯 X 实现（stage0 OCaml + stage1 纯 X 镜像），不依赖外部 Go/Zig/Rust 编译器来构建 X。
+- 用户拍板口径：**核心子命令 / 高频选项 100% 覆盖** 指每个语言的日常开发闭环——构建、运行、测试、格式化、检查、文档、模块/清单、清理、初始化——在纯 X 工具链（`x cc`/`x ar`/`x nm`/`x objdump`/`x strip`、`x go`、`x zig`、`x cargo`/`x rustc`/`x rustfmt`/`x clippy`/`x rustdoc`）中有真实实现（纯 X 内部实现，零外部工具依赖），逐项表用对应 token 打 ✅；冷门、平台专有（Darwin/WebAssembly/GPU）、上游内部调试（LLVM/AIR/InternPool）与 registry/发布生态选项按核心闭环口径标 `—` 并在说明列给出理由。
+- 本机可用的宿主基线工具（Go 1.27.5、Zig 0.17.1、Rust 1.99.1 的 rustc/cargo/rustfmt/clippy/rustdoc、`zig cc`）仅作为能力清单基线，不再被 `x go`/`x zig`/`x cargo`/`x cc` 等驱动转发：这些驱动已由纯 X 内部工具链引擎实现（stage0 OCaml + stage1 纯 X 镜像），在空 PATH 隔离测试下零外部命令依赖；X 自身仍是纯 X 实现，不依赖外部 Go/Zig/Rust/C 编译器来构建 X。
 - 覆盖计数会随映射规则变化；任何 ✅ 都必须对应 `x_cli_catalog.py` 的 token 与 `compiler/tests/toolchain_cli/run.py` Wave 10 测试（86 项，含 `hooks/backend_gc_pipeline`、`diff_opt/compare`、`toolchain/help_topics`、`toolchain/c_cc_ar_nm_objdump_strip`、`toolchain/go`、`toolchain/zig`、`toolchain/rust_cargo`）。
 - C 侧 `clang` 行仍保留 959 个 ☐：这些是 X 不生成也不接受的 C 编译器/codegen/诊断/架构开关（例如 569 个 `-f*`、228 个 `-m*`、25 个 `-g*`），core-loop 的 C 驱动能力由 `x cc` 覆盖（`-c`/`-S`/`-E`/`-o`/`-O*`/`-g*`/`-I`/`-D`/`-U`/`-L`/`-l`/`-W*`/`-std=`/`--target`/`-x` 与透传开关）；全量 clang 选项不虚勾。
 
