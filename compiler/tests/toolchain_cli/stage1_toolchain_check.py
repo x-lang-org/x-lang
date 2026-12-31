@@ -935,6 +935,33 @@ def check_diff_opt_wrap(exe, work, env):
     return "PASS"
 
 
+def check_round5_adversarial(exe, work, env):
+    """Round 5 adversarial regression checks (P0-1..P0-3, P1-4..P1-7)."""
+    script = HERE / "round5_adversarial_check.py"
+    if not script.is_file():
+        raise Failure(f"round5 adversarial script missing: {script}")
+    stage0 = find_stage0()
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-I", str(script),
+             "--stage1-bin", str(exe), "--stage0-bin", str(stage0)],
+            cwd=str(ROOT),
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=1200,
+        )
+    except subprocess.TimeoutExpired:
+        raise Failure("round5 adversarial checks timed out")
+    if proc.returncode != 0:
+        tail = proc.stdout.replace("\r\n", "\n")[-1500:] + proc.stderr.replace("\r\n", "\n")[-400:]
+        raise Failure(f"round5 adversarial checks failed: {tail!r}")
+    return "PASS"
+
+
 CHECKS = [
     ("hooks/backend_gc_pipeline", check_hooks_wrap),
     ("hooks/backend_llvm_native_jit", check_backend_hooks_wrap),
@@ -944,6 +971,7 @@ CHECKS = [
     ("toolchain/rust_cargo", check_rust),
     ("toolchain/empty_path_isolation", check_empty_path),
     ("diff_opt/compare", check_diff_opt_wrap),
+    ("round5/adversarial", check_round5_adversarial),
 ]
 
 
