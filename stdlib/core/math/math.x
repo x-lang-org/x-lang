@@ -229,7 +229,14 @@ function math_is_infinite(x: float) -> boolean {
     return math_internal_is_infinite(x)
 }
 
+// C23 fmin/fmax semantics take priority in the core min/max helpers: a NaN
+// operand is ignored when the other operand is a number (both NaN propagates).
 function math_min<T>(a: T, b: T) -> T {
+    if a != a then {
+        if b != b then { return a }
+        return b
+    }
+    if b != b then { return a }
     if a <= b then {
         return a
     }
@@ -237,10 +244,49 @@ function math_min<T>(a: T, b: T) -> T {
 }
 
 function math_max<T>(a: T, b: T) -> T {
+    if a != a then {
+        if b != b then { return a }
+        return b
+    }
+    if b != b then { return a }
     if a >= b then {
         return a
     }
     return b
+}
+
+// C23 <math.h> / <tgmath.h> canonical names and exact fmax/fmin signed-zero
+// behavior (C priority over Go/Rust/Zig spellings).
+function math_fabs(x: float) -> float {
+    return math_abs(x)
+}
+
+function math_fmax(x: float, y: float) -> float {
+    let x_nan = math_internal_is_nan(x)
+    let y_nan = math_internal_is_nan(y)
+    if x_nan and y_nan then { return MATH_NAN }
+    if x_nan then { return y }
+    if y_nan then { return x }
+    if x == 0.0 and y == 0.0 then {
+        if math_internal_negative(x) and math_internal_negative(y) then { return -0.0 }
+        return 0.0
+    }
+    if x >= y then { return x }
+    return y
+}
+
+function math_fmin(x: float, y: float) -> float {
+    let x_nan = math_internal_is_nan(x)
+    let y_nan = math_internal_is_nan(y)
+    if x_nan and y_nan then { return MATH_NAN }
+    if x_nan then { return y }
+    if y_nan then { return x }
+    if x == 0.0 and y == 0.0 then {
+        if math_internal_negative(x) or math_internal_negative(y) then { return -0.0 }
+        return 0.0
+    }
+    if x <= y then { return x }
+    return y
 }
 
 function math_clamp<T>(value: T, low: T, high: T) -> T {

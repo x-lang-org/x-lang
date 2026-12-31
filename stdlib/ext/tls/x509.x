@@ -27,6 +27,7 @@ import lists
 import rsa
 import strings
 import unicode
+import winffi
 
 constant X509_SHA1_WITH_RSA = "SHA1-RSA"
 constant X509_SHA256_WITH_RSA = "SHA256-RSA"
@@ -6892,16 +6893,78 @@ function x509_try_load_bundle(path: string) -> Result<X509CertPool, Error> {
     return Result.ok(value: pool)
 }
 
-// Loads system trust roots from the operating system certificate store via
-// the runtime's platform primitive: on Windows this enumerates the
-// CurrentUser and LocalMachine "Root" stores with Crypt32
-// (CertOpenStore/CertEnumCertificatesInStore), on Unix it returns an empty
-// list because trust bundles are read directly from well-known file paths.
-function x509_runtime_system_roots() -> Result<X509CertPool, Error> {
-    let (status, payload) = _runtime_x509_system_roots()
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+// Enumerates DER certificates from the Windows CurrentUser and LocalMachine
+// "Root" stores through pure X calls to Crypt32 (CertOpenStore /
+// CertEnumCertificatesInStore / CertCloseStore) via the portable winffi
+// module.  On Unix the list is empty because trust bundles are read directly
+// from well-known file paths by x509_system_cert_pool below.
+function x509_runtime_system_root_ders() -> [Bytes] {
+    let mutable ders: [Bytes] = []
+    if not os.is_windows() then { return ders }
+    let mutable lib = 0
+    when winffi.load("crypt32.dll") is {
+        Result.ok(value: handle) => { lib = handle }
+        Result.error(problem: _) => { return ders }
     }
+    let mutable open_store = 0
+    when winffi.lookup(lib, "CertOpenStore") is {
+        Result.ok(value: address) => { open_store = address }
+        Result.error(problem: _) => {
+            let _ = winffi.close(lib)
+            return ders
+        }
+    }
+    let mutable enum_store = 0
+    when winffi.lookup(lib, "CertEnumCertificatesInStore") is {
+        Result.ok(value: address) => { enum_store = address }
+        Result.error(problem: _) => {
+            let _ = winffi.close(lib)
+            return ders
+        }
+    }
+    let mutable close_store = 0
+    when winffi.lookup(lib, "CertCloseStore") is {
+        Result.ok(value: address) => { close_store = address }
+        Result.error(problem: _) => {
+            let _ = winffi.close(lib)
+            return ders
+        }
+    }
+    let root = winffi.mem_alloc_wstr("ROOT")
+    let locations = [65536, 131072]
+    let mutable location_index = 0
+    while location_index < 2 {
+        let flags = 32768 | 16384 | locations[location_index]
+        // CERT_STORE_PROV_SYSTEM_W = 10, X509_ASN_ENCODING | PKCS_7_ASN_ENCODING = 65537.
+        let store = winffi.call5(open_store, 10, 65537, 0, flags, root)
+        if store != 0 then {
+            let mutable done = false
+            let mutable context = 0
+            while not done {
+                let next_context = winffi.call2(enum_store, store, context)
+                if next_context == 0 then {
+                    done = true
+                } else {
+                    context = next_context
+                    let encoded_pointer = winffi.mem_read_u64(context, 8)
+                    let encoded_length = winffi.mem_read_u32(context, 16)
+                    if encoded_pointer != 0 and encoded_length > 0 then {
+                        ders.push(winffi.mem_read(encoded_pointer, encoded_length))
+                    }
+                }
+            }
+            let _ = winffi.call2(close_store, store, 0)
+        }
+        location_index += 1
+    }
+    winffi.mem_free(root)
+    let _ = winffi.close(lib)
+    return ders
+}
+
+// Loads system trust roots from the operating system certificate store.
+function x509_runtime_system_roots() -> Result<X509CertPool, Error> {
+    let payload = x509_runtime_system_root_ders()
     let mutable pool = x509_new_cert_pool()
     let mutable loaded = 0
     let mutable i = 0

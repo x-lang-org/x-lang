@@ -1398,3 +1398,48 @@ function strings_split_at_checked(text: string, index: integer) -> Option<(strin
     let pair = strings_split_at(text, index)
     return Option.some(value: pair)
 }
+
+// ---- pure X StringBuilder capacity bookkeeping ------------------------------
+//
+// The compiler lowers StringBuilder construction/append/clear/to_string
+// directly.  Capacity introspection/reservation used by the Go strings.Builder
+// compatibility layer is kept here as a pure X lower-bound model instead of a
+// dedicated runtime primitive: the model never reports less than the current
+// content length and remembers explicit Grow requests for each content value.
+
+record StringsBuilderCapacityEntry {
+    text: string,
+    capacity: integer,
+}
+
+constant STRINGS_BUILDER_CAPACITY_FLOORS: [StringsBuilderCapacityEntry] = []
+
+function strings_builder_cap(sb: StringBuilder) -> integer {
+    let text = sb.to_string()
+    let mutable capacity = text.length()
+    let mutable index = 0
+    while index < STRINGS_BUILDER_CAPACITY_FLOORS.length() {
+        let entry = STRINGS_BUILDER_CAPACITY_FLOORS[index]
+        if entry.text == text and entry.capacity > capacity then {
+            capacity = entry.capacity
+        }
+        index += 1
+    }
+    return capacity
+}
+
+function strings_builder_grow(sb: StringBuilder, extra: integer) {
+    if extra < 0 then {
+        errors.panic("strings.builder_grow: negative count")
+    }
+    let text = sb.to_string()
+    let mutable target = text.length() + extra
+    if target < text.length() then { target = text.length() }
+    let mutable index = 0
+    while index < STRINGS_BUILDER_CAPACITY_FLOORS.length() {
+        let entry = STRINGS_BUILDER_CAPACITY_FLOORS[index]
+        if entry.text == text and entry.capacity >= target then { return }
+        index += 1
+    }
+    STRINGS_BUILDER_CAPACITY_FLOORS.push(StringsBuilderCapacityEntry(text: text, capacity: target))
+}

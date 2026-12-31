@@ -1,29 +1,31 @@
 # X 语言标准库设计（草案 0.1）
 
-> 日期：2026-12-19（2026-12-20 更新实现状态与分层目录） · 状态：设计基线 45/45 模块已实现；当前标准库实际实现 455 个模块（按目录树 core 90 / platform 54 / ext 311，目录组织参考 C/Go/Zig/Rust），逐项 API 对应见 [api-coverage/README.md](api-coverage/README.md)（C23、Go 1.27、Zig 0.17、Rust 1.99 均为 100%） · 相关文档：[语言设计规范](x-language-from-scratch-design.md) · [EBNF](x-language-from-scratch.ebnf) · [能力覆盖矩阵](x-standard-library-coverage.md) · [当前标准库实现说明](../stdlib/README.md) · [编译器说明](../compiler/README.md)
+> 日期：2026-12-19（2026-12-20 更新实现状态与分层目录；2026-12-31 确立四语言并集与 C>Go>Zig>Rust 优先级仲裁、完成运行时原语收敛） · 状态：设计基线 45/45 模块已实现；当前标准库实际实现 **457 个模块**（按目录树 core 92 / platform 54 / ext 311，目录组织参考 C/Go/Zig/Rust；四语言标准库并集全量保留，不删除任何模块），逐项 API 对应见 [api-coverage/README.md](api-coverage/README.md)（C23、Go 1.27、Zig 0.17、Rust 1.99 均为 100%） · 相关文档：[语言设计规范](x-language-from-scratch-design.md) · [EBNF](x-language-from-scratch.ebnf) · [能力覆盖矩阵](x-standard-library-coverage.md) · [当前标准库实现说明](../stdlib/README.md) · [编译器说明](../compiler/README.md)
 
 ## 1. 目标、范围与“覆盖”的含义
 
 X 标准库是随 X 语言发布、由语言本身与极小运行时共同支撑的一组模块。它的目标不是逐字复制某一门语言的标准库，而是让使用 X 的程序在一个统一、可读、可移植的接口下获得 C、Go、Zig、Rust 四门语言标准库所覆盖的通用能力。
 
+**总纲（2026-12-31 确立）**：X 标准库采用**四语言并集**口径——完整保留 C23、Go 1.27、Zig 0.17、Rust 1.99 四门语言标准库能力对应的全部 **457 个模块**（`core/` 92 个、`platform/` 54 个、`ext/` 311 个），一模块一文件全部保留，绝不删除任何标准库模块，CLBG 等基准所需模块（如 `bigint`、`regex`）一并在并集中保留并持续优化。并集内出现同能力重名、别名或语义冲突时，规范与语义优先级严格为 **C 优先于 Go 优先于 Zig 优先于 Rust**（C23 > Go 1.27 > Zig 0.17 > Rust 1.99）；规范名、兼容别名、错误/边界语义及 API 对齐均按此顺序裁决，完整仲裁对照表见 §3.6。运行时原语遵循**最小必要集**原则：`_runtime_*` 只保留编译器和平台无法回避的最小边界，标准库内部能由纯 X 实现的能力（包括高位 OS 包装、字符串/UTF-16 辅助、位操作、浮点文本、Unicode 表、同步原子复合操作、io_uring 句柄表等）一律下沉到纯 X，并复用极简 `_runtime_ffi_*` 与 `_runtime_mem_*` 原语（见 §4.2 与 §8.5）。
+
 “覆盖”在本设计中指**能力覆盖**：
 
-- 对 C23、Go 1.27、Zig 0.17、Rust 1.99 标准库中的能力按领域归并，在 X 中给出唯一的标准写法；来源清单与逐项决定见[能力覆盖矩阵](x-standard-library-coverage.md)。
-- 相同的通用能力只有一个 X 模块和一个推荐 API；四门语言的差异在语义、错误模型、内存模型或平台边界处作出明确取舍，并在矩阵中标记为“调整”“合并”“延后/扩展”或“非目标”。
-- Go 标准库中面向特定生态的领域包（数据库、模板、图像、HTTP 服务器细节、加密协议族等）不因“Go 标准库包含它”而自动进入 X 核心；它们要么进入扩展层，要么列为非目标。
-- 标准库不引入第三方依赖；算法和策略尽量用 X 语言源码实现，运行时只保留 X 语言无法直接表达的通用原语。不得为标准输入、基准名称或特定输出格式增加专用函数或分支。
+- 对 C23、Go 1.27、Zig 0.17、Rust 1.99 标准库中的能力取**并集**：完整保留全部 457 个标准库模块（含兼容族与 CLBG 所需模块），不删减任何模块；在 X 中为同一能力给出规范写法，同时保留来源别名与兼容入口；来源清单与逐项决定见[能力覆盖矩阵](x-standard-library-coverage.md)。
+- 相同的通用能力有一个规范 API；四门语言在同一能力上命名或语义冲突时，按 **C23 > Go 1.27 > Zig 0.17 > Rust 1.99** 的优先级裁决（C 优先于 Go 优先于 Zig 优先于 Rust），其余语言名称保留为兼容别名或 `compat-*` 模块入口。四门语言的差异在语义、错误模型、内存模型或平台边界处作出明确取舍，并在矩阵中标记为“调整”“合并”“延后/扩展”或“非目标”。
+- Go 标准库中面向特定生态的领域包（数据库、模板、图像、HTTP 服务器细节、加密协议族等）不因“Go 标准库包含它”而自动进入 X 核心；并集口径下它们位于扩展层或兼容族，核心层只保留通用基础能力。
+- 标准库不引入第三方依赖；算法和策略尽量用 X 语言源码实现，运行时只保留 X 语言无法直接表达的极小通用原语。标准库内可纯 X 实现的高层包装必须下沉到纯 X，优先复用极简 `_runtime_ffi_*` 与 `_runtime_mem_*` 原语，不得新增基准/输入专用函数或分支。
 
 本设计覆盖当前仓库的原型约束：编译器已支持记录、choice、`when`、循环、列表、映射、字符串、字符串插值、模块导入与索引切片，并已实现闭包/函数值、`try`/`catch`/`finally`/`throw` 与语言级并发（`Channel<T>`、`concurrently`、`wait for any`）；完整静态泛型、接口一致性检查与 `export` 可见性强制尚未实现。设计文档中的目标 API 与当前原型可实现的子集分开标注：基础与平台模块不依赖闭包、异常或线程；扩展模块在现有语言能力上通过通用运行时原语提供可用子集，标准库回调式 API 的迁移与受限之处在模块状态行与 `stdlib/README.md` 中明确写出。
 
-截至 2026-12-20，第 7 节列出的 45 个设计基线模块均已在分层标准库目录中实现并由 `test/stdlib/` 覆盖；为逐项覆盖 C23、Go 1.27、Zig 0.17、Rust 1.99 公开 API，实际标准库已扩展到 455 个模块（按目录树 core 90 个、platform 54 个、ext 311 个），并按 C/Go/Zig/Rust 的领域层级组织在 `stdlib/core/{lang,math,text,data,encoding,algorithms}/`、`stdlib/platform/{io,fs,os,process,time,sync,net}/` 与 `stdlib/ext/{crypto,tls,http,compression,debug,image,arch,database,system,compat-c,compat-go,compat-zig,compat-rust}/`，完整模块清单与说明见 [stdlib/README.md](../stdlib/README.md)，逐项对应见 [api-coverage/README.md](api-coverage/README.md)。语言现提供闭包/函数值、异常处理、`any` 类型、并发语法（`concurrently`/`Channel<T>`/`wait for any`）与 `threads` 的 spawn/join/detach、`sync` 条件变量/栅栏/原子操作、内联与裸汇编（`asm(...)`、模块级全局 `asm(...)`、`naked function`/`naked_asm(...)`）；运行时提供真实 OS 线程、可重入全局锁、跨线程 GC 根扫描、C ABI FFI/内存/回调原语、套接字与 Unix 域套接字/地址/DNS/接口枚举、系统调用与 Windows 注册表/控制台、栈回溯与符号化/CPU 剖析、CPU 特性检测及 x86 硬件指令原语。完整静态泛型、接口一致性检查与 `export` 可见性强制仍属后续演进；跨平台或硬件相关 API 在不受支持的宿主上采用软件模型、条件降级或显式错误返回，具体限制见各模块源码注释与 `stdlib/README.md`。
+截至 2026-12-31，第 7 节列出的 45 个设计基线模块均已在分层标准库目录中实现并由 `test/stdlib/` 覆盖；为逐项覆盖 C23、Go 1.27、Zig 0.17、Rust 1.99 公开 API，按四语言并集保留全部 **457 个模块**（按目录树 core 92 个、platform 54 个、ext 311 个），并按 C/Go/Zig/Rust 的领域层级组织在 `stdlib/core/{lang,math,text,data,encoding,algorithms}/`、`stdlib/platform/{io,fs,os,process,time,sync,net}/` 与 `stdlib/ext/{crypto,tls,http,compression,debug,image,arch,database,system,compat-c,compat-go,compat-zig,compat-rust}/`，完整模块清单与说明见 [stdlib/README.md](../stdlib/README.md)，逐项对应见 [api-coverage/README.md](api-coverage/README.md)。语言现提供闭包/函数值、异常处理、`any` 类型、并发语法（`concurrently`/`Channel<T>`/`wait for any`）与 `threads` 的 spawn/join/detach、`sync` 条件变量/栅栏/原子操作、内联与裸汇编（`asm(...)`、模块级全局 `asm(...)`、`naked function`/`naked_asm(...)`）；运行时提供真实 OS 线程、可重入全局锁、跨线程 GC 根扫描、C ABI FFI/内存/回调原语、套接字与 Unix 域套接字/地址/DNS/接口枚举、系统调用与 Windows 注册表/控制台、栈回溯与符号化/CPU 剖析、CPU 特性检测及 x86 硬件指令原语。完整静态泛型、接口一致性检查与 `export` 可见性强制仍属后续演进；跨平台或硬件相关 API 在不受支持的宿主上采用软件模型、条件降级或显式错误返回，具体限制见各模块源码注释与 `stdlib/README.md`。
 
 ## 2. 设计原则
 
 1. **自然语言第一，数学语言第二**：模块名、类型名与函数名优先使用完整英文词（`filesystem`、`command_line`、`logging`），只保留广泛通用的专名与缩写（`io`、`os`、`json`、`csv`、`xml`、`http`、`utf8`、`regex` 等）；布尔查询用 `is_`/`has_`，修改操作用动词，转换用 `to_`/`from_`，不依赖大小写或首字母大小写表达语义。
 2. **调用点可读**：值上的常见操作采用方法形式（`items.length()`、`text.contains("x")`）；选项和容易混淆的数值参数使用命名参数；不用位置布尔参数。模块函数用于构造、系统操作和无法自然归属于某个值的能力。
 3. **显式优先**：错误可恢复时返回 `Result`；会产生副作用的操作使用动词，纯查询使用名词或形容词；复制与共享、字符与字节、单调时间与墙上时间、文本路径与字节路径都在名称和文档中区分。
-4. **一种能力一种规范写法**：标准库不因来源语言不同而保留两套等价 API。已有内建函数在迁移期保留为兼容包装，但文档只维护一个规范 API。
-5. **最小运行时、优先 X 源码**：格式化、解析、集合、排序、编码、序列化、正则、大整数等策略用 X 源码实现并可审计；运行时只提供内存/GC、底层容器、Unicode 编解码原语、标准流、操作系统调用等无法回避的原语。
+4. **一种能力一种规范写法，并集冲突按 C > Go > Zig > Rust 裁决**：标准库保留四语言并集的全部模块与来源兼容别名，但不为同一能力维护两套独立实现；规范 API、别名与语义冲突严格按 C23 > Go 1.27 > Zig 0.17 > Rust 1.99 的优先级对齐（见 §3.6）。已有内建函数在迁移期保留为兼容包装，文档只维护一个规范 API。
+5. **最小运行时、优先 X 源码**：格式化、解析、集合、排序、编码、序列化、正则、大整数、位操作、Unicode 数据表、浮点文本等策略用 X 源码实现并可审计；标准库内的 FFI/内存字符串转换、io_uring 句柄表、同步原子复合操作、高位 OS 包装等也以纯 X 复用极简 `_runtime_ffi_*`/`_runtime_mem_*` 原语；运行时只提供内存/GC、底层容器、标准流、操作系统调用等无法回避的最小原语边界。
 6. **可移植**：基础可移植层不依赖具体操作系统；平台基础层通过运行时平台抽象同时支持 Windows 与 POSIX 目标；不把 C 的区域设置、错误码或未定义行为泄漏到 X API。
 7. **零第三方依赖**：不链接外部库、不引入包管理器依赖；需要算法或编码表时在标准库内部实现或从公开标准生成自包含数据表，并记录数据版本。
 8. **可测试、可演进**：每个模块有规范性契约、错误条件和一致性测试；API 变更遵循版本与弃用策略；未实现模块不得描述为已提供。
@@ -72,6 +74,39 @@ X 标准库是随 X 语言发布、由语言本身与极小运行时共同支撑
 - 平台基础层（文件系统、路径、环境、进程、时间）通过运行时的平台抽象实现，Windows 与 POSIX 分支隔离在运行时与 `path` 的平台规则中；X 源码模块不散落 `#ifdef`。
 - 并发沿用语言设计的 `concurrently`、`Channel<T>`、`wait for any` 模型（已实现）；`sync`、`thread`、`channel` 属于扩展层。`sync` 使用真实 OS 互斥/读写锁/原子原语；语言运行时以 OS 线程、可重入全局锁（GIL）与跨线程 GC 根扫描实现并发任务，阻塞原语在等待期间释放锁；`thread` 提供当前线程信息、让出、并行度与休眠，`threadx` 提供基于运行时线程原语的 spawn/join/detach 与 park/unpark 句柄；`channel` 提供带容量/关闭状态的泛型缓冲通道。不提供伪并发 API。
 
+### 3.6 四语言并集、冲突与语义优先级（C > Go > Zig > Rust）
+
+**总纲**：X 标准库以 **C23、Go 1.27、Zig 0.17、Rust 1.99 四门语言标准库的并集**为覆盖口径，完整保留全部 457 个模块（`core/` 92、`platform/` 54、`ext/` 311），任何模块——包括各兼容族与 CLBG 所需模块——都不删除。并在并集内严格执行优先级：
+
+> **冲突与语义优先级：C（C23）优先于 Go（Go 1.27）优先于 Zig（Zig 0.17）优先于 Rust（Rust 1.99）。**
+
+该优先级适用于：同一能力的规范 API 命名、兼容别名取舍、边界/特殊值语义（NaN、符号零、溢出、错误码、整数位宽、字符串/字节模型）、参数顺序与错误返回契约。低优先级来源的名称保留为兼容别名或各自 `compat-*` 模块入口，不覆盖高优先级语义。仲裁对照表：
+
+| 仲裁项 / 冲突点 | C23（最高优先级） | Go 1.27 | Zig 0.17 | Rust 1.99 | X 并集裁决（C > Go > Zig > Rust） |
+| --- | --- | --- | --- | --- | --- |
+| 覆盖与模块保留 | 31 个头文件 | `go list std` 179 包 | `lib/std` 领域 | `std`/`core`/`alloc` | **并集全量保留 457 个模块**（core 92 / platform 54 / ext 311），不删除任何模块；兼容族与扩展模块同在并集内 |
+| 命名与别名 | C 名称/签名语义优先（如 `fmax`/`fmin`/`fabs`、`qsort`/`bsearch`、`fopen`/`printf`、`strtol`/`strtod`、`mtx_*`/`thrd_*`/`atomic_*`） | Go 包名/函数名 | Zig `std.*` 命名 | Rust `std::*`/方法名 | 同能力以 C 名或 C 对应语义为规范/别名首选（新增并对齐 `math.fmax`/`math.fmin`/`math.fabs`）；Go/Zig/Rust 名保留为别名或 `compat-go`/`compat-zig`/`compat-rust` 入口 |
+| 可恢复错误 | 返回值 + `errno` 全局状态 | `error` 返回值 + panic | error union | `Result<T, E>` | 统一 `Result<T, errors.Error>`；C 错误码/errno 语义保留在 `compat-c/cerrno` 与错误码映射中，不把全局状态泄漏到核心 API |
+| 数值与特殊值 | IEEE 754 + `fmax` 忽略单个 NaN、符号零规则；`fmaximum` 传播 NaN；整数溢出 UB 需显式检查 | `math.Max/Min` 等 | `std.math`/内建溢出 | 原始类型方法与 `total_cmp` | **C23 语义优先**：`math.max`/`math.min` 已对齐 C `fmax`/`fmin` 的单 NaN 忽略规则；`math.fmax`/`math.fmin`/`math.fabs` 提供精确 C23 语义（含 ±0）；`math.maximum`/`math.minimum` 保留 C23 `fmaximum`/`fminimum` 的 NaN 传播语义 |
+| 浮点环境 | `<fenv.h>` | 无直接对应 | 无顶层对应 | 无标准库对应 | 以 `fenv` 受限子集提供，平台 libm 原语 `_runtime_fenv_*` 保留；C 舍入模式/异常标志语义优先 |
+| 字符串/字节/Unicode | `char`/`wchar_t` 字节与区域相关 `ctype` | `string` 字节 / `rune` | 字节切片 + `unicode`/`utf8` | `str`/`String` 强制 UTF-8 | X `string` 为 UTF-8 标量序列（语言级不变量）；C 字节长度/内存布局语义显式由 `bytes`/`utf8`（`utf8.byte_length`、`bytes.length(bytes.from_string(s))`）与 `compat-c/cstring` 提供；`strings.length` 保持 X 标量计数并被现有测试锁定，`strings.compare` 的 UTF-8 码点序与 C `strcmp` 字节序一致 |
+| 格式化与解析 | `printf`/`strfrom*`/`strtol`/`strtod`（`errno`、空白/前缀规则） | `fmt`/`strconv` | `std.fmt` | `fmt`/`FromStr` | 核心 `format`/`parse` 保持区域无关的 `Result` 严格解析；C `base=0` 前缀规则已支持，显式 `allow_whitespace` 参数对齐 C `strtol` 空白行为，`compat-c/cstdio` 保留 `printf` 族入口；C `strto*` 的 permissive/errno 差异在兼容层显式记录 |
+| 文件/IO/OS/进程 | `<stdio.h>`/`<stdlib.h>`/`<time.h>` + POSIX/Win32 | `io`/`os`/`os/exec`/`time` | `std.Io`/`std.fs`/`std.process` | `std::io`/`std::fs`/`std::process` | `filesystem`/`io`/`os`/`process`/`time` 为统一平台层；C 名映射（`fopen`→`filesystem.open`、`printf`→`cstdio.printf`、`qsort`/`bsearch`→`sort.*`、`getenv`/`exit`→`os.*`）作为规范化入口；`os.home_directory`/`os.temporary_directory`/`filesystem.exists` 已下沉为纯 X 组合 |
+| 容器/内存/排序 | `qsort`/`bsearch`/`malloc`/`free` | `slices`/`maps`/`sort` | `ArrayList`/`Allocator`/`sort` | `Vec`/`HashMap`/`sort` | `lists`/`maps`/`collections`/`sort`/`bytes`；C `qsort`/`bsearch` 映射到稳定排序/二分查找（C 比较器语义由 `sort.by`/`compat-c/cstdlib` 提供）；内存由 GC 管理，C 手动分配在 `compat-c/cstdlib` 以 `Bytes` 模型显式表达 |
+| 并发/同步/原子 | `<threads.h>`/`<stdatomic.h>` | `sync`/`sync/atomic`/goroutine | `std.Thread`/`std.atomic` | `std::thread`/`std::sync` | `thread`/`threadx`/`sync`/`channel`；C 原子取旧值、比较交换、位运算与 `atomic_flag` 语义为规范；Go `WaitGroup`/`Once`、Rust `Condvar`/`Mutex` 等作为别名/扩展入口；位运算/交换/存储等复合操作已改为纯 X CAS 循环（复用极简原子原语） |
+| 时间与日历 | `<time.h>` 民用日历 | `time`/`time/tzdata` | `std.time`/`std.tz` | `Duration`/`Instant`/`SystemTime` | `time` 提供 C 民用日历/UTC 与本机时区；`time.utc_parts` 已纯 X 实现 proleptic Gregorian 转换，`time.local_parts` 保留系统时区 ABI |
+| 网络/HTTP/扩展领域 | 无标准套接字 | `net`/`net/http`/`crypto/*` | `std.Io.net`/`std.http`/`std.crypto` | `std::net`（无 HTTP/加密） | 并集保留 `network`/`netext`/`netconn`/`http`/`tls`/`x509`/`crypto`/`compression` 等全部模块；C ABI 优先体现在 `winffi`/`compat-c` 与平台原语边界，Go/Zig/Rust 专属包作为 `compat-*` 或扩展模块全量保留 |
+| 运行时原语边界 | 标准库不含运行时内建 | 运行时内部 | 编译期/运行时分界 | 语言内建与 `std::` 分界 | **最小必要集**：仅保留不可回避的平台/GC/字节/同步/抢占边界；可纯 X 的包装全部下沉（见 §8.5），复用极简 `_runtime_ffi_*`（15 种）与 `_runtime_mem_*`（4 种）及 6 种扩展 FFI 元数原语 |
+
+### 3.7 核心标准库优先级审计与对齐（2026-12-31）
+
+- **审计范围**：`stdlib/core/` 92 个模块及 `platform/` 中核心平台模块的规范名、别名与特殊值语义；同时用脚本核对 `doc/api-coverage/{c23,go,zig,rust}.md` 中指向核心模块的 **9,183** 个 X API 映射项（函数、记录/choice、常量按编译器大写归一规则）全部可解析，无缺失/悬空别名。
+- **已发现并修复的语义冲突**：
+  - `math.max`/`math.min` 原先使用裸 `>=`/`<=`，对 NaN 的行为随参数顺序不对称（`max(NaN, 1)` 与 `max(1, NaN)` 结果不一致）；已按 C23 `fmax`/`fmin` 对齐为“单个 NaN 被忽略、双 NaN 传播”，并新增精确 C23 语义的 `math.fmax`/`math.fmin`/`math.fabs`（含 `±0` 规则，C 名称优先）；`math.maximum`/`math.minimum` 保留 C23 `fmaximum`/`fminimum` 的 NaN 传播语义，二者职责不再混淆。现有 `core_test`/`math_*` 测试全部通过。
+  - 同步原子复合操作按 C11/C23 取旧值语义统一为纯 X CAS 循环（`atomic_integer_{store,swap,and,or,xor}`、`atomic_boolean_{store,swap}`、`threadx_atomic_sub`），继续复用 `_runtime_sync_atomic_int_load`/`_runtime_sync_atomic_int_compare_exchange`；未改变现有原子测试期望。
+- **保留并明确记录的模型适配（不破坏测试）**：X 的 `string` 按 Unicode 标量计数（`strings.length` 不宣称等同 C `strlen` 字节数），字节语义由 `bytes`/`utf8` 显式提供，`compat-c/cstring` 提供有界 C 字符串函数；`parse` 采用严格 `Result` 模型，C `strtol`/`strtod` 的空白与 `errno` 细节通过显式参数与兼容模块表达；`fenv` 维持受限 C23 子集。上述为 X 语言不变量与 C API 边界的明确映射，不构成低优先级来源覆盖高优先级语义的冲突。
+
+
 ## 4. 分层架构与运行时边界
 
 ### 4.1 分层
@@ -83,7 +118,7 @@ X 标准库是随 X 语言发布、由语言本身与极小运行时共同支撑
         |
 平台抽象层（标准流、文件/目录、环境、进程、时钟、随机源、套接字、线程）
         |
-基础可移植层（`stdlib/core/`，设计基线 28 个模块，当前实现 90 个模块，分布于 `lang/`、`math/`、`text/`、`data/`、`encoding/`、`algorithms/`：设计基线模块 errors/limits/stdint/math/complex/fenv/strings/bytes/...，另含逐项 API 覆盖新增的 Go/Rust/Zig/C 核心兼容模块）
+基础可移植层（`stdlib/core/`，设计基线 28 个模块，当前实现 92 个模块，分布于 `lang/`、`math/`、`text/`、`data/`、`encoding/`、`algorithms/`：设计基线模块 errors/limits/stdint/math/complex/fenv/strings/bytes/...，另含逐项 API 覆盖新增的 Go/Rust/Zig/C 核心兼容模块）
         |
 平台基础层（`stdlib/platform/`，设计基线 8 个模块，当前实现 54 个模块，分布于 `io/`、`fs/`、`os/`、`process/`、`time/`、`sync/`、`net/`：设计基线模块 io/filesystem/path/os/process/time/command_line/logging，另含系统调用/平台扩展模块）
         |
@@ -107,10 +142,12 @@ X 标准库是随 X 语言发布、由语言本身与极小运行时共同支撑
 6. 环境变量、命令行参数、当前目录、程序路径、退出码；
 7. 进程启动、管道、等待与终止；
 8. 单调时钟、墙上时钟、睡眠与时区转换所需系统调用；
-9. 操作系统随机源；
+9. 操作系统随机源（由 `crypto` 通过极简 FFI/内存原语调用 BCryptGenRandom / libc `/dev/urandom` 读取，不再保留专用 `_runtime_crypto_random_bytes` 原语）；
 10. 套接字/地址解析（扩展层）与线程/同步原语（扩展层，要求线程安全 GC）。
 
 下列内容不应成为新的运行时内建函数：具体格式/解析算法、排序、集合算法、JSON/CSV/编码、正则、大整数、复数运算、路径字符串规则等；这些属于 X 源码模块。现有 `format_fixed`、`parse_integer`、`sqrt` 等内建函数只保留为兼容入口或迁移为模块包装。浮点环境（`fenv`，C23 `<fenv.h>` 的受限子集，经平台 libm/fenv）仍作为通用运行时原语 `_runtime_fenv_*` 暴露；64 位通用位操作（`bits`）已改为纯 X 整数算术实现（不再调用 `_runtime_bits_*`，原语仅保留为兼容/对照参考），`math.wrapping_*` 亦改为基于纯 X 的 16 位 limb 算术，不包含任何基准专用逻辑。
+
+**2026-12-31 原语收敛现状（457 个模块全量保留）**：整个标准库代码级 `_runtime_*` 使用从基线 a7f919e 的 **378 种 / 691 个调用点**降至 **323 种 / 438 个调用点**（原始文本计数 385/723 → 335/471；去注释字符串后的真实原语 token 计 317 种/423 处）；Stage 0 自举闭包（19 模块）从 76 种/82 调用点降至 **72 种/78 调用点**。`_runtime_math_*`、`_runtime_binary_*`、`_runtime_bits_*`、`_runtime_unicode_*`、`_runtime_format_*`、`_runtime_parse_float` 六个禁用族全部为 0。FFI/内存原语收敛为极简集并集中封装在 `stdlib/platform/os/winffi.x`：`_runtime_mem_{alloc,free,read,write}` 4 种、`_runtime_ffi_{load,lookup,lookup_ordinal,close,call0..8,callback,callback_release}` 15 种、扩展元数 `_runtime_native_ffi_{call9,call10,call12,call15,call18,last_r2}` 6 种（旧 `native_ffi/native_mem` 便捷分配/字符串/读写辅助原语全部移除）。字符串与 UTF-16 转换、类型化小端内存访问、C/宽字符串读写、动态库 `dlopen/dlsym/dlclose` 包装、Win32 控制台/文件/注册表/卷标/系统目录/PEB 外查询、io_uring 句柄表、UTC 日历转换、IP 地址解析与规范化、系统根证书枚举、安全随机源以及同步原子复合操作等均已下沉为纯 X 实现；网络/进程兼容适配器统一委托到共享纯 X 包装（见 §8.5）。
 
 ## 5. 模块、命名与 API 约定
 
@@ -118,14 +155,14 @@ X 标准库是随 X 语言发布、由语言本身与极小运行时共同支撑
 
 当前编译器（`compiler/lib/stdlib_loader.ml`）在遇到 `import <模块名>` 时按候选标准库目录（`X_STDLIB`、可执行文件祖先目录、当前工作目录祖先目录）依次查找模块文件：每个候选目录内先查旧的平铺位置 `stdlib/<模块名>.x` 与各层平铺位置 `stdlib/{core,platform,ext}/<模块名>.x`，再在 `core/`、`platform/`、`ext/` 下递归（最多 16 层）按唯一基础文件名 `<模块名>.x` 查找；同时支持限定路径导入（层前缀路径如 `core.math`、`platform.io`、`ext.net.http` 或带引号路径 `"ext/net/http"` 精确定位，非层前缀的层级路径在各层内递归匹配且必须唯一）。找到后把声明合并到主程序，并把带模块限定的调用 `module.function(...)` 降低为带前缀的函数调用。标准库设计遵循这一约束：
 
-- 模块文件参考 C、Go、Zig、Rust 的目录层级组织：`stdlib/core/{lang,math,text,data,encoding,algorithms}/`（基础可移植层，设计基线 28 个，当前 90 个）、`stdlib/platform/{io,fs,os,process,time,sync,net}/`（平台基础层，设计基线 8 个，当前 54 个）、`stdlib/ext/{crypto,tls,http,compression,debug,image,arch,database,system,compat-c,compat-go,compat-zig,compat-rust}/`（扩展层，设计基线 9 个，当前 311 个），当前合计 455 个且各模块基础文件名全局唯一（重复基础文件名会在简单导入时报歧义错误）；旧的平铺路径 `stdlib/<模块名>.x` 与各层平铺位置仅作为加载器兼容位置保留。文件内可写 `module <模块名>`；模块之间只允许单向依赖，禁止循环导入。
+- 模块文件参考 C、Go、Zig、Rust 的目录层级组织：`stdlib/core/{lang,math,text,data,encoding,algorithms}/`（基础可移植层，设计基线 28 个，当前 92 个）、`stdlib/platform/{io,fs,os,process,time,sync,net}/`（平台基础层，设计基线 8 个，当前 54 个）、`stdlib/ext/{crypto,tls,http,compression,debug,image,arch,database,system,compat-c,compat-go,compat-zig,compat-rust}/`（扩展层，设计基线 9 个，当前 311 个），当前合计 **457 个**且各模块基础文件名全局唯一（重复基础文件名会在简单导入时报歧义错误）；旧的平铺路径 `stdlib/<模块名>.x` 与各层平铺位置仅作为加载器兼容位置保留。文件内可写 `module <模块名>`；模块之间只允许单向依赖，禁止循环导入。
 - 模块内部可 `import` 其他标准库模块（例如 `complex` 依赖 `math`/`limits`，`math` 依赖 `bits`，`filesystem` 依赖 `bytes`/`errors`/`io`/`os`/`path`/`time`）；加载器按模块自身的导入表解析模块限定调用。
 - 每个顶层函数（包括内部辅助函数）使用 `<模块名>_` 前缀，例如 `strings_trim`、`filesystem_read_text`；公开 API 为 `strings.trim(...)`、`filesystem.read_text(...)`。内部辅助函数也不使用无前缀名称，避免所有模块合并后冲突。
 - 类型名采用全局唯一、语义完整的 `PascalCase` 名称，例如 `BigInt`、`RegexFind`、`JsonValue`、`StringBuilder`、`Bytes`、`File`、`Deque`、`Complex`、`Fenv`；不使用 `Node`、`Builder`、`Error` 这类容易冲突的裸名（标准错误类型由预置名 `Error` 提供并受到保护）。
 - 常量采用带模块前缀的 `UPPER_SNAKE_CASE`，例如 `LIMITS_INTEGER_MAX`、`MATH_PI`；文档中写作 `limits.INTEGER_MAX`、`math.PI` 表示模块限定访问。
 - 文档中的签名使用 `module.function(...)` 与模块限定类型/常量的可读写法；在当前扁平实现中，函数对应 `<module>_<function>`，类型使用全局唯一名称。模块常量按 `<MODULE>_<CONSTANT>` 访问，模块限定访问的可见名称是去掉模块前缀后的 `module.<CONSTANT去掉模块前缀>` 写法（例如 `fenv.ALL_EXCEPT`、`fenv.TONEAREST` 对应 `FENV_ALL_EXCEPT`、`FENV_TONEAREST`；`stdint.VERSION` 对应 `STDINT_VERSION`；`limits.INTEGER_MAX` 对应 `LIMITS_INTEGER_MAX`；`math.PI` 对应 `MATH_PI`）。模块内对常量的引用使用带模块前缀的常量名（如 `MATH_PI`）。
 
-未来编译器应补齐的模块能力（属于后续语言演进，不影响当前 455 个模块的显式函数式实现）：强制 `export` 可见性、模块私有辅助函数与类型限定名（如 `filesystem.File`）。在这些能力具备前，命名规则是扁平合并导出符号下避免冲突的唯一保证。
+未来编译器应补齐的模块能力（属于后续语言演进，不影响当前 457 个模块的显式函数式实现）：强制 `export` 可见性、模块私有辅助函数与类型限定名（如 `filesystem.File`）。在这些能力具备前，命名规则是扁平合并导出符号下避免冲突的唯一保证。
 
 ### 5.2 命名与参数规则
 
@@ -221,9 +258,9 @@ choice Result<T, E> {
 
 ## 7. 模块目录
 
-以下按层级列出设计基线标准库模块。每个模块说明职责、关键类型、代表性 API、契约与错误、依赖/来源能力与状态。截至 2026-12-19，以下 **45 个设计基线模块全部已实现**：基础可移植层 `stdlib/core/` 28 个、平台基础层 `stdlib/platform/` 8 个、扩展层 `stdlib/ext/` 9 个；截至 2026-12-20，为逐项覆盖四门语言标准库公开 API，实际实现扩展到 455 个模块（按目录树 core 90、platform 54、ext 311；参考 C/Go/Zig/Rust 组织为 `core/{lang,math,text,data,encoding,algorithms}`、`platform/{io,fs,os,process,time,sync,net}`、`ext/{crypto,tls,http,compression,debug,image,arch,database,system,compat-c,compat-go,compat-zig,compat-rust}`），新增模块列于 7.5 节与 [stdlib/README.md](../stdlib/README.md)；各模块只实现其状态行/源码注释注明的范围，当前行为与限制以 `stdlib/README.md` 与模块源码为准，测试位于 `test/stdlib/`。
+以下按层级列出设计基线标准库模块。每个模块说明职责、关键类型、代表性 API、契约与错误、依赖/来源能力与状态。截至 2026-12-19，以下 **45 个设计基线模块全部已实现**：基础可移植层 `stdlib/core/` 28 个、平台基础层 `stdlib/platform/` 8 个、扩展层 `stdlib/ext/` 9 个；截至 2026-12-31，按四语言标准库并集口径全量保留 457 个模块（按目录树 core 92、platform 54、ext 311；参考 C/Go/Zig/Rust 组织为 `core/{lang,math,text,data,encoding,algorithms}`、`platform/{io,fs,os,process,time,sync,net}`、`ext/{crypto,tls,http,compression,debug,image,arch,database,system,compat-c,compat-go,compat-zig,compat-rust}`），新增模块列于 7.5 节与 [stdlib/README.md](../stdlib/README.md)；各模块只实现其状态行/源码注释注明的范围，当前行为与限制以 `stdlib/README.md` 与模块源码为准，测试位于 `test/stdlib/`。
 
-### 7.1 基础可移植层（`stdlib/core/`，设计基线 28 个模块；当前 90 个）
+### 7.1 基础可移植层（`stdlib/core/`，设计基线 28 个模块；当前 92 个）
 
 #### `errors`
 
@@ -633,14 +670,14 @@ choice Result<T, E> {
 - **异步运行时与 Future 抽象**：Rust `async`/`Future`、Go 调度器、响应式流等不属于当前 X 语言模型；并发遵循 `concurrently`/通道设计，网络层先提供阻塞/显式超时接口。
 - **包管理与构建工具**：不复制 Zig `std.Build`、Go 工具链或 Cargo 生态；标准库只提供语言运行时所需的库与测试辅助。
 
-### 7.5 实际实现的扩展模块（455 个模块清单）
+### 7.5 实际实现的扩展模块（457 个模块清单 · 四语言并集全量保留）
 
-为逐项覆盖 C23、Go 1.27、Zig 0.17、Rust 1.99 的公开 API，标准库在 7.1–7.3 节设计基线之外新增了大量模块；2026-12-20 起按 C/Go/Zig/Rust 的领域层级重组为 `stdlib/core/{lang,math,text,data,encoding,algorithms}/`、`stdlib/platform/{io,fs,os,process,time,sync,net}/`、`stdlib/ext/{crypto,tls,http,compression,debug,image,arch,database,system,compat-c,compat-go,compat-zig,compat-rust}/`，模块基础文件名全局唯一，测试位于 `test/stdlib/*_test.x`：
+为逐项覆盖 C23、Go 1.27、Zig 0.17、Rust 1.99 的公开 API，标准库在 7.1–7.3 节设计基线之外新增了大量模块，按四语言并集口径全量保留为 457 个模块（`core/` 92、`platform/` 54、`ext/` 311）；2026-12-20 起按 C/Go/Zig/Rust 的领域层级重组为 `stdlib/core/{lang,math,text,data,encoding,algorithms}/`、`stdlib/platform/{io,fs,os,process,time,sync,net}/`、`stdlib/ext/{crypto,tls,http,compression,debug,image,arch,database,system,compat-c,compat-go,compat-zig,compat-rust}/`，模块基础文件名全局唯一，测试位于 `test/stdlib/*_test.x`（434 个测试文件）。并集内冲突按 C > Go > Zig > Rust 优先级裁决（§3.6），不删除任何模块：
 
-- **基础层新增**（当前目录树 90 个总计，基线 28 个）：覆盖 Go 标准库核心数据与文本/编码/压缩/哈希/解析/模板/反射/构建/类型系统、Rust `core`/`alloc` 兼容层、C23 头文件对应的字符串/数值/内存/线程/原子/浮点环境能力及 Zig 标准库容器/算法/编码接口等；代表性模块包括 `gostrings`、`gobytesx`、`bigfloat`/`bigrat`/`bigintx`、`goregexp`、`gotypes`、`gobuild`、`goreflect`、`goparser`、`gotparse`、`vecx`、`coll2x`、`str2x`、`intrinsics`、`miscx`、`panicx`、`csetjmp`、`cstdlib`、`memx` 等。
+- **基础层新增**（当前目录树 92 个总计，基线 28 个）：覆盖 Go 标准库核心数据与文本/编码/压缩/哈希/解析/模板/反射/构建/类型系统、Rust `core`/`alloc` 兼容层、C23 头文件对应的字符串/数值/内存/线程/原子/浮点环境能力及 Zig 标准库容器/算法/编码接口等；代表性模块包括 `gostrings`、`gobytesx`、`bigfloat`/`bigrat`/`bigintx`、`goregexp`、`gotypes`、`gobuild`、`goreflect`、`goparser`、`gotparse`、`vecx`、`coll2x`、`str2x`、`intrinsics`、`miscx`、`panicx`、`csetjmp`、`cstdlib`、`memx` 等。
 - **平台层新增**（当前目录树 54 个总计，基线 8 个）：覆盖 Go `os`/`syscall`/`io`/`net` 相关的平台接口、Rust `std::os`/`std::fs`/`std::process`/`std::thread`/`std::time` 适配、C23 文件/目录/进程/时间扩展、Windows 注册表/控制台/系统调用与 POSIX/Linux 原语等；代表性模块包括 `syscall`、`osx`、`iofs`、`exec_ext`、`time_ext`、`ctime`、`plat3x`、`filesystem`、`filelock`、`process`、`pty`、`bufio`、`context` 等。
 - **扩展层新增**（当前目录树 311 个总计，基线 9 个）：覆盖 Go 网络/HTTP/TLS/调试/二进制格式/加密/数据库/运行时剖析、Rust `std`/`alloc` 扩展与各架构 `core::arch`（x86/x86_64、aarch64、arm、riscv、powerpc、s390x、loongarch、hexagon 等）、Zig 编译器/LLVM/平台/C API/压缩/密码/标准库声明与算法接口、C23 线程/原子/数学扩展及 WebSocket RFC 6455 等；代表性模块包括 `nethttp`、`netconn`、`netfinal`、`netsock`、`websocket`、`tls`、`tls_session`、`tls_ech`、`tls_quic`、`netunix`、`netraw`、`netdns`、`dwarf`/`elf`/`macho`/`pe`/`rdebug`、`goruntime`、`gosyswin`/`gosyswin2`/`gowinffi`/`gowinnet`、`x86half`/`aarch64`/`armv`/`riscv32`/`riscv64`/`powerpc`/`s390x`/`loongarch32`/`loongv`/`hexagonv`、`zigllvm`、`zigtarget`、`zigelfdecl`、`zstdalg`、`zlzma2alg`/`zlzmaalg`、`bzip2`、`mldsa`、`mlkem`、`goimporter`、`sql` 等。
-- **测试与清单**：`stdlib/README.md` 的模块清单表由标准库目录与实时目录（函数/记录/choice/常量计数）生成，按目标子目录分组列出全部 455 个模块及一句话说明；每个新增模块须配有 `test/stdlib/*_test.x`，由 `test/stdlib/run.py` 统一运行。语言能力与编译器/运行时原语清单同样记录在 `stdlib/README.md`。
+- **测试与清单**：`stdlib/README.md` 的模块清单表由标准库目录与实时目录（函数/记录/choice/常量计数）生成，按目标子目录分组列出全部 457 个模块及一句话说明；每个新增模块须配有 `test/stdlib/*_test.x`，由 `test/stdlib/run.py` 统一运行。语言能力与编译器/运行时原语清单同样记录在 `stdlib/README.md`。
 
 ## 8. 与当前原型的衔接
 
@@ -692,16 +729,16 @@ choice Result<T, E> {
 
 | 领域 | 需要新增/完善的通用原语 | 平台注意点 |
 | --- | --- | --- |
-| 内存与 GC | 终结器/外部资源句柄、固定或非 GC 缓冲区、线程安全根集合（扩展层） | GC 不移动对象；句柄关闭与 GC 交互不能重复释放；运行时已通过全局锁与跨线程根扫描提供基础线程安全 |
-| 文本/字节 | 可变 `Bytes` 缓冲区、构建器共享的字节底层、UTF-8 校验辅助 | 保持现有字符串 ASCII 快路径与标量长度语义 |
-| 数值/位操作 | `bits` 的 64 位位操作（`_runtime_bits_*`）与 `fenv` 的浮点环境（`_runtime_fenv_*`，经平台 libm）原语 | 位操作按 64 位补码位模式；`fenv` 行为受平台 libm 限制，不承诺改变 X 表达式求值 |
+| 内存与 GC | 终结器/外部资源句柄、固定或非 GC 缓冲区、线程安全根集合（扩展层）；标准库 FFI 内存辅助仅保留 `_runtime_mem_{alloc,free,read,write}` 4 种，UTF-8/UTF-16/C 字符串转换与类型化内存访问在 `winffi.x` 纯 X 实现 | GC 不移动对象；句柄关闭与 GC 交互不能重复释放；运行时已通过全局锁与跨线程根扫描提供基础线程安全 |
+| 文本/字节 | 可变 `Bytes` 缓冲区、构建器共享的字节底层、UTF-8 校验辅助；浮点文本/Unicode 数据表/格式化/解析均为纯 X | 保持现有字符串 ASCII 快路径与标量长度语义；`_runtime_bits_*`/`_runtime_unicode_*`/`_runtime_format_*`/`_runtime_parse_float` 均为 0 |
+| 数值/位操作 | `fenv` 的浮点环境（`_runtime_fenv_*`，经平台 libm）保留；`bits`/`math`/`binary` 已纯 X 化（零 `_runtime_bits_*`/`_runtime_binary_*`/`_runtime_math_*`） | 浮点按 IEEE 754；`fenv` 行为受平台 libm 限制，不承诺改变 X 表达式求值 |
 | 标准流与 I/O | 可读/可写字节流、缓冲读写、刷新、错误码捕获、二进制 stdin/stdout/stderr | Windows 保持二进制模式，避免 CRLF 转换 |
-| 文件系统/路径 | 打开模式、读写/定位（`seek`/`tell`/`eof`/`error`/`ungetc`）、元数据/权限、目录遍历、重命名/删除/临时文件、宽字符路径转换 | `_WIN32` 与 POSIX 分支隔离在运行时平台层；路径 UTF-8 限制写入文档 |
-| 环境/进程 | argv（含程序名）、环境变量读写、当前目录、可执行路径、退出码；子进程启动、管道、等待、终止 | 不默认调用 shell；等待/关闭责任与错误码映射 |
-| 时间 | 单调时钟、墙上时钟、睡眠、本地时区偏移/民用时间转换 | 不依赖 `LC_*` 区域设置；时区数据能力按 P2 范围 |
-| 随机 | 操作系统安全随机源（供 `crypto.random_bytes`） | 系统调用失败必须返回错误，不退化为固定种子 |
-| 网络/并发 | 套接字、地址解析、互斥/读写锁/原子、线程查询与让出 | 已实现 Winsock/POSIX 通用原语并用于 `network`/`sync`/`thread`/`channel`；语言级 `concurrently`/`Channel<T>`/`wait for any` 已通过 OS 线程、可重入全局锁与跨线程 GC 根扫描实现；仍无 CPU 级并行、任务取消与 `thread.spawn` 句柄 API |
-| 错误 | 捕获 errno/Win32 错误码并映射到 `errors.ErrorKind`、保留原始码 | 不把错误码暴露为必须检查的全局状态 |
+| 文件系统/路径 | 打开模式、读写/定位（`seek`/`tell`/`eof`/`error`/`ungetc`）、元数据/权限、目录遍历、重命名/删除；`filesystem.exists` 纯 X 复用 `metadata`，`os.temporary_directory`/`os.home_directory` 纯 X 复用环境查询 | `_WIN32` 与 POSIX 分支隔离在运行时平台层；路径 UTF-8 限制写入文档 |
+| 环境/进程 | argv（含程序名）、环境变量读写、当前目录、可执行路径、退出码；子进程启动、管道、等待、终止（`exec_ext` 统一委托 `process_raw_*` 纯 X 包装） | 不默认调用 shell；等待/关闭责任与错误码映射 |
+| 时间 | 单调时钟、墙上时钟、睡眠、本地时区偏移/民用时间转换；`time.utc_parts` 为纯 X proleptic Gregorian 转换 | 不依赖 `LC_*` 区域设置；时区数据能力按 P2 范围 |
+| 随机 | `crypto.random_bytes` 通过 `winffi` 极简 FFI/内存原语调用系统随机源（BCryptGenRandom / POSIX `/dev/urandom`），不再保留专用随机原语 | 系统调用/FFI 失败必须返回错误，不退化为固定种子 |
+| 网络/并发 | 套接字、地址解析（`network.parse_ip` 纯 X 解析/规范化并与原语差分验证）、互斥/读写锁/原子取旧值与 CAS 复合操作纯 X 化、线程查询与让出；io_uring 句柄表纯 X | 已实现 Winsock/POSIX 通用原语并用于 `network`/`sync`/`thread`/`channel`；语言级 `concurrently`/`Channel<T>`/`wait for any` 已通过 OS 线程、可重入全局锁与跨线程 GC 根扫描实现；仍无 CPU 级并行、任务取消与 `thread.spawn` 句柄 API |
+| 错误 | 捕获 errno/Win32 错误码并映射到 `errors.ErrorKind`、保留原始码；`zigcapi.version_check` 以 `winffi` 查询 `gnu_get_libc_version` 纯 X 实现 | 不把错误码暴露为必须检查的全局状态 |
 
 ### 8.4 语言能力前置项
 
@@ -713,22 +750,49 @@ choice Result<T, E> {
 
 ### 8.5 自举边界与运行时原语收敛
 
-编译器（X 源码编写的自举前端/后端）所需的标准库模块闭包目前为 19 个模块：核心 16 个 `bytes`、`errors`、`filesystem`、`format`、`io`、`limits`、`lists`、`maps`、`os`、`parse`、`path`、`process`、`strings`、`testing`、`time`、`unicode`，加上其纯 X 依赖 `bigint`、`floattext`、`unicode_data16`（这些依赖不再引入额外原语类别）。该闭包只使用 **59 个** `_runtime_*` 原语调用点（176 处调用），远小于整个 455 模块标准库的 377 个原语（2788 处调用，其中大量集中在 `ext/` 的 FFI/架构/网络/加密兼容模块，不影响自举内核）：
+编译器（X 源码编写的自举前端/后端）所需的标准库模块闭包目前为 19 个模块：核心 16 个 `bytes`、`errors`、`filesystem`、`format`、`io`、`limits`、`lists`、`maps`、`os`、`parse`、`path`、`process`、`strings`、`testing`、`time`、`unicode`，加上其纯 X 依赖 `bigint`、`floattext`、`unicode_data16`（这些依赖不引入额外原语类别）。截至 2026-12-31，该闭包只使用 **72 种 / 78 个调用点** `_runtime_*` 原语（基线 a7f919e 为 76 种/82 处），分布：
 
-- 文件/目录/标准流/环境/进程/时间：45 个（`fs_*`、`io_*`、`os_*`、`process_*`、`time_*`，49 处调用）——这是自举编译器的平台 ABI 边界；自举版本的平台层可用 X 的 `asm`/系统调用/薄 FFI 实现同名原语。
-- 字节缓冲区：12 个（`bytes_*`，64 处调用）——对应 X 运行时值表示的基础操作，自举编译器需在运行时核心中保留。
-- 其他：`_runtime_fail`（panic，1 个，62 处调用）、`_runtime_thread_available_parallelism`（`os.available_parallelism`，1 个，1 处调用）。
+- 平台 ABI 59 种/64 处：文件系统 `fs_*` 10 种/12 处、标准流与 I/O `io_*` 17 种/20 处、OS `os_*` 11 种/11 处、进程 `process_*` 17 种/17 处、时间 `time_*` 4 种/4 处；自举版本的平台层可用 X 的 `asm`/系统调用/薄 FFI 实现同名原语。
+- 字节缓冲区 12 种/13 处（`bytes_*`）：对应 X 运行时值表示的基础操作，自举编译器需在运行时核心中保留。
+- 线程 1 种/1 处：`_runtime_thread_available_parallelism`（`os.available_parallelism`）。
 
-2026-12-23 的收敛改动：
-- 数值边界：`time.x` 以本地纯 X 检查算术替代 5 处 `math.checked_*` 调用，切断自举闭包对 `math`/`bits` 的依赖（此前仅此一处把 131 个 libm/位操作原语全部拉进闭包）；`bits.x` 所有 64 位与定宽位操作改为纯 X 整数算术（16 位 limb 实现加减乘除/旋转/反转/计数/宽度，零 `_runtime_bits_*`）；`math.wrapping_add/sub/mul/negate` 改为纯 X 实现（零 `_runtime_math_wrapping_*`）；`math.x` 全部数值函数（舍入/分类/frexp/modf/ldexp/scalbn/copysign/nan/inf/canonicalize/is_normal/is_signaling/lrint/llrint/lround/llround/fract、sin/cos/tan/asin/acos/atan/atan2/hypot/pow/exp/exp2/expm1/log/log10/log2/log1p/logb/ilogb、sinh/cosh/tanh/asinh/acosh/atanh/cbrt/rsqrt/erf/erfc/tgamma/lgamma/sinpi/cospi/tanpi/asinpi/acospi/atanpi/atan2pi/exp10/exp10m1/exp2m1/log10p1/log2p1/logp1/fmod/remainder/remquo/nextafter/nexttoward/next_up/next_down/fdim/powr/rootn/pown/compoundn/fma/sincos/maximum/minimum/maximum_magnitude/minimum_magnitude/total_order/total_order_magnitude/round_mode/quantize/quantum/same_quantum/quantum_exponent/add/sub/mul/div/rem_euclid/mul_add/fpclassify）改为纯 X IEEE binary64 实现（`math.x` 已无任何 `_runtime_math_*` 或 `_runtime_binary_*` 原语，仅剩 `_runtime_fail`；所有算术/超越函数考虑了 NaN/Inf/有符号零与硬件 fenv 标志透明）；`bits_diff_test.x`、`math_float_round_diff_test.x`、`math_float_helper_diff_test.x`、`math_elementary_diff_test.x` 与 `math_f32_bits_diff_test.x` 以旧原语为参考对纯 X 实现做差分验证；`binary.x`、`arch.x`、`x86half.x`、`goreflect.x` 的 f32/f64 位转换也改用 `math` 的纯 X 实现，标准库源码中 `_runtime_binary_*` 归零。
-- Unicode 数据：新增纯 X 表模块 `stdlib/core/text/unicode_data16.x`（Unicode 16.0.0 类别区间、空白、大小写与 case folding 表，以紧凑 CSV 字符串常量存储并按需惰性解析到 `UNICODE_DATA16_CACHE`），`unicode.x` 与 `strings.to_upper`/`to_lower` 改用该模块，移除闭包内全部 7 个 `_runtime_unicode_*` 原语（`_runtime_unicode_*` 在标准库源码中归零）；`unicode_diff_test.x` 以旧原语为参考做差分验证。
-- 浮点文本转换：新增纯 X 模块 `stdlib/core/text/floattext.x`，以 `bigint` 精确算术与普通 X 浮点运算实现二进制的十进制定点/科学格式化（printf `%.*f`/`%.*e` 语义，半偶舍入、`-0.0`/`nan`/`inf` 拼写）与严格十进制浮点解析（语法校验、精确比较、最近偶数舍入、上溢/下溢 out-of-range）。`format.fixed`/`format.scientific`/`strings.fixed`/`parse.float` 改调 `floattext`，移除闭包内最后 3 个文本相关原语（`_runtime_format_fixed`、`_runtime_format_scientific`、`_runtime_parse_float`）；`floattext_diff_test.x` 对随机与边界 binary64 位模式、大量十进制输入及公开 API 期望做差分测试。其余模块若仍保留旧函数名（如全局 `format_fixed` 内建），编译器降级路径保持不变，但标准库不再调用这些原语。
+整个 **457 模块**标准库（全量保留，无删除）的代码级 `_runtime_*` 统计：基线 a7f919e 为 **378 种 / 691 个调用点**（原始文本计数 385/723）；2026-12-31 收敛为 **323 种 / 438 个调用点**（原始文本计数 335/471；去注释/字符串后真实原语 token 为 317 种/423 处），即 **减少 55 种原语、253 个调用点**。`_runtime_math_*`、`_runtime_binary_*`、`_runtime_bits_*`、`_runtime_unicode_*`、`_runtime_format_*`、`_runtime_parse_float` 六个禁用族全部为 0。
 
-扩展层仍大量使用平台/FFI/硬件原语属于设计内（`ext/arch`、`ext/crypto` 等），自举不需要导入它们。实现 `floattext` 后闭包内剩余原语仅平台 ABI、字节表示操作、panic 与并行度查询，均为自举运行时不可避免的最小边界。
+2026-12-23 的收敛改动（保留记录）：
+- 数值边界：`time.x` 以本地纯 X 检查算术替代 5 处 `math.checked_*` 调用，切断自举闭包对 `math`/`bits` 的依赖；`bits.x` 所有 64 位与定宽位操作改为纯 X 整数算术（16 位 limb 实现，零 `_runtime_bits_*`）；`math.wrapping_add/sub/mul/negate` 改为纯 X 实现；`math.x` 全部数值函数改为纯 X IEEE binary64 实现（零 `_runtime_math_*`/`_runtime_binary_*`；`bits_diff_test.x`、`math_float_round_diff_test.x`、`math_float_helper_diff_test.x`、`math_elementary_diff_test.x`、`math_f32_bits_diff_test.x` 差分验证）；`binary.x`、`arch.x`、`x86half.x`、`goreflect.x` 位转换改用纯 X `math`。
+- Unicode 数据：新增纯 X 表模块 `stdlib/core/text/unicode_data16.x`（Unicode 16.0.0 类别区间、空白、大小写与 case folding 表），`unicode.x` 与 `strings.to_upper`/`to_lower` 改用该模块，标准库 `_runtime_unicode_*` 归零（`unicode_diff_test.x` 差分验证）。
+- 浮点文本转换：新增纯 X 模块 `stdlib/core/text/floattext.x`，以 `bigint` 精确算术实现 printf `%.*f`/`%.*e` 语义格式化与严格十进制浮点解析；`format.fixed`/`format.scientific`/`strings.fixed`/`parse.float` 改调 `floattext`，标准库 `_runtime_format_fixed`/`_runtime_format_scientific`/`_runtime_parse_float` 归零（`floattext_diff_test.x` 差分验证）。
+
+2026-12-31 的收敛改动（本轮，全部 457 模块保留）：
+- **FFI/内存原语极简化**：原 `_runtime_native_ffi_*` 28 种/60 处 + `_runtime_native_mem_*` 10 种/18 处（共 38 种/78 处）收敛为 25 种/25 处，并全部集中封装在 `stdlib/platform/os/winffi.x`：`_runtime_mem_{alloc,free,read,write}` 4 种、`_runtime_ffi_{load,lookup,lookup_ordinal,close,call0..8,callback,callback_release}` 15 种、扩展元数 `_runtime_native_ffi_{call9,call10,call12,call15,call18,last_r2}` 6 种。旧便捷原语（`ffi_alloc/free/read/write/alloc_utf8/alloc_wide/read_utf8/read_wide`、`mem_alloc_cstr/wstr`、`mem_read/write/alloc_cstr/wstr` 等）全部下沉为 `winffi.x` 纯 X 实现；`netsock`/`gowinffi`/`goruntime`/`syscall`/`goplugin`/`zigcapi` 统一复用 `winffi` 包装。
+- **动态库与版本探测**：`_runtime_os_dlopen/dlsym/dlclose`（3 种/6 处）与 `_runtime_c_version_check`（1 种/1 处）改为 `winffi` 纯 X 包装（`c_version_check` 在 Linux 通过 `gnu_get_libc_version` 探测，Windows 返回 false，与原实现一致）。
+- **io_uring**：`ziglinuxapi.x` 的 `_runtime_linux_iouring_{setup,enter,register,close}` 4 种/99 个静态调用点全部移除，改为纯 X 环形句柄表（1..16 槽） + `zigposixapi.raw_syscall`（Linux syscall 425/426/427/3）；非 Linux 返回 `unsupported` 与原行为一致。
+- **Builder 能力**：`_runtime_builder_{capacity,reserve}` 2 种/4 处移除；`strings.x` 提供纯 X 容量下界模型（按内容记录 Grow 下界，不低于当前长度），`gostrings`/`goextra` 的 Go `Builder.Cap`/`Grow` 行为保持并通过现有测试。
+- **纯 X 高层 OS 包装**：`_runtime_net_parse_ip`（完整纯 X IPv4/IPv6 解析与 RFC/glibc 兼容规范化，64 组边界语料与原语差分 0 差异）；`_runtime_os_home_directory`、`_runtime_fs_temp_directory`、`_runtime_fs_exists`、`_runtime_time_utc_parts`（4 种/4 处，直接使 Stage0 闭包从 76/82 降至 72/78）；`_runtime_crypto_random_bytes`（`winffi` 调 BCryptGenRandom / POSIX libc `/dev/urandom`）；`_runtime_x509_system_roots`（纯 X Crypt32 `CertOpenStore`/`CertEnumCertificatesInStore`/`CertCloseStore` 枚举，实测 144 张根证书与旧原语数量/首证书长度一致）；`zigwinapi.x` 17 个 Win32 包装原语（进程堆、CloseHandle、处理器特性、控制台 I/O/模式/代码页/填充/读写、卷标、命名管道等待、文件重命名/信息、注册表查询、系统目录）改为纯 X `winffi` 调用，仅保留 5 个不可由纯 X 表达的 ABI/寄存器原语（`win_get_last_error`/`win_set_last_error`/`win_get_regs`/`win_peb`/`win_teb`）。
+- **同步原子复合操作**：移除 `_runtime_sync_atomic_int_{store,swap,and,or,xor,sub}` 与 `_runtime_sync_atomic_bool_{store,swap}` 8 种原语（调用点 57→40），以纯 X CAS/load 循环复用 `_runtime_sync_atomic_int_{load,compare_exchange}` 与 `_runtime_sync_atomic_bool_{load,compare_exchange}`；`sync.x` destroy 7 处调用点收敛为 1 个 `sync_destroy_handle`。
+- **冗余适配器整合（不删除模块/API）**：`netext.x` 的 socket/选项/地址/dup 包装委托 `netconn`/`netsock`/`netunix`（`netext` 仅保留 3 个原语调用点），`netconn`/`netraw` 的 `recvfrom` 与 `netfile` 的 dup 统一委托 `netsock`，`_runtime_socket_address` 1 种/1 处归零（纯 X 选择 getsockname/getpeername）；`exec_ext.x` 的 15 类进程原语调用全部委托 `process.process_raw_*` 纯 X 包装；`goruntime`/`gowinffi`/`netsock` 的 FFI 泄漏调用归并到 `winffi`。
+- **Core 优先级对齐**：`math.max`/`math.min` 按 C23 `fmax`/`fmin` 对齐单 NaN 忽略规则，新增精确 C23 `math.fmax`/`math.fmin`/`math.fabs`（含 ±0 语义）；`math.maximum`/`math.minimum` 保持 C23 `fmaximum`/`fminimum` 的 NaN 传播语义；别名映射审计 9,183 个核心 API 项全部可解析。
+
+剩余原语仅为平台/运行时不可回避的最小边界（完整清单见 §8.6）：Stage0 闭包平台 ABI + bytes + 并行度查询；其余集中在 `ext/arch` 硬件指令（x86half 51 处等）、`sync` 互斥/条件变量/线程/原子底层、`compat-zig` POSIX/Win32/Linux 原始 ABI 包装、`fenv` 平台浮点环境、`gc/profile/backtrace/cpu` 运行时内省、网络/进程/文件/IO 平台调用与 25 种极简 FFI/内存原语。这些原语在标准库内没有可纯 X 替代的通用实现（依赖 CPU 指令、内核/OS ABI 或运行时内部状态），由编译器/运行时按 §4.2 边界保留。CLBG 热路径 `bigint`/`regex`/`math.sqrt` 零性能退化（本轮未改动其算法与热路径原语调用）。
+
+### 8.6 最终剩余不可约简 `_runtime_*` 清单（供编译器组同步清理）
+
+截至 2026-12-31，457 个模块的 `stdlib/**` 中不再被任何标准库代码调用的原语已从标准库清零；`stage0_check.py` 的官方正则计数为 **323 种/438 处**（原始文本 335/471），其中 `_runtime_error`(3)、`_runtime_safety`(3)、`_runtime_system_root_ders`(2)、`_runtime_system_roots`(2)、`_runtime_triple`(2)、`_runtime_type_name`(3) 这 6 个是函数名中恰好包含 `_runtime_` 子串的误报（共 15 处），真实原语 token 为 **317 种 / 423 处**。Stage 0 自举闭包（19 模块）使用其中 72 种/78 处。以下为全部真实剩余原语（按前缀分组；每组格式“种类数 / 调用点：名单”），这些原语分别依赖 CPU 指令、操作系统/内核 ABI、运行时 GC/线程/剖析/回溯内部状态或极简 FFI/内存边界，在标准库内无可纯 X 替代的通用实现：
+
+- **极简 FFI / 内存（25 种/25 处，全部集中在 `stdlib/platform/os/winffi.x`）**：`_runtime_ffi_` 15/15：`load, lookup, lookup_ordinal, close, call0, call1, call2, call3, call4, call5, call6, call7, call8, callback, callback_release`；`_runtime_native_ffi_` 6/6：`call9, call10, call12, call15, call18, last_r2`；`_runtime_mem_` 4/4：`alloc, free, read, write`。
+- **硬件/架构（36 种/65 处）**：`_runtime_x86_` 35/51（`clflush, clflushopt, clwb, cmpxchg16b, cpuid, fxrstor, fxsave, get_mxcsr, rdrand, rdseed, rdtsc, rdtscp, set_mxcsr, tile_dpbf16ps, tile_dpbssd, tile_dpbsud, tile_dpbusd, tile_dpbuud, tile_dpfp16ps, tile_loadconfig, tile_loadd, tile_release, tile_storeconfig, tile_stored, tile_zero, xabort, xbegin, xend, xgetbv, xrstor, xsave, xsavec, xsaveopt, xsetbv, xtest`）；`_runtime_cpu_feature_detected` 1/14。
+- **同步/线程（40 种/49 处）**：`_runtime_sync_` 32/40（`atomic_bool_compare_exchange, atomic_bool_load, atomic_int_add, atomic_int_compare_exchange, atomic_int_load, condvar_notify_all, condvar_notify_one, condvar_wait, condvar_wait_timeout, destroy, fence, mutex_lock, mutex_try_lock, mutex_unlock, new_atomic_boolean, new_atomic_integer, new_condvar, new_mutex, new_once, new_rwlock, new_wait_group, once_begin, once_finish, rwlock_read_lock, rwlock_read_unlock, rwlock_try_read_lock, rwlock_try_write_lock, rwlock_write_lock, rwlock_write_unlock, wg_add, wg_done, wg_wait`）；`_runtime_thread_` 8/9（`available_parallelism, current_id, detach, is_finished, join, spawn, spawn_with_stack, yield`）。
+- **POSIX/Linux 平台 ABI（44 种/49 处）**：`_runtime_posix_` 43/48（`close, dl_iterate_phdr, errno, fdatasync, fsync, getpeername, getrlimit, getrusage, getsockopt, kill, madvise, mem_read, mem_write, memfd_create, mincore, mmap, mprotect, mremap, msync, munmap, openat, perf_event_open, poll, prctl, pread, ptrace, pwrite, read, sched_getaffinity, setrlimit, setsockopt, sigaction, sigaltstack, signalfd, sigprocmask, sync, syncfs, tcgetattr, tcgetpgrp, tcsetattr, tcsetpgrp, uname, write`）；`_runtime_raw_syscall` 1/1。
+- **Windows 平台 ABI（5 种/9 处）**：`_runtime_win_get_last_error, _runtime_win_set_last_error, _runtime_win_get_regs, _runtime_win_peb, _runtime_win_teb`。
+- **网络/套接字（41 种/48 处）**：`_runtime_net_` 23/30（`close, dns_lookup, interfaces, resolve, set_timeout, shutdown, shutdown_write, tcp_accept, tcp_connect, tcp_listen, tcp_read, tcp_write, udp_bind, udp_receive_from, udp_send_to, unix_accept, unix_bind, unix_connect, unix_listen, unix_recvfrom, unix_sendto, unix_socket, unix_socketpair`）；`_runtime_socket_` 18/18（`accept, bind, close, connect, dup, get_option, get_option_int, getpeername, getsockname, listen, open, pair, recv, recvfrom, send, sendto, set_option, set_option_int`）。
+- **OS / 文件系统 / I/O / 进程（72 种/87 处）**：`_runtime_os_` 20/21（`arguments, change_directory, current_directory, effective_group_id, effective_user_id, environ, environment, executable_path, exit, group_id, groups, hostname, page_size, parent_process_id, platform_info, process_id, program_name, remove_environment, set_environment, user_id`）；`_runtime_fs_` 18/23（`absolute, canonicalize, chmod, create_directories, create_directory, hard_link, list_directory, lstat, metadata, open, read_all, readlink, remove_directory, remove_file, rename, symlink, utime, write_all`）；`_runtime_io_` 17/22（`clear_error, close, eof, error, fd, flush, from_fd, is_closed, read, read_line, seek, stderr, stdin, stdout, tell, ungetc, write`）；`_runtime_process_` 17/21（`close_stdin, destroy, group_leader, id, kill, kill_tree, read_stderr, read_stdout, run, setpgid, shell, signal_group, spawn, spawn_ex, try_wait, wait, write_stdin`）。
+- **运行时核心 / 内省 / 平台杂项（54 种/91 处）**：`_runtime_bytes_` 12/13（`append_byte, append_bytes, append_string, clear, copy, from_string, get, length, new, set, slice, to_string`）；`_runtime_fenv_` 10/11（`clear, fesetexcept, getenv, getround, hold, raise, setenv, setround, test, updateenv`）；`_runtime_gc_` 6/24（`collect, pause_durations, pause_ends, set_memory_limit, set_percent, stats`）；`_runtime_profile_` 6/15（`cpu_ns, record, reset, take, take_raw, thread_ns`）；`_runtime_signal_` 6/8（`default, ignore, pending, raise, take, watch`）；`_runtime_pty_` 4/4（`isatty, open, resize, spawn`）；`_runtime_time_` 4/4（`local_parts, monotonic_ns, sleep_ns, wall_ns`）；`_runtime_backtrace_` 3/9（`addresses, capture, symbolize`）；`_runtime_filelock_` 3/3（`is_open, open, unlock`）。
+
+**已从标准库消除、可同步供编译器组从 `compiler/` 清理的原语/别名**（标准库 0 调用；共 56 种规范原语及旧 native 前缀别名）：`_runtime_builder_capacity`、`_runtime_builder_reserve`、`_runtime_c_version_check`（`test/stdlib/zigsysapi_test.x` 直接调用 1 处）、`_runtime_crypto_random_bytes`、`_runtime_fs_exists`、`_runtime_fs_temp_directory`（`test/language/runtime_primitives_test.x`、`test/stdlib/own_c23_ext_test.x`、`test/stdlib/own_sysnet_test.x` 直接调用）、`_runtime_linux_iouring_{setup,enter,register,close}`、`_runtime_ffi_{alloc,free,read,write,alloc_utf8,alloc_wide,read_utf8,read_wide}`、`_runtime_mem_{alloc_cstr,alloc_wstr,read_cstr,read_wstr,write_cstr,write_wstr}`（`test/stdlib/extprims_test.x` 直接调用这 6 个规范名/别名）、`_runtime_net_parse_ip`、`_runtime_os_{dlopen,dlsym,dlclose,home_directory}`、`_runtime_socket_address`、`_runtime_sync_atomic_int_{store,swap,and,or,xor,sub}`（`test/language/runtime_primitives_test.x` 直接调用 `and/or/xor/sub`）、`_runtime_sync_atomic_bool_{store,swap}`、`_runtime_time_utc_parts`、`_runtime_x509_system_roots`、`_runtime_win_{close_handle,console_cp,file_info,fill_console,is_processor_feature_present,pipe_wait,process_heap,read_console,reg_query,rename,set_console_cp,set_console_mode,set_cursor_position,set_text_attribute,system_directory,volume_label,write_console}`，以及原 `_runtime_native_ffi_{alloc,alloc_wide,free,read,read_utf8,read_wide,write,call0..call8,callback,callback_release,close,load,lookup,lookup_ordinal}` 与 `_runtime_native_mem_{alloc,alloc_cstr,alloc_wstr,free,read,read_cstr,read_wstr,write,write_cstr,write_wstr}` 这些旧 native 前缀别名（标准库已统一使用 `_runtime_ffi_*`/`_runtime_mem_*` 规范名）。**注意**：本轮任务禁止修改 `test/**` 与 `compiler/**`，上述被测试直接引用的 12 个原语需由编译器组同步修改测试后再从 `compiler/` 删除；`_runtime_builder_*`、`_runtime_c_version_check`、部分 FFI/同步原语仍被 `compiler/stage1/src/stage1_interp_builtins.x` 等自举解释器/表引用，删除前需检查编译器侧调用。
 
 ## 9. 实施路线
 
-以下路线记录实现顺序与完成标准；每完成一批模块都必须更新 `stdlib/README.md` 的“已实现模块”说明，且不得把规划项标为已实现。截至 2026-12-19，P0、P1、P2 与 P3 的 45 个设计基线模块（`core/` 28 个、`platform/` 8 个、`ext/` 9 个）均已落地；截至 2026-12-20，标准库扩展到 455 个模块（按目录树 core 90、platform 54、ext 311，目录按 C/Go/Zig/Rust 领域层级组织），C23、Go 1.27、Zig 0.17、Rust 1.99 的逐项 API 对应表全部达到 100%（见 [api-coverage/README.md](api-coverage/README.md)）。语言已实现闭包/函数值、异常、`any` 类型、基础并发模型（OS 线程、可重入全局锁、跨线程 GC 根扫描、无缓冲 `Channel<T>`、`concurrently`、`wait for any`、`threads` spawn/join/detach、`sync` 条件变量/栅栏/原子）、内联/全局/裸汇编（`asm`、`naked function`、`naked_asm`）与 C ABI FFI/内存/回调、套接字/Unix 域/DNS/接口枚举、系统调用、栈回溯/剖析、CPU 特性检测与 x86 硬件指令原语。尚未完成的是 `collections` 自定义比较器、`sort` 的 `SearchResult<T>`、`bigint` 的 checked 解析/零除数契约、`regex` 编译缓存与错误定位、`process` 异步句柄、接口/导出静态检查、任务取消与各扩展模块明确列出的范围外能力。
+以下路线记录实现顺序与完成标准；每完成一批模块都必须更新 `stdlib/README.md` 的“已实现模块”说明，且不得把规划项标为已实现。截至 2026-12-19，P0、P1、P2 与 P3 的 45 个设计基线模块（`core/` 28 个、`platform/` 8 个、`ext/` 9 个）均已落地；截至 2026-12-31，标准库按四语言并集全量保留 457 个模块（按目录树 core 92、platform 54、ext 311，目录按 C/Go/Zig/Rust 领域层级组织；冲突按 C > Go > Zig > Rust 仲裁），C23、Go 1.27、Zig 0.17、Rust 1.99 的逐项 API 对应表全部达到 100%（见 [api-coverage/README.md](api-coverage/README.md)）。语言已实现闭包/函数值、异常、`any` 类型、基础并发模型（OS 线程、可重入全局锁、跨线程 GC 根扫描、无缓冲 `Channel<T>`、`concurrently`、`wait for any`、`threads` spawn/join/detach、`sync` 条件变量/栅栏/原子）、内联/全局/裸汇编（`asm`、`naked function`、`naked_asm`）与 C ABI FFI/内存/回调、套接字/Unix 域/DNS/接口枚举、系统调用、栈回溯/剖析、CPU 特性检测与 x86 硬件指令原语。尚未完成的是 `collections` 自定义比较器、`sort` 的 `SearchResult<T>`、`bigint` 的 checked 解析/零除数契约、`regex` 编译缓存与错误定位、`process` 异步句柄、接口/导出静态检查、任务取消与各扩展模块明确列出的范围外能力。
 
 ### P0：基础与现有内建整理
 

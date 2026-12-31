@@ -223,7 +223,11 @@ function filesystem_create_empty_file(path: string) -> Result<unit, Error> {
 }
 
 function filesystem_exists(path: string) -> boolean {
-    return _runtime_fs_exists(path)
+    when filesystem_metadata(path) is {
+        Result.ok(value: _) => { return true }
+        Result.error(problem: _) => { return false }
+    }
+    return false
 }
 
 function filesystem_metadata(path: string) -> Result<FileInfo, Error> {

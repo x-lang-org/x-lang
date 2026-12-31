@@ -34,14 +34,18 @@ function main() {
 
 本目录分层组织，共 **457 个标准库模块**（基础可移植层 92 个、平台基础层 54 个、扩展层 311 个），并在 `test/stdlib/` 提供 **434 个标准库测试文件**（`*_test.x`，通过 `python -I test/stdlib/run.py` 或 `X_BIN=... python -I test/stdlib/run.py` 运行）。全部模块为自包含标准库实现，零第三方依赖；编译器可以 `import` 下列任意模块。
 
+**总纲（2026-12-31 确立）**：标准库采用 **C23、Go 1.27、Zig 0.17、Rust 1.99 四语言标准库并集**口径，完整保留全部 **457 个模块**（`core/` 92、`platform/` 54、`ext/` 311，含全部 `compat-*` 兼容族与 CLBG 所需模块），**绝不删除任何标准库模块**。并集内冲突与语义优先级严格为 **C 优先于 Go 优先于 Zig 优先于 Rust**（C23 > Go 1.27 > Zig 0.17 > Rust 1.99）：同一能力的规范名/别名/特殊值语义按该顺序裁决（例如 `math.fmax`/`math.fmin`/`math.fabs` 精确采用 C23 语义，`math.max`/`math.min` 对齐 C `fmax`/`fmin` 的单 NaN 忽略规则，`math.maximum`/`math.minimum` 保留 C23 `fmaximum`/`fminimum` NaN 传播语义）。完整仲裁对照表见[设计文档 §3.6](../doc/x-standard-library-design.md#36-四语言并集冲突与语义优先级-c--go--zig--rust)与[覆盖矩阵 §1.1](../doc/x-standard-library-coverage.md#11-四语言并集与优先级仲裁对照表)。
+
+**运行时原语收敛（2026-12-31）**：全 457 模块代码级 `_runtime_*` 使用从基线 **378 种 / 691 调用点**降至 **323 种 / 438 调用点**（原始计数 385/723 → 335/471）；Stage 0 自举闭包（19 模块）为 **72 种 / 78 调用点**（≤76/82 预算）。FFI/内存原语仅保留极简集并集中在 `winffi.x`：`_runtime_mem_{alloc,free,read,write}` 4 种、`_runtime_ffi_{load,lookup,lookup_ordinal,close,call0..8,callback,callback_release}` 15 种、扩展元数 `_runtime_native_ffi_{call9,call10,call12,call15,call18,last_r2}` 6 种；UTF-8/UTF-16/C 字符串转换、类型化内存访问、动态库包装、io_uring 句柄表、IP 解析、UTC 日历转换、系统根证书枚举、安全随机源与原子复合操作均为纯 X 实现。`_runtime_math_*`/`_runtime_binary_*`/`_runtime_bits_*`/`_runtime_unicode_*`/`_runtime_format_*`/`_runtime_parse_float` 六族均为 0。
+
 ## 语言与运行时能力
 
 标准库直接依赖并随编译器提供的 X 语言/运行时能力（均位于 `compiler/lib/` 与 `stdlib/`）：
 
 - 类型与并发：`any` 类型、`threads` 的 spawn/join/detach、`sync` 的条件变量/栅栏/原子操作；
 - 内联与裸汇编：语句/表达式 `asm("模板", outputs: [...], inputs: [...], clobbers: [...])`、模块级全局 `asm("...")`、`naked function` 与 `naked_asm("...")`；
-- C ABI 互操作：运行时的 `_runtime_ffi_load/lookup/lookup_ordinal/close/call0..8/alloc/free/read/write/alloc_utf8/alloc_wide/read_utf8/read_wide/callback/callback_release` 与 `_runtime_mem_*`；
-- 网络与平台：套接字/Unix 域套接字/地址与端口选项/`io_from_fd`/DNS 解析/网络接口枚举、文件系统与进程扩展、Windows 注册表/控制台/系统调用、POSIX 系统调用与 io_uring 原语；
+- C ABI 互操作（最小原语集，统一封装在 `stdlib/platform/os/winffi.x`）：`_runtime_ffi_load/lookup/lookup_ordinal/close/call0..8/callback/callback_release`、扩展元数 `_runtime_native_ffi_call9/call10/call12/call15/call18/last_r2` 与 `_runtime_mem_alloc/free/read/write`；UTF-8/UTF-16/C 字符串与类型化内存辅助均为 `winffi.x` 纯 X 实现；
+- 网络与平台：套接字/Unix 域套接字/地址与端口选项/`io_from_fd`/DNS 解析/网络接口枚举、文件系统与进程扩展、Windows 注册表/控制台/系统调用、POSIX 系统调用（io_uring 句柄表与包装为纯 X，经 `zigposixapi.raw_syscall`）；
 - 调试与剖析：栈回溯捕获与符号化（Windows DbgHelp / POSIX `dladdr`）、CPU/线程计时与采样剖析、线程/进程/GC 查询；
 - CPU 特性与 x86 硬件原语：`_runtime_cpu_feature_detected`（`archfeatures` 模块）以及 `cpuid`、`rdtsc/rdtscp`、`rdrand/rdseed`、`mxcsr`、`xgetbv/xsetbv`、缓存刷新、`fxsave/fxrstor`、`xsave/xrstor`、事务扩展、`cmpxchg16b`、AMX 瓦片指令等。
 
@@ -115,7 +119,7 @@ function main() {
 | `errors` | `stdlib/core/lang/errors.x` | 21 | 1 | 3 | 0 | errors, Option and Result |
 | `errorx` | `stdlib/core/lang/errorx.x` | 43 | 0 | 0 | 33 | error classification and joining helpers |
 | `intr3x` | `stdlib/core/lang/intr3x.x` | 39 | 5 | 0 | 0 | compiler-intrinsic helpers and fallback interfaces |
-| `intrinsics` | `stdlib/core/lang/intrinsics.x` | 24 | 0 | 0 | 0 | compiler-intrinsic capability helpers |
+| `intrinsics` | `stdlib/core/lang/intrinsics.x` | 25 | 0 | 0 | 0 | compiler-intrinsic capability helpers |
 | `limits` | `stdlib/core/lang/limits.x` | 0 | 0 | 0 | 118 | platform-independent numeric limits |
 | `memx` | `stdlib/core/lang/memx.x` | 18 | 0 | 0 | 0 | extra memory/slice helpers |
 | `miscx` | `stdlib/core/lang/miscx.x` | 112 | 12 | 2 | 0 | miscellaneous core/std helpers |
@@ -130,7 +134,7 @@ function main() {
 | 模块 | 文件 | 函数 | 记录 | choice | 常量 | 说明 |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | `bigfloat` | `stdlib/core/math/bigfloat.x` | 79 | 1 | 0 | 13 | arbitrary-precision binary floating point |
-| `bigint` | `stdlib/core/math/bigint.x` | 75 | 4 | 0 | 2 | arbitrary-precision integers |
+| `bigint` | `stdlib/core/math/bigint.x` | 77 | 4 | 0 | 2 | arbitrary-precision integers |
 | `bigintx` | `stdlib/core/math/bigintx.x` | 44 | 1 | 0 | 4 | extended arbitrary-precision integer operations |
 | `bigrat` | `stdlib/core/math/bigrat.x` | 33 | 1 | 0 | 0 | arbitrary-precision rational numbers |
 | `bigx` | `stdlib/core/math/bigx.x` | 4 | 0 | 0 | 0 | additional math/big compatibility helpers |
@@ -138,7 +142,7 @@ function main() {
 | `cdecimal` | `stdlib/core/math/cdecimal.x` | 74 | 1 | 0 | 19 | C23 decimal floating-point arithmetic |
 | `complex` | `stdlib/core/math/complex.x` | 63 | 1 | 0 | 0 | complex numbers |
 | `crand` | `stdlib/core/math/crand.x` | 8 | 1 | 0 | 0 | cryptographically secure random utilities |
-| `math` | `stdlib/core/math/math.x` | 234 | 0 | 0 | 41 | mathematical functions and integer arithmetic helpers |
+| `math` | `stdlib/core/math/math.x` | 237 | 0 | 0 | 41 | mathematical functions and integer arithmetic helpers |
 | `random` | `stdlib/core/math/random.x` | 24 | 1 | 0 | 0 | deterministic pseudo-random numbers |
 
 #### core/text — 字符串、Unicode、格式化、正则、文本模板（25 个模块）
@@ -156,13 +160,13 @@ function main() {
 | `htmlentities` | `stdlib/core/text/htmlentities.x` | 9 | 1 | 0 | 4 | Complete HTML5 named character reference table (2,231 entries, lazy-loaded) |
 | `htmlescape` | `stdlib/core/text/htmlescape.x` | 7 | 1 | 0 | 0 | HTML escaping helpers |
 | `htmltmpl` | `stdlib/core/text/htmltmpl.x` | 13 | 1 | 0 | 13 | Go html/template compatibility helpers |
-| `regex` | `stdlib/core/text/regex.x` | 56 | 14 | 1 | 13 | regular expressions |
+| `regex` | `stdlib/core/text/regex.x` | 64 | 15 | 1 | 13 | regular expressions |
 | `regexcap` | `stdlib/core/text/regexcap.x` | 34 | 8 | 0 | 24 | capture-group capable regular expression matcher |
 | `regexprog` | `stdlib/core/text/regexprog.x` | 53 | 8 | 0 | 3 | regexp/syntax parser and RE2 bytecode compiler |
 | `regsyntax` | `stdlib/core/text/regsyntax.x` | 20 | 3 | 0 | 65 | regular expression syntax tree and program helpers |
 | `rsub` | `stdlib/core/text/rsub.x` | 19 | 4 | 1 | 11 | capture-group regular expression matcher |
 | `rsyn` | `stdlib/core/text/rsyn.x` | 35 | 4 | 0 | 0 | regexp/syntax parser and compiler |
-| `strings` | `stdlib/core/text/strings.x` | 89 | 0 | 0 | 0 | Unicode scalar string operations |
+| `strings` | `stdlib/core/text/strings.x` | 91 | 1 | 0 | 1 | Unicode scalar string operations |
 | `tabwriter` | `stdlib/core/text/tabwriter.x` | 11 | 2 | 0 | 7 | elastic tabstops text alignment |
 | `unicode` | `stdlib/core/text/unicode.x` | 49 | 0 | 1 | 4 | Unicode scalar properties and case mapping |
 | `unicode_casetables` | `stdlib/core/text/unicode_casetables.x` | 16 | 1 | 0 | 5 | Unicode case tables and category/property metadata |
@@ -208,10 +212,10 @@ function main() {
 | `netif` | `stdlib/platform/net/netif.x` | 15 | 3 | 0 | 0 | network interface enumeration |
 | `netip` | `stdlib/platform/net/netip.x` | 106 | 2 | 0 | 0 | Go-style IP address values |
 | `netraw` | `stdlib/platform/net/netraw.x` | 32 | 2 | 0 | 0 | raw IP sockets |
-| `netsock` | `stdlib/platform/net/netsock.x` | 39 | 1 | 0 | 0 | low-level socket helpers shared by the final net modules |
+| `netsock` | `stdlib/platform/net/netsock.x` | 47 | 1 | 0 | 0 | low-level socket helpers shared by the final net modules |
 | `netunix` | `stdlib/platform/net/netunix.x` | 44 | 2 | 0 | 0 | Unix domain sockets |
 | `neturl` | `stdlib/platform/net/neturl.x` | 76 | 1 | 0 | 0 | Go net/url compatibility model |
-| `network` | `stdlib/platform/net/network.x` | 40 | 7 | 1 | 0 | TCP/UDP sockets, addresses and DNS resolution |
+| `network` | `stdlib/platform/net/network.x` | 44 | 7 | 1 | 0 | TCP/UDP sockets, addresses and DNS resolution |
 
 #### platform/os — 操作系统、参数/环境、标志、日志、系统调用与 FFI（12 个模块）
 
@@ -228,7 +232,7 @@ function main() {
 | `slog` | `stdlib/platform/os/slog.x` | 118 | 13 | 1 | 19 | structured logging with typed attributes |
 | `syscall` | `stdlib/platform/os/syscall.x` | 55 | 75 | 0 | 667 | Windows/POSIX syscall constants, ABI records and helpers |
 | `user` | `stdlib/platform/os/user.x` | 21 | 2 | 0 | 0 | operating-system user and group information |
-| `winffi` | `stdlib/platform/os/winffi.x` | 36 | 0 | 0 | 0 | X standard library compatibility layer: dynamic library FFI |
+| `winffi` | `stdlib/platform/os/winffi.x` | 46 | 0 | 0 | 0 | X standard library compatibility layer: dynamic library FFI |
 
 #### platform/process — 进程执行、子进程句柄与信号（4 个模块）
 
@@ -246,7 +250,7 @@ function main() {
 | `atomic_ext` | `stdlib/platform/sync/atomic_ext.x` | 15 | 2 | 0 | 0 | lock-protected reference and value atomics |
 | `channel` | `stdlib/platform/sync/channel.x` | 12 | 1 | 1 | 0 | typed buffered message channels |
 | `context` | `stdlib/platform/sync/context.x` | 27 | 2 | 0 | 0 | cancellation, deadlines and request-scoped values |
-| `sync` | `stdlib/platform/sync/sync.x` | 41 | 8 | 1 | 0 | synchronization and atomic primitives |
+| `sync` | `stdlib/platform/sync/sync.x` | 42 | 8 | 1 | 0 | synchronization and atomic primitives |
 | `sync3x` | `stdlib/platform/sync/sync3x.x` | 104 | 22 | 3 | 0 | remaining std::sync APIs |
 | `sync_ext` | `stdlib/platform/sync/sync_ext.x` | 30 | 6 | 0 | 0 | extended synchronization helpers |
 | `thread` | `stdlib/platform/sync/thread.x` | 9 | 0 | 0 | 0 | execution threads and scheduling primitives |
@@ -449,7 +453,7 @@ function main() {
 | `zigjsonapi` | `stdlib/ext/compat-zig/zigjsonapi.x` | 9 | 0 | 0 | 0 | X standard library compatibility layer: Zig JSON diagnostics helpers |
 | `ziglang` | `stdlib/ext/compat-zig/ziglang.x` | 16 | 26 | 16 | 0 | Zig language-level type and calling-convention descriptors |
 | `ziglinux` | `stdlib/ext/compat-zig/ziglinux.x` | 0 | 0 | 0 | 2049 | Zig 0.17 platform constants Values are genuine constants evaluated from the Zig 0.17.1 stdlib for the target platform. |
-| `ziglinuxapi` | `stdlib/ext/compat-zig/ziglinuxapi.x` | 337 | 0 | 0 | 0 | X standard library compatibility layer: Zig Linux helpers |
+| `ziglinuxapi` | `stdlib/ext/compat-zig/ziglinuxapi.x` | 345 | 1 | 0 | 1 | X standard library compatibility layer: Zig Linux helpers |
 | `ziglit` | `stdlib/ext/compat-zig/ziglit.x` | 9 | 4 | 2 | 0 | Zig string and number literal parsing |
 | `zigllvm` | `stdlib/ext/compat-zig/zigllvm.x` | 606 | 41 | 15 | 62 | LLVM IR textual builder subset |
 | `ziglogapi` | `stdlib/ext/compat-zig/ziglogapi.x` | 4 | 0 | 0 | 0 | X standard library compatibility layer: Zig log helpers |
@@ -483,7 +487,7 @@ function main() {
 | `ziguniapi` | `stdlib/ext/compat-zig/ziguniapi.x` | 15 | 0 | 0 | 0 | X standard library compatibility layer: Zig Unicode helpers |
 | `zigvalgrind` | `stdlib/ext/compat-zig/zigvalgrind.x` | 58 | 4 | 1 | 2 | Valgrind client request surface |
 | `zigwasi` | `stdlib/ext/compat-zig/zigwasi.x` | 0 | 0 | 0 | 6 | Zig 0.17 platform constants Values are genuine constants evaluated from the Zig 0.17.1 stdlib for the target platform. |
-| `zigwinapi` | `stdlib/ext/compat-zig/zigwinapi.x` | 57 | 3 | 0 | 0 | X standard library compatibility layer: Zig Windows helpers |
+| `zigwinapi` | `stdlib/ext/compat-zig/zigwinapi.x` | 65 | 4 | 0 | 1 | X standard library compatibility layer: Zig Windows helpers |
 | `zigwindows` | `stdlib/ext/compat-zig/zigwindows.x` | 0 | 0 | 0 | 204 | Zig 0.17 platform constants Values are genuine constants evaluated from the Zig 0.17.1 stdlib for the target platform. |
 | `zigzig3` | `stdlib/ext/compat-zig/zigzig3.x` | 56 | 15 | 0 | 0 | remaining std.zig compiler/build/helper APIs |
 | `zigzir` | `stdlib/ext/compat-zig/zigzir.x` | 73 | 137 | 1 | 0 | Zig ZIR container and helper types |
@@ -527,11 +531,11 @@ function main() {
 | `asn1` | `stdlib/ext/crypto/asn1.x` | 23 | 7 | 0 | 23 | ASN.1 DER encoder/decoder helpers (encoding/asn1): TLV parsing, universal tag constants, OID formatting, bit string alignment and DER marshaling of integers, octet string |
 | `chacha` | `stdlib/ext/crypto/chacha.x` | 11 | 0 | 0 | 4 | ChaCha20 stream cipher, Poly1305 MAC, and the ChaCha20-Poly1305 AEAD construction (RFC 8439). |
 | `cipherx` | `stdlib/ext/crypto/cipherx.x` | 9 | 4 | 0 | 0 | cipher BlockMode and stream wrappers |
-| `crypto` | `stdlib/ext/crypto/crypto.x` | 56 | 0 | 0 | 20 | cryptographic primitives |
+| `crypto` | `stdlib/ext/crypto/crypto.x` | 59 | 0 | 0 | 20 | cryptographic primitives |
 | `des` | `stdlib/ext/crypto/des.x` | 26 | 3 | 0 | 1 | DES and Triple DES block cipher |
 | `dsa` | `stdlib/ext/crypto/dsa.x` | 9 | 3 | 0 | 4 | Digital Signature Algorithm |
 | `ecdh` | `stdlib/ext/crypto/ecdh.x` | 23 | 3 | 0 | 0 | Elliptic Curve Diffie-Hellman |
-| `ecdsa` | `stdlib/ext/crypto/ecdsa.x` | 38 | 3 | 0 | 1 | ECDSA over NIST curves P-256, P-384 and P-521 |
+| `ecdsa` | `stdlib/ext/crypto/ecdsa.x` | 39 | 3 | 0 | 1 | ECDSA over NIST curves P-256, P-384 and P-521 |
 | `ed25519` | `stdlib/ext/crypto/ed25519.x` | 26 | 4 | 0 | 6 | Ed25519 signatures (RFC 8032) |
 | `elliptic` | `stdlib/ext/crypto/elliptic.x` | 29 | 3 | 0 | 1 | short Weierstrass elliptic curve arithmetic for NIST P-256 (secp256r1) using bigint modular arithmetic |
 | `fips140` | `stdlib/ext/crypto/fips140.x` | 4 | 0 | 0 | 0 | FIPS 140-3 mode status |
@@ -638,7 +642,7 @@ function main() {
 | `tls_ech` | `stdlib/ext/tls/tls_ech.x` | 38 | 10 | 0 | 1 | TLS Encrypted Client Hello |
 | `tls_quic` | `stdlib/ext/tls/tls_quic.x` | 126 | 17 | 0 | 22 | TLS over QUIC handshake state machine |
 | `tls_session` | `stdlib/ext/tls/tls_session.x` | 28 | 4 | 0 | 0 | TLS session state, resumption state and client cache |
-| `x509` | `stdlib/ext/tls/x509.x` | 247 | 23 | 0 | 74 | ASN.1 DER, PEM, and X.509 certificates |
+| `x509` | `stdlib/ext/tls/x509.x` | 248 | 23 | 0 | 74 | ASN.1 DER, PEM, and X.509 certificates |
 
 ## 测试
 

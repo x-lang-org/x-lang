@@ -8,6 +8,7 @@ module zigcapi
 import cerrno
 import errors
 import os
+import winffi
 
 record ZigCStat {
     dev: integer,
@@ -32,7 +33,50 @@ function zigcapi_errno(rc: integer) -> integer {
 }
 
 function zigcapi_version_check(major: integer, minor: integer) -> boolean {
-    return _runtime_c_version_check(major, minor)
+    if os.is_windows() then { return false }
+    if not os.is_linux() then { return false }
+    let mutable lib = 0
+    when winffi.load("libc.so.6") is {
+        Result.ok(value: handle) => { lib = handle }
+        Result.error(problem: _) => { return false }
+    }
+    let mutable version = ""
+    when winffi.lookup(lib, "gnu_get_libc_version") is {
+        Result.ok(value: address) => {
+            let pointer = winffi.call0(address)
+            if pointer != 0 then {
+                version = winffi.mem_read_cstr(pointer)
+            }
+        }
+        Result.error(problem: _) => { }
+    }
+    let _ = winffi.close(lib)
+    if version.length() == 0 then { return false }
+    let mutable index = 0
+    let mutable value = 0
+    let mutable digits = 0
+    while index < version.length() and version[index] != '.' {
+        let code = version[index] as integer
+        if code < 48 or code > 57 then { return false }
+        value = value * 10 + (code - 48)
+        digits += 1
+        index += 1
+    }
+    if digits == 0 or index >= version.length() then { return false }
+    let actual_major = value
+    index += 1
+    value = 0
+    digits = 0
+    while index < version.length() {
+        let code = version[index] as integer
+        if code < 48 or code > 57 then { break }
+        value = value * 10 + (code - 48)
+        digits += 1
+        index += 1
+    }
+    if digits == 0 then { return false }
+    let actual_minor = value
+    return actual_major > major or (actual_major == major and actual_minor >= minor)
 }
 
 function zigcapi_stat_from_filestat(dev: integer, ino: integer, filetype: integer, nlink: integer, size: integer, atim: integer, mtim: integer, ctim: integer) -> ZigCStat {

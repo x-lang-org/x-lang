@@ -1,20 +1,134 @@
 // X standard library compatibility layer: Zig Linux helpers (module ziglinuxapi)
 //
-// Generates per-operation wrappers over the runtime raw-syscall/memory/io_uring
-// primitives.  Syscall numbers follow the Linux x86_64 ABI exposed by Zig
-// std.os.linux.syscalls.X86; non-Linux targets report unsupported errors from
-// the runtime primitives.
+// Generates per-operation wrappers over the runtime raw-syscall primitive and
+// pure X io_uring handle bookkeeping.  Syscall numbers follow the Linux x86_64
+// ABI exposed by Zig std.os.linux.syscalls.X86; non-Linux targets report
+// unsupported errors.
 
 module ziglinuxapi
 
 import zigposixapi
 import bytes
 import errors
+import os
 import thread
+import winffi
 
 function ziglinuxapi_cvt(status: integer, payload: any) -> Result<integer, Error> {
     if status == 0 then { return Result.ok(value: payload) }
     return Result.error(problem: errors.from_runtime(status, payload))
+}
+
+// io_uring ring handles are process-local slots 1..16.  The table is a pure X
+// record state (mirroring the former runtime fd table); the kernel operations
+// go through zigposixapi.raw_syscall with Linux syscall numbers 425/426/427/3.
+record ZigLinuxIoUringState {
+    fds: [integer],
+}
+
+constant ZIGLINUX_IOURING_STATE = ZigLinuxIoUringState(fds: [])
+
+function ziglinuxapi_io_uring_state_set(mutable state: ZigLinuxIoUringState, fds: [integer]) {
+    state.fds = fds
+}
+
+function ziglinuxapi_io_uring_fd(handle: integer) -> integer {
+    if handle < 1 or handle > ZIGLINUX_IOURING_STATE.fds.length() then { return -1 }
+    let fd = ZIGLINUX_IOURING_STATE.fds[handle - 1]
+    if fd <= 0 then { return -1 }
+    return fd
+}
+
+function ziglinuxapi_io_uring_store(handle: integer, fd: integer) {
+    let mutable fds: [integer] = []
+    let mutable index = 0
+    while index < ZIGLINUX_IOURING_STATE.fds.length() {
+        fds.push(ZIGLINUX_IOURING_STATE.fds[index])
+        index += 1
+    }
+    while fds.length() < handle {
+        fds.push(0)
+    }
+    fds[handle - 1] = fd
+    ziglinuxapi_io_uring_state_set(ZIGLINUX_IOURING_STATE, fds)
+}
+
+function ziglinuxapi_io_uring_unsupported(message: string) -> Result<integer, Error> {
+    return Result.error(problem: errors.new(kind: ErrorKind.unsupported, message: message))
+}
+
+function ziglinuxapi_iouring_setup_raw(entries: integer) -> Result<integer, Error> {
+    if not os.is_linux() then {
+        return ziglinuxapi_io_uring_unsupported("linux.io_uring_setup")
+    }
+    if entries <= 0 or entries > 32768 then {
+        return Result.error(problem: errors.new(
+            kind: ErrorKind.invalid_input,
+            message: "io_uring_setup: invalid entries"))
+    }
+    let params = winffi.mem_alloc(256)
+    let created = zigposixapi.raw_syscall(425, entries, params, 0, 0, 0, 0)
+    winffi.mem_free(params)
+    when created is {
+        Result.ok(value: fd) => {
+            let mutable slot = 0
+            while slot < ZIGLINUX_IOURING_STATE.fds.length() and ZIGLINUX_IOURING_STATE.fds[slot] != 0 {
+                slot += 1
+            }
+            let handle = slot + 1
+            if handle > 16 then {
+                let ignored = zigposixapi.raw_syscall(3, fd, 0, 0, 0, 0, 0)
+                return Result.error(problem: errors.new(
+                    kind: ErrorKind.io_failure,
+                    message: "io_uring_setup: too many active rings"))
+            }
+            ziglinuxapi_io_uring_store(handle, fd)
+            return Result.ok(value: handle)
+        }
+        Result.error(problem: e) => { return Result.error(problem: e) }
+    }
+    return Result.error(problem: errors.new(kind: ErrorKind.io_failure, message: "io_uring_setup failed"))
+}
+
+function ziglinuxapi_iouring_enter_raw(handle: integer, to_submit: integer, min_complete: integer, flags: integer) -> Result<integer, Error> {
+    if not os.is_linux() then {
+        return ziglinuxapi_io_uring_unsupported("linux.io_uring_enter")
+    }
+    let fd = ziglinuxapi_io_uring_fd(handle)
+    if fd < 0 then {
+        return Result.error(problem: errors.new(
+            kind: ErrorKind.invalid_input,
+            message: "io_uring_enter: invalid handle"))
+    }
+    return zigposixapi.raw_syscall(426, fd, to_submit, min_complete, flags, 0, 0)
+}
+
+function ziglinuxapi_iouring_register_raw(handle: integer, opcode: integer, arg: integer) -> Result<integer, Error> {
+    if not os.is_linux() then {
+        return ziglinuxapi_io_uring_unsupported("linux.io_uring_register")
+    }
+    let fd = ziglinuxapi_io_uring_fd(handle)
+    if fd < 0 then {
+        return Result.error(problem: errors.new(
+            kind: ErrorKind.invalid_input,
+            message: "io_uring_register: invalid handle"))
+    }
+    return zigposixapi.raw_syscall(427, fd, opcode, arg, 0, 0, 0)
+}
+
+function ziglinuxapi_iouring_close_raw(handle: integer) -> Result<integer, Error> {
+    if not os.is_linux() then {
+        return ziglinuxapi_io_uring_unsupported("linux.io_uring_close")
+    }
+    let fd = ziglinuxapi_io_uring_fd(handle)
+    if fd < 0 then {
+        return Result.error(problem: errors.new(
+            kind: ErrorKind.invalid_input,
+            message: "io_uring_close: invalid handle"))
+    }
+    let ignored = zigposixapi.raw_syscall(3, fd, 0, 0, 0, 0, 0)
+    ziglinuxapi_io_uring_store(handle, 0)
+    return Result.ok(value: 0)
 }
 
 function ziglinuxapi_errno(rc: integer) -> integer {
@@ -57,18 +171,15 @@ function ziglinuxapi_io_uring_probe_is_supported(probe: Bytes, op: integer) -> b
 }
 
 function ziglinuxapi_io_uring_setup(entries: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_setup(entries)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_setup_raw(entries)
 }
 
 function ziglinuxapi_io_uring_enter(handle: integer = 0, to_submit: integer = 0, min_complete: integer = 0, flags: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(handle, to_submit, min_complete, flags)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(handle, to_submit, min_complete, flags)
 }
 
 function ziglinuxapi_io_uring_register(handle: integer = 0, opcode: integer = 0, arg: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_register(handle, opcode, arg)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_register_raw(handle, opcode, arg)
 }
 
 function ziglinuxapi_sqe_store64(data: Bytes, offset: integer, value: integer) {
@@ -161,489 +272,391 @@ function ziglinuxapi_tls_prepare_area(size: integer = 0) -> integer {
 function ziglinuxapi_tls_set_thread_pointer(value: integer = 0) -> integer { return value }
 
 function ziglinuxapi_iouring_buffergroup_deinit(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_buffergroup_get(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_buffergroup_get_by_id(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_buffergroup_init(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_buffergroup_put(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_buffergroup_recv(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_buffergroup_recv_multishot(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_completionqueue_deinit(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_completionqueue_init(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_submissionqueue_deinit(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_submissionqueue_init(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_accept(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_accept_direct(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_accept_multishot(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_accept_multishot_direct(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_bind(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_buf_ring_add(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_buf_ring_advance(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_buf_ring_init(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_buf_ring_mask(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_cancel(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_close(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_close_direct(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_cmd_sock(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_connect(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_copy_cqe(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_copy_cqes(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_cq_advance(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_cq_ready(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_cq_ring_needs_flush(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_cqe_seen(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_deinit(ring: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_close(ring)
-    if status == 0 then { return Result.ok(value: 0) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return ziglinuxapi_iouring_close_raw(ring)
 }
 
 function ziglinuxapi_iouring_enter(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_epoll_ctl(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_fallocate(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_flush_sq(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_free_buf_ring(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_fsync(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_get_probe(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_get_sqe(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_getsockopt(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_init(entries: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_setup(entries)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_setup_raw(entries)
 }
 
 function ziglinuxapi_iouring_init_params(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_link_timeout(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_linkat(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_listen(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_mkdirat(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_nop(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_openat(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_openat_direct(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_poll_add(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_poll_remove(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_poll_update(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_provide_buffers(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_read(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_read_fixed(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_recv(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_recvmsg(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_register_buffers(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_register(ring, a1, a2)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_register_raw(ring, a1, a2)
 }
 
 function ziglinuxapi_iouring_register_eventfd(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_register(ring, a1, a2)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_register_raw(ring, a1, a2)
 }
 
 function ziglinuxapi_iouring_register_eventfd_async(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_register(ring, a1, a2)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_register_raw(ring, a1, a2)
 }
 
 function ziglinuxapi_iouring_register_file_alloc_range(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_register(ring, a1, a2)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_register_raw(ring, a1, a2)
 }
 
 function ziglinuxapi_iouring_register_files(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_register(ring, a1, a2)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_register_raw(ring, a1, a2)
 }
 
 function ziglinuxapi_iouring_register_files_sparse(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_register(ring, a1, a2)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_register_raw(ring, a1, a2)
 }
 
 function ziglinuxapi_iouring_register_files_update(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_register(ring, a1, a2)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_register_raw(ring, a1, a2)
 }
 
 function ziglinuxapi_iouring_register_napi(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_register(ring, a1, a2)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_register_raw(ring, a1, a2)
 }
 
 function ziglinuxapi_iouring_remove_buffers(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_renameat(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_send(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_send_zc(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_send_zc_fixed(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_sendmsg(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_sendmsg_zc(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_setsockopt(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_setup_buf_ring(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_shutdown(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_socket(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_socket_direct(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_socket_direct_alloc(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_splice(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_sq_ready(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_sq_ring_needs_enter(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_statx(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_submit(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_submit_and_wait(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_symlinkat(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_timeout(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_timeout_remove(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_unlinkat(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_unregister_buffers(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_register(ring, a1, a2)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_register_raw(ring, a1, a2)
 }
 
 function ziglinuxapi_iouring_unregister_eventfd(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_register(ring, a1, a2)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_register_raw(ring, a1, a2)
 }
 
 function ziglinuxapi_iouring_unregister_files(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_register(ring, a1, a2)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_register_raw(ring, a1, a2)
 }
 
 function ziglinuxapi_iouring_unregister_napi(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_register(ring, a1, a2)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_register_raw(ring, a1, a2)
 }
 
 function ziglinuxapi_iouring_waitid(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_write(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_write_fixed(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_iouring_writev(ring: integer = 0, a1: integer = 0, a2: integer = 0, a3: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_linux_iouring_enter(ring, a1, a2, a3)
-    return ziglinuxapi_cvt(status, payload)
+    return ziglinuxapi_iouring_enter_raw(ring, a1, a2, a3)
 }
 
 function ziglinuxapi_accept(a1: integer = 0, a2: integer = 0, a3: integer = 0, a4: integer = 0, a5: integer = 0, a6: integer = 0) -> Result<integer, Error> {

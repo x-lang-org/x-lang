@@ -11,6 +11,9 @@ import errors
 import parse
 import strings
 import io
+import netconn
+import netsock
+import netunix
 
 record NetExtMX {
     preference: integer,
@@ -120,126 +123,85 @@ function netext_lookup_srv(name: string) -> Result<[NetExtSRV], Error> {
 // ---- generic sockets ----
 
 function netext_socket_open(family: string, kind: string, protocol: integer = 0) -> Result<integer, Error> {
-    let (status, payload) = _runtime_socket_open(family, kind, protocol)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netconn.socket_open(family, kind, protocol)
 }
 
 function netext_socket_close(fd: integer) -> Result<unit, Error> {
-    let (status, payload) = _runtime_socket_close(fd)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netconn.socket_close(fd)
 }
 
 function netext_socket_bind(fd: integer, host: string, port: integer) -> Result<unit, Error> {
-    let (status, payload) = _runtime_socket_bind(fd, host, port)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netconn.socket_bind(fd, host, port)
 }
 
 function netext_socket_connect(fd: integer, host: string, port: integer) -> Result<unit, Error> {
-    let (status, payload) = _runtime_socket_connect(fd, host, port)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netconn.socket_connect(fd, host, port)
 }
 
 function netext_socket_listen(fd: integer, backlog: integer = 128) -> Result<unit, Error> {
-    let (status, payload) = _runtime_socket_listen(fd, backlog)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netconn.socket_listen(fd, backlog)
 }
 
 function netext_socket_accept(fd: integer) -> Result<integer, Error> {
-    let (status, payload) = _runtime_socket_accept(fd)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netconn.socket_accept(fd)
 }
 
 function netext_socket_send(fd: integer, data: Bytes) -> Result<integer, Error> {
-    let (status, payload) = _runtime_socket_send(fd, data)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netconn.socket_send(fd, data)
 }
 
 function netext_socket_recv(fd: integer, max_bytes: integer) -> Result<Bytes, Error> {
-    let (status, payload) = _runtime_socket_recv(fd, max_bytes)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netconn.socket_recv(fd, max_bytes)
 }
 
 function netext_socket_sendto(fd: integer, data: Bytes, host: string, port: integer) -> Result<integer, Error> {
-    let (status, payload) = _runtime_socket_sendto(fd, data, host, port)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netconn.socket_sendto(fd, data, host, port)
 }
 
 function netext_socket_recvfrom(fd: integer, max_bytes: integer) -> Result<(Bytes, string, integer), Error> {
-    let (status, payload) = _runtime_socket_recvfrom(fd, max_bytes)
-    if status != 0 then { return Result.error(problem: errors.from_runtime(status, payload)) }
-    let (data, host, port) = payload as (Bytes, string, integer)
-    return Result.ok(value: (data, host, port))
+    return netsock.socket_recvfrom(fd, max_bytes)
 }
 
 function netext_socket_get_option(fd: integer, level: integer, option: integer, max_length: integer) -> Result<Bytes, Error> {
-    let (status, payload) = _runtime_socket_get_option(fd, level, option, max_length)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netsock.socket_get_option(fd, level, option, max_length)
 }
 
 function netext_socket_set_option(fd: integer, level: integer, option: integer, value: Bytes) -> Result<unit, Error> {
-    let (status, payload) = _runtime_socket_set_option(fd, level, option, value)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netsock.set_option_bytes(fd, level, option, value)
 }
 
 function netext_socket_get_option_int(fd: integer, level: string, option: string) -> Result<integer, Error> {
-    let (status, payload) = _runtime_socket_get_option_int(fd, level, option)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netsock.get_option_int(fd, level, option)
 }
 
 function netext_socket_set_option_int(fd: integer, level: string, option: string, value: integer) -> Result<unit, Error> {
-    let (status, payload) = _runtime_socket_set_option_int(fd, level, option, value)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netsock.set_option_int(fd, level, option, value)
 }
 
 function netext_socket_pair(kind: string) -> Result<[integer], Error> {
-    let (status, payload) = _runtime_socket_pair(kind)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netsock.socket_pair(kind)
 }
 
 // ---- Unix-domain sockets ----
 
 function netext_unix_socket(kind: string = "stream") -> Result<integer, Error> {
-    let (status, payload) = _runtime_net_unix_socket(kind)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netunix.unix_socket(kind)
 }
 
 function netext_unix_bind(fd: integer, path: string) -> Result<unit, Error> {
-    let (status, payload) = _runtime_net_unix_bind(fd, path)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netunix.unix_bind(fd, path)
 }
 
 function netext_unix_connect(fd: integer, path: string) -> Result<unit, Error> {
-    let (status, payload) = _runtime_net_unix_connect(fd, path)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netunix.unix_connect(fd, path)
 }
 
 function netext_unix_listen(fd: integer, backlog: integer = 128) -> Result<unit, Error> {
-    let (status, payload) = _runtime_net_unix_listen(fd, backlog)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netunix.unix_listen(fd, backlog)
 }
 
 function netext_unix_accept(fd: integer) -> Result<integer, Error> {
-    let (status, payload) = _runtime_net_unix_accept(fd)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netunix.unix_accept(fd)
 }
 
 function netext_unix_socketpair(kind: string = "stream") -> Result<[integer], Error> {
@@ -249,16 +211,11 @@ function netext_unix_socketpair(kind: string = "stream") -> Result<[integer], Er
 }
 
 function netext_unix_sendto(fd: integer, data: Bytes, path: string) -> Result<integer, Error> {
-    let (status, payload) = _runtime_net_unix_sendto(fd, data, path)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netunix.unix_sendto(fd, data, path)
 }
 
 function netext_unix_recvfrom(fd: integer, max_bytes: integer) -> Result<(Bytes, string), Error> {
-    let (status, payload) = _runtime_net_unix_recvfrom(fd, max_bytes)
-    if status != 0 then { return Result.error(problem: errors.from_runtime(status, payload)) }
-    let (data, path) = payload as (Bytes, string)
-    return Result.ok(value: (data, path))
+    return netunix.unix_recvfrom(fd, max_bytes)
 }
 
 // ---- network interfaces ----
@@ -293,30 +250,19 @@ function netext_interfaces() -> Result<[NetExtInterface], Error> {
 // ---- socket address / duplication / IO handle export ----
 
 function netext_socket_getsockname(fd: integer) -> Result<(string, integer), Error> {
-    let (status, payload) = _runtime_socket_getsockname(fd)
-    if status != 0 then { return Result.error(problem: errors.from_runtime(status, payload)) }
-    let (host, port) = payload as (string, integer)
-    return Result.ok(value: (host, port))
+    return netsock.socket_getsockname_raw(fd)
 }
 
 function netext_socket_getpeername(fd: integer) -> Result<(string, integer), Error> {
-    let (status, payload) = _runtime_socket_getpeername(fd)
-    if status != 0 then { return Result.error(problem: errors.from_runtime(status, payload)) }
-    let (host, port) = payload as (string, integer)
-    return Result.ok(value: (host, port))
+    return netsock.socket_getpeername_raw(fd)
 }
 
 function netext_socket_address(fd: integer, peer: boolean) -> Result<(string, integer), Error> {
-    let (status, payload) = _runtime_socket_address(fd, peer)
-    if status != 0 then { return Result.error(problem: errors.from_runtime(status, payload)) }
-    let (host, port) = payload as (string, integer)
-    return Result.ok(value: (host, port))
+    return netsock.socket_address_raw(fd, peer)
 }
 
 function netext_socket_dup(fd: integer) -> Result<integer, Error> {
-    let (status, payload) = _runtime_socket_dup(fd)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return netsock.socket_dup(fd)
 }
 
 function netext_io_from_fd(fd: integer) -> Result<integer, Error> {

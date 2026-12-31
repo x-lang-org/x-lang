@@ -43,11 +43,7 @@ function netfile_fd_from_file(file: File) -> Result<integer, Error> {
 }
 
 function netfile_duplicate_socket(fd: integer) -> Result<integer, Error> {
-    let (status, payload) = _runtime_socket_dup(fd)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
-    }
-    return Result.ok(value: payload)
+    return netsock.socket_dup(fd)
 }
 
 function netfile_socket_type(fd: integer) -> Result<integer, Error> {

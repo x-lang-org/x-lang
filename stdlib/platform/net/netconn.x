@@ -794,11 +794,19 @@ function netconn_udp_conn_read(conn: NetfinalUDPConn, max_bytes: integer = 65535
 }
 
 function netconn_udp_recvfrom(fd: integer, max_bytes: integer) -> Result<(Bytes, NetUDPAddr), Error> {
-    let (status, payload) = _runtime_socket_recvfrom(fd, max_bytes)
-    if status != 0 then {
-        return Result.error(problem: errors.from_runtime(status, payload))
+    let received = netsock.socket_recvfrom(fd, max_bytes)
+    let mutable data = bytes.new()
+    let mutable host = ""
+    let mutable port = 0
+    when received is {
+        Result.ok(value: packet) => {
+            let (contents, from_host, from_port) = packet
+            data = contents
+            host = from_host
+            port = from_port
+        }
+        Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let (data, host, port) = payload
     let mutable ip = NetIP(address: network.ip(host, IpFamily.ipv4))
     when net.parse_ip(host) is {
         Result.ok(value: parsed) => { ip = parsed }

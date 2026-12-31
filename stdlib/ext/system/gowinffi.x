@@ -275,23 +275,26 @@ function gowinffi_trim_error_text(text: string) -> string {
 }
 
 function gowinffi_format_message_with_language(flags: integer, msgsrc: integer, msgid: integer, langid: integer, args: integer) -> Result<string, Error> {
-    let (load_status, lib) = _runtime_native_ffi_load("kernel32.dll")
-    if load_status != 0 then {
-        return Result.error(problem: gowinffi_win_error_code(load_status))
+    let mutable lib = 0
+    when winffi.load("kernel32.dll") is {
+        Result.ok(value: handle) => { lib = handle }
+        Result.error(problem: _) => { return Result.error(problem: gowinffi_win_error_code(126)) }
     }
-    let (lookup_status, proc) = _runtime_native_ffi_lookup(lib, "FormatMessageW")
-    if lookup_status != 0 then {
-        return Result.error(problem: gowinffi_win_error_code(126))
+    let mutable proc = 0
+    when winffi.lookup(lib, "FormatMessageW") is {
+        Result.ok(value: address) => { proc = address }
+        Result.error(problem: _) => { return Result.error(problem: gowinffi_win_error_code(126)) }
     }
-    let (free_status, local_free_proc) = _runtime_native_ffi_lookup(lib, "LocalFree")
-    if free_status != 0 then {
-        return Result.error(problem: gowinffi_win_error_code(126))
+    let mutable local_free_proc = 0
+    when winffi.lookup(lib, "LocalFree") is {
+        Result.ok(value: address) => { local_free_proc = address }
+        Result.error(problem: _) => { return Result.error(problem: gowinffi_win_error_code(126)) }
     }
     let use_allocate = (flags & 256) != 0
     if use_allocate then {
         let slot = winffi.mem_alloc(8)
         gowinffi_write_u64(slot, 0, 0)
-        let n = _runtime_native_ffi_call7(proc, flags, msgsrc, msgid, langid, slot, 0, args)
+        let n = winffi.call7(proc, flags, msgsrc, msgid, langid, slot, 0, args)
         if n == 0 then {
             let err = gowinffi_last_error_code()
             winffi.mem_free(slot)
@@ -299,12 +302,12 @@ function gowinffi_format_message_with_language(flags: integer, msgsrc: integer, 
         }
         let pointer = gowinffi_read_u64(slot, 0)
         let text = gowinffi_read_wstr(pointer)
-        _runtime_native_ffi_call1(local_free_proc, pointer)
+        let _ = winffi.call1(local_free_proc, pointer)
         winffi.mem_free(slot)
         return Result.ok(value: gowinffi_trim_error_text(text))
     }
     let buffer = winffi.mem_alloc(8192)
-    let n = _runtime_native_ffi_call7(proc, flags, msgsrc, msgid, langid, buffer, 4096, args)
+    let n = winffi.call7(proc, flags, msgsrc, msgid, langid, buffer, 4096, args)
     if n == 0 then {
         let err = gowinffi_last_error_code()
         winffi.mem_free(buffer)
@@ -346,15 +349,17 @@ function gowinffi_format_message(flags: integer, msgsrc: integer, msgid: integer
 }
 
 function gowinffi_local_free(hmem: integer) -> Result<integer, Error> {
-    let (load_status, lib) = _runtime_native_ffi_load("kernel32.dll")
-    if load_status != 0 then {
-        return Result.error(problem: gowinffi_win_error_code(load_status))
+    let mutable lib = 0
+    when winffi.load("kernel32.dll") is {
+        Result.ok(value: handle) => { lib = handle }
+        Result.error(problem: _) => { return Result.error(problem: gowinffi_win_error_code(126)) }
     }
-    let (lookup_status, proc) = _runtime_native_ffi_lookup(lib, "LocalFree")
-    if lookup_status != 0 then {
-        return Result.error(problem: gowinffi_win_error_code(126))
+    let mutable proc = 0
+    when winffi.lookup(lib, "LocalFree") is {
+        Result.ok(value: address) => { proc = address }
+        Result.error(problem: _) => { return Result.error(problem: gowinffi_win_error_code(126)) }
     }
-    let remaining = _runtime_native_ffi_call1(proc, hmem)
+    let remaining = winffi.call1(proc, hmem)
     if remaining != 0 then {
         return Result.error(problem: gowinffi_win_error_code(remaining))
     }
@@ -364,13 +369,17 @@ function gowinffi_local_free(hmem: integer) -> Result<integer, Error> {
 // ---- library/procedure lookup ----------------------------------------------
 
 function gowinffi_load_library_raw(lib: string) -> Result<integer, Error> {
-    let (status, handle) = _runtime_native_ffi_load(lib)
-    if status == 0 then { return Result.ok(value: handle) }
-    let mutable code = gowinffi_last_error_code()
-    if code != 0 then {
-        return Result.error(problem: gowinffi_win_error_code(code))
+    when winffi.load(lib) is {
+        Result.ok(value: handle) => { return Result.ok(value: handle) }
+        Result.error(problem: e) => {
+            let mutable code = gowinffi_last_error_code()
+            if code != 0 then {
+                return Result.error(problem: gowinffi_win_error_code(code))
+            }
+            return Result.error(problem: e)
+        }
     }
-    return Result.error(problem: errors.from_runtime(status, handle))
+    return Result.error(problem: gowinffi_win_error_code(126))
 }
 
 function gowinffi_library_in_state(mutable state: GowinFfiState, lib: string) -> Result<integer, Error> {
@@ -503,11 +512,15 @@ function gowinffi_api(lib: string, name: string) -> Result<integer, Error> {
         Result.ok(value: value) => { handle = value }
         Result.error(problem: e) => { return Result.error(problem: e) }
     }
-    let (status, payload) = _runtime_native_ffi_lookup(handle, name)
-    if status == 0 then { return Result.ok(value: payload) }
-    let mutable code = gowinffi_last_error_code()
-    if code == 0 then { code = 127 }
-    return Result.error(problem: gowinffi_win_error_code(code))
+    when winffi.lookup(handle, name) is {
+        Result.ok(value: address) => { return Result.ok(value: address) }
+        Result.error(problem: _) => {
+            let mutable code = gowinffi_last_error_code()
+            if code == 0 then { code = 127 }
+            return Result.error(problem: gowinffi_win_error_code(code))
+        }
+    }
+    return Result.error(problem: gowinffi_win_error_code(127))
 }
 
 // ---- raw procedure calls (0..18 integer/pointer arguments) -----------------
@@ -518,27 +531,27 @@ function gowinffi_arg(args: [integer], index: integer) -> integer {
 }
 
 function gowinffi_raw_call9(target: integer, a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer) -> integer {
-    return _runtime_native_ffi_call9(target, a1, a2, a3, a4, a5, a6, a7, a8, a9)
+    return winffi.call9(target, a1, a2, a3, a4, a5, a6, a7, a8, a9)
 }
 
 function gowinffi_raw_call10(target: integer, a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer) -> integer {
-    return _runtime_native_ffi_call10(target, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10)
+    return winffi.call10(target, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10)
 }
 
 function gowinffi_raw_call12(target: integer, a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer, a11: integer, a12: integer) -> integer {
-    return _runtime_native_ffi_call12(target, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12)
+    return winffi.call12(target, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12)
 }
 
 function gowinffi_raw_call15(target: integer, a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer, a11: integer, a12: integer, a13: integer, a14: integer, a15: integer) -> integer {
-    return _runtime_native_ffi_call15(target, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15)
+    return winffi.call15(target, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15)
 }
 
 function gowinffi_raw_call18(target: integer, a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer, a11: integer, a12: integer, a13: integer, a14: integer, a15: integer, a16: integer, a17: integer, a18: integer) -> integer {
-    return _runtime_native_ffi_call18(target, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18)
+    return winffi.call18(target, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18)
 }
 
 function gowinffi_read_last_r2() -> integer {
-    return _runtime_native_ffi_last_r2()
+    return winffi.last_r2()
 }
 
 function gowinffi_call_raw(address: integer, args: [integer]) -> GowinCallResult {
@@ -746,11 +759,14 @@ function gowinffi_proc_call(proc: Proc, args: [integer]) -> GowinCallResult {
     if proc.dll == 0 then {
         return GowinCallResult(r1: 0, r2: 0, errno: 6)
     }
-    let (status, address) = _runtime_native_ffi_lookup(proc.dll, proc.name)
-    if status != 0 then {
-        let mutable code = gowinffi_last_error_code()
-        if code == 0 then { code = 127 }
-        return GowinCallResult(r1: 0, r2: 0, errno: code)
+    let mutable address = 0
+    when winffi.lookup(proc.dll, proc.name) is {
+        Result.ok(value: found) => { address = found }
+        Result.error(problem: _) => {
+            let mutable code = gowinffi_last_error_code()
+            if code == 0 then { code = 127 }
+            return GowinCallResult(r1: 0, r2: 0, errno: code)
+        }
     }
     return gowinffi_call_raw(address, args)
 }
@@ -769,11 +785,14 @@ function gowinffi_lazy_proc_addr(mutable proc: LazyProc) -> Result<integer, Erro
             Result.error(problem: e) => { return Result.error(problem: e) }
         }
     }
-    let (status, address) = _runtime_native_ffi_lookup(handle, proc.name)
-    if status != 0 then {
-        let mutable code = gowinffi_last_error_code()
-        if code == 0 then { code = 127 }
-        return Result.error(problem: gowinffi_win_error_code(code))
+    let mutable address = 0
+    when winffi.lookup(handle, proc.name) is {
+        Result.ok(value: found) => { address = found }
+        Result.error(problem: _) => {
+            let mutable code = gowinffi_last_error_code()
+            if code == 0 then { code = 127 }
+            return Result.error(problem: gowinffi_win_error_code(code))
+        }
     }
     proc.address = address
     proc.resolved = true
@@ -794,9 +813,7 @@ function gowinffi_lazy_proc_call(mutable proc: LazyProc, args: [integer]) -> Gow
 // ---- callbacks -------------------------------------------------------------
 
 function gowinffi_new_callback_arity<T>(fn: T, argument_count: integer) -> Result<integer, Error> {
-    let (status, payload) = _runtime_native_ffi_callback(fn, argument_count)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return winffi.callback(fn, argument_count)
 }
 
 function gowinffi_new_callback(fn: function(integer, integer, integer, integer) -> integer) -> Result<integer, Error> {
@@ -808,9 +825,7 @@ function gowinffi_new_callback_cdecl(fn: function(integer, integer, integer, int
 }
 
 function gowinffi_callback_release(address: integer) -> Result<unit, Error> {
-    let (status, payload) = _runtime_native_ffi_callback_release(address)
-    if status == 0 then { return Result.ok(value: payload) }
-    return Result.error(problem: errors.from_runtime(status, payload))
+    return winffi.callback_release(address)
 }
 
 // ---- lazy optional Win32 entry points --------------------------------------
@@ -976,16 +991,10 @@ function gowinffi_alloc_utf8(text: string) -> integer {
 
 function gowinffi_read_utf8(pointer: integer, max_length: integer) -> string {
     if pointer == 0 then { return "" }
-    let mutable result = ""
-    let (status, payload) = _runtime_native_ffi_read_utf8(pointer, max_length)
-    if status == 0 then { result = payload }
-    return result
+    return winffi.mem_read_cstr_bounded(pointer, max_length)
 }
 
 function gowinffi_read_wide(pointer: integer, max_chars: integer) -> string {
     if pointer == 0 then { return "" }
-    let mutable result = ""
-    let (status, payload) = _runtime_native_ffi_read_wide(pointer, max_chars)
-    if status == 0 then { result = payload }
-    return result
+    return winffi.mem_read_wstr_bounded(pointer, max_chars)
 }

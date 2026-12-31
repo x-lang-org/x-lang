@@ -9,6 +9,7 @@ module goextra
 import bytes
 import errors
 import random
+import strings
 
 // Go's unsafe.Pointer is represented as an opaque integer address.
 alias GoUnsafePointer = integer
@@ -22,14 +23,14 @@ function goextra_buffer_available_buffer(b: GoBytesBuffer) -> Bytes {
 }
 
 function goextra_builder_cap(sb: StringBuilder) -> integer {
-    return _runtime_builder_capacity(sb)
+    return strings.builder_cap(sb)
 }
 
 function goextra_builder_grow(mutable sb: StringBuilder, n: integer) {
     if n < 0 then {
         errors.panic("goextra: negative Builder.Grow count")
     }
-    _runtime_builder_reserve(sb, n)
+    strings.builder_grow(sb, n)
 }
 
 function goextra_with_handle(cmd: ExecCmd) -> Result<integer, Error> {
