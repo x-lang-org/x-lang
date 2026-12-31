@@ -601,9 +601,17 @@ record Stage1EmitLlvmStringField {
     sfs_is_string: boolean,
 }
 
+record Stage1EmitLlvmChoiceStringField {
+    csf_choice_id: integer,
+    csf_variant_id: integer,
+    csf_index: integer,
+    csf_is_string: boolean,
+}
+
 record Stage1EmitLlvmStringSummary {
     ssm_params: [boolean],
     ssm_param_lists: [boolean],
+    ssm_param_nonstring: [boolean],
     ssm_ret: Stage1EmitLlvmStringFormula,
 }
 
@@ -611,6 +619,8 @@ record Stage1EmitLlvmStringInfo {
     lsi_summaries: [Stage1EmitLlvmStringSummary],
     lsi_record_fields: [Stage1EmitLlvmStringField],
     lsi_choice_field_string: boolean,
+    lsi_choice_fields: [Stage1EmitLlvmChoiceStringField],
+    lsi_conflict: boolean,
 }
 
 record Stage1EmitLlvmMapSummary {
@@ -631,6 +641,7 @@ record Stage1EmitLlvmState {
     slot_iter_string: [boolean],
     slot_is_map: [boolean],
     slot_is_builder: [boolean],
+    slot_maybe_string: [boolean],
     slot_is_thrown: [boolean],
     global_is_string: [boolean],
     choice_track: Stage1EmitLlvmChoiceTrack,
@@ -1274,18 +1285,22 @@ function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1E
         let fn = prog.functions[fi]
         let mutable ps: [boolean] = []
         let mutable pl: [boolean] = []
+        let mutable pn: [boolean] = []
         let mutable pi = 0
         while pi < fn.xparams.length() {
             ps.push(false)
             pl.push(false)
+            pn.push(false)
             pi += 1
         }
         summaries.push(Stage1EmitLlvmStringSummary(
             ssm_params: ps,
             ssm_param_lists: pl,
+            ssm_param_nonstring: pn,
             ssm_ret: stage1_emit_llvm_string_formula_zero()))
         fi += 1
     }
+    let mutable conflict = false
     let mutable record_fields: [Stage1EmitLlvmStringField] = []
     let mutable ri = 0
     while ri < prog.records.length() {
@@ -1295,6 +1310,24 @@ function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1E
             record_fields.push(Stage1EmitLlvmStringField(
                 sfs_record_id: rm.rm_id, sfs_index: rfi, sfs_is_string: false))
             rfi += 1
+        }
+        ri += 1
+    }
+    let mutable choice_fields: [Stage1EmitLlvmChoiceStringField] = []
+    ri = 0
+    while ri < prog.choices.length() {
+        let cm = prog.choices[ri]
+        let mutable cvi = 0
+        while cvi < cm.cm_variants.length() {
+            let vm = cm.cm_variants[cvi]
+            let mutable cfi = 0
+            while cfi < vm.vm_fields.length() {
+                choice_fields.push(Stage1EmitLlvmChoiceStringField(
+                    csf_choice_id: cm.cm_id, csf_variant_id: vm.vm_id,
+                    csf_index: cfi, csf_is_string: false))
+                cfi += 1
+            }
+            cvi += 1
         }
         ri += 1
     }
@@ -1323,13 +1356,16 @@ function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1E
             let mutable vals: [Stage1EmitLlvmStringFormula] = []
             let mutable lists: [Stage1EmitLlvmStringFormula] = []
             let mutable iters: [Stage1EmitLlvmStringFormula] = []
+            let mutable tup1: [boolean] = []
             let mutable si = 0
             while si < nslots {
                 vals.push(stage1_emit_llvm_string_formula_zero())
                 lists.push(stage1_emit_llvm_string_formula_zero())
                 iters.push(stage1_emit_llvm_string_formula_zero())
+                tup1.push(false)
                 si += 1
             }
+            let mutable ctrack = stage1_emit_llvm_choice_track_new(nslots)
             let mutable pi = 0
             while pi < fn.xparams.length() {
                 let ps = fn.xparams[pi]
@@ -1400,7 +1436,11 @@ function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1E
                 let mutable new_val = stage1_emit_llvm_string_formula_zero()
                 let mutable new_list = stage1_emit_llvm_string_formula_zero()
                 let mutable new_iter = stage1_emit_llvm_string_formula_zero()
+                let mutable new_tup1 = false
                 when instr is {
+                    Stage1XirInstr.i_label(label: _lbl) => {
+                        stage1_emit_llvm_choice_reset_all(ctrack)
+                    }
                     Stage1XirInstr.i_const_string(payload: p) => {
                         new_val = stage1_emit_llvm_string_formula_const()
                     }
@@ -1408,6 +1448,8 @@ function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1E
                         new_val = stage1_emit_llvm_string_formula_at(vals, p.src)
                         new_list = stage1_emit_llvm_string_formula_at(lists, p.src)
                         new_iter = stage1_emit_llvm_string_formula_at(iters, p.src)
+                        if p.src >= 0 and p.src < nslots then { new_tup1 = tup1[p.src] }
+                        stage1_emit_llvm_choice_copy_slot(ctrack, p.dst, p.src)
                     }
                     Stage1XirInstr.i_binary(payload: p) => {
                         if p.op == "+" then {
@@ -1453,6 +1495,11 @@ function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1E
                             vals[p.key] = stage1_emit_llvm_string_formula_zero()
                         }
                     }
+                    Stage1XirInstr.i_tuple_get(payload: p) => {
+                        if p.index == 1 and p.obj >= 0 and p.obj < nslots and tup1[p.obj] then {
+                            new_val = stage1_emit_llvm_string_formula_const()
+                        }
+                    }
                     Stage1XirInstr.i_typed_builder_to_string(payload: _p) => {
                         new_val = stage1_emit_llvm_string_formula_const()
                     }
@@ -1496,14 +1543,30 @@ function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1E
                                     choice_any_string = true
                                     changed = true
                                 }
+                                if stage1_emit_llvm_choice_field_string_mark(
+                                    choice_fields, p.choice_id, p.variant_id, j) then {
+                                    changed = true
+                                }
                             }
                             j += 1
                         }
+                        stage1_emit_llvm_choice_set_variant(ctrack, p.dst, p.choice_id, p.variant_id)
+                    }
+                    Stage1XirInstr.i_choice_test(payload: p) => {
+                        stage1_emit_llvm_choice_set_test(ctrack, p.dst, p.src, p.choice_id, p.variant_id)
+                    }
+                    Stage1XirInstr.i_jump_if_false(payload: p) => {
+                        stage1_emit_llvm_choice_note_jump_false(ctrack, p.src)
                     }
                     Stage1XirInstr.i_field_get(payload: p) => {
-                        // Dynamic generic choice payloads can mix value kinds
-                        // across variants; keep their provenance unknown unless
-                        // surrounding string operations explicitly demand it.
+                        let sv = stage1_emit_llvm_choice_variant_at(ctrack, p.obj)
+                        if sv.sv_known then {
+                            if stage1_emit_llvm_choice_field_is_string(
+                                choice_fields, sv.sv_choice_id, sv.sv_variant_id, p.index) then {
+                                new_val = stage1_emit_llvm_string_formula_const()
+                            }
+                        }
+                        stage1_emit_llvm_choice_clear_slot(ctrack, p.dst)
                     }
                     Stage1XirInstr.i_field_set(payload: p) => {
                         if stage1_emit_llvm_string_formula_may(
@@ -1529,8 +1592,11 @@ function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1E
                         }
                     }
                     Stage1XirInstr.i_builtin(payload: p) => {
-                        if p.name == "format_fixed" or p.name == "strings.fixed" or p.name == "_runtime_format_fixed" or p.name == "argument_string" or p.name == "read_stdin_all" or p.name == "strings.join" or p.name == "strings.pad_left" or p.name == "_runtime_format_scientific" then {
+                        if p.name == "format_fixed" or p.name == "strings.fixed" or p.name == "_runtime_format_fixed" or p.name == "argument_string" or p.name == "read_stdin_all" or p.name == "strings.join" or p.name == "strings.pad_left" or p.name == "_runtime_format_scientific" or p.name == "_runtime_bytes_to_string" then {
                             new_val = stage1_emit_llvm_string_formula_const()
+                        }
+                        if p.name == "_runtime_os_environment" or p.name == "_runtime_fs_read_all" then {
+                            new_tup1 = true
                         }
                     }
                     Stage1XirInstr.i_call(payload: p) => {
@@ -1554,6 +1620,18 @@ function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1E
                                 if stage1_emit_llvm_kind_is_unknown(callee_pk) and stage1_emit_llvm_string_formula_actual(stage1_emit_llvm_string_formula_at(vals, p.args[j]), caller_summary) and not summary.ssm_params[j] then {
                                     summary.ssm_params[j] = true
                                     changed = true
+                                }
+                                if stage1_emit_llvm_kind_is_unknown(callee_pk) and not stage1_emit_llvm_kind_is_unknown(stage1_emit_llvm_slot_kind_at(fn, p.args[j])) then {
+                                    if not summary.ssm_param_nonstring[j] then {
+                                        summary.ssm_param_nonstring[j] = true
+                                        changed = true
+                                    }
+                                }
+                                if j < summary.ssm_params.length() and j < summary.ssm_param_nonstring.length() and summary.ssm_params[j] and summary.ssm_param_nonstring[j] then {
+                                    if not conflict then {
+                                        conflict = true
+                                        changed = true
+                                    }
                                 }
                                 if stage1_emit_llvm_kind_is_unknown(callee_pk) and stage1_emit_llvm_string_formula_actual(stage1_emit_llvm_string_formula_at(lists, p.args[j]), caller_summary) and not summary.ssm_param_lists[j] then {
                                     summary.ssm_param_lists[j] = true
@@ -1594,6 +1672,7 @@ function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1E
                     vals[dst] = new_val
                     lists[dst] = new_list
                     iters[dst] = new_iter
+                    tup1[dst] = new_tup1
                 }
                 ii += 1
             }
@@ -1622,6 +1701,7 @@ function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1E
                 summaries[fi] = Stage1EmitLlvmStringSummary(
                     ssm_params: summaries[fi].ssm_params,
                     ssm_param_lists: summaries[fi].ssm_param_lists,
+                    ssm_param_nonstring: summaries[fi].ssm_param_nonstring,
                     ssm_ret: ret_f)
                 changed = true
             }
@@ -1632,7 +1712,9 @@ function stage1_emit_llvm_analyze_string_info(prog: Stage1XirProgram) -> Stage1E
     return Stage1EmitLlvmStringInfo(
         lsi_summaries: summaries,
         lsi_record_fields: record_fields,
-        lsi_choice_field_string: choice_any_string)
+        lsi_choice_field_string: choice_any_string,
+        lsi_choice_fields: choice_fields,
+        lsi_conflict: conflict)
 }
 
 function stage1_emit_llvm_string_info_record_field_is_string(
@@ -1640,6 +1722,52 @@ function stage1_emit_llvm_string_info_record_field_is_string(
     record_id: integer,
     index: integer) -> boolean {
     return stage1_emit_llvm_field_string_is(info.lsi_record_fields, record_id, index)
+}
+
+function stage1_emit_llvm_choice_field_string_find(
+    fields: [Stage1EmitLlvmChoiceStringField],
+    choice_id: integer,
+    variant_id: integer,
+    index: integer) -> integer {
+    let mutable i = 0
+    while i < fields.length() {
+        if fields[i].csf_choice_id == choice_id and fields[i].csf_variant_id == variant_id and fields[i].csf_index == index then {
+            return i
+        }
+        i += 1
+    }
+    return -1
+}
+
+function stage1_emit_llvm_choice_field_string_mark(
+    mutable fields: [Stage1EmitLlvmChoiceStringField],
+    choice_id: integer,
+    variant_id: integer,
+    index: integer) -> boolean {
+    let pos = stage1_emit_llvm_choice_field_string_find(fields, choice_id, variant_id, index)
+    if pos < 0 then {
+        fields.push(Stage1EmitLlvmChoiceStringField(
+            csf_choice_id: choice_id,
+            csf_variant_id: variant_id,
+            csf_index: index,
+            csf_is_string: true))
+        return true
+    }
+    if not fields[pos].csf_is_string then {
+        fields[pos].csf_is_string = true
+        return true
+    }
+    return false
+}
+
+function stage1_emit_llvm_choice_field_is_string(
+    fields: [Stage1EmitLlvmChoiceStringField],
+    choice_id: integer,
+    variant_id: integer,
+    index: integer) -> boolean {
+    let pos = stage1_emit_llvm_choice_field_string_find(fields, choice_id, variant_id, index)
+    if pos >= 0 then { return fields[pos].csf_is_string }
+    return false
 }
 
 // Simple map-reachability analysis: marks slots holding maps and function
@@ -3604,6 +3732,7 @@ function stage1_emit_llvm_instr_direct_alloc(fn: Stage1XirFunc, instr: Stage1Xir
         }
         Stage1XirInstr.i_builtin(payload: p) => {
             if p.name == "print" or p.name == "write_string" or p.name == "format_fixed" or p.name == "strings.fixed" or p.name == "_runtime_format_fixed" or p.name == "new_string_builder" or p.name == "StringBuilder" or p.name == "strings.join" or p.name == "strings.pad_left" or p.name == "_runtime_format_scientific" or p.name == "argument_string" then { return true }
+            if p.name == "_runtime_bytes_new" or p.name == "_runtime_bytes_from_string" or p.name == "_runtime_bytes_copy" or p.name == "_runtime_bytes_slice" or p.name == "_runtime_bytes_to_string" or p.name == "_runtime_fs_read_all" or p.name == "_runtime_os_environment" then { return true }
         }
         _ => { }
     }
@@ -3640,8 +3769,10 @@ function stage1_emit_llvm_compute_may_alloc(prog: Stage1XirProgram) -> [boolean]
                         Stage1XirInstr.i_call(payload: p) => {
                             let ci = stage1_emit_llvm_find_function(prog.functions, p.name)
                             if ci >= 0 and flags[ci] then {
-                                flags[i] = true
-                                changed = true
+                                if not stage1_emit_llvm_func_is_noreturn(prog.functions[ci]) then {
+                                    flags[i] = true
+                                    changed = true
+                                }
                             }
                         }
                         Stage1XirInstr.i_call_closure(payload: _p) => {
@@ -3659,6 +3790,86 @@ function stage1_emit_llvm_compute_may_alloc(prog: Stage1XirProgram) -> [boolean]
     return flags
 }
 
+function stage1_emit_llvm_body_has_loop(body: [Stage1XirInstr]) -> boolean {
+    let mutable i = 0
+    while i < body.length() {
+        when body[i] is {
+            Stage1XirInstr.i_jump(label: lbl) => {
+                when stage1_emit_llvm_find_label_index(body, lbl) is {
+                    Option.some(value: target) => { if target <= i then { return true } }
+                    Option.none => { }
+                }
+            }
+            Stage1XirInstr.i_jump_if_false(payload: p) => {
+                when stage1_emit_llvm_find_label_index(body, p.label) is {
+                    Option.some(value: target) => { if target <= i then { return true } }
+                    Option.none => { }
+                }
+            }
+            Stage1XirInstr.i_jump_if_true(payload: p) => {
+                when stage1_emit_llvm_find_label_index(body, p.label) is {
+                    Option.some(value: target) => { if target <= i then { return true } }
+                    Option.none => { }
+                }
+            }
+            Stage1XirInstr.i_jump_if_throw(label: lbl) => {
+                when stage1_emit_llvm_find_label_index(body, lbl) is {
+                    Option.some(value: target) => { if target <= i then { return true } }
+                    Option.none => { }
+                }
+            }
+            _ => { }
+        }
+        i += 1
+    }
+    return false
+}
+
+// Conservative no-return detection for panic/exit wrappers: the function must
+// execute an exit/exit_program builtin on the straight-line path, with no
+// ordinary conditional/forward branch before it that could bypass the exit,
+// and only throw-propagation/return/label instructions after it.  Such callees
+// never return to the caller, so callers do not need GC root frames around the
+// call (the callee still roots its own slots while it runs).
+function stage1_emit_llvm_func_is_noreturn(fn: Stage1XirFunc) -> boolean {
+    let body = fn.xbody
+    let mutable mut_k = -1
+    let mutable i = 0
+    while i < body.length() and mut_k < 0 {
+        when body[i] is {
+            Stage1XirInstr.i_builtin(payload: p) => {
+                if p.name == "exit_program" or p.name == "exit" then { mut_k = i }
+            }
+            _ => { }
+        }
+        i += 1
+    }
+    if mut_k < 0 then { return false }
+    i = 0
+    while i < mut_k {
+        when body[i] is {
+            Stage1XirInstr.i_jump(label: _l) => { return false }
+            Stage1XirInstr.i_jump_if_false(payload: _p) => { return false }
+            Stage1XirInstr.i_jump_if_true(payload: _p) => { return false }
+            _ => { }
+        }
+        i += 1
+    }
+    i = mut_k + 1
+    while i < body.length() {
+        when body[i] is {
+            Stage1XirInstr.i_jump_if_throw(label: _l) => { }
+            Stage1XirInstr.i_return(value: _v) => { }
+            Stage1XirInstr.i_rethrow => { }
+            Stage1XirInstr.i_label(label: _l) => { }
+            Stage1XirInstr.i_nop => { }
+            _ => { return false }
+        }
+        i += 1
+    }
+    return true
+}
+
 function stage1_emit_llvm_body_may_alloc(prog: Stage1XirProgram, fn: Stage1XirFunc, body: [Stage1XirInstr], flags: [boolean]) -> boolean {
     let mutable i = 0
     while i < body.length() {
@@ -3666,7 +3877,11 @@ function stage1_emit_llvm_body_may_alloc(prog: Stage1XirProgram, fn: Stage1XirFu
         when body[i] is {
             Stage1XirInstr.i_call(payload: p) => {
                 let ci = stage1_emit_llvm_find_function(prog.functions, p.name)
-                if ci >= 0 and ci < flags.length() and flags[ci] then { return true }
+                if ci >= 0 and ci < flags.length() and flags[ci] then {
+                    if not stage1_emit_llvm_func_is_noreturn(prog.functions[ci]) then {
+                        return true
+                    }
+                }
             }
             Stage1XirInstr.i_call_closure(payload: _p) => { return true }
             _ => { }
@@ -3840,7 +4055,7 @@ function stage1_emit_llvm_gc_runtime_text(prog: Stage1XirProgram, gc_default_mod
 @x_gc_stack_cap = internal global i64 0, align 8
 @x_gc_live = internal global i64 0, align 8
 @x_gc_since = internal global i64 0, align 8
-@x_gc_threshold = internal global i64 134217728, align 8
+@x_gc_threshold = internal global i64 16777216, align 8
 @x_gc_free = internal global [1024 x ptr] zeroinitializer, align 16
 
 define internal ptr @x_gc_new_arena(i64 %need) {
@@ -4038,7 +4253,9 @@ trystr:
 kind2:
   %k2 = lshr i64 %hdr2, 24
   %k2m = and i64 %k2, 15
-  %isstr = icmp eq i64 %k2m, 2
+  %is2 = icmp eq i64 %k2m, 2
+  %is7 = icmp eq i64 %k2m, 7
+  %isstr = or i1 %is2, %is7
   br i1 %isstr, label %mark2, label %ret
 mark2:
   call void @x_gc_push(ptr %h2)
@@ -4219,7 +4436,7 @@ aliveblk:
   store i64 %lv2, ptr @x_gc_live
   br label %block_advance
 deadblk:
-  switch i64 %bkm2, label %dead_after [ i64 3, label %dead_list i64 4, label %dead_map i64 5, label %dead_builder ]
+  switch i64 %bkm2, label %dead_after [ i64 3, label %dead_list i64 4, label %dead_map i64 5, label %dead_builder i64 7, label %dead_builder ]
 dead_list:
   %dlp = getelementptr i8, ptr %p, i64 24
   %dld = load ptr, ptr %dlp
@@ -4260,8 +4477,8 @@ finish:
   store i64 0, ptr @x_gc_since
   %lv3 = load i64, ptr @x_gc_live
   %thr0 = mul i64 %lv3, 2
-  %thr1 = icmp slt i64 %thr0, 134217728
-  %thr2 = select i1 %thr1, i64 134217728, i64 %thr0
+  %thr1 = icmp slt i64 %thr0, 16777216
+  %thr2 = select i1 %thr1, i64 16777216, i64 %thr0
   %thr3 = icmp sgt i64 %thr2, 268435456
   %thr4 = select i1 %thr3, i64 268435456, i64 %thr2
   store i64 %thr4, ptr @x_gc_threshold
@@ -4567,6 +4784,40 @@ entry:
 
 // ---------------------------------------------------------------- record helpers
 
+// String data view helpers: small strings keep inline bytes at ptr+8 while
+// large strings (> 8192 bytes) store a malloc-backed pointer at ptr+8 with
+// flag bit 1 set (GC kind 7 frees that pointer during sweep).  x_str_data
+// returns the actual byte pointer for either representation; x_str_set_ascii
+// updates the ASCII flag while preserving the external marker bit.
+function stage1_emit_llvm_str_view_helper_text() -> string {
+    return `define internal ptr @x_str_data(ptr nonnull %s) {
+entry:
+  %fp = getelementptr i8, ptr %s, i64 -8
+  %fl = load i64, ptr %fp, !tbaa !9013
+  %eb = and i64 %fl, 2
+  %ext = icmp ne i64 %eb, 0
+  br i1 %ext, label %yes, label %no
+yes:
+  %pp = getelementptr i8, ptr %s, i64 8
+  %p = load ptr, ptr %pp, !tbaa !9012
+  ret ptr %p
+no:
+  %inl = getelementptr i8, ptr %s, i64 8
+  ret ptr %inl
+}
+define internal void @x_str_set_ascii(ptr nonnull %s, i64 %ascii) {
+entry:
+  %fp = getelementptr i8, ptr %s, i64 -8
+  %old = load i64, ptr %fp, !tbaa !9013
+  %keep = and i64 %old, 2
+  %a = and i64 %ascii, 1
+  %new = or i64 %keep, %a
+  store i64 %new, ptr %fp, !tbaa !9013
+  ret void
+}
+`
+}
+
 // Heap allocation helper for record objects.  @x_rec_alloc(n) allocates a
 // fresh block of n eight-byte i64 field slots (one slot for empty records so
 // every construction has a distinct non-null pointer) via libc @calloc and
@@ -4596,14 +4847,14 @@ function stage1_emit_llvm_string_eq_helper_text() -> string {
     return `define internal i64 @x_native_string_eq(ptr %a, ptr %b) {
 entry:
   %a_len_ptr = getelementptr i8, ptr %a, i64 0
-  %a_len = load i64, ptr %a_len_ptr
+  %a_len = load i64, ptr %a_len_ptr, !tbaa !9010
   %b_len_ptr = getelementptr i8, ptr %b, i64 0
-  %b_len = load i64, ptr %b_len_ptr
+  %b_len = load i64, ptr %b_len_ptr, !tbaa !9010
   %len_eq = icmp eq i64 %a_len, %b_len
   br i1 %len_eq, label %bb.len.ok, label %bb.ret.false
 bb.len.ok:
-  %a_data = getelementptr i8, ptr %a, i64 8
-  %b_data = getelementptr i8, ptr %b, i64 8
+  %a_data = call ptr @x_str_data(ptr %a)
+  %b_data = call ptr @x_str_data(ptr %b)
   br label %bb.loop
 bb.loop:
   %i = phi i64 [ 0, %bb.len.ok ], [ %i.next, %bb.cont ]
@@ -4611,9 +4862,9 @@ bb.loop:
   br i1 %done, label %bb.ret.true, label %bb.body
 bb.body:
   %a_elem = getelementptr i8, ptr %a_data, i64 %i
-  %a_byte = load i8, ptr %a_elem
+  %a_byte = load i8, ptr %a_elem, !tbaa !9014
   %b_elem = getelementptr i8, ptr %b_data, i64 %i
-  %b_byte = load i8, ptr %b_elem
+  %b_byte = load i8, ptr %b_elem, !tbaa !9014
   %byte_eq = icmp eq i8 %a_byte, %b_byte
   br i1 %byte_eq, label %bb.cont, label %bb.ret.false
 bb.cont:
@@ -4634,11 +4885,11 @@ function stage1_emit_llvm_string_cmp_helper_text() -> string {
     return `define internal i64 @x_native_string_cmp(ptr %a, ptr %b) {
 entry:
   %a_len_ptr = getelementptr i8, ptr %a, i64 0
-  %a_len = load i64, ptr %a_len_ptr
+  %a_len = load i64, ptr %a_len_ptr, !tbaa !9010
   %b_len_ptr = getelementptr i8, ptr %b, i64 0
-  %b_len = load i64, ptr %b_len_ptr
-  %a_data = getelementptr i8, ptr %a, i64 8
-  %b_data = getelementptr i8, ptr %b, i64 8
+  %b_len = load i64, ptr %b_len_ptr, !tbaa !9010
+  %a_data = call ptr @x_str_data(ptr %a)
+  %b_data = call ptr @x_str_data(ptr %b)
   %a_lt_b = icmp slt i64 %a_len, %b_len
   %min_len = select i1 %a_lt_b, i64 %a_len, i64 %b_len
   br label %bb.loop
@@ -4648,9 +4899,9 @@ bb.loop:
   br i1 %done, label %bb.lengths, label %bb.body
 bb.body:
   %a_elem = getelementptr i8, ptr %a_data, i64 %i
-  %a_byte = load i8, ptr %a_elem
+  %a_byte = load i8, ptr %a_elem, !tbaa !9014
   %b_elem = getelementptr i8, ptr %b_data, i64 %i
-  %b_byte = load i8, ptr %b_elem
+  %b_byte = load i8, ptr %b_elem, !tbaa !9014
   %byte_eq = icmp eq i8 %a_byte, %b_byte
   br i1 %byte_eq, label %bb.cont, label %bb.diff
 bb.cont:
@@ -4681,12 +4932,12 @@ function stage1_emit_llvm_string_length_helper_text() -> string {
     return `define internal i64 @x_native_string_length(ptr %s) {
 entry:
   %lflagp = getelementptr i8, ptr %s, i64 -8
-  %lflag = load i64, ptr %lflagp
+  %lflag = load i64, ptr %lflagp, !tbaa !9013
   %lflag1 = and i64 %lflag, 1
   %lisascii = icmp ne i64 %lflag1, 0
   br i1 %lisascii, label %bb.asciilen, label %bb.full
 bb.asciilen:
-  %alen = load i64, ptr %s
+  %alen = load i64, ptr %s, !tbaa !9010
   ret i64 %alen
 bb.full:
   %lp = load ptr, ptr @x_str_len_last_ptr
@@ -4697,8 +4948,8 @@ bb.hit:
   ret i64 %lv
 bb.miss:
   %len_ptr = getelementptr i8, ptr %s, i64 0
-  %len = load i64, ptr %len_ptr
-  %data = getelementptr i8, ptr %s, i64 8
+  %len = load i64, ptr %len_ptr, !tbaa !9010
+  %data = call ptr @x_str_data(ptr %s)
   br label %bb.loop
 bb.loop:
   %i = phi i64 [ 0, %bb.miss ], [ %i.next, %bb.body ]
@@ -4707,7 +4958,7 @@ bb.loop:
   br i1 %done, label %bb.exit, label %bb.body
 bb.body:
   %elem = getelementptr i8, ptr %data, i64 %i
-  %byte = load i8, ptr %elem
+  %byte = load i8, ptr %elem, !tbaa !9014
   %masked = and i8 %byte, 192
   %is_cont = icmp eq i8 %masked, 128
   %inc = select i1 %is_cont, i64 0, i64 1
@@ -4731,10 +4982,35 @@ bb.exit:
 function stage1_emit_llvm_str_alloc_helper_text() -> string {
     return `define internal ptr @x_str_alloc(i64 %size) {
 entry:
+  %len = sub i64 %size, 8
+  %big = icmp ugt i64 %len, 8192
+  br i1 %big, label %ext, label %inl
+inl:
   %payload = add i64 %size, 8
   %base = call ptr @x_gc_alloc(i64 %payload, i32 2)
   %sp = getelementptr i8, ptr %base, i64 8
+  %ifp = getelementptr i8, ptr %sp, i64 -8
+  store i64 0, ptr %ifp, !tbaa !9013
   ret ptr %sp
+ext:
+  %alloclen = add i64 %len, 1
+  %d = call ptr @malloc(i64 %alloclen)
+  %isnull = icmp eq ptr %d, null
+  br i1 %isnull, label %trap, label %ok
+trap:
+  call void @llvm.trap()
+  unreachable
+ok:
+  %base2 = call ptr @x_gc_alloc(i64 24, i32 7)
+  %sp2 = getelementptr i8, ptr %base2, i64 8
+  %pp = getelementptr i8, ptr %sp2, i64 8
+  store ptr %d, ptr %pp
+  %fp = getelementptr i8, ptr %sp2, i64 -8
+  store i64 2, ptr %fp
+  %since = load i64, ptr @x_gc_since
+  %since2 = add i64 %since, %len
+  store i64 %since2, ptr @x_gc_since
+  ret ptr %sp2
 }
 `
 }
@@ -4748,12 +5024,12 @@ function stage1_emit_llvm_string_offset_helper_text() -> string {
     return `define internal i64 @x_native_string_offset(ptr %s, i64 %cp) {
 entry:
   %oflagp = getelementptr i8, ptr %s, i64 -8
-  %oflag = load i64, ptr %oflagp
+  %oflag = load i64, ptr %oflagp, !tbaa !9013
   %oflag1 = and i64 %oflag, 1
   %oisascii = icmp ne i64 %oflag1, 0
   br i1 %oisascii, label %bb.ascii.off, label %bb.full
 bb.ascii.off:
-  %alen = load i64, ptr %s
+  %alen = load i64, ptr %s, !tbaa !9010
   %alt0 = icmp slt i64 %cp, 0
   %age = icmp sge i64 %cp, %alen
   %aoob = or i1 %alt0, %age
@@ -4761,8 +5037,8 @@ bb.ascii.off:
   ret i64 %aoff
 bb.full:
   %len_ptr = getelementptr i8, ptr %s, i64 0
-  %len = load i64, ptr %len_ptr
-  %data = getelementptr i8, ptr %s, i64 8
+  %len = load i64, ptr %len_ptr, !tbaa !9010
+  %data = call ptr @x_str_data(ptr %s)
   %ip = alloca i64
   %cpv = alloca i64
   %lp = load ptr, ptr @x_off_last_ptr
@@ -4797,7 +5073,7 @@ bb.skip:
   br i1 %s_done, label %bb.next, label %bb.skip.body
 bb.skip.body:
   %selem = getelementptr i8, ptr %data, i64 %si
-  %sbyte = load i8, ptr %selem
+  %sbyte = load i8, ptr %selem, !tbaa !9014
   %smasked = and i8 %sbyte, 192
   %scont = icmp eq i8 %smasked, 128
   %si.next = add i64 %si, 1
@@ -4823,27 +5099,27 @@ function stage1_emit_llvm_string_get_helper_text() -> string {
     return `define internal i64 @x_native_string_get(ptr %s, i64 %index) {
 entry:
   %gflagp = getelementptr i8, ptr %s, i64 -8
-  %gflag = load i64, ptr %gflagp
+  %gflag = load i64, ptr %gflagp, !tbaa !9013
   %gflag1 = and i64 %gflag, 1
   %gisascii = icmp ne i64 %gflag1, 0
   br i1 %gisascii, label %bb.ascii.check, label %bb.full
 bb.ascii.check:
   %alen_ptr = getelementptr i8, ptr %s, i64 0
-  %alen = load i64, ptr %alen_ptr
+  %alen = load i64, ptr %alen_ptr, !tbaa !9010
   %aneg = icmp slt i64 %index, 0
   %age = icmp sge i64 %index, %alen
   %abad = or i1 %aneg, %age
   br i1 %abad, label %bb.trap, label %bb.ascii.ret
 bb.ascii.ret:
-  %adata = getelementptr i8, ptr %s, i64 8
+  %adata = call ptr @x_str_data(ptr %s)
   %aelem = getelementptr i8, ptr %adata, i64 %index
-  %abyte = load i8, ptr %aelem
+  %abyte = load i8, ptr %aelem, !tbaa !9014
   %az = zext i8 %abyte to i64
   ret i64 %az
 bb.full:
   %len_ptr = getelementptr i8, ptr %s, i64 0
-  %len = load i64, ptr %len_ptr
-  %data = getelementptr i8, ptr %s, i64 8
+  %len = load i64, ptr %len_ptr, !tbaa !9010
+  %data = call ptr @x_str_data(ptr %s)
   %offp = alloca i64
   %neg = icmp slt i64 %index, 0
   br i1 %neg, label %bb.trap, label %bb.lencheck
@@ -4867,7 +5143,7 @@ bb.small.scan:
   br i1 %sdone, label %bb.small.scan.done, label %bb.small.scan.body
 bb.small.scan.body:
   %se = getelementptr i8, ptr %data, i64 %ssi
-  %sb = load i8, ptr %se
+  %sb = load i8, ptr %se, !tbaa !9014
   %shi = and i8 %sb, 128
   %sok = icmp eq i8 %shi, 0
   %snext = and i1 %sascii, %sok
@@ -4883,7 +5159,7 @@ bb.small.direct:
   br i1 %soob, label %bb.trap, label %bb.small.ret
 bb.small.ret:
   %sde = getelementptr i8, ptr %data, i64 %index
-  %sdb = load i8, ptr %sde
+  %sdb = load i8, ptr %sde, !tbaa !9014
   %sdz = zext i8 %sdb to i64
   ret i64 %sdz
 bb.init:
@@ -4903,7 +5179,7 @@ bb.large.scan:
   br i1 %lsdone, label %bb.large.scan.done, label %bb.large.scan.body
 bb.large.scan.body:
   %lse = getelementptr i8, ptr %data, i64 %lsi
-  %lsb = load i8, ptr %lse
+  %lsb = load i8, ptr %lse, !tbaa !9014
   %lshi = and i8 %lsb, 128
   %lsok = icmp eq i8 %lshi, 0
   %lanext = and i1 %lascii, %lsok
@@ -4919,7 +5195,7 @@ bb.large.direct:
   br i1 %loob, label %bb.trap, label %bb.large.ret
 bb.large.ret:
   %lde = getelementptr i8, ptr %data, i64 %index
-  %ldb = load i8, ptr %lde
+  %ldb = load i8, ptr %lde, !tbaa !9014
   %ldz = zext i8 %ldb to i64
   ret i64 %ldz
 bb.large.cache:
@@ -4953,7 +5229,7 @@ bb.back.skip:
   br i1 %bneg, label %bb.trap, label %bb.back.check
 bb.back.check:
   %be = getelementptr i8, ptr %data, i64 %bo
-  %bb = load i8, ptr %be
+  %bb = load i8, ptr %be, !tbaa !9014
   %bm = and i8 %bb, 192
   %bc = icmp eq i8 %bm, 128
   br i1 %bc, label %bb.back.skip.body, label %bb.back.ok
@@ -4973,7 +5249,7 @@ bb.fast.skip:
   br i1 %fend, label %bb.trap, label %bb.fast.check
 bb.fast.check:
   %fe = getelementptr i8, ptr %data, i64 %fo
-  %fb = load i8, ptr %fe
+  %fb = load i8, ptr %fe, !tbaa !9014
   %fm = and i8 %fb, 192
   %fc = icmp eq i8 %fm, 128
   br i1 %fc, label %bb.fast.skip.body, label %bb.fast.ok
@@ -5005,7 +5281,7 @@ bb.scan.skip:
   br i1 %skdone, label %bb.scan.next, label %bb.scan.skip.body
 bb.scan.skip.body:
   %ske = getelementptr i8, ptr %data, i64 %sk
-  %skb = load i8, ptr %ske
+  %skb = load i8, ptr %ske, !tbaa !9014
   %skm = and i8 %skb, 192
   %skc = icmp eq i8 %skm, 128
   %sk1 = add i64 %sk, 1
@@ -5030,7 +5306,7 @@ bb.cache.go:
   %off2 = add i64 %off, 2
   %off3 = add i64 %off, 3
   %elem = getelementptr i8, ptr %data, i64 %off
-  %b0z = load i8, ptr %elem
+  %b0z = load i8, ptr %elem, !tbaa !9014
   %b0 = zext i8 %b0z to i64
   %res = alloca i64
   store i64 %b0, ptr %res
@@ -5045,7 +5321,7 @@ bb.check2:
   br i1 %in2, label %bb.load2, label %bb.done
 bb.load2:
   %e2 = getelementptr i8, ptr %data, i64 %off1
-  %b1z = load i8, ptr %e2
+  %b1z = load i8, ptr %e2, !tbaa !9014
   %b1 = zext i8 %b1z to i64
   %c1m = and i64 %b1, 192
   %c1ok = icmp eq i64 %c1m, 128
@@ -5066,14 +5342,14 @@ bb.check3:
   br i1 %in3, label %bb.load3, label %bb.done
 bb.load3:
   %e3a = getelementptr i8, ptr %data, i64 %off1
-  %b1z3 = load i8, ptr %e3a
+  %b1z3 = load i8, ptr %e3a, !tbaa !9014
   %b1_3 = zext i8 %b1z3 to i64
   %c1m3 = and i64 %b1_3, 192
   %c1ok3 = icmp eq i64 %c1m3, 128
   br i1 %c1ok3, label %bb.load3b, label %bb.done
 bb.load3b:
   %e3b = getelementptr i8, ptr %data, i64 %off2
-  %b2z = load i8, ptr %e3b
+  %b2z = load i8, ptr %e3b, !tbaa !9014
   %b2_3 = zext i8 %b2z to i64
   %c2m3 = and i64 %b2_3, 192
   %c2ok3 = icmp eq i64 %c2m3, 128
@@ -5097,21 +5373,21 @@ bb.check4:
   br i1 %in4, label %bb.load4, label %bb.done
 bb.load4:
   %e4a = getelementptr i8, ptr %data, i64 %off1
-  %b1z4 = load i8, ptr %e4a
+  %b1z4 = load i8, ptr %e4a, !tbaa !9014
   %b1_4 = zext i8 %b1z4 to i64
   %c1m4 = and i64 %b1_4, 192
   %c1ok4 = icmp eq i64 %c1m4, 128
   br i1 %c1ok4, label %bb.load4b, label %bb.done
 bb.load4b:
   %e4b = getelementptr i8, ptr %data, i64 %off2
-  %b2z4 = load i8, ptr %e4b
+  %b2z4 = load i8, ptr %e4b, !tbaa !9014
   %b2_4 = zext i8 %b2z4 to i64
   %c2m4 = and i64 %b2_4, 192
   %c2ok4 = icmp eq i64 %c2m4, 128
   br i1 %c2ok4, label %bb.load4c, label %bb.done
 bb.load4c:
   %e4c = getelementptr i8, ptr %data, i64 %off3
-  %b3z4 = load i8, ptr %e4c
+  %b3z4 = load i8, ptr %e4c, !tbaa !9014
   %b3_4 = zext i8 %b3z4 to i64
   %c3m4 = and i64 %b3_4, 192
   %c3ok4 = icmp eq i64 %c3m4, 128
@@ -5147,9 +5423,9 @@ function stage1_emit_llvm_string_concat_helper_text() -> string {
     return `define internal ptr @x_native_string_concat(ptr %a, ptr %b) {
 entry:
   %a_len_ptr = getelementptr i8, ptr %a, i64 0
-  %a_len = load i64, ptr %a_len_ptr
+  %a_len = load i64, ptr %a_len_ptr, !tbaa !9010
   %b_len_ptr = getelementptr i8, ptr %b, i64 0
-  %b_len = load i64, ptr %b_len_ptr
+  %b_len = load i64, ptr %b_len_ptr, !tbaa !9010
   %a_neg = icmp slt i64 %a_len, 0
   %b_neg = icmp slt i64 %b_len, 0
   %sum = add i64 %a_len, %b_len
@@ -5162,41 +5438,28 @@ entry:
   br i1 %bad, label %bb.trap, label %bb.alloc
 bb.alloc:
   %raw = call ptr @x_str_alloc(i64 %size)
-  store i64 %sum, ptr %raw
+  store i64 %sum, ptr %raw, !tbaa !9010
   %a_flagp = getelementptr i8, ptr %a, i64 -8
-  %a_flag = load i64, ptr %a_flagp
+  %a_flag = load i64, ptr %a_flagp, !tbaa !9013
   %b_flagp = getelementptr i8, ptr %b, i64 -8
-  %b_flag = load i64, ptr %b_flagp
+  %b_flag = load i64, ptr %b_flagp, !tbaa !9013
   %r_flag = and i64 %a_flag, %b_flag
-  %r_flagp = getelementptr i8, ptr %raw, i64 -8
-  store i64 %r_flag, ptr %r_flagp
-  %a_data = getelementptr i8, ptr %a, i64 8
-  %b_data = getelementptr i8, ptr %b, i64 8
-  %out_data = getelementptr i8, ptr %raw, i64 8
-  br label %bb.copy.a
+  call void @x_str_set_ascii(ptr %raw, i64 %r_flag)
+  %a_data = call ptr @x_str_data(ptr %a)
+  %b_data = call ptr @x_str_data(ptr %b)
+  %out_data = call ptr @x_str_data(ptr %raw)
+  %a_gt = icmp sgt i64 %a_len, 0
+  br i1 %a_gt, label %bb.copy.a, label %bb.after.a
 bb.copy.a:
-  %i = phi i64 [ 0, %bb.alloc ], [ %i.next, %bb.copy.a.body ]
-  %done_a = icmp sge i64 %i, %a_len
-  br i1 %done_a, label %bb.copy.b, label %bb.copy.a.body
-bb.copy.a.body:
-  %a_elem = getelementptr i8, ptr %a_data, i64 %i
-  %a_byte = load i8, ptr %a_elem
-  %a_dst = getelementptr i8, ptr %out_data, i64 %i
-  store i8 %a_byte, ptr %a_dst
-  %i.next = add i64 %i, 1
-  br label %bb.copy.a
+  call void @llvm.memcpy.p0.p0.i64(ptr %out_data, ptr %a_data, i64 %a_len, i1 false)
+  br label %bb.after.a
+bb.after.a:
+  %b_out = getelementptr i8, ptr %out_data, i64 %a_len
+  %b_gt = icmp sgt i64 %b_len, 0
+  br i1 %b_gt, label %bb.copy.b, label %bb.ret
 bb.copy.b:
-  %j = phi i64 [ 0, %bb.copy.a ], [ %j.next, %bb.copy.b.body ]
-  %done_b = icmp sge i64 %j, %b_len
-  br i1 %done_b, label %bb.ret, label %bb.copy.b.body
-bb.copy.b.body:
-  %b_elem = getelementptr i8, ptr %b_data, i64 %j
-  %b_byte = load i8, ptr %b_elem
-  %off = add i64 %a_len, %j
-  %b_dst = getelementptr i8, ptr %out_data, i64 %off
-  store i8 %b_byte, ptr %b_dst
-  %j.next = add i64 %j, 1
-  br label %bb.copy.b
+  call void @llvm.memcpy.p0.p0.i64(ptr %b_out, ptr %b_data, i64 %b_len, i1 false)
+  br label %bb.ret
 bb.ret:
   ret ptr %raw
 bb.trap:
@@ -5220,8 +5483,8 @@ entry:
   br i1 %start_neg, label %bb.trap, label %bb.count.init
 bb.count.init:
   %len_ptr = getelementptr i8, ptr %s, i64 0
-  %len = load i64, ptr %len_ptr
-  %data = getelementptr i8, ptr %s, i64 8
+  %len = load i64, ptr %len_ptr, !tbaa !9010
+  %data = call ptr @x_str_data(ptr %s)
   %total = call i64 @x_native_string_length(ptr %s)
   br label %bb.bounds
 bb.bounds:
@@ -5256,6 +5519,13 @@ bb.through.ok:
   br label %bb.end.done
 bb.end.done:
   %end = phi i64 [ %total, %bb.kind ], [ %stop, %bb.until.ok ], [ %stop_plus1, %bb.through.ok ]
+  %full0 = icmp eq i64 %start, 0
+  %full1 = icmp eq i64 %end, %total
+  %isfull = and i1 %full0, %full1
+  br i1 %isfull, label %bb.same, label %bb.offsets
+bb.same:
+  ret ptr %s
+bb.offsets:
   %b0 = call i64 @x_native_string_offset(ptr %s, i64 %start)
   %b1 = call i64 @x_native_string_offset(ptr %s, i64 %end)
   %b0_gt = icmp sgt i64 %b0, %b1
@@ -5267,31 +5537,71 @@ bb.alloc:
   br i1 %too_big, label %bb.trap, label %bb.alloc.ok
 bb.alloc.ok:
   %raw = call ptr @x_str_alloc(i64 %size)
-  store i64 %byte_len, ptr %raw
+  store i64 %byte_len, ptr %raw, !tbaa !9010
   %s_flagp = getelementptr i8, ptr %s, i64 -8
-  %s_flag = load i64, ptr %s_flagp
+  %s_flag = load i64, ptr %s_flagp, !tbaa !9013
   %s_flag1 = and i64 %s_flag, 1
-  %r_flagp = getelementptr i8, ptr %raw, i64 -8
-  store i64 %s_flag1, ptr %r_flagp
+  call void @x_str_set_ascii(ptr %raw, i64 %s_flag1)
   %src_base = getelementptr i8, ptr %data, i64 %b0
-  %out_data = getelementptr i8, ptr %raw, i64 8
-  br label %bb.copy
+  %out_data = call ptr @x_str_data(ptr %raw)
+  %cgt = icmp sgt i64 %byte_len, 0
+  br i1 %cgt, label %bb.copy, label %bb.ret
 bb.copy:
-  %k = phi i64 [ 0, %bb.alloc.ok ], [ %k.next, %bb.copy.body ]
-  %copy_done = icmp sge i64 %k, %byte_len
-  br i1 %copy_done, label %bb.ret, label %bb.copy.body
-bb.copy.body:
-  %src_elem = getelementptr i8, ptr %src_base, i64 %k
-  %byte = load i8, ptr %src_elem
-  %dst_elem = getelementptr i8, ptr %out_data, i64 %k
-  store i8 %byte, ptr %dst_elem
-  %k.next = add i64 %k, 1
-  br label %bb.copy
+  call void @llvm.memcpy.p0.p0.i64(ptr %out_data, ptr %src_base, i64 %byte_len, i1 false)
+  br label %bb.ret
 bb.ret:
   ret ptr %raw
 bb.trap:
   call void @llvm.trap()
   unreachable
+}
+define internal ptr @x_native_string_slice_opt(ptr %s, i64 %start, i64 %stop, i64 %kind) {
+entry:
+  %k1 = icmp eq i64 %kind, 1
+  %s0 = icmp eq i64 %start, 0
+  %ok0 = and i1 %k1, %s0
+  br i1 %ok0, label %chk, label %slow
+chk:
+  %fp = getelementptr i8, ptr %s, i64 -8
+  %fl = load i64, ptr %fp, !tbaa !9013
+  %asc = and i64 %fl, 1
+  %ext = and i64 %fl, 2
+  %okasc = icmp ne i64 %asc, 0
+  %okext = icmp ne i64 %ext, 0
+  %ok1 = and i1 %okasc, %okext
+  br i1 %ok1, label %chk2, label %slow
+chk2:
+  %len = load i64, ptr %s, !tbaa !9010
+  %isneg = icmp slt i64 %stop, 0
+  %iseq = icmp eq i64 %stop, %len
+  %islt = icmp slt i64 %stop, %len
+  br i1 %iseq, label %full, label %partial
+full:
+  ret ptr %s
+partial:
+  %okpart = and i1 %islt, %isneg
+  %badpart = or i1 %isneg, %islt
+  br i1 %isneg, label %slow, label %chklt
+chklt:
+  br i1 %islt, label %take, label %slow
+take:
+  %pp = getelementptr i8, ptr %s, i64 8
+  %d = load ptr, ptr %pp, !tbaa !9012
+  %dnull = icmp eq ptr %d, null
+  br i1 %dnull, label %slow, label %move
+move:
+  store ptr null, ptr %pp, !tbaa !9012
+  %base2 = call ptr @x_gc_alloc(i64 24, i32 7)
+  %sp2 = getelementptr i8, ptr %base2, i64 8
+  store i64 %stop, ptr %sp2, !tbaa !9010
+  %dp2 = getelementptr i8, ptr %sp2, i64 8
+  store ptr %d, ptr %dp2, !tbaa !9012
+  %fl2p = getelementptr i8, ptr %sp2, i64 -8
+  store i64 3, ptr %fl2p, !tbaa !9013
+  ret ptr %sp2
+slow:
+  %r = call ptr @x_native_string_slice(ptr %s, i64 %start, i64 %stop, i64 %kind)
+  ret ptr %r
 }
 `
 }
@@ -5332,10 +5642,9 @@ bb.alloc:
   %nlen = sub i64 %end_i, %start_i
   %size = add i64 %nlen, 8
   %raw = call ptr @x_str_alloc(i64 %size)
-  store i64 %nlen, ptr %raw
-  %r_flagp = getelementptr i8, ptr %raw, i64 -8
-  store i64 1, ptr %r_flagp
-  %out = getelementptr i8, ptr %raw, i64 8
+  store i64 %nlen, ptr %raw, !tbaa !9010
+  call void @x_str_set_ascii(ptr %raw, i64 1)
+  %out = call ptr @x_str_data(ptr %raw)
   br label %bb.copy
 bb.copy:
   %i = phi i64 [ 0, %bb.alloc ], [ %i.next, %bb.copy.body ]
@@ -5345,7 +5654,7 @@ bb.copy.body:
   %sp = getelementptr i8, ptr %start, i64 %i
   %byte = load i8, ptr %sp
   %dp = getelementptr i8, ptr %out, i64 %i
-  store i8 %byte, ptr %dp
+  store i8 %byte, ptr %dp, !tbaa !9014
   %i.next = add i64 %i, 1
   br label %bb.copy
 bb.ret:
@@ -5379,72 +5688,74 @@ bb.ge3:
   br i1 %is3, label %bb.len3, label %bb.len4
 bb.len1:
   %raw1 = call ptr @x_str_alloc(i64 9)
-  store i64 1, ptr %raw1
-  %r1_flagp = getelementptr i8, ptr %raw1, i64 -8
-  store i64 1, ptr %r1_flagp
-  %o1 = getelementptr i8, ptr %raw1, i64 8
+  store i64 1, ptr %raw1, !tbaa !9010
+  call void @x_str_set_ascii(ptr %raw1, i64 1)
+  %o1 = call ptr @x_str_data(ptr %raw1)
   %c1 = trunc i64 %norm to i8
-  store i8 %c1, ptr %o1
+  store i8 %c1, ptr %o1, !tbaa !9014
   br label %bb.ret
 bb.len2:
   %raw2 = call ptr @x_str_alloc(i64 10)
-  store i64 2, ptr %raw2
-  %o2 = getelementptr i8, ptr %raw2, i64 8
+  store i64 2, ptr %raw2, !tbaa !9010
+  call void @x_str_set_ascii(ptr %raw2, i64 0)
+  %o2 = call ptr @x_str_data(ptr %raw2)
   %s2 = lshr i64 %norm, 6
   %s2o = or i64 %s2, 192
   %t2a = trunc i64 %s2o to i8
-  store i8 %t2a, ptr %o2
+  store i8 %t2a, ptr %o2, !tbaa !9014
   %m2 = and i64 %norm, 63
   %m2o = or i64 %m2, 128
   %t2b = trunc i64 %m2o to i8
   %o2b = getelementptr i8, ptr %raw2, i64 9
-  store i8 %t2b, ptr %o2b
+  store i8 %t2b, ptr %o2b, !tbaa !9014
   br label %bb.ret
 bb.len3:
   %raw3 = call ptr @x_str_alloc(i64 11)
-  store i64 3, ptr %raw3
-  %o3 = getelementptr i8, ptr %raw3, i64 8
+  store i64 3, ptr %raw3, !tbaa !9010
+  call void @x_str_set_ascii(ptr %raw3, i64 0)
+  %o3 = call ptr @x_str_data(ptr %raw3)
   %s3 = lshr i64 %norm, 12
   %s3o = or i64 %s3, 224
   %t3a = trunc i64 %s3o to i8
-  store i8 %t3a, ptr %o3
+  store i8 %t3a, ptr %o3, !tbaa !9014
   %m3a = lshr i64 %norm, 6
   %m3a1 = and i64 %m3a, 63
   %m3ao = or i64 %m3a1, 128
   %t3b = trunc i64 %m3ao to i8
   %o3b = getelementptr i8, ptr %raw3, i64 9
-  store i8 %t3b, ptr %o3b
+  store i8 %t3b, ptr %o3b, !tbaa !9014
   %m3b = and i64 %norm, 63
   %m3bo = or i64 %m3b, 128
   %t3c = trunc i64 %m3bo to i8
   %o3c = getelementptr i8, ptr %raw3, i64 10
-  store i8 %t3c, ptr %o3c
+  store i8 %t3c, ptr %o3c, !tbaa !9014
   br label %bb.ret
 bb.len4:
   %raw4 = call ptr @x_str_alloc(i64 12)
-  store i64 4, ptr %raw4
-  %o4 = getelementptr i8, ptr %raw4, i64 8
+  store i64 4, ptr %raw4, !tbaa !9010
+  call void @x_str_set_ascii(ptr %raw4, i64 0)
+  %o4 = call ptr @x_str_data(ptr %raw4)
   %s4 = lshr i64 %norm, 18
   %s4o = or i64 %s4, 240
   %t4a = trunc i64 %s4o to i8
-  store i8 %t4a, ptr %o4
+  store i8 %t4a, ptr %o4, !tbaa !9014
   %m4a = lshr i64 %norm, 12
   %m4a1 = and i64 %m4a, 63
   %m4ao = or i64 %m4a1, 128
   %t4b = trunc i64 %m4ao to i8
   %o4b = getelementptr i8, ptr %raw4, i64 9
-  store i8 %t4b, ptr %o4b
+  store i8 %t4b, ptr %o4b, !tbaa !9014
   %m4b = lshr i64 %norm, 6
   %m4b1 = and i64 %m4b, 63
   %m4bo = or i64 %m4b1, 128
   %t4c = trunc i64 %m4bo to i8
   %o4c = getelementptr i8, ptr %raw4, i64 10
-  store i8 %t4c, ptr %o4c
+  store i8 %t4c, ptr %o4c, !tbaa !9014
   %m4c = and i64 %norm, 63
   %m4co = or i64 %m4c, 128
   %t4d = trunc i64 %m4co to i8
   %o4d = getelementptr i8, ptr %raw4, i64 11
-  store i8 %t4d, ptr %o4d
+  store i8 %t4d, ptr %o4d, !tbaa !9014
   br label %bb.ret
 bb.ret:
   %result = phi ptr [ %raw1, %bb.len1 ], [ %raw2, %bb.len2 ], [ %raw3, %bb.len3 ], [ %raw4, %bb.len4 ]
@@ -5490,8 +5801,8 @@ bb.done:
 function stage1_emit_llvm_io_helpers_text() -> string {
     return `define internal void @x_native_write_string(ptr %s) {
 entry:
-  %len = load i64, ptr %s
-  %data = getelementptr i8, ptr %s, i64 8
+  %len = load i64, ptr %s, !tbaa !9010
+  %data = call ptr @x_str_data(ptr %s)
   %gt0 = icmp sgt i64 %len, 0
   br i1 %gt0, label %do.write, label %exit
 do.write:
@@ -6021,22 +6332,26 @@ ok:
   %dnull = icmp eq ptr %d, null
   br i1 %dnull, label %bb.trap, label %ok2
 ok2:
-  store i64 0, ptr %l
+  %lnb = mul i64 %cap0, 8
+  %ls0 = load i64, ptr @x_gc_since
+  %ls1 = add i64 %ls0, %lnb
+  store i64 %ls1, ptr @x_gc_since
+  store i64 0, ptr %l, !tbaa !9010
   %cp = getelementptr i8, ptr %l, i64 8
-  store i64 %cap0, ptr %cp
+  store i64 %cap0, ptr %cp, !tbaa !9011
   %dp = getelementptr i8, ptr %l, i64 16
-  store ptr %d, ptr %dp
+  store ptr %d, ptr %dp, !tbaa !9012
   ret ptr %l
 bb.trap:
   call void @llvm.trap()
   unreachable
 }
-define internal void @x_list_push(ptr %l, i64 %v) {
+define internal void @x_list_push(ptr nonnull dereferenceable(24) %l, i64 %v) {
 entry:
   %lp = getelementptr i8, ptr %l, i64 0
-  %len = load i64, ptr %lp
+  %len = load i64, ptr %lp, !tbaa !9010
   %cp = getelementptr i8, ptr %l, i64 8
-  %cap = load i64, ptr %cp
+  %cap = load i64, ptr %cp, !tbaa !9011
   %full = icmp sge i64 %len, %cap
   br i1 %full, label %grow, label %store
 grow:
@@ -6045,55 +6360,104 @@ grow:
   %nc = select i1 %sm, i64 4, i64 %c2
   %bytes = mul i64 %nc, 8
   %dp0 = getelementptr i8, ptr %l, i64 16
-  %d0 = load ptr, ptr %dp0
+  %d0 = load ptr, ptr %dp0, !tbaa !9012
   %nd = call ptr @realloc(ptr %d0, i64 %bytes)
   %ndnull = icmp eq ptr %nd, null
   br i1 %ndnull, label %bb.trap, label %grow.ok
 grow.ok:
-  store ptr %nd, ptr %dp0
-  store i64 %nc, ptr %cp
+  %gold = mul i64 %cap, 8
+  %gnew = mul i64 %nc, 8
+  %gdelta = sub i64 %gnew, %gold
+  %gs0 = load i64, ptr @x_gc_since
+  %gs1 = add i64 %gs0, %gdelta
+  store i64 %gs1, ptr @x_gc_since
+  store ptr %nd, ptr %dp0, !tbaa !9012
+  store i64 %nc, ptr %cp, !tbaa !9011
   br label %store
 store:
   %dp = getelementptr i8, ptr %l, i64 16
-  %d = load ptr, ptr %dp
+  %d = load ptr, ptr %dp, !tbaa !9012
   %ep = getelementptr i64, ptr %d, i64 %len
-  store i64 %v, ptr %ep
+  store i64 %v, ptr %ep, !tbaa !9014
   %len2 = add i64 %len, 1
-  store i64 %len2, ptr %lp
+  store i64 %len2, ptr %lp, !tbaa !9010
   ret void
 bb.trap:
   call void @llvm.trap()
   unreachable
 }
-define internal i64 @x_list_get(ptr %l, i64 %i) {
+define internal void @x_list_reserve_extra(ptr nonnull dereferenceable(24) %l, i64 %extra) {
 entry:
-  %len = load i64, ptr %l
+  %lp = getelementptr i8, ptr %l, i64 0
+  %cp = getelementptr i8, ptr %l, i64 8
+  %len = load i64, ptr %lp, !tbaa !9010
+  %need = add i64 %len, %extra
+  %cap0 = load i64, ptr %cp, !tbaa !9011
+  %enough = icmp sge i64 %cap0, %need
+  br i1 %enough, label %ret, label %loop.pre
+loop.pre:
+  br label %loop
+loop:
+  %cap = phi i64 [ %cap0, %loop.pre ], [ %cn, %step ]
+  %capok = icmp sge i64 %cap, %need
+  br i1 %capok, label %grow, label %step
+step:
+  %c2 = mul i64 %cap, 2
+  %sm = icmp slt i64 %c2, 4
+  %cn = select i1 %sm, i64 4, i64 %c2
+  br label %loop
+grow:
+  %bytes = mul i64 %cap, 8
+  %dp0 = getelementptr i8, ptr %l, i64 16
+  %d0 = load ptr, ptr %dp0, !tbaa !9012
+  %nd = call ptr @realloc(ptr %d0, i64 %bytes)
+  %ndnull = icmp eq ptr %nd, null
+  br i1 %ndnull, label %trap, label %ok
+ok:
+  %oldbytes = mul i64 %cap0, 8
+  %newbytes = mul i64 %cap, 8
+  %delta = sub i64 %newbytes, %oldbytes
+  %s0 = load i64, ptr @x_gc_since
+  %s1 = add i64 %s0, %delta
+  store i64 %s1, ptr @x_gc_since
+  store ptr %nd, ptr %dp0, !tbaa !9012
+  store i64 %cap, ptr %cp, !tbaa !9011
+  br label %ret
+ret:
+  ret void
+trap:
+  call void @llvm.trap()
+  unreachable
+}
+define internal i64 @x_list_get(ptr nonnull dereferenceable(24) %l, i64 %i) {
+entry:
+  %len = load i64, ptr %l, !tbaa !9010
   %neg = icmp slt i64 %i, 0
   %ge = icmp sge i64 %i, %len
   %bad = or i1 %neg, %ge
   br i1 %bad, label %bb.trap, label %ok
 ok:
   %dp = getelementptr i8, ptr %l, i64 16
-  %d = load ptr, ptr %dp
+  %d = load ptr, ptr %dp, !tbaa !9012
   %ep = getelementptr i64, ptr %d, i64 %i
-  %v = load i64, ptr %ep
+  %v = load i64, ptr %ep, !tbaa !9014
   ret i64 %v
 bb.trap:
   call void @llvm.trap()
   unreachable
 }
-define internal void @x_list_set(ptr %l, i64 %i, i64 %v) {
+define internal void @x_list_set(ptr nonnull dereferenceable(24) %l, i64 %i, i64 %v) {
 entry:
-  %len = load i64, ptr %l
+  %len = load i64, ptr %l, !tbaa !9010
   %neg = icmp slt i64 %i, 0
   %ge = icmp sge i64 %i, %len
   %bad = or i1 %neg, %ge
   br i1 %bad, label %bb.trap, label %ok
 ok:
   %dp = getelementptr i8, ptr %l, i64 16
-  %d = load ptr, ptr %dp
+  %d = load ptr, ptr %dp, !tbaa !9012
   %ep = getelementptr i64, ptr %d, i64 %i
-  store i64 %v, ptr %ep
+  store i64 %v, ptr %ep, !tbaa !9014
   ret void
 bb.trap:
   call void @llvm.trap()
@@ -6169,23 +6533,26 @@ ok:
   %dnull = icmp eq ptr %d, null
   br i1 %dnull, label %bb.trap, label %ok2
 ok2:
-  store i64 0, ptr %b
+  %bns0 = load i64, ptr @x_gc_since
+  %bns1 = add i64 %bns0, 32
+  store i64 %bns1, ptr @x_gc_since
+  store i64 0, ptr %b, !tbaa !9010
   %cp = getelementptr i8, ptr %b, i64 8
-  store i64 32, ptr %cp
+  store i64 32, ptr %cp, !tbaa !9011
   %dp = getelementptr i8, ptr %b, i64 16
-  store ptr %d, ptr %dp
+  store ptr %d, ptr %dp, !tbaa !9012
   ret ptr %b
 bb.trap:
   call void @llvm.trap()
   unreachable
 }
-define internal void @x_builder_reserve(ptr %b, i64 %extra) {
+define internal void @x_builder_reserve(ptr nonnull dereferenceable(24) %b, i64 %extra) {
 entry:
-  %len = load i64, ptr %b
+  %len = load i64, ptr %b, !tbaa !9010
   %need = add i64 %len, %extra
   %need1 = add i64 %need, 1
   %cp = getelementptr i8, ptr %b, i64 8
-  %cap0 = load i64, ptr %cp
+  %cap0 = load i64, ptr %cp, !tbaa !9011
   br label %loop
 loop:
   %cap = phi i64 [ %cap0, %entry ], [ %capnext, %step ]
@@ -6201,13 +6568,17 @@ done:
   br i1 %changed, label %do.realloc, label %exit
 do.realloc:
   %dp = getelementptr i8, ptr %b, i64 16
-  %d = load ptr, ptr %dp
+  %d = load ptr, ptr %dp, !tbaa !9012
   %nd = call ptr @realloc(ptr %d, i64 %cap)
   %ndnull = icmp eq ptr %nd, null
   br i1 %ndnull, label %bb.trap, label %ok
 ok:
-  store ptr %nd, ptr %dp
-  store i64 %cap, ptr %cp
+  %bdelta = sub i64 %cap, %cap0
+  %bs0 = load i64, ptr @x_gc_since
+  %bs1 = add i64 %bs0, %bdelta
+  store i64 %bs1, ptr @x_gc_since
+  store ptr %nd, ptr %dp, !tbaa !9012
+  store i64 %cap, ptr %cp, !tbaa !9011
   br label %exit
 exit:
   ret void
@@ -6215,29 +6586,29 @@ bb.trap:
   call void @llvm.trap()
   unreachable
 }
-define internal void @x_builder_append_byte(ptr %b, i64 %byte) {
+define internal void @x_builder_append_byte(ptr nonnull dereferenceable(24) %b, i64 %byte) {
 entry:
   call void @x_builder_reserve(ptr %b, i64 1)
-  %len = load i64, ptr %b
+  %len = load i64, ptr %b, !tbaa !9010
   %dp = getelementptr i8, ptr %b, i64 16
-  %d = load ptr, ptr %dp
+  %d = load ptr, ptr %dp, !tbaa !9012
   %p = getelementptr i8, ptr %d, i64 %len
   %v = trunc i64 %byte to i8
-  store i8 %v, ptr %p
+  store i8 %v, ptr %p, !tbaa !9014
   %len1 = add i64 %len, 1
-  store i64 %len1, ptr %b
+  store i64 %len1, ptr %b, !tbaa !9010
   %p2 = getelementptr i8, ptr %d, i64 %len1
-  store i8 0, ptr %p2
+  store i8 0, ptr %p2, !tbaa !9014
   ret void
 }
-define internal void @x_builder_append_string(ptr %b, ptr %s) {
+define internal void @x_builder_append_string(ptr nonnull dereferenceable(24) %b, ptr %s) {
 entry:
-  %slen = load i64, ptr %s
-  %sdata = getelementptr i8, ptr %s, i64 8
+  %slen = load i64, ptr %s, !tbaa !9010
+  %sdata = call ptr @x_str_data(ptr %s)
   call void @x_builder_reserve(ptr %b, i64 %slen)
-  %blen = load i64, ptr %b
+  %blen = load i64, ptr %b, !tbaa !9010
   %bdp = getelementptr i8, ptr %b, i64 16
-  %bd = load ptr, ptr %bdp
+  %bd = load ptr, ptr %bdp, !tbaa !9012
   br label %loop
 loop:
   %i = phi i64 [ 0, %entry ], [ %inext, %body ]
@@ -6245,26 +6616,26 @@ loop:
   br i1 %done, label %exit, label %body
 body:
   %sp = getelementptr i8, ptr %sdata, i64 %i
-  %ch = load i8, ptr %sp
+  %ch = load i8, ptr %sp, !tbaa !9014
   %off = add i64 %blen, %i
   %dp = getelementptr i8, ptr %bd, i64 %off
-  store i8 %ch, ptr %dp
+  store i8 %ch, ptr %dp, !tbaa !9014
   %inext = add i64 %i, 1
   br label %loop
 exit:
   %newlen = add i64 %blen, %slen
-  store i64 %newlen, ptr %b
+  store i64 %newlen, ptr %b, !tbaa !9010
   %np = getelementptr i8, ptr %bd, i64 %newlen
   store i8 0, ptr %np
   ret void
 }
-define internal void @x_builder_append_i64(ptr %b, i64 %v) {
+define internal void @x_builder_append_i64(ptr nonnull dereferenceable(24) %b, i64 %v) {
 entry:
   %sp = call ptr @x_native_i64_to_string(i64 %v)
   call void @x_builder_append_string(ptr %b, ptr %sp)
   ret void
 }
-define internal void @x_builder_append_char(ptr %b, i64 %cp) {
+define internal void @x_builder_append_char(ptr nonnull dereferenceable(24) %b, i64 %cp) {
 entry:
   %neg = icmp slt i64 %cp, 0
   %big = icmp ugt i64 %cp, 1114111
@@ -6324,44 +6695,636 @@ len4:
 done:
   ret void
 }
-define internal void @x_builder_clear(ptr %b) {
+define internal void @x_builder_clear(ptr nonnull dereferenceable(24) %b) {
 entry:
-  store i64 0, ptr %b
+  store i64 0, ptr %b, !tbaa !9010
   %dp = getelementptr i8, ptr %b, i64 16
-  %d = load ptr, ptr %dp
-  store i8 0, ptr %d
+  %d = load ptr, ptr %dp, !tbaa !9012
+  store i8 0, ptr %d, !tbaa !9014
   ret void
 }
-define internal ptr @x_builder_to_string(ptr %b) {
+define internal ptr @x_builder_to_string(ptr nonnull dereferenceable(24) %b) {
 entry:
-  %len = load i64, ptr %b
+  %len = load i64, ptr %b, !tbaa !9010
   %dp = getelementptr i8, ptr %b, i64 16
-  %d = load ptr, ptr %dp
+  %d = load ptr, ptr %dp, !tbaa !9012
   %size = add i64 %len, 8
   %raw = call ptr @x_str_alloc(i64 %size)
-  store i64 %len, ptr %raw
-  %out = getelementptr i8, ptr %raw, i64 8
+  store i64 %len, ptr %raw, !tbaa !9010
+  %out = call ptr @x_str_data(ptr %raw)
+  %gt = icmp sgt i64 %len, 0
+  br i1 %gt, label %copy, label %wpre
+copy:
+  call void @llvm.memcpy.p0.p0.i64(ptr %out, ptr %d, i64 %len, i1 false)
+  br label %wpre
+wpre:
+  %len8 = sub i64 %len, 8
+  %has8 = icmp sge i64 %len, 8
+  br i1 %has8, label %wstart, label %binit0
+wstart:
+  br label %wloop
+wloop:
+  %wi = phi i64 [ 0, %wstart ], [ %wi1, %wnext ]
+  %wlim = icmp sle i64 %wi, %len8
+  br i1 %wlim, label %wbody, label %wtail
+wbody:
+  %wp = getelementptr i8, ptr %out, i64 %wi
+  %word = load i64, ptr %wp, align 1, !tbaa !9014
+  %hn = and i64 %word, -9187201950435737472
+  %nonz = icmp ne i64 %hn, 0
+  br i1 %nonz, label %set_zero, label %wnext
+wnext:
+  %wi1 = add i64 %wi, 8
+  br label %wloop
+wtail:
+  br label %binit
+binit0:
+  br label %binit
+binit:
+  %bi0 = phi i64 [ %wi, %wtail ], [ 0, %binit0 ]
+  br label %bloop
+bloop:
+  %bi = phi i64 [ %bi0, %binit ], [ %bi1, %bnext ]
+  %bdone = icmp sge i64 %bi, %len
+  br i1 %bdone, label %all_ascii, label %bbody
+bbody:
+  %bp = getelementptr i8, ptr %out, i64 %bi
+  %ch = load i8, ptr %bp, !tbaa !9014
+  %lt = icmp ult i8 %ch, 128
+  br i1 %lt, label %bnext, label %set_zero
+bnext:
+  %bi1 = add i64 %bi, 1
+  br label %bloop
+all_ascii:
+  call void @x_str_set_ascii(ptr %raw, i64 1)
+  ret ptr %raw
+set_zero:
+  call void @x_str_set_ascii(ptr %raw, i64 0)
+  ret ptr %raw
+}
+define internal ptr @x_legacy_bytes_new(i64 %cap) {
+entry:
+  %b = call ptr @x_builder_new()
+  %neg = icmp slt i64 %cap, 0
+  br i1 %neg, label %bad, label %ok
+bad:
+  call void @llvm.trap()
+  unreachable
+ok:
+  call void @x_builder_reserve(ptr %b, i64 %cap)
+  ret ptr %b
+}
+define internal ptr @x_legacy_bytes_from_string(ptr %s) {
+entry:
+  %len = load i64, ptr %s, !tbaa !9010
+  %src = call ptr @x_str_data(ptr %s)
+  %b = call ptr @x_builder_new()
+  call void @x_builder_reserve(ptr %b, i64 %len)
+  %bdp = getelementptr i8, ptr %b, i64 16
+  %bd = load ptr, ptr %bdp, !tbaa !9012
+  %gt = icmp sgt i64 %len, 0
+  br i1 %gt, label %copy, label %done
+copy:
+  call void @llvm.memcpy.p0.p0.i64(ptr %bd, ptr %src, i64 %len, i1 false)
+  br label %done
+done:
+  store i64 %len, ptr %b, !tbaa !9010
+  %np = getelementptr i8, ptr %bd, i64 %len
+  store i8 0, ptr %np, !tbaa !9014
+  ret ptr %b
+}
+define internal ptr @x_legacy_bytes_adopt(ptr %s) {
+entry:
+  %fp = getelementptr i8, ptr %s, i64 -8
+  %fl = load i64, ptr %fp, !tbaa !9013
+  %eb = and i64 %fl, 2
+  %ext = icmp ne i64 %eb, 0
+  br i1 %ext, label %yes, label %no
+yes:
+  %pp = getelementptr i8, ptr %s, i64 8
+  %d = load ptr, ptr %pp, !tbaa !9012
+  %dnull = icmp eq ptr %d, null
+  br i1 %dnull, label %no, label %take
+take:
+  %len = load i64, ptr %s, !tbaa !9010
+  store ptr null, ptr %pp, !tbaa !9012
+  %b = call ptr @x_gc_alloc(i64 24, i32 5)
+  store i64 %len, ptr %b, !tbaa !9010
+  %cap = add i64 %len, 1
+  %cp = getelementptr i8, ptr %b, i64 8
+  store i64 %cap, ptr %cp, !tbaa !9011
+  %dp = getelementptr i8, ptr %b, i64 16
+  store ptr %d, ptr %dp, !tbaa !9012
+  %np = getelementptr i8, ptr %d, i64 %len
+  store i8 0, ptr %np, !tbaa !9014
+  ret ptr %b
+no:
+  ret ptr null
+}
+define internal ptr @x_legacy_bytes_from_string_opt(ptr %s) {
+entry:
+  %a = call ptr @x_legacy_bytes_adopt(ptr %s)
+  %ok = icmp ne ptr %a, null
+  br i1 %ok, label %hit, label %miss
+hit:
+  ret ptr %a
+miss:
+  %b = call ptr @x_legacy_bytes_from_string(ptr %s)
+  ret ptr %b
+}
+define internal ptr @x_legacy_bytes_copy(ptr %src) {
+entry:
+  %len = load i64, ptr %src, !tbaa !9010
+  %sdp = getelementptr i8, ptr %src, i64 16
+  %sd = load ptr, ptr %sdp, !tbaa !9012
+  %b = call ptr @x_builder_new()
+  call void @x_builder_reserve(ptr %b, i64 %len)
+  %bdp = getelementptr i8, ptr %b, i64 16
+  %bd = load ptr, ptr %bdp, !tbaa !9012
+  %gt = icmp sgt i64 %len, 0
+  br i1 %gt, label %copy, label %done
+copy:
+  call void @llvm.memcpy.p0.p0.i64(ptr %bd, ptr %sd, i64 %len, i1 false)
+  br label %done
+done:
+  store i64 %len, ptr %b, !tbaa !9010
+  %np = getelementptr i8, ptr %bd, i64 %len
+  store i8 0, ptr %np, !tbaa !9014
+  ret ptr %b
+}
+define internal ptr @x_legacy_bytes_slice(ptr %src, i64 %start, i64 %end) {
+entry:
+  %len = load i64, ptr %src, !tbaa !9010
+  %sneg = icmp slt i64 %start, 0
+  %lt = icmp slt i64 %end, %start
+  %gt = icmp ugt i64 %end, %len
+  %b1 = or i1 %sneg, %lt
+  %bad = or i1 %b1, %gt
+  br i1 %bad, label %trap, label %ok
+trap:
+  call void @llvm.trap()
+  unreachable
+ok:
+  %n = sub i64 %end, %start
+  %b = call ptr @x_builder_new()
+  call void @x_builder_reserve(ptr %b, i64 %n)
+  %bdp = getelementptr i8, ptr %b, i64 16
+  %bd = load ptr, ptr %bdp, !tbaa !9012
+  %sdp = getelementptr i8, ptr %src, i64 16
+  %sd = load ptr, ptr %sdp, !tbaa !9012
+  %sp = getelementptr i8, ptr %sd, i64 %start
+  %g0 = icmp sgt i64 %n, 0
+  br i1 %g0, label %copy, label %done
+copy:
+  call void @llvm.memcpy.p0.p0.i64(ptr %bd, ptr %sp, i64 %n, i1 false)
+  br label %done
+done:
+  store i64 %n, ptr %b, !tbaa !9010
+  %np = getelementptr i8, ptr %bd, i64 %n
+  store i8 0, ptr %np, !tbaa !9014
+  ret ptr %b
+}
+define internal i64 @x_legacy_bytes_get(ptr nonnull dereferenceable(24) %b, i64 %i) {
+entry:
+  %len = load i64, ptr %b, !tbaa !9010
+  %neg = icmp slt i64 %i, 0
+  %ge = icmp sge i64 %i, %len
+  %bad = or i1 %neg, %ge
+  br i1 %bad, label %trap, label %ok
+trap:
+  call void @llvm.trap()
+  unreachable
+ok:
+  %bdp = getelementptr i8, ptr %b, i64 16
+  %bd = load ptr, ptr %bdp, !tbaa !9012
+  %ep = getelementptr i8, ptr %bd, i64 %i
+  %v = load i8, ptr %ep, !tbaa !9014
+  %z = zext i8 %v to i64
+  ret i64 %z
+}
+define internal void @x_legacy_bytes_set(ptr nonnull dereferenceable(24) %b, i64 %i, i64 %v) {
+entry:
+  %len = load i64, ptr %b, !tbaa !9010
+  %neg = icmp slt i64 %i, 0
+  %ge = icmp sge i64 %i, %len
+  %vneg = icmp slt i64 %v, 0
+  %vgt = icmp sgt i64 %v, 255
+  %b1 = or i1 %neg, %ge
+  %b2 = or i1 %vneg, %vgt
+  %bad = or i1 %b1, %b2
+  br i1 %bad, label %trap, label %ok
+trap:
+  call void @llvm.trap()
+  unreachable
+ok:
+  %bdp = getelementptr i8, ptr %b, i64 16
+  %bd = load ptr, ptr %bdp, !tbaa !9012
+  %ep = getelementptr i8, ptr %bd, i64 %i
+  %v8 = trunc i64 %v to i8
+  store i8 %v8, ptr %ep, !tbaa !9014
+  ret void
+}
+define internal void @x_legacy_bytes_append_bytes(ptr %b, ptr %src) {
+entry:
+  %blen = load i64, ptr %b, !tbaa !9010
+  %slen = load i64, ptr %src, !tbaa !9010
+  call void @x_builder_reserve(ptr %b, i64 %slen)
+  %bdp = getelementptr i8, ptr %b, i64 16
+  %bd = load ptr, ptr %bdp, !tbaa !9012
+  %same = icmp eq ptr %b, %src
+  br i1 %same, label %alias, label %other
+alias:
+  br label %merge
+other:
+  %sdp = getelementptr i8, ptr %src, i64 16
+  %sd = load ptr, ptr %sdp, !tbaa !9012
+  br label %merge
+merge:
+  %sdata = phi ptr [ %bd, %alias ], [ %sd, %other ]
+  %g0 = icmp sgt i64 %slen, 0
+  br i1 %g0, label %copy, label %done
+copy:
+  %dst = getelementptr i8, ptr %bd, i64 %blen
+  call void @llvm.memcpy.p0.p0.i64(ptr %dst, ptr %sdata, i64 %slen, i1 false)
+  br label %done
+done:
+  %nlen = add i64 %blen, %slen
+  store i64 %nlen, ptr %b, !tbaa !9010
+  %np = getelementptr i8, ptr %bd, i64 %nlen
+  store i8 0, ptr %np, !tbaa !9014
+  ret void
+}
+define internal void @x_legacy_bytes_append_string(ptr %b, ptr %s) {
+entry:
+  %slen = load i64, ptr %s, !tbaa !9010
+  %sdata = call ptr @x_str_data(ptr %s)
+  %blen = load i64, ptr %b, !tbaa !9010
+  call void @x_builder_reserve(ptr %b, i64 %slen)
+  %bdp = getelementptr i8, ptr %b, i64 16
+  %bd = load ptr, ptr %bdp, !tbaa !9012
+  %g0 = icmp sgt i64 %slen, 0
+  br i1 %g0, label %copy, label %done
+copy:
+  %dst = getelementptr i8, ptr %bd, i64 %blen
+  call void @llvm.memcpy.p0.p0.i64(ptr %dst, ptr %sdata, i64 %slen, i1 false)
+  br label %done
+done:
+  %nlen = add i64 %blen, %slen
+  store i64 %nlen, ptr %b, !tbaa !9010
+  %np = getelementptr i8, ptr %bd, i64 %nlen
+  store i8 0, ptr %np, !tbaa !9014
+  ret void
+}
+define internal zeroext i1 @x_legacy_all_ascii(ptr %d, i64 %n) {
+entry:
+  %len8 = sub i64 %n, 8
+  %has8 = icmp sge i64 %n, 8
+  br i1 %has8, label %wstart, label %tstart
+wstart:
+  br label %wloop
+wloop:
+  %wi = phi i64 [ 0, %wstart ], [ %wi1, %wnext ]
+  %wlim = icmp sle i64 %wi, %len8
+  br i1 %wlim, label %wbody, label %wtail
+wbody:
+  %wp = getelementptr i8, ptr %d, i64 %wi
+  %word = load i64, ptr %wp, align 1, !tbaa !9014
+  %hn = and i64 %word, -9187201950435737472
+  %nonz = icmp ne i64 %hn, 0
+  br i1 %nonz, label %ret_false, label %wnext
+wnext:
+  %wi1 = add i64 %wi, 8
+  br label %wloop
+wtail:
+  br label %tstart
+tstart:
+  %ti0 = phi i64 [ %wi, %wtail ], [ 0, %entry ]
+  br label %tloop
+tloop:
+  %ti = phi i64 [ %ti0, %tstart ], [ %ti1, %tnext ]
+  %tdone = icmp sge i64 %ti, %n
+  br i1 %tdone, label %ret_true, label %tbody
+tbody:
+  %tp = getelementptr i8, ptr %d, i64 %ti
+  %tb = load i8, ptr %tp, !tbaa !9014
+  %tlt = icmp ult i8 %tb, 128
+  br i1 %tlt, label %tnext, label %ret_false
+tnext:
+  %ti1 = add i64 %ti, 1
+  br label %tloop
+ret_true:
+  ret i1 true
+ret_false:
+  ret i1 false
+}
+define internal zeroext i1 @x_legacy_utf8_valid(ptr %d, i64 %n) {
+entry:
+  %fast = call zeroext i1 @x_legacy_all_ascii(ptr %d, i64 %n)
+  br i1 %fast, label %fast_ok, label %slow_init
+fast_ok:
+  ret i1 true
+slow_init:
   br label %loop
 loop:
-  %i = phi i64 [ 0, %entry ], [ %inext, %body ]
-  %all = phi i1 [ true, %entry ], [ %allnext, %body ]
-  %done = icmp sge i64 %i, %len
-  br i1 %done, label %exit, label %body
+  %i = phi i64 [ 0, %slow_init ], [ %inext, %next ], [ %i2, %step2 ], [ %i4, %step3 ], [ %i5, %step4 ]
+  %done = icmp sge i64 %i, %n
+  br i1 %done, label %ret_true, label %body
+ret_true:
+  ret i1 true
 body:
-  %sp = getelementptr i8, ptr %d, i64 %i
-  %ch = load i8, ptr %sp
-  %tp = getelementptr i8, ptr %out, i64 %i
-  store i8 %ch, ptr %tp
+  %p = getelementptr i8, ptr %d, i64 %i
+  %b0 = load i8, ptr %p, !tbaa !9014
+  %z0 = zext i8 %b0 to i32
+  %is1 = icmp ult i32 %z0, 128
+  br i1 %is1, label %next, label %c2
+next:
+  %inext = add i64 %i, 1
+  br label %loop
+c2:
+  %is2a = icmp uge i32 %z0, 194
+  %is2b = icmp ule i32 %z0, 223
+  %is2 = and i1 %is2a, %is2b
+  br i1 %is2, label %chk2, label %c3
+chk2:
+  %i1 = add i64 %i, 1
+  %ok2len = icmp slt i64 %i1, %n
+  br i1 %ok2len, label %chk2b, label %ret_false
+chk2b:
+  %p1 = getelementptr i8, ptr %d, i64 %i1
+  %b1 = load i8, ptr %p1, !tbaa !9014
+  %m1 = and i8 %b1, 192
+  %okc1 = icmp eq i8 %m1, 128
+  br i1 %okc1, label %step2, label %ret_false
+step2:
+  %i2 = add i64 %i, 2
+  br label %loop
+c3:
+  %is3a = icmp uge i32 %z0, 224
+  %is3b = icmp ule i32 %z0, 239
+  %is3 = and i1 %is3a, %is3b
+  br i1 %is3, label %chk3, label %c4
+chk3:
+  %i3a = add i64 %i, 2
+  %ok3len = icmp slt i64 %i3a, %n
+  br i1 %ok3len, label %chk3b, label %ret_false
+chk3b:
+  %p3a = getelementptr i8, ptr %d, i64 %i
+  %b3a = load i8, ptr %p3a, !tbaa !9014
+  %z3a = zext i8 %b3a to i32
+  %i3b = add i64 %i, 1
+  %p3b = getelementptr i8, ptr %d, i64 %i3b
+  %b3b = load i8, ptr %p3b, !tbaa !9014
+  %z3b = zext i8 %b3b to i32
+  %p3c = getelementptr i8, ptr %d, i64 %i3a
+  %b3c = load i8, ptr %p3c, !tbaa !9014
+  %m3c = and i8 %b3c, 192
+  %ok3c = icmp eq i8 %m3c, 128
+  br i1 %ok3c, label %chk3range, label %ret_false
+chk3range:
+  %is_e0 = icmp eq i32 %z3a, 224
+  br i1 %is_e0, label %r_e0, label %chk3_ed
+r_e0:
+  %e0lo = icmp uge i32 %z3b, 160
+  %e0hi = icmp ule i32 %z3b, 191
+  %e0ok = and i1 %e0lo, %e0hi
+  br i1 %e0ok, label %step3, label %ret_false
+chk3_ed:
+  %is_ed = icmp eq i32 %z3a, 237
+  br i1 %is_ed, label %r_ed, label %chk3_other
+r_ed:
+  %edlo = icmp uge i32 %z3b, 128
+  %edhi = icmp ule i32 %z3b, 159
+  %edok = and i1 %edlo, %edhi
+  br i1 %edok, label %step3, label %ret_false
+chk3_other:
+  %m3b = and i8 %b3b, 192
+  %ok3b = icmp eq i8 %m3b, 128
+  br i1 %ok3b, label %step3, label %ret_false
+step3:
+  %i4 = add i64 %i, 3
+  br label %loop
+c4:
+  %is4a = icmp uge i32 %z0, 240
+  %is4b = icmp ule i32 %z0, 244
+  %is4 = and i1 %is4a, %is4b
+  br i1 %is4, label %chk4, label %ret_false
+chk4:
+  %i4a = add i64 %i, 3
+  %ok4len = icmp slt i64 %i4a, %n
+  br i1 %ok4len, label %chk4b, label %ret_false
+chk4b:
+  %i4b = add i64 %i, 1
+  %p4b = getelementptr i8, ptr %d, i64 %i4b
+  %b4b = load i8, ptr %p4b, !tbaa !9014
+  %z4b = zext i8 %b4b to i32
+  %i4c = add i64 %i, 2
+  %p4c = getelementptr i8, ptr %d, i64 %i4c
+  %b4c = load i8, ptr %p4c, !tbaa !9014
+  %m4c = and i8 %b4c, 192
+  %ok4c = icmp eq i8 %m4c, 128
+  %p4d = getelementptr i8, ptr %d, i64 %i4a
+  %b4d = load i8, ptr %p4d, !tbaa !9014
+  %m4d = and i8 %b4d, 192
+  %ok4d = icmp eq i8 %m4d, 128
+  %ok4cd = and i1 %ok4c, %ok4d
+  br i1 %ok4cd, label %chk4range, label %ret_false
+chk4range:
+  %is_f0 = icmp eq i32 %z0, 240
+  br i1 %is_f0, label %r_f0, label %chk4_f4
+r_f0:
+  %f0lo = icmp uge i32 %z4b, 144
+  %f0hi = icmp ule i32 %z4b, 191
+  %f0ok = and i1 %f0lo, %f0hi
+  br i1 %f0ok, label %step4, label %ret_false
+chk4_f4:
+  %is_f4 = icmp eq i32 %z0, 244
+  br i1 %is_f4, label %r_f4, label %r_other4
+r_f4:
+  %f4lo = icmp uge i32 %z4b, 128
+  %f4hi = icmp ule i32 %z4b, 143
+  %f4ok = and i1 %f4lo, %f4hi
+  br i1 %f4ok, label %step4, label %ret_false
+r_other4:
+  %m4b = and i8 %b4b, 192
+  %ok4b = icmp eq i8 %m4b, 128
+  br i1 %ok4b, label %step4, label %ret_false
+step4:
+  %i5 = add i64 %i, 4
+  br label %loop
+ret_false:
+  ret i1 false
+}
+define internal ptr @x_legacy_bytes_to_string_checked(ptr %b) {
+entry:
+  %len = load i64, ptr %b, !tbaa !9010
+  %bdp = getelementptr i8, ptr %b, i64 16
+  %bd = load ptr, ptr %bdp, !tbaa !9012
+  %ok = call zeroext i1 @x_legacy_utf8_valid(ptr %bd, i64 %len)
+  br i1 %ok, label %good, label %bad
+bad:
+  ret ptr null
+good:
+  %s = call ptr @x_builder_to_string(ptr %b)
+  ret ptr %s
+}
+define internal ptr @x_legacy_make_string(ptr %src, i64 %len) {
+entry:
+  %size = add i64 %len, 8
+  %raw = call ptr @x_str_alloc(i64 %size)
+  store i64 %len, ptr %raw, !tbaa !9010
+  %out = call ptr @x_str_data(ptr %raw)
+  %gt = icmp sgt i64 %len, 0
+  br i1 %gt, label %copy, label %scan
+copy:
+  call void @llvm.memcpy.p0.p0.i64(ptr %out, ptr %src, i64 %len, i1 false)
+  br label %scan
+scan:
+  %i = phi i64 [ 0, %copy ], [ 0, %entry ], [ %inext, %snext ]
+  %all = phi i1 [ true, %copy ], [ true, %entry ], [ %allnext, %snext ]
+  %sdone = icmp sge i64 %i, %len
+  br i1 %sdone, label %finish, label %sbody
+sbody:
+  %sp = getelementptr i8, ptr %out, i64 %i
+  %ch = load i8, ptr %sp, !tbaa !9014
   %ok = icmp ult i8 %ch, 128
   %allnext = and i1 %all, %ok
   %inext = add i64 %i, 1
-  br label %loop
-exit:
+  br label %snext
+snext:
+  br label %scan
+finish:
   %flag = zext i1 %all to i64
-  %r_flagp = getelementptr i8, ptr %raw, i64 -8
-  store i64 %flag, ptr %r_flagp
+  call void @x_str_set_ascii(ptr %raw, i64 %flag)
   ret ptr %raw
 }
+define internal ptr @x_legacy_string_from_cstr(ptr %c) {
+entry:
+  %len = call i64 @strlen(ptr %c)
+  %s = call ptr @x_legacy_make_string(ptr %c, i64 %len)
+  ret ptr %s
+}
+define internal i64 @x_legacy_tuple2_rooted(i64 %a, i64 %b, i64 %rootval) {
+entry:
+  %rf = alloca [4 x i64], align 8
+  %prev = load i64, ptr @x_gc_frames
+  %p0 = getelementptr i64, ptr %rf, i64 0
+  store i64 %prev, ptr %p0
+  %p1 = getelementptr i64, ptr %rf, i64 1
+  store i64 2, ptr %p1
+  %p2 = getelementptr i64, ptr %rf, i64 2
+  store i64 %a, ptr %p2
+  %p3 = getelementptr i64, ptr %rf, i64 3
+  store i64 %b, ptr %p3
+  %rfi = ptrtoint ptr %rf to i64
+  store i64 %rfi, ptr @x_gc_frames
+  %tp = call ptr @x_rec_alloc(i64 2)
+  %f0 = getelementptr i64, ptr %tp, i64 0
+  store i64 %a, ptr %f0
+  %f1 = getelementptr i64, ptr %tp, i64 1
+  store i64 %b, ptr %f1
+  %cur = load i64, ptr @x_gc_frames
+  %oldp = getelementptr i64, ptr %rf, i64 0
+  %old = load i64, ptr %oldp
+  store i64 %old, ptr @x_gc_frames
+  %ti = ptrtoint ptr %tp to i64
+  ret i64 %ti
+}
+define internal i64 @x_legacy_os_environment(ptr %key) {
+entry:
+  %klen = load i64, ptr %key, !tbaa !9010
+  %kdata = call ptr @x_str_data(ptr %key)
+  %klen1 = add i64 %klen, 1
+  %kalloc = call ptr @malloc(i64 %klen1)
+  %kn = icmp eq ptr %kalloc, null
+  br i1 %kn, label %trap, label %cp
+trap:
+  call void @llvm.trap()
+  unreachable
+cp:
+  %kgt = icmp sgt i64 %klen, 0
+  br i1 %kgt, label %docp, label %term
+docp:
+  call void @llvm.memcpy.p0.p0.i64(ptr %kalloc, ptr %kdata, i64 %klen, i1 false)
+  br label %term
+term:
+  %kp = getelementptr i8, ptr %kalloc, i64 %klen
+  store i8 0, ptr %kp
+  %env = call ptr @getenv(ptr %kalloc)
+  call void @free(ptr %kalloc)
+  %present = icmp ne ptr %env, null
+  br i1 %present, label %has, label %none
+has:
+  %sv = call ptr @x_legacy_string_from_cstr(ptr %env)
+  %svi = ptrtoint ptr %sv to i64
+  br label %mk
+none:
+  %ev = call ptr @x_legacy_make_string(ptr %kdata, i64 0)
+  %evi = ptrtoint ptr %ev to i64
+  br label %mk
+mk:
+  %sval = phi i64 [ %svi, %has ], [ %evi, %none ]
+  %pi = zext i1 %present to i64
+  %t = call i64 @x_legacy_tuple2_rooted(i64 %pi, i64 %sval, i64 0)
+  ret i64 %t
+}
+define internal i64 @x_legacy_fs_read_all(ptr %path) {
+entry:
+  %plen = load i64, ptr %path, !tbaa !9010
+  %pdata = call ptr @x_str_data(ptr %path)
+  %plen1 = add i64 %plen, 1
+  %pbuf = call ptr @malloc(i64 %plen1)
+  %pnull = icmp eq ptr %pbuf, null
+  br i1 %pnull, label %trap, label %cp
+trap:
+  call void @llvm.trap()
+  unreachable
+cp:
+  %pgt = icmp sgt i64 %plen, 0
+  br i1 %pgt, label %docp, label %term
+docp:
+  call void @llvm.memcpy.p0.p0.i64(ptr %pbuf, ptr %pdata, i64 %plen, i1 false)
+  br label %term
+term:
+  %pp = getelementptr i8, ptr %pbuf, i64 %plen
+  store i8 0, ptr %pp
+  %f = call ptr @fopen(ptr %pbuf, ptr @x_legacy_rb)
+  call void @free(ptr %pbuf)
+  %fnull = icmp eq ptr %f, null
+  br i1 %fnull, label %fail, label %openok
+fail:
+  %emsg = call ptr @x_legacy_make_string(ptr @x_legacy_err_open, i64 16)
+  %emsgi = ptrtoint ptr %emsg to i64
+  %ft = call i64 @x_legacy_tuple2_rooted(i64 1, i64 %emsgi, i64 0)
+  ret i64 %ft
+openok:
+  %b = call ptr @x_builder_new()
+  br label %rdloop
+rdloop:
+  %blen = load i64, ptr %b, !tbaa !9010
+  call void @x_builder_reserve(ptr %b, i64 65536)
+  %bdp = getelementptr i8, ptr %b, i64 16
+  %bd = load ptr, ptr %bdp, !tbaa !9012
+  %dst = getelementptr i8, ptr %bd, i64 %blen
+  %n = call i64 @fread(ptr %dst, i64 1, i64 65536, ptr %f)
+  %ngt = icmp sgt i64 %n, 0
+  br i1 %ngt, label %rdbody, label %rdone
+rdbody:
+  %blen1 = add i64 %blen, %n
+  store i64 %blen1, ptr %b, !tbaa !9010
+  br label %rdloop
+rdone:
+  %cl = call i32 @fclose(ptr %f)
+  %finlen = load i64, ptr %b, !tbaa !9010
+  %fdp = getelementptr i8, ptr %b, i64 16
+  %fd = load ptr, ptr %fdp
+  %fnp = getelementptr i8, ptr %fd, i64 %finlen
+  store i8 0, ptr %fnp, !tbaa !9014
+  %bi = ptrtoint ptr %b to i64
+  %okt = call i64 @x_legacy_tuple2_rooted(i64 0, i64 %bi, i64 0)
+  ret i64 %okt
+}
+@x_legacy_rb = private unnamed_addr constant [3 x i8] c"rb\00", align 1
+@x_legacy_err_open = private unnamed_addr constant [17 x i8] c"cannot open file\00", align 1
 `
 }
 
@@ -6380,10 +7343,9 @@ entry:
   %n64 = sext i32 %n0 to i64
   %size = add i64 %n64, 8
   %raw = call ptr @x_str_alloc(i64 %size)
-  store i64 %n64, ptr %raw
-  %r_flagp = getelementptr i8, ptr %raw, i64 -8
-  store i64 1, ptr %r_flagp
-  %out = getelementptr i8, ptr %raw, i64 8
+  store i64 %n64, ptr %raw, !tbaa !9010
+  call void @x_str_set_ascii(ptr %raw, i64 1)
+  %out = call ptr @x_str_data(ptr %raw)
   br label %loop
 loop:
   %i = phi i64 [ 0, %entry ], [ %inext, %body ]
@@ -6393,7 +7355,7 @@ body:
   %sp = getelementptr i8, ptr %buf, i64 %i
   %ch = load i8, ptr %sp
   %tp = getelementptr i8, ptr %out, i64 %i
-  store i8 %ch, ptr %tp
+  store i8 %ch, ptr %tp, !tbaa !9014
   %inext = add i64 %i, 1
   br label %loop
 exit:
@@ -6412,10 +7374,9 @@ entry:
   %n64 = sext i32 %n0 to i64
   %size = add i64 %n64, 8
   %raw = call ptr @x_str_alloc(i64 %size)
-  store i64 %n64, ptr %raw
-  %r_flagp = getelementptr i8, ptr %raw, i64 -8
-  store i64 1, ptr %r_flagp
-  %out = getelementptr i8, ptr %raw, i64 8
+  store i64 %n64, ptr %raw, !tbaa !9010
+  call void @x_str_set_ascii(ptr %raw, i64 1)
+  %out = call ptr @x_str_data(ptr %raw)
   br label %loop
 loop:
   %i = phi i64 [ 0, %entry ], [ %inext, %body ]
@@ -6425,7 +7386,7 @@ body:
   %sp = getelementptr i8, ptr %buf, i64 %i
   %ch = load i8, ptr %sp
   %tp = getelementptr i8, ptr %out, i64 %i
-  store i8 %ch, ptr %tp
+  store i8 %ch, ptr %tp, !tbaa !9014
   %inext = add i64 %i, 1
   br label %loop
 exit:
@@ -7473,8 +8434,44 @@ function stage1_emit_llvm_emit_call(
     if callee_index >= 0 and callee_index < mod_st.fn_may_alloc.length() then {
         callee_may_alloc = mod_st.fn_may_alloc[callee_index]
     }
-    if callee_may_alloc then {
+    if callee_may_alloc and not stage1_emit_llvm_func_is_noreturn(callee) then {
         stage1_emit_llvm_gc_begin_roots(out, st, mod_st)
+    }
+    if not dst_float and p.args.length() == 1 and stage1_emit_llvm_func_is_bytes_from_string_wrapper(callee) then {
+        if stage1_emit_llvm_bytes_from_string_can_adopt(fn, instr_index, p.args[0]) then {
+            let av = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+            let ap = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(ap)
+            out.append(" = inttoptr i64 ")
+            out.append(av)
+            out.append(" to ptr\n")
+            let rp = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(rp)
+            out.append(" = call ptr @x_legacy_bytes_from_string_opt(ptr ")
+            out.append(ap)
+            out.append(")\n")
+            if callee_may_alloc and not stage1_emit_llvm_func_is_noreturn(callee) then {
+                stage1_emit_llvm_gc_end_roots(out, st, mod_st)
+            }
+            let ri = stage1_emit_llvm_fresh_temp(st)
+            out.append("  ")
+            out.append(ri)
+            out.append(" = ptrtoint ptr ")
+            out.append(rp)
+            out.append(" to i64\n")
+            stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
+            st.slot_is_string[p.dst] = false
+            st.slot_list_is_string[p.dst] = false
+            st.slot_iter_string[p.dst] = false
+            st.slot_is_map[p.dst] = false
+            st.slot_is_builder[p.dst] = false
+            st.slot_maybe_string[p.dst] = false
+            st.slot_is_thrown[p.dst] = false
+            st.slot_is_string[p.dst] = false
+            return
+        }
     }
     let mutable arg_text = ""
     j = 0
@@ -7543,7 +8540,7 @@ function stage1_emit_llvm_emit_call(
     } else {
         stage1_emit_llvm_emit_store(out, fn, p.dst, t)
     }
-    if callee_may_alloc then {
+    if callee_may_alloc and not stage1_emit_llvm_func_is_noreturn(callee) then {
         stage1_emit_llvm_gc_end_roots(out, st, mod_st)
     }
     let mutable argv: [Stage1EmitLlvmStringFormula] = []
@@ -7578,6 +8575,325 @@ function stage1_emit_llvm_emit_call(
         call_ret_map = st.map_info.lmi_summaries[callee_index].msm_ret
     }
     st.slot_is_map[p.dst] = call_ret_map
+}
+
+function stage1_emit_llvm_func_is_bytes_from_string_wrapper(callee: Stage1XirFunc) -> boolean {
+    if callee.xparams.length() != 1 then { return false }
+    let body = callee.xbody
+    let mutable found_builtin = false
+    let mutable i = 0
+    while i < body.length() {
+        when body[i] is {
+            Stage1XirInstr.i_builtin(payload: p) => {
+                if p.name == "_runtime_bytes_from_string" and p.args.length() == 1 then {
+                    found_builtin = true
+                } else {
+                    return false
+                }
+            }
+            Stage1XirInstr.i_call(payload: _p) => { return false }
+            Stage1XirInstr.i_call_closure(payload: _p) => { return false }
+            Stage1XirInstr.i_method_call(payload: _p) => { return false }
+            _ => { }
+        }
+        i += 1
+    }
+    return found_builtin
+}
+
+function stage1_emit_llvm_slice_can_move(fn: Stage1XirFunc, instr_index: integer, base: integer) -> boolean {
+    let body = fn.xbody
+    if base < 0 or instr_index < 0 or instr_index >= body.length() then { return false }
+    let mutable pi = 0
+    while pi < fn.xparams.length() {
+        if fn.xparams[pi] == base then { return false }
+        pi += 1
+    }
+    // base must not be read or rewritten after the slice
+    let mutable j = instr_index + 1
+    while j < body.length() {
+        let ud = stage1_emit_llvm_uses_defs(body[j])
+        if stage1_emit_llvm_list_contains_int(ud.uses, base) then { return false }
+        if stage1_emit_llvm_list_contains_int(ud.defs, base) then { return false }
+        j += 1
+    }
+    let nslots = fn.xnslots
+    let mutable i = 0
+    while i <= instr_index {
+        let ud = stage1_emit_llvm_uses_defs(body[i])
+        let defs_base = stage1_emit_llvm_list_contains_int(ud.defs, base)
+        when body[i] is {
+            Stage1XirInstr.i_const_string(payload: _p) => { }
+            Stage1XirInstr.i_concat_string(payload: _p) => { }
+            Stage1XirInstr.i_binary(payload: p) => {
+                if defs_base and p.op != "+" then { return false }
+            }
+            Stage1XirInstr.i_move(payload: m) => {
+                if m.src == base and m.dst != base then { return false }
+                if m.dst == base and m.src != base then {
+                    let mutable inparams = false
+                    let mutable ppi = 0
+                    while ppi < fn.xparams.length() {
+                        if fn.xparams[ppi] == m.src then { inparams = true }
+                        ppi += 1
+                    }
+                    if inparams then { return false }
+                    let mutable bj = 0
+                    while bj < body.length() {
+                        if bj != i then {
+                            let ud2 = stage1_emit_llvm_uses_defs(body[bj])
+                            if stage1_emit_llvm_list_contains_int(ud2.uses, m.src) then { return false }
+                        }
+                        bj += 1
+                    }
+                    let mutable saw_def = false
+                    bj = 0
+                    while bj < body.length() {
+                        let ud3 = stage1_emit_llvm_uses_defs(body[bj])
+                        if stage1_emit_llvm_list_contains_int(ud3.defs, m.src) then {
+                            saw_def = true
+                            when body[bj] is {
+                                Stage1XirInstr.i_const_string(payload: _p) => { }
+                                Stage1XirInstr.i_concat_string(payload: _p) => { }
+                                Stage1XirInstr.i_binary(payload: p) => {
+                                    if p.op != "+" then { return false }
+                                }
+                                _ => { return false }
+                            }
+                        }
+                        bj += 1
+                    }
+                    if not saw_def then { return false }
+                }
+            }
+            Stage1XirInstr.i_slice_get(payload: p) => {
+                if i != instr_index then {
+                    if p.obj == base then { return false }
+                    when p.start is {
+                        Stage1XirSliceStart.start_slot(slot: ss) => { if ss == base then { return false } }
+                        Stage1XirSliceStart.start_none => { }
+                    }
+                    when p.stop is {
+                        Stage1XirSliceStop.stop_until(slot: ss) => { if ss == base then { return false } }
+                        Stage1XirSliceStop.stop_through(slot: ss) => { if ss == base then { return false } }
+                        Stage1XirSliceStop.stop_none => { }
+                    }
+                } else {
+                    when p.start is {
+                        Stage1XirSliceStart.start_slot(slot: ss) => { if ss == base then { return false } }
+                        Stage1XirSliceStart.start_none => { }
+                    }
+                    when p.stop is {
+                        Stage1XirSliceStop.stop_until(slot: ss) => { if ss == base then { return false } }
+                        Stage1XirSliceStop.stop_through(slot: ss) => { if ss == base then { return false } }
+                        Stage1XirSliceStop.stop_none => { }
+                    }
+                }
+            }
+            Stage1XirInstr.i_label(label: _l) => { }
+            Stage1XirInstr.i_jump(label: _l) => { }
+            Stage1XirInstr.i_jump_if_false(payload: _p) => { }
+            Stage1XirInstr.i_jump_if_true(payload: _p) => { }
+            Stage1XirInstr.i_jump_if_throw(label: _l) => { }
+            Stage1XirInstr.i_nop => { }
+            Stage1XirInstr.i_rethrow => { }
+            Stage1XirInstr.i_return(value: _v) => { }
+            Stage1XirInstr.i_const_int(payload: _p) => { }
+            Stage1XirInstr.i_const_bool(payload: _p) => { }
+            Stage1XirInstr.i_const_char(payload: _p) => { }
+            Stage1XirInstr.i_const_float_bits(payload: _p) => { }
+            Stage1XirInstr.i_const_unit(dst: _d) => { }
+            Stage1XirInstr.i_const_none(dst: _d) => { }
+            Stage1XirInstr.i_unary(payload: _p) => { }
+            _ => {
+                if stage1_emit_llvm_list_contains_int(ud.uses, base) then { return false }
+                if defs_base then { return false }
+            }
+        }
+        i += 1
+    }
+    return true
+}
+
+// Conservative local copy-elision check for `_runtime_bytes_from_string`:
+// when the argument is the result of an immediately preceding string slice
+// and both the slice result and its source slot are provably dead after this
+// call (and the source never escaped), the runtime may adopt the external
+// string buffer as the mutable Bytes storage instead of copying it.
+function stage1_emit_llvm_bytes_from_string_can_adopt(
+    fn: Stage1XirFunc,
+    instr_index: integer,
+    arg_slot: integer) -> boolean {
+    let body = fn.xbody
+    if instr_index <= 0 or instr_index >= body.length() or arg_slot < 0 then { return false }
+    let mutable base = -1
+    when body[instr_index - 1] is {
+        Stage1XirInstr.i_slice_get(payload: sp) => {
+            if sp.dst == arg_slot then { base = sp.obj }
+        }
+        _ => { }
+    }
+    if base < 0 then { return false }
+    // base must not be a function parameter
+    let mutable pi = 0
+    while pi < fn.xparams.length() {
+        if fn.xparams[pi] == base then { return false }
+        pi += 1
+    }
+    // post-call instructions may only propagate the call result and return
+    let mutable tainted: [boolean] = []
+    let mutable si = 0
+    while si < fn.xnslots {
+        tainted.push(false)
+        si += 1
+    }
+    let mut_dst = stage1_emit_llvm_instr_dst_slot(body[instr_index])
+    when mut_dst is {
+        Option.some(value: d) => { if d >= 0 and d < fn.xnslots then { tainted[d] = true } else { return false } }
+        Option.none => { return false }
+    }
+    let mutable j = instr_index + 1
+    while j < body.length() {
+        when body[j] is {
+            Stage1XirInstr.i_jump_if_throw(label: _l) => { }
+            Stage1XirInstr.i_label(label: _l) => { }
+            Stage1XirInstr.i_nop => { }
+            Stage1XirInstr.i_rethrow => { }
+            Stage1XirInstr.i_return(value: rv) => {
+                when rv is {
+                    Option.some(value: slot) => { if slot < 0 or slot >= fn.xnslots or not tainted[slot] then { return false } }
+                    Option.none => { }
+                }
+            }
+            Stage1XirInstr.i_move(payload: m) => {
+                if m.src < 0 or m.src >= fn.xnslots or not tainted[m.src] then { return false }
+                if m.dst >= 0 and m.dst < fn.xnslots then { tainted[m.dst] = true } else { return false }
+            }
+            _ => { return false }
+        }
+        j += 1
+    }
+    // base must not escape/alias other live slots or be stored into aggregates
+    let mutable bi = 0
+    while bi < body.length() {
+        when body[bi] is {
+            Stage1XirInstr.i_move(payload: m) => {
+                if m.src == base and m.dst != base then { return false }
+            }
+            Stage1XirInstr.i_binary(payload: _p) => { }
+            Stage1XirInstr.i_const_string(payload: p) => {
+                if p.dst == base then { } else { }
+            }
+            Stage1XirInstr.i_label(label: _l) => { }
+            Stage1XirInstr.i_jump(label: _l) => { }
+            Stage1XirInstr.i_jump_if_false(payload: p) => {
+                if p.src == base then { return false }
+            }
+            Stage1XirInstr.i_jump_if_true(payload: p) => {
+                if p.src == base then { return false }
+            }
+            Stage1XirInstr.i_jump_if_throw(label: _l) => { }
+            Stage1XirInstr.i_nop => { }
+            Stage1XirInstr.i_slice_get(payload: p) => {
+                if bi != instr_index - 1 then {
+                    if p.obj == base then { return false }
+                    when p.start is {
+                        Stage1XirSliceStart.start_slot(slot: ss) => { if ss == base then { return false } }
+                        Stage1XirSliceStart.start_none => { }
+                    }
+                    when p.stop is {
+                        Stage1XirSliceStop.stop_until(slot: ss) => { if ss == base then { return false } }
+                        Stage1XirSliceStop.stop_through(slot: ss) => { if ss == base then { return false } }
+                        Stage1XirSliceStop.stop_none => { }
+                    }
+                }
+            }
+            _ => {
+                let ud = stage1_emit_llvm_uses_defs(body[bi])
+                if stage1_emit_llvm_list_contains_int(ud.uses, base) then { return false }
+            }
+        }
+        bi += 1
+    }
+    // The slice result must not be used anywhere else in the function.
+    bi = 0
+    while bi < body.length() {
+        if bi != instr_index and bi != instr_index - 1 then {
+            let ud = stage1_emit_llvm_uses_defs(body[bi])
+            if stage1_emit_llvm_list_contains_int(ud.uses, arg_slot) then { return false }
+        }
+        bi += 1
+    }
+    // Restrict how the source slot is (re)defined: only fresh string values,
+    // string concatenation, or moves from single-use temporaries are allowed.
+    bi = 0
+    while bi < body.length() {
+        let udd = stage1_emit_llvm_uses_defs(body[bi])
+        let defs_base = stage1_emit_llvm_list_contains_int(udd.defs, base)
+        when body[bi] is {
+            Stage1XirInstr.i_const_string(payload: _p) => { }
+            Stage1XirInstr.i_concat_string(payload: _p) => { }
+            Stage1XirInstr.i_binary(payload: p) => {
+                if defs_base and p.op != "+" then { return false }
+            }
+            Stage1XirInstr.i_move(payload: m) => {
+                if m.dst == base and m.src != base then {
+                    let mutable inparams = false
+                    let mutable ppi = 0
+                    while ppi < fn.xparams.length() {
+                        if fn.xparams[ppi] == m.src then { inparams = true }
+                        ppi += 1
+                    }
+                    if inparams then { return false }
+                    let mutable bj = 0
+                    while bj < body.length() {
+                        if bj != bi then {
+                            let ud2 = stage1_emit_llvm_uses_defs(body[bj])
+                            if stage1_emit_llvm_list_contains_int(ud2.uses, m.src) then { return false }
+                        }
+                        bj += 1
+                    }
+                    let mutable saw_src_def = false
+                    bj = 0
+                    while bj < body.length() {
+                        let ud3 = stage1_emit_llvm_uses_defs(body[bj])
+                        if stage1_emit_llvm_list_contains_int(ud3.defs, m.src) then {
+                            saw_src_def = true
+                            when body[bj] is {
+                                Stage1XirInstr.i_const_string(payload: _p) => { }
+                                Stage1XirInstr.i_concat_string(payload: _p) => { }
+                                Stage1XirInstr.i_binary(payload: p) => {
+                                    if p.op != "+" then { return false }
+                                }
+                                Stage1XirInstr.i_move(payload: mm) => {
+                                    if mm.src == m.src and mm.dst == base then { }
+                                    else if mm.dst == m.src and mm.src != base then { }
+                                    else { }
+                                }
+                                _ => { return false }
+                            }
+                        }
+                        bj += 1
+                    }
+                    if not saw_src_def then { return false }
+                }
+            }
+            Stage1XirInstr.i_label(label: _l) => { }
+            Stage1XirInstr.i_jump(label: _l) => { }
+            Stage1XirInstr.i_jump_if_false(payload: _p) => { }
+            Stage1XirInstr.i_jump_if_true(payload: _p) => { }
+            Stage1XirInstr.i_jump_if_throw(label: _l) => { }
+            Stage1XirInstr.i_nop => { }
+            Stage1XirInstr.i_rethrow => { }
+            Stage1XirInstr.i_return(value: _v) => { }
+            Stage1XirInstr.i_slice_get(payload: _p) => { }
+            _ => {
+                if defs_base then { return false }
+            }
+        }
+        bi += 1
+    }
+    return true
 }
 
 function stage1_emit_llvm_emit_builtin(
@@ -7873,6 +9189,33 @@ function stage1_emit_llvm_emit_builtin(
         stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
         return
     }
+    if p.name == "_runtime_bytes_new" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin bytes_new dst")
+        if p.args.length() != 1 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index, "builtin '_runtime_bytes_new' expects 1 argument")
+        }
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.args[0], "i_builtin bytes_new arg 0")
+        mod_st.uses_builder = true
+        mod_st.uses_realloc = true
+        let cap = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let rp = stage1_emit_llvm_fresh_temp(st)
+        stage1_emit_llvm_gc_begin_roots(out, st, mod_st)
+        out.append("  ")
+        out.append(rp)
+        out.append(" = call ptr @x_legacy_bytes_new(i64 ")
+        out.append(cap)
+        out.append(")\n")
+        stage1_emit_llvm_gc_end_roots(out, st, mod_st)
+        let ri = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(ri)
+        out.append(" = ptrtoint ptr ")
+        out.append(rp)
+        out.append(" to i64\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
+        return
+    }
     if p.name == "_runtime_bytes_from_string" then {
         stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin bytes_from_string dst")
         if p.args.length() != 1 then {
@@ -7880,8 +9223,370 @@ function stage1_emit_llvm_emit_builtin(
                 fn.xname, fn_index, instr_index, "builtin '_runtime_bytes_from_string' expects 1 argument")
         }
         stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.args[0], "i_builtin bytes_from_string arg 0")
+        mod_st.uses_builder = true
+        mod_st.uses_realloc = true
         let v = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
-        stage1_emit_llvm_emit_store(out, fn, p.dst, v)
+        let sp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(sp)
+        out.append(" = inttoptr i64 ")
+        out.append(v)
+        out.append(" to ptr\n")
+        let rp = stage1_emit_llvm_fresh_temp(st)
+        let mutable adopt_name = "x_legacy_bytes_from_string"
+        if stage1_emit_llvm_bytes_from_string_can_adopt(fn, instr_index, p.args[0]) then {
+            adopt_name = "x_legacy_bytes_from_string_opt"
+        }
+        stage1_emit_llvm_gc_begin_roots(out, st, mod_st)
+        out.append("  ")
+        out.append(rp)
+        out.append(" = call ptr @")
+        out.append(adopt_name)
+        out.append("(ptr ")
+        out.append(sp)
+        out.append(")\n")
+        stage1_emit_llvm_gc_end_roots(out, st, mod_st)
+        let ri = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(ri)
+        out.append(" = ptrtoint ptr ")
+        out.append(rp)
+        out.append(" to i64\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
+        return
+    }
+    if p.name == "_runtime_bytes_length" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin bytes_length dst")
+        if p.args.length() != 1 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index, "builtin '_runtime_bytes_length' expects 1 argument")
+        }
+        let b = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let bp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(bp)
+        out.append(" = inttoptr i64 ")
+        out.append(b)
+        out.append(" to ptr\n")
+        let r = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(r)
+        out.append(" = load i64, ptr ")
+        out.append(bp)
+        out.append(", !tbaa !9010\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, r)
+        return
+    }
+    if p.name == "_runtime_bytes_get" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin bytes_get dst")
+        if p.args.length() != 2 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index, "builtin '_runtime_bytes_get' expects 2 arguments")
+        }
+        let b = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let idx = stage1_emit_llvm_emit_load(out, st, fn, p.args[1])
+        let bp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(bp)
+        out.append(" = inttoptr i64 ")
+        out.append(b)
+        out.append(" to ptr\n")
+        let r = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(r)
+        out.append(" = call i64 @x_legacy_bytes_get(ptr ")
+        out.append(bp)
+        out.append(", i64 ")
+        out.append(idx)
+        out.append(")\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, r)
+        return
+    }
+    if p.name == "_runtime_bytes_set" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin bytes_set dst")
+        if p.args.length() != 3 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index, "builtin '_runtime_bytes_set' expects 3 arguments")
+        }
+        let b = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let idx = stage1_emit_llvm_emit_load(out, st, fn, p.args[1])
+        let val = stage1_emit_llvm_emit_load(out, st, fn, p.args[2])
+        let bp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(bp)
+        out.append(" = inttoptr i64 ")
+        out.append(b)
+        out.append(" to ptr\n")
+        out.append("  call void @x_legacy_bytes_set(ptr ")
+        out.append(bp)
+        out.append(", i64 ")
+        out.append(idx)
+        out.append(", i64 ")
+        out.append(val)
+        out.append(")\n")
+        stage1_emit_llvm_emit_store_imm(out, fn, p.dst, "0")
+        return
+    }
+    if p.name == "_runtime_bytes_copy" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin bytes_copy dst")
+        if p.args.length() != 1 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index, "builtin '_runtime_bytes_copy' expects 1 argument")
+        }
+        mod_st.uses_builder = true
+        mod_st.uses_realloc = true
+        let b = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let bp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(bp)
+        out.append(" = inttoptr i64 ")
+        out.append(b)
+        out.append(" to ptr\n")
+        let rp = stage1_emit_llvm_fresh_temp(st)
+        stage1_emit_llvm_gc_begin_roots(out, st, mod_st)
+        out.append("  ")
+        out.append(rp)
+        out.append(" = call ptr @x_legacy_bytes_copy(ptr ")
+        out.append(bp)
+        out.append(")\n")
+        stage1_emit_llvm_gc_end_roots(out, st, mod_st)
+        let ri = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(ri)
+        out.append(" = ptrtoint ptr ")
+        out.append(rp)
+        out.append(" to i64\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
+        return
+    }
+    if p.name == "_runtime_bytes_clear" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin bytes_clear dst")
+        if p.args.length() != 1 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index, "builtin '_runtime_bytes_clear' expects 1 argument")
+        }
+        mod_st.uses_builder = true
+        mod_st.uses_realloc = true
+        let b = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let bp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(bp)
+        out.append(" = inttoptr i64 ")
+        out.append(b)
+        out.append(" to ptr\n")
+        out.append("  call void @x_builder_clear(ptr ")
+        out.append(bp)
+        out.append(")\n")
+        stage1_emit_llvm_emit_store_imm(out, fn, p.dst, "0")
+        return
+    }
+    if p.name == "_runtime_bytes_slice" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin bytes_slice dst")
+        if p.args.length() != 3 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index, "builtin '_runtime_bytes_slice' expects 3 arguments")
+        }
+        mod_st.uses_builder = true
+        mod_st.uses_realloc = true
+        let b = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let stv = stage1_emit_llvm_emit_load(out, st, fn, p.args[1])
+        let env = stage1_emit_llvm_emit_load(out, st, fn, p.args[2])
+        let bp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(bp)
+        out.append(" = inttoptr i64 ")
+        out.append(b)
+        out.append(" to ptr\n")
+        let rp = stage1_emit_llvm_fresh_temp(st)
+        stage1_emit_llvm_gc_begin_roots(out, st, mod_st)
+        out.append("  ")
+        out.append(rp)
+        out.append(" = call ptr @x_legacy_bytes_slice(ptr ")
+        out.append(bp)
+        out.append(", i64 ")
+        out.append(stv)
+        out.append(", i64 ")
+        out.append(env)
+        out.append(")\n")
+        stage1_emit_llvm_gc_end_roots(out, st, mod_st)
+        let ri = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(ri)
+        out.append(" = ptrtoint ptr ")
+        out.append(rp)
+        out.append(" to i64\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
+        return
+    }
+    if p.name == "_runtime_bytes_append_byte" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin bytes_append_byte dst")
+        if p.args.length() != 2 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index, "builtin '_runtime_bytes_append_byte' expects 2 arguments")
+        }
+        mod_st.uses_builder = true
+        mod_st.uses_realloc = true
+        let b = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let val = stage1_emit_llvm_emit_load(out, st, fn, p.args[1])
+        let bp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(bp)
+        out.append(" = inttoptr i64 ")
+        out.append(b)
+        out.append(" to ptr\n")
+        out.append("  call void @x_builder_append_byte(ptr ")
+        out.append(bp)
+        out.append(", i64 ")
+        out.append(val)
+        out.append(")\n")
+        stage1_emit_llvm_emit_store_imm(out, fn, p.dst, "0")
+        return
+    }
+    if p.name == "_runtime_bytes_append_bytes" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin bytes_append_bytes dst")
+        if p.args.length() != 2 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index, "builtin '_runtime_bytes_append_bytes' expects 2 arguments")
+        }
+        mod_st.uses_builder = true
+        mod_st.uses_realloc = true
+        let b = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let o = stage1_emit_llvm_emit_load(out, st, fn, p.args[1])
+        let bp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(bp)
+        out.append(" = inttoptr i64 ")
+        out.append(b)
+        out.append(" to ptr\n")
+        let op = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(op)
+        out.append(" = inttoptr i64 ")
+        out.append(o)
+        out.append(" to ptr\n")
+        out.append("  call void @x_legacy_bytes_append_bytes(ptr ")
+        out.append(bp)
+        out.append(", ptr ")
+        out.append(op)
+        out.append(")\n")
+        stage1_emit_llvm_emit_store_imm(out, fn, p.dst, "0")
+        return
+    }
+    if p.name == "_runtime_bytes_append_string" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin bytes_append_string dst")
+        if p.args.length() != 2 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index, "builtin '_runtime_bytes_append_string' expects 2 arguments")
+        }
+        mod_st.uses_builder = true
+        mod_st.uses_realloc = true
+        let b = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let s = stage1_emit_llvm_emit_load(out, st, fn, p.args[1])
+        let bp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(bp)
+        out.append(" = inttoptr i64 ")
+        out.append(b)
+        out.append(" to ptr\n")
+        let sp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(sp)
+        out.append(" = inttoptr i64 ")
+        out.append(s)
+        out.append(" to ptr\n")
+        out.append("  call void @x_legacy_bytes_append_string(ptr ")
+        out.append(bp)
+        out.append(", ptr ")
+        out.append(sp)
+        out.append(")\n")
+        stage1_emit_llvm_emit_store_imm(out, fn, p.dst, "0")
+        return
+    }
+    if p.name == "_runtime_bytes_to_string" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin bytes_to_string dst")
+        if p.args.length() != 1 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index, "builtin '_runtime_bytes_to_string' expects 1 argument")
+        }
+        mod_st.uses_builder = true
+        mod_st.uses_realloc = true
+        mod_st.uses_string_alloc = true
+        let b = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let bp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(bp)
+        out.append(" = inttoptr i64 ")
+        out.append(b)
+        out.append(" to ptr\n")
+        let rp = stage1_emit_llvm_fresh_temp(st)
+        stage1_emit_llvm_gc_begin_roots(out, st, mod_st)
+        out.append("  ")
+        out.append(rp)
+        out.append(" = call ptr @x_legacy_bytes_to_string_checked(ptr ")
+        out.append(bp)
+        out.append(")\n")
+        stage1_emit_llvm_gc_end_roots(out, st, mod_st)
+        let ri = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(ri)
+        out.append(" = ptrtoint ptr ")
+        out.append(rp)
+        out.append(" to i64\n")
+        stage1_emit_llvm_emit_store(out, fn, p.dst, ri)
+        return
+    }
+    if p.name == "_runtime_os_environment" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin os_environment dst")
+        if p.args.length() != 1 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index, "builtin '_runtime_os_environment' expects 1 argument")
+        }
+        mod_st.uses_string_alloc = true
+        mod_st.uses_record_alloc = true
+        let k = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let kp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(kp)
+        out.append(" = inttoptr i64 ")
+        out.append(k)
+        out.append(" to ptr\n")
+        let r = stage1_emit_llvm_fresh_temp(st)
+        stage1_emit_llvm_gc_begin_roots(out, st, mod_st)
+        out.append("  ")
+        out.append(r)
+        out.append(" = call i64 @x_legacy_os_environment(ptr ")
+        out.append(kp)
+        out.append(")\n")
+        stage1_emit_llvm_gc_end_roots(out, st, mod_st)
+        stage1_emit_llvm_emit_store(out, fn, p.dst, r)
+        return
+    }
+    if p.name == "_runtime_fs_read_all" then {
+        stage1_emit_llvm_check_slot(fn, fn_index, instr_index, p.dst, "i_builtin fs_read_all dst")
+        if p.args.length() != 1 then {
+            stage1_emit_llvm_fail(Stage1EmitLlvmErrorKind.le_bad_call,
+                fn.xname, fn_index, instr_index, "builtin '_runtime_fs_read_all' expects 1 argument")
+        }
+        mod_st.uses_builder = true
+        mod_st.uses_realloc = true
+        mod_st.uses_string_alloc = true
+        mod_st.uses_record_alloc = true
+        let path = stage1_emit_llvm_emit_load(out, st, fn, p.args[0])
+        let pp = stage1_emit_llvm_fresh_temp(st)
+        out.append("  ")
+        out.append(pp)
+        out.append(" = inttoptr i64 ")
+        out.append(path)
+        out.append(" to ptr\n")
+        let r = stage1_emit_llvm_fresh_temp(st)
+        stage1_emit_llvm_gc_begin_roots(out, st, mod_st)
+        out.append("  ")
+        out.append(r)
+        out.append(" = call i64 @x_legacy_fs_read_all(ptr ")
+        out.append(pp)
+        out.append(")\n")
+        stage1_emit_llvm_gc_end_roots(out, st, mod_st)
+        stage1_emit_llvm_emit_store(out, fn, p.dst, r)
         return
     }
     if p.name == "_runtime_io_flush" then {
@@ -7943,13 +9648,13 @@ function stage1_emit_llvm_emit_builtin(
         out.append(len)
         out.append(" = load i64, ptr ")
         out.append(dp)
-        out.append("\n")
+        out.append(", !tbaa !9010\n")
         let data = stage1_emit_llvm_fresh_temp(st)
         out.append("  ")
         out.append(data)
-        out.append(" = getelementptr i8, ptr ")
+        out.append(" = call ptr @x_str_data(ptr ")
         out.append(dp)
-        out.append(", i64 8\n")
+        out.append(")\n")
         let is3 = stage1_emit_llvm_emit_icmp_bool(out, st, "eq", h, "3")
         let idx = stage1_emit_llvm_fresh_temp(st)
         out.append("  ")
@@ -8237,10 +9942,16 @@ function stage1_emit_llvm_emit_slice_get(
         stop_v = stage1_emit_llvm_emit_load(out, st, fn, stop_slot)
     }
     let rp = stage1_emit_llvm_fresh_temp(st)
+    let mutable slice_fn = "x_native_string_slice"
+    if stage1_emit_llvm_slice_can_move(fn, instr_index, p.obj) then {
+        slice_fn = "x_native_string_slice_opt"
+    }
     stage1_emit_llvm_gc_begin_roots(out, st, mod_st)
     out.append("  ")
     out.append(rp)
-    out.append(" = call ptr @x_native_string_slice(ptr ")
+    out.append(" = call ptr @")
+    out.append(slice_fn)
+    out.append("(ptr ")
     out.append(obj_ptr)
     out.append(", i64 ")
     out.append(start_v)
@@ -8403,6 +10114,47 @@ function stage1_emit_llvm_emit_to_string_value(
     stage1_emit_llvm_emit_store(out, fn, p.dst, uri)
 }
 
+function stage1_emit_llvm_tbaa_field_tag(index: integer) -> string {
+    if index >= 0 and index < 32 then {
+        return string(9200 + index)
+    }
+    return "9015"
+}
+
+function stage1_emit_llvm_tbaa_metadata_text() -> string {
+    let mutable out = new_string_builder()
+    out.append("!9000 = !{{!\"Simple C/C++ TBAA\"}}\n")
+    out.append("!9001 = !{{!\"x_hdr_len\", !9000, i64 0}}\n")
+    out.append("!9002 = !{{!\"x_hdr_cap\", !9000, i64 0}}\n")
+    out.append("!9003 = !{{!\"x_hdr_ptr\", !9000, i64 0}}\n")
+    out.append("!9004 = !{{!\"x_hdr_flag\", !9000, i64 0}}\n")
+    out.append("!9005 = !{{!\"x_buf_data\", !9000, i64 0}}\n")
+    out.append("!9006 = !{{!\"x_field_generic\", !9000, i64 0}}\n")
+    out.append("!9010 = !{{!9001, !9001, i64 0}}\n")
+    out.append("!9011 = !{{!9002, !9002, i64 0}}\n")
+    out.append("!9012 = !{{!9003, !9003, i64 0}}\n")
+    out.append("!9013 = !{{!9004, !9004, i64 0}}\n")
+    out.append("!9014 = !{{!9005, !9005, i64 0}}\n")
+    out.append("!9015 = !{{!9006, !9006, i64 0}}\n")
+    let mutable i = 0
+    while i < 32 {
+        out.append("!")
+        out.append(string(9100 + i))
+        out.append(" = !{{!\"x_field_")
+        out.append(string(i))
+        out.append("\", !9000, i64 0}}\n")
+        out.append("!")
+        out.append(string(9200 + i))
+        out.append(" = !{{!")
+        out.append(string(9100 + i))
+        out.append(", !")
+        out.append(string(9100 + i))
+        out.append(", i64 0}}\n")
+        i += 1
+    }
+    return out.to_string()
+}
+
 function stage1_emit_llvm_emit_string_get_fast(
     mutable out: StringBuilder,
     mutable st: Stage1EmitLlvmState,
@@ -8415,7 +10167,7 @@ function stage1_emit_llvm_emit_string_get_fast(
     out.append(len)
     out.append(" = load i64, ptr ")
     out.append(obj_ptr)
-    out.append("\n")
+    out.append(", !tbaa !9010\n")
     let ge = stage1_emit_llvm_emit_icmp_bool(out, st, "sge", idx_v, len)
     let bad = stage1_emit_llvm_emit_bool_bin(out, st, "or", neg, ge)
     let check = stage1_emit_llvm_fresh_block(st, "strget.chk")
@@ -8440,7 +10192,7 @@ function stage1_emit_llvm_emit_string_get_fast(
     out.append(flag)
     out.append(" = load i64, ptr ")
     out.append(fp)
-    out.append("\n")
+    out.append(", !tbaa !9013\n")
     let f1 = stage1_emit_llvm_emit_bin_inst(out, st, "and", "i64", flag, "1")
     let isa = stage1_emit_llvm_emit_icmp_bool(out, st, "ne", f1, "0")
     out.append("  br i1 ")
@@ -8455,9 +10207,9 @@ function stage1_emit_llvm_emit_string_get_fast(
     let data = stage1_emit_llvm_fresh_temp(st)
     out.append("  ")
     out.append(data)
-    out.append(" = getelementptr i8, ptr ")
+    out.append(" = call ptr @x_str_data(ptr ")
     out.append(obj_ptr)
-    out.append(", i64 8\n")
+    out.append(")\n")
     let ep = stage1_emit_llvm_fresh_temp(st)
     out.append("  ")
     out.append(ep)
@@ -8471,7 +10223,7 @@ function stage1_emit_llvm_emit_string_get_fast(
     out.append(b)
     out.append(" = load i8, ptr ")
     out.append(ep)
-    out.append("\n")
+    out.append(", !tbaa !9014\n")
     let z = stage1_emit_llvm_fresh_temp(st)
     out.append("  ")
     out.append(z)
@@ -8950,6 +10702,8 @@ function stage1_emit_llvm_emit_record_new(
         out.append(bits)
         out.append(", ptr ")
         out.append(gep)
+        out.append(", !tbaa !")
+        out.append(stage1_emit_llvm_tbaa_field_tag(j))
         out.append("\n")
         j += 1
     }
@@ -9022,6 +10776,8 @@ function stage1_emit_llvm_emit_typed_field_get(
     out.append(raw)
     out.append(" = load i64, ptr ")
     out.append(elem)
+    out.append(", !tbaa !")
+    out.append(stage1_emit_llvm_tbaa_field_tag(p.index))
     out.append("\n")
     if is_float then {
         let d = stage1_emit_llvm_fresh_temp(st)
@@ -9103,6 +10859,8 @@ function stage1_emit_llvm_emit_typed_field_set(
         out.append(bits)
         out.append(", ptr ")
         out.append(elem)
+        out.append(", !tbaa !")
+        out.append(stage1_emit_llvm_tbaa_field_tag(p.index))
         out.append("\n")
     } else {
         let v = stage1_emit_llvm_emit_load(out, st, fn, p.value)
@@ -9110,6 +10868,8 @@ function stage1_emit_llvm_emit_typed_field_set(
         out.append(v)
         out.append(", ptr ")
         out.append(elem)
+        out.append(", !tbaa !")
+        out.append(stage1_emit_llvm_tbaa_field_tag(p.index))
         out.append("\n")
     }
 }
@@ -9186,7 +10946,7 @@ function stage1_emit_llvm_emit_choice_new(
     out.append(string(stage1_emit_llvm_choice_tag(p.choice_id, p.variant_id)))
     out.append(", ptr ")
     out.append(raw)
-    out.append("\n")
+    out.append(", !tbaa !9015\n")
     j = 0
     while j < p.fields.length() {
         let mutable bits = ""
@@ -9215,6 +10975,8 @@ function stage1_emit_llvm_emit_choice_new(
         out.append(bits)
         out.append(", ptr ")
         out.append(gep)
+        out.append(", !tbaa !")
+        out.append(stage1_emit_llvm_tbaa_field_tag(j))
         out.append("\n")
         j += 1
     }
@@ -9279,7 +11041,7 @@ function stage1_emit_llvm_emit_choice_test(
     out.append(tag)
     out.append(" = load i64, ptr ")
     out.append(obj_ptr)
-    out.append("\n")
+    out.append(", !tbaa !9015\n")
     let cmp = stage1_emit_llvm_emit_icmp_bool(out, st, "eq", tag,
         string(stage1_emit_llvm_choice_tag(p.choice_id, p.variant_id)))
     let z = stage1_emit_llvm_emit_zext(out, st, cmp)
@@ -9345,6 +11107,8 @@ function stage1_emit_llvm_emit_field_get(
     out.append(raw)
     out.append(" = load i64, ptr ")
     out.append(elem)
+    out.append(", !tbaa !")
+    out.append(stage1_emit_llvm_tbaa_field_tag(p.index))
     out.append("\n")
     if is_float then {
         let d = stage1_emit_llvm_fresh_temp(st)
@@ -9795,6 +11559,8 @@ function stage1_emit_llvm_emit_make_tuple(
         out.append(bits)
         out.append(", ptr ")
         out.append(gep)
+        out.append(", !tbaa !")
+        out.append(stage1_emit_llvm_tbaa_field_tag(j))
         out.append("\n")
         j += 1
     }
@@ -9836,6 +11602,8 @@ function stage1_emit_llvm_emit_tuple_get(
     out.append(bits)
     out.append(" = load i64, ptr ")
     out.append(gep)
+    out.append(", !tbaa !")
+    out.append(stage1_emit_llvm_tbaa_field_tag(p.index))
     out.append("\n")
     stage1_emit_llvm_bits_to_float_slot(out, st, fn, p.dst, bits)
 }
@@ -9984,7 +11752,7 @@ function stage1_emit_llvm_emit_typed_list_length(
     out.append(r)
     out.append(" = load i64, ptr ")
     out.append(op)
-    out.append("\n")
+    out.append(", !tbaa !9010\n")
     stage1_emit_llvm_emit_store(out, fn, p.dst, r)
 }
 
@@ -10209,7 +11977,7 @@ function stage1_emit_llvm_emit_method_call(
         out.append(r)
         out.append(" = load i64, ptr ")
         out.append(op)
-        out.append("\n")
+        out.append(", !tbaa !9010\n")
         stage1_emit_llvm_emit_store(out, fn, p.dst, r)
         return
     }
@@ -10421,6 +12189,19 @@ function stage1_emit_llvm_emit_is_type(
     }
     let sk = stage1_emit_llvm_slot_kind_at(fn, p.src)
     let is_str = stage1_emit_llvm_slot_is_string(st.slot_is_string, p.src)
+    let maybe_str = stage1_emit_llvm_slot_is_string(st.slot_maybe_string, p.src)
+    if maybe_str then {
+        when p.ty is {
+            Stage1XirTypetest.tt_string => {
+                let v = stage1_emit_llvm_emit_load(out, st, fn, p.src)
+                let nz = stage1_emit_llvm_emit_icmp_bool(out, st, "ne", v, "0")
+                let z = stage1_emit_llvm_emit_zext(out, st, nz)
+                stage1_emit_llvm_emit_store(out, fn, p.dst, z)
+                return
+            }
+            _ => { }
+        }
+    }
     let mutable result = false
     when p.ty is {
         Stage1XirTypetest.tt_string => { result = is_str }
@@ -10876,6 +12657,8 @@ function stage1_emit_llvm_emit_field_set(
     out.append(bits)
     out.append(", ptr ")
     out.append(gep)
+    out.append(", !tbaa !")
+    out.append(stage1_emit_llvm_tbaa_field_tag(p.index))
     out.append("\n")
 }
 
@@ -10916,6 +12699,7 @@ function stage1_emit_llvm_emit_instr(
                     st.slot_is_map[dst_slot] = false
                     st.slot_iter_string[dst_slot] = false
                     st.slot_is_builder[dst_slot] = false
+                    st.slot_maybe_string[dst_slot] = false
                 }
             }
         }
@@ -11079,6 +12863,7 @@ function stage1_emit_llvm_emit_instr(
             st.slot_iter_string[p.dst] = stage1_emit_llvm_slot_is_string(st.slot_iter_string, p.src)
             st.slot_is_map[p.dst] = stage1_emit_llvm_slot_is_string(st.slot_is_map, p.src)
             st.slot_is_builder[p.dst] = stage1_emit_llvm_slot_is_string(st.slot_is_builder, p.src)
+            st.slot_maybe_string[p.dst] = stage1_emit_llvm_slot_is_string(st.slot_maybe_string, p.src)
             if p.dst >= 0 and p.dst < st.slot_is_thrown.length() and p.src >= 0 and p.src < st.slot_is_thrown.length() then {
                 st.slot_is_thrown[p.dst] = st.slot_is_thrown[p.src]
             }
@@ -11290,8 +13075,10 @@ function stage1_emit_llvm_emit_instr(
             stage1_emit_llvm_choice_set_test(st.choice_track, p.dst, p.src, p.choice_id, p.variant_id)
         }
         Stage1XirInstr.i_field_get(payload: p) => {
+            let fsv = stage1_emit_llvm_choice_variant_at(st.choice_track, p.obj)
             stage1_emit_llvm_emit_field_get(out, st, mod_st, prog, fn, fn_index, instr_index, p)
-            st.slot_is_string[p.dst] = false
+            st.slot_is_string[p.dst] = fsv.sv_known and stage1_emit_llvm_choice_field_is_string(
+                st.string_info.lsi_choice_fields, fsv.sv_choice_id, fsv.sv_variant_id, p.index)
             st.slot_list_is_string[p.dst] = false
             stage1_emit_llvm_choice_clear_slot(st.choice_track, p.dst)
         }
@@ -11310,9 +13097,10 @@ function stage1_emit_llvm_emit_instr(
         }
         Stage1XirInstr.i_builtin(payload: p) => {
             stage1_emit_llvm_emit_builtin(out, st, mod_st, fn, fn_index, instr_index, p)
-            st.slot_is_string[p.dst] = p.name == "format_fixed" or p.name == "strings.fixed" or p.name == "_runtime_format_fixed" or p.name == "argument_string" or p.name == "read_stdin_all" or p.name == "strings.join" or p.name == "strings.pad_left" or p.name == "_runtime_format_scientific" or p.name == "_runtime_bytes_from_string"
+            st.slot_is_string[p.dst] = p.name == "format_fixed" or p.name == "strings.fixed" or p.name == "_runtime_format_fixed" or p.name == "argument_string" or p.name == "read_stdin_all" or p.name == "strings.join" or p.name == "strings.pad_left" or p.name == "_runtime_format_scientific" or p.name == "_runtime_bytes_to_string"
             st.slot_list_is_string[p.dst] = false
             st.slot_is_builder[p.dst] = p.name == "new_string_builder" or p.name == "StringBuilder"
+            st.slot_maybe_string[p.dst] = p.name == "_runtime_bytes_to_string"
         }
         Stage1XirInstr.i_get_global(payload: p) => {
             stage1_emit_llvm_emit_get_global(out, st, prog, fn, fn_index, instr_index, p)
@@ -11457,6 +13245,246 @@ function stage1_emit_llvm_emit_instr(
 
 // ---------------------------------------------------------------- function / program
 
+record Stage1EmitLlvmPushLoop {
+    plv_instr: integer,
+    plv_list_slot: integer,
+    plv_iv_slot: integer,
+    plv_bound_slot: integer,
+    plv_inclusive: boolean,
+}
+
+// Recognize simple counted push loops of the form
+//   L: c = iv < bound (or <=); if not c jump E; <pure expr>; list.push(v); iv = iv + 1; jump L
+// and return preheader reserve hints.  The optimization is purely a capacity
+// hint (the normal push growth path still handles any dynamic mismatch).
+function stage1_emit_llvm_analyze_push_loops(fn: Stage1XirFunc) -> [Stage1EmitLlvmPushLoop] {
+    let body = fn.xbody
+    let nslots = fn.xnslots
+    let mutable out: [Stage1EmitLlvmPushLoop] = []
+    if body.length() > 600 or nslots > 600 then { return out }
+    let mutable has_push = false
+    let mutable hp = 0
+    while hp < body.length() {
+        when body[hp] is {
+            Stage1XirInstr.i_method_call(payload: p) => {
+                if p.name == "push" then { has_push = true }
+            }
+            _ => { }
+        }
+        hp += 1
+    }
+    if not has_push then { return out }
+    let mutable li = 0
+    while li < body.length() {
+        let mutable is_lbl = false
+        let mutable lbl = 0
+        when body[li] is {
+            Stage1XirInstr.i_label(label: l) => { is_lbl = true; lbl = l }
+            _ => { }
+        }
+        if is_lbl then {
+            let mutable be = -1
+            let mutable target_count = 0
+            let mutable j = 0
+            while j < body.length() {
+                when body[j] is {
+                    Stage1XirInstr.i_jump(label: t) => {
+                        if t == lbl then {
+                            target_count += 1
+                            if j > li then { be = j }
+                        }
+                    }
+                    Stage1XirInstr.i_jump_if_false(payload: p) => {
+                        if p.label == lbl then { target_count += 1 }
+                    }
+                    Stage1XirInstr.i_jump_if_true(payload: p) => {
+                        if p.label == lbl then { target_count += 1 }
+                    }
+                    _ => { }
+                }
+                j += 1
+            }
+            if target_count == 1 and be > li + 2 then {
+                let mutable ok = true
+                let mutable cond_jump = -1
+                let mutable cond_label = 0
+                let mutable push_count = 0
+                let mutable list_slot = -1
+                let mutable cond_slot = -1
+                let mutable k = li + 1
+                while k < be and ok {
+                    when body[k] is {
+                        Stage1XirInstr.i_const_int(payload: _p) => { }
+                        Stage1XirInstr.i_const_bool(payload: _p) => { }
+                        Stage1XirInstr.i_const_char(payload: _p) => { }
+                        Stage1XirInstr.i_const_float_bits(payload: _p) => { }
+                        Stage1XirInstr.i_const_unit(dst: _d) => { }
+                        Stage1XirInstr.i_const_none(dst: _d) => { }
+                        Stage1XirInstr.i_move(payload: _p) => { }
+                        Stage1XirInstr.i_unary(payload: _p) => { }
+                        Stage1XirInstr.i_binary(payload: _p) => { }
+                        Stage1XirInstr.i_method_call(payload: p) => {
+                            if p.name == "push" and p.args.length() == 1 then {
+                                push_count += 1
+                                list_slot = p.receiver
+                            } else {
+                                ok = false
+                            }
+                        }
+                        Stage1XirInstr.i_jump_if_false(payload: p) => {
+                            if cond_jump >= 0 then { ok = false }
+                            else {
+                                cond_jump = k
+                                cond_label = p.label
+                                cond_slot = p.src
+                            }
+                        }
+                        _ => { ok = false }
+                    }
+                    k += 1
+                }
+                if ok and push_count == 1 and cond_jump > li then {
+                    // verify exit label is after loop
+                    let mutable exit_after = false
+                    let mutable ej = be + 1
+                    while ej < body.length() {
+                        when body[ej] is {
+                            Stage1XirInstr.i_label(label: el) => {
+                                if el == cond_label then { exit_after = true }
+                            }
+                            _ => { }
+                        }
+                        ej += 1
+                    }
+                    if not exit_after then { ok = false }
+                } else {
+                    ok = false
+                }
+                if ok then {
+                    // find comparison defining cond_slot with op < or <=
+                    let mutable iv_slot = -1
+                    let mutable bound_slot = -1
+                    let mutable incl = false
+                    let mutable k = li + 1
+                    while k < cond_jump {
+                        when body[k] is {
+                            Stage1XirInstr.i_binary(payload: p) => {
+                                if p.dst == cond_slot and (p.op == "<" or p.op == "<=") then {
+                                    iv_slot = p.left
+                                    bound_slot = p.right
+                                    if p.op == "<=" then { incl = true }
+                                }
+                            }
+                            _ => { }
+                        }
+                        k += 1
+                    }
+                    if iv_slot < 0 or bound_slot < 0 or iv_slot == bound_slot or list_slot < 0 then {
+                        ok = false
+                    }
+                    if ok then {
+                        // symbolic block-local evaluation to prove iv final value == iv+1
+                        let mutable ek: [integer] = []
+                        let mutable ev: [integer] = []
+                        let mutable si = 0
+                        while si < nslots {
+                            ek.push(0)
+                            ev.push(0)
+                            si += 1
+                        }
+                        if iv_slot < nslots then { ek[iv_slot] = 1 }
+                        let mutable k = li + 1
+                        while k < be {
+                            when body[k] is {
+                                Stage1XirInstr.i_const_int(payload: p) => {
+                                    if p.dst >= 0 and p.dst < nslots then {
+                                        ek[p.dst] = 3
+                                        ev[p.dst] = p.value
+                                    }
+                                }
+                                Stage1XirInstr.i_move(payload: p) => {
+                                    if p.dst >= 0 and p.dst < nslots and p.src >= 0 and p.src < nslots then {
+                                        ek[p.dst] = ek[p.src]
+                                        ev[p.dst] = ev[p.src]
+                                    } else if p.dst >= 0 and p.dst < nslots then {
+                                        ek[p.dst] = 0
+                                    }
+                                }
+                                Stage1XirInstr.i_binary(payload: p) => {
+                                    let mutable rk = 0
+                                    let mutable rv = 0
+                                    if p.dst >= 0 and p.dst < nslots then {
+                                        if p.op == "+" then {
+                                            if p.left >= 0 and p.left < nslots and p.right >= 0 and p.right < nslots then {
+                                                if ek[p.left] == 1 and ek[p.right] == 3 and ev[p.right] == 1 then {
+                                                    rk = 2
+                                                } else if ek[p.right] == 1 and ek[p.left] == 3 and ev[p.left] == 1 then {
+                                                    rk = 2
+                                                } else if ek[p.left] == 3 and ek[p.right] == 3 then {
+                                                    rk = 3
+                                                    rv = ev[p.left] + ev[p.right]
+                                                }
+                                            }
+                                        }
+                                        ek[p.dst] = rk
+                                        ev[p.dst] = rv
+                                    }
+                                }
+                                Stage1XirInstr.i_method_call(payload: p) => {
+                                    if p.dst >= 0 and p.dst < nslots then { ek[p.dst] = 0 }
+                                    if p.receiver == bound_slot or p.receiver == iv_slot then { ok = false }
+                                }
+                                Stage1XirInstr.i_const_bool(payload: p) => {
+                                    if p.dst >= 0 and p.dst < nslots then { ek[p.dst] = 0 }
+                                }
+                                Stage1XirInstr.i_const_char(payload: p) => {
+                                    if p.dst >= 0 and p.dst < nslots then { ek[p.dst] = 0 }
+                                }
+                                Stage1XirInstr.i_const_float_bits(payload: p) => {
+                                    if p.dst >= 0 and p.dst < nslots then { ek[p.dst] = 0 }
+                                }
+                                Stage1XirInstr.i_const_unit(dst: d) => {
+                                    if d >= 0 and d < nslots then { ek[d] = 0 }
+                                }
+                                Stage1XirInstr.i_const_none(dst: d) => {
+                                    if d >= 0 and d < nslots then { ek[d] = 0 }
+                                }
+                                Stage1XirInstr.i_unary(payload: p) => {
+                                    if p.dst >= 0 and p.dst < nslots then { ek[p.dst] = 0 }
+                                }
+                                _ => { }
+                            }
+                            k += 1
+                        }
+                        if iv_slot >= nslots or ek[iv_slot] != 2 then { ok = false }
+                        // bound slot must not be modified in body
+                        let mutable k2 = li + 1
+                        while k2 < be {
+                            when body[k2] is {
+                                Stage1XirInstr.i_move(payload: p) => { if p.dst == bound_slot then { ok = false } }
+                                Stage1XirInstr.i_binary(payload: p) => { if p.dst == bound_slot then { ok = false } }
+                                Stage1XirInstr.i_method_call(payload: p) => { if p.dst == bound_slot then { ok = false } }
+                                _ => { }
+                            }
+                            k2 += 1
+                        }
+                        if ok then {
+                            out.push(Stage1EmitLlvmPushLoop(
+                                plv_instr: li,
+                                plv_list_slot: list_slot,
+                                plv_iv_slot: iv_slot,
+                                plv_bound_slot: bound_slot,
+                                plv_inclusive: incl))
+                        }
+                    }
+                }
+            }
+        }
+        li += 1
+    }
+    return out
+}
+
 function stage1_emit_llvm_emit_function_body(
     prog: Stage1XirProgram,
     strings: [string],
@@ -11488,6 +13516,7 @@ function stage1_emit_llvm_emit_function_body(
         slot_iter_string: stage1_emit_llvm_bool_slots(fn.xnslots),
         slot_is_map: stage1_emit_llvm_bool_slots(fn.xnslots),
         slot_is_builder: stage1_emit_llvm_bool_slots(fn.xnslots),
+        slot_maybe_string: stage1_emit_llvm_bool_slots(fn.xnslots),
         slot_is_thrown: stage1_emit_llvm_bool_slots(fn.xnslots),
         global_is_string: global_is_string,
         choice_track: stage1_emit_llvm_choice_track_new(fn.xnslots),
@@ -11574,6 +13603,9 @@ function stage1_emit_llvm_emit_function_body(
         p += 1
     }
     out.append(")")
+    if stage1_emit_llvm_func_is_noreturn(fn) then {
+        out.append(" noreturn")
+    }
     if not mod_st.is_release then {
         out.append(" #0")
     }
@@ -11670,6 +13702,7 @@ function stage1_emit_llvm_emit_function_body(
         out.append("\n")
         p += 1
     }
+    let push_loops = stage1_emit_llvm_analyze_push_loops(fn)
     let mutable terminated = false
     let mutable i = 0
     while i < fn.xbody.length() {
@@ -11685,6 +13718,53 @@ function stage1_emit_llvm_emit_function_body(
         }
         if is_label then {
             if not terminated then {
+                let mutable pending = -1
+                let mutable pli = 0
+                while pli < push_loops.length() {
+                    if push_loops[pli].plv_instr == i then { pending = pli }
+                    pli += 1
+                }
+                if pending >= 0 then {
+                    let pl = push_loops[pending]
+                    let ivv = stage1_emit_llvm_emit_load(out, st, fn, pl.plv_iv_slot)
+                    let bvv = stage1_emit_llvm_emit_load(out, st, fn, pl.plv_bound_slot)
+                    let extra = stage1_emit_llvm_emit_bin_inst(out, st, "sub", "i64", bvv, ivv)
+                    let mutable ex = extra
+                    if pl.plv_inclusive then {
+                        ex = stage1_emit_llvm_emit_bin_inst(out, st, "add", "i64", extra, "1")
+                    }
+                    let pos = stage1_emit_llvm_emit_icmp_bool(out, st, "sgt", ex, "0")
+                    let res_lbl = "bb.pres." + string(st.next_block)
+                    st.next_block += 1
+                    let done_lbl = "bb.pres.done." + string(st.next_block)
+                    st.next_block += 1
+                    out.append("  br i1 ")
+                    out.append(pos)
+                    out.append(", label %")
+                    out.append(res_lbl)
+                    out.append(", label %")
+                    out.append(done_lbl)
+                    out.append("\n")
+                    out.append(res_lbl)
+                    out.append(":\n")
+                    let lv = stage1_emit_llvm_emit_load(out, st, fn, pl.plv_list_slot)
+                    let lp = stage1_emit_llvm_fresh_temp(st)
+                    out.append("  ")
+                    out.append(lp)
+                    out.append(" = inttoptr i64 ")
+                    out.append(lv)
+                    out.append(" to ptr\n")
+                    out.append("  call void @x_list_reserve_extra(ptr ")
+                    out.append(lp)
+                    out.append(", i64 ")
+                    out.append(ex)
+                    out.append(")\n")
+                    out.append("  br label %")
+                    out.append(done_lbl)
+                    out.append("\n")
+                    out.append(done_lbl)
+                    out.append(":\n")
+                }
                 out.append("  br label %")
                 out.append(stage1_emit_llvm_label_name(label_id))
                 out.append("\n")
@@ -12007,6 +14087,7 @@ function stage1_emit_llvm_emit_program_with_triple_mode_gc(
             out.append("\n")
         }
         out.append("declare void @llvm.trap()\n")
+        out.append("declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)\n")
         out.append("declare double @llvm.fabs.f64(double)\n")
         out.append("declare i32 @_setmode(i32, i32)\n")
         out.append("declare void @exit(i32) noreturn\n\n")
@@ -12041,12 +14122,23 @@ function stage1_emit_llvm_emit_program_with_triple_mode_gc(
         out.append("declare ptr @realloc(ptr, i64)\n\n")
         out.append("declare void @free(ptr)\n\n")
         out.append("declare ptr @getenv(ptr)\n")
-        out.append("declare i32 @strcmp(ptr, ptr)\n\n")
-        if mod_st.uses_record_alloc then {
+        out.append("declare i32 @strcmp(ptr, ptr)\n")
+        if not mod_st.uses_argument then {
+            out.append("declare i64 @strlen(ptr)\n")
+        }
+        out.append("declare ptr @fopen(ptr, ptr)\n")
+        out.append("declare i32 @fclose(ptr)\n")
+        if not mod_st.uses_read_stdin then {
+            out.append("declare i64 @fread(ptr, i64, i64, ptr)\n")
+        }
+        out.append("\n")
+        out.append(stage1_emit_llvm_str_view_helper_text())
+        out.append("\n")
+        if mod_st.uses_record_alloc or mod_st.uses_builder then {
             out.append(stage1_emit_llvm_record_alloc_helper_text())
             out.append("\n")
         }
-        if mod_st.uses_string_alloc then {
+        if mod_st.uses_string_alloc or mod_st.uses_builder then {
             out.append(stage1_emit_llvm_str_alloc_helper_text())
             out.append("\n")
         }
@@ -12227,6 +14319,9 @@ function stage1_emit_llvm_emit_program_with_triple_mode_gc(
             result_text = result_text + "!1 = !{{i32 2, !\"Debug Info Version\", i32 3}}\n"
             result_text = result_text + "!2 = !DIFile(filename: \"x.ll\", directory: \".\")\n"
         }
+        if stage1_emit_llvm_find_text(result_text, "!tbaa !") >= 0 then {
+            result_text = result_text + "\n" + stage1_emit_llvm_tbaa_metadata_text()
+        }
         return Result.ok(value: result_text)
     } catch err: Stage1EmitLlvmError {
         return Result.error(problem: err)
@@ -12244,6 +14339,1481 @@ function stage1_emit_llvm_emit_program_with_triple_mode(
     triple: string,
     is_release: boolean) -> Result<string, Stage1EmitLlvmError> {
     return stage1_emit_llvm_emit_program_with_triple_mode_gc(prog, triple, is_release, "lxr")
+}
+
+// ---------------------------------------------------------------- XVal fast paths
+
+// General-purpose runtime fast paths for the uniform XVal LLVM backend.
+// These are emitted only for release builds and are attached to the end of
+// the module produced by stage1_emit_llvm_xval.  Every fast path checks the
+// same NaN-boxed tags / object layout as the frozen runtime and falls back to
+// the original helper whenever the fast preconditions do not hold, so the
+// observable semantics (including panics, overflow boxing, UTF-8 handling and
+// GC accounting) are unchanged.
+function stage1_emit_llvm_xval_fast_ir_text() -> string {
+    return `@x_fast_oom = private unnamed_addr constant [14 x i8] c"out of memory\00", align 1
+attributes #40 = { noinline nounwind uwtable }
+
+define internal i64 @x_fast_unbox_i48(i64 %v) #26 {
+entry:
+  %s = shl i64 %v, 16
+  %r = ashr i64 %s, 16
+  ret i64 %r
+}
+
+define internal i1 @x_fast_fits_i48(i64 %x) #26 {
+entry:
+  %s = shl i64 %x, 16
+  %r = ashr i64 %s, 16
+  %ok = icmp eq i64 %r, %x
+  ret i1 %ok
+}
+
+define internal i64 @x_fast_pack_i48(i64 %x) #26 {
+entry:
+  %m = and i64 %x, 281474976710655
+  %r = or i64 -1970324836974592, %m
+  ret i64 %r
+}
+
+define internal i64 @x_fast_ptr_val(ptr %p) #26 {
+entry:
+  %pi = ptrtoint ptr %p to i64
+  %m = and i64 %pi, 281474976710655
+  %r = or i64 -2251799813685248, %m
+  ret i64 %r
+}
+
+define internal i64 @x_fast_box_int(i64 %v) #26 {
+entry:
+  %lo = icmp sge i64 %v, -140737488355328
+  %hi = icmp sle i64 %v, 140737488355327
+  %ok = and i1 %lo, %hi
+  br i1 %ok, label %fast, label %slow
+fast:
+  %r = call i64 @x_fast_pack_i48(i64 %v)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_int_slow(i64 %v)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_bool(i1 %c) #26 {
+entry:
+  %z = zext i1 %c to i64
+  %r = add i64 -1407374883553280, %z
+  ret i64 %r
+}
+
+define internal i64 @x_fast_char(i32 %c) #26 {
+entry:
+  %z = zext i32 %c to i64
+  %m = and i64 %z, 2097151
+  %r = or i64 -1688849860263936, %m
+  ret i64 %r
+}
+
+define internal i64 @x_fast_add(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %s = add i64 %xa, %xb
+  %ok = call i1 @x_fast_fits_i48(i64 %s)
+  br i1 %ok, label %fast, label %slow
+fast:
+  %r = call i64 @x_fast_pack_i48(i64 %s)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_add(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_sub(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %s = sub i64 %xa, %xb
+  %ok = call i1 @x_fast_fits_i48(i64 %s)
+  br i1 %ok, label %fast, label %slow
+fast:
+  %r = call i64 @x_fast_pack_i48(i64 %s)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_sub(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_mul(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %s = mul i64 %xa, %xb
+  %ok = call i1 @x_fast_fits_i48(i64 %s)
+  br i1 %ok, label %fast, label %slow
+fast:
+  %r = call i64 @x_fast_pack_i48(i64 %s)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_mul(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_div(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %nz = icmp ne i64 %xb, 0
+  br i1 %nz, label %do, label %slow
+do:
+  %q = sdiv i64 %xa, %xb
+  %ok = call i1 @x_fast_fits_i48(i64 %q)
+  br i1 %ok, label %fast, label %slow
+fast:
+  %r = call i64 @x_fast_pack_i48(i64 %q)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_div(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_mod(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %nz = icmp ne i64 %xb, 0
+  br i1 %nz, label %do, label %slow
+do:
+  %q = srem i64 %xa, %xb
+  %ok = call i1 @x_fast_fits_i48(i64 %q)
+  br i1 %ok, label %fast, label %slow
+fast:
+  %r = call i64 @x_fast_pack_i48(i64 %q)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_mod(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_bitand(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %s = and i64 %xa, %xb
+  %ok = call i1 @x_fast_fits_i48(i64 %s)
+  br i1 %ok, label %fast, label %slow
+fast:
+  %r = call i64 @x_fast_pack_i48(i64 %s)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_bitand(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_bitor(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %s = or i64 %xa, %xb
+  %ok = call i1 @x_fast_fits_i48(i64 %s)
+  br i1 %ok, label %fast, label %slow
+fast:
+  %r = call i64 @x_fast_pack_i48(i64 %s)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_bitor(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_bitxor(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %s = xor i64 %xa, %xb
+  %ok = call i1 @x_fast_fits_i48(i64 %s)
+  br i1 %ok, label %fast, label %slow
+fast:
+  %r = call i64 @x_fast_pack_i48(i64 %s)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_bitxor(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_shl(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %ge0 = icmp sge i64 %xb, 0
+  %lt64 = icmp slt i64 %xb, 64
+  %shok = and i1 %ge0, %lt64
+  br i1 %shok, label %do, label %slow
+do:
+  %sh = trunc i64 %xb to i32
+  %sh64 = zext i32 %sh to i64
+  %s = shl i64 %xa, %sh64
+  %ok = call i1 @x_fast_fits_i48(i64 %s)
+  br i1 %ok, label %fast, label %slow
+fast:
+  %r = call i64 @x_fast_pack_i48(i64 %s)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_shl(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_shr(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %ge0 = icmp sge i64 %xb, 0
+  %lt64 = icmp slt i64 %xb, 64
+  %shok = and i1 %ge0, %lt64
+  br i1 %shok, label %do, label %slow
+do:
+  %sh = trunc i64 %xb to i32
+  %sh64 = zext i32 %sh to i64
+  %s = ashr i64 %xa, %sh64
+  %ok = call i1 @x_fast_fits_i48(i64 %s)
+  br i1 %ok, label %fast, label %slow
+fast:
+  %r = call i64 @x_fast_pack_i48(i64 %s)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_shr(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_eq(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %c = icmp eq i64 %xa, %xb
+  %r = call i64 @x_fast_bool(i1 %c)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_eq(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_ne(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %c = icmp ne i64 %xa, %xb
+  %r = call i64 @x_fast_bool(i1 %c)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_ne(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_lt(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %c = icmp slt i64 %xa, %xb
+  %r = call i64 @x_fast_bool(i1 %c)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_lt(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_le(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %c = icmp sle i64 %xa, %xb
+  %r = call i64 @x_fast_bool(i1 %c)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_le(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_gt(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %c = icmp sgt i64 %xa, %xb
+  %r = call i64 @x_fast_bool(i1 %c)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_gt(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_ge(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65529
+  %ib = icmp eq i64 %tb, 65529
+  %both = and i1 %ia, %ib
+  br i1 %both, label %int, label %slow
+int:
+  %xa = call i64 @x_fast_unbox_i48(i64 %a)
+  %xb = call i64 @x_fast_unbox_i48(i64 %b)
+  %c = icmp sge i64 %xa, %xb
+  %r = call i64 @x_fast_bool(i1 %c)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_ge(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_bool_and(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65531
+  %ib = icmp eq i64 %tb, 65531
+  %both = and i1 %ia, %ib
+  br i1 %both, label %fast, label %slow
+fast:
+  %r = and i64 %a, %b
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_bool_and(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_bool_or(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %ia = icmp eq i64 %ta, 65531
+  %ib = icmp eq i64 %tb, 65531
+  %both = and i1 %ia, %ib
+  br i1 %both, label %fast, label %slow
+fast:
+  %r = or i64 %a, %b
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_bool_or(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_not(i64 %a) #26 {
+entry:
+  %t = lshr i64 %a, 48
+  %isb = icmp eq i64 %t, 65531
+  br i1 %isb, label %fast, label %slow
+fast:
+  %r = xor i64 %a, 1
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_not(i64 %a)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_neg(i64 %a) #26 {
+entry:
+  %t = lshr i64 %a, 48
+  %isi = icmp eq i64 %t, 65529
+  br i1 %isi, label %int, label %slow
+int:
+  %x = call i64 @x_fast_unbox_i48(i64 %a)
+  %n = sub i64 0, %x
+  %ok = call i1 @x_fast_fits_i48(i64 %n)
+  br i1 %ok, label %fast, label %slow
+fast:
+  %r = call i64 @x_fast_pack_i48(i64 %n)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_neg(i64 %a)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_pos(i64 %a) #26 {
+entry:
+  %t = lshr i64 %a, 48
+  %isi = icmp eq i64 %t, 65529
+  br i1 %isi, label %fast, label %slow
+fast:
+  ret i64 %a
+slow:
+  %r = call i64 @x_pos(i64 %a)
+  ret i64 %r
+}
+
+define internal i64 @x_fast_bitnot(i64 %a) #26 {
+entry:
+  %t = lshr i64 %a, 48
+  %isi = icmp eq i64 %t, 65529
+  br i1 %isi, label %fast, label %slow
+fast:
+  %x = call i64 @x_fast_unbox_i48(i64 %a)
+  %n = xor i64 %x, -1
+  %r = call i64 @x_fast_pack_i48(i64 %n)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_bitnot(i64 %a)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_convert(i64 %v, i32 %to, i32 %tid) #26 {
+entry:
+  %isint = icmp eq i32 %to, 1
+  br i1 %isint, label %toint, label %chkchar
+toint:
+  %tag = lshr i64 %v, 48
+  %tint = icmp eq i64 %tag, 65529
+  br i1 %tint, label %retv, label %tchar
+tchar:
+  %tagc = icmp eq i64 %tag, 65530
+  br i1 %tagc, label %c2i, label %slow
+c2i:
+  %raw = and i64 %v, 2097151
+  %b = call i64 @x_fast_pack_i48(i64 %raw)
+  ret i64 %b
+chkchar:
+  %ischar = icmp eq i32 %to, 4
+  br i1 %ischar, label %char4, label %slow
+char4:
+  %tag4 = lshr i64 %v, 48
+  %isc4 = icmp eq i64 %tag4, 65530
+  br i1 %isc4, label %retv, label %slow
+retv:
+  ret i64 %v
+slow:
+  %r = call i64 @x_convert(i64 %v, i32 %to, i32 %tid)
+  ret i64 %r
+}
+
+define internal i1 @x_fast_has_throw() #26 {
+entry:
+  %t = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @x_thread_self)
+  %p = getelementptr i8, ptr %t, i64 16
+  %v = load i8, ptr %p
+  %b = trunc i8 %v to i1
+  ret i1 %b
+}
+
+define internal void @x_fast_emit_frame_push(ptr %slots, i32 %n, ptr %frame) #26 {
+entry:
+  %sp = getelementptr i8, ptr %frame, i64 0
+  store ptr %slots, ptr %sp
+  %np = getelementptr i8, ptr %frame, i64 8
+  store i32 %n, ptr %np
+  %tls = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @x_thread_self)
+  %tp = getelementptr i8, ptr %tls, i64 8
+  %prev = load ptr, ptr %tp
+  %pp = getelementptr i8, ptr %frame, i64 16
+  store ptr %prev, ptr %pp
+  store ptr %frame, ptr %tp
+  ret void
+}
+
+define internal void @x_fast_emit_frame_pop(ptr %frame) #26 {
+entry:
+  %pp = getelementptr i8, ptr %frame, i64 16
+  %prev = load ptr, ptr %pp
+  %tls = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @x_thread_self)
+  %tp = getelementptr i8, ptr %tls, i64 8
+  store ptr %prev, ptr %tp
+  ret void
+}
+
+define internal i64 @x_slow_typed_field_get(i64 %v, ptr %name, i32 %rid, i32 %idx) #40 {
+entry:
+  %r = call i64 @x_typed_field_get(i64 %v, ptr %name, i32 %rid, i32 %idx)
+  ret i64 %r
+}
+
+define internal i64 @x_slow_typed_field_set(i64 %v, ptr %name, i32 %rid, i32 %idx, i64 %val) #40 {
+entry:
+  %r = call i64 @x_typed_field_set(i64 %v, ptr %name, i32 %rid, i32 %idx, i64 %val)
+  ret i64 %r
+}
+
+define internal i64 @x_fast_typed_field_get(i64 %v, ptr %name, i32 %rid, i32 %idx) #26 {
+entry:
+  %tag = lshr i64 %v, 48
+  %isp = icmp eq i64 %tag, 65528
+  br i1 %isp, label %obj, label %slow
+obj:
+  %op = and i64 %v, 281474976710655
+  %p = inttoptr i64 %op to ptr
+  %tp = getelementptr i8, ptr %p, i64 12
+  %type = load i32, ptr %tp
+  %kind = and i32 %type, 31
+  %isk = icmp eq i32 %kind, 9
+  %tid = and i32 %type, 2097088
+  %tid2 = lshr i32 %tid, 6
+  %ist = icmp eq i32 %tid2, %rid
+  %ok = and i1 %isk, %ist
+  br i1 %ok, label %bounds, label %slow
+bounds:
+  %nt = load i32, ptr @x_ntype_descs
+  %ridok = icmp ult i32 %rid, %nt
+  br i1 %ridok, label %bounds2, label %slow
+bounds2:
+  %rid64 = zext i32 %rid to i64
+  %dp = getelementptr %struct.XTypeDesc, ptr @x_type_descs, i64 %rid64
+  %nfp = getelementptr %struct.XTypeDesc, ptr %dp, i32 0, i32 2
+  %nf = load i32, ptr %nfp
+  %idxok = icmp ult i32 %idx, %nf
+  br i1 %idxok, label %load, label %slow
+load:
+  %fbase = getelementptr i8, ptr %p, i64 16
+  %idx64 = sext i32 %idx to i64
+  %ep = getelementptr i64, ptr %fbase, i64 %idx64
+  %val = load i64, ptr %ep
+  ret i64 %val
+slow:
+  %r = call i64 @x_slow_typed_field_get(i64 %v, ptr %name, i32 %rid, i32 %idx)
+  ret i64 %r
+}
+
+define internal i64 @x_fast_typed_field_set(i64 %v, ptr %name, i32 %rid, i32 %idx, i64 %val) #26 {
+entry:
+  %tag = lshr i64 %v, 48
+  %isp = icmp eq i64 %tag, 65528
+  br i1 %isp, label %obj, label %slow
+obj:
+  %op = and i64 %v, 281474976710655
+  %p = inttoptr i64 %op to ptr
+  %tp = getelementptr i8, ptr %p, i64 12
+  %type = load i32, ptr %tp
+  %kind = and i32 %type, 31
+  %isk = icmp eq i32 %kind, 9
+  %tid = and i32 %type, 2097088
+  %tid2 = lshr i32 %tid, 6
+  %ist = icmp eq i32 %tid2, %rid
+  %ok = and i1 %isk, %ist
+  br i1 %ok, label %bounds, label %slow
+bounds:
+  %nt = load i32, ptr @x_ntype_descs
+  %ridok = icmp ult i32 %rid, %nt
+  br i1 %ridok, label %bounds2, label %slow
+bounds2:
+  %rid64 = zext i32 %rid to i64
+  %dp = getelementptr %struct.XTypeDesc, ptr @x_type_descs, i64 %rid64
+  %nfp = getelementptr %struct.XTypeDesc, ptr %dp, i32 0, i32 2
+  %nf = load i32, ptr %nfp
+  %idxok = icmp ult i32 %idx, %nf
+  br i1 %idxok, label %store, label %slow
+store:
+  %fbase = getelementptr i8, ptr %p, i64 16
+  %idx64 = sext i32 %idx to i64
+  %ep = getelementptr i64, ptr %fbase, i64 %idx64
+  store i64 %val, ptr %ep
+  ret i64 -1125899906842624
+slow:
+  %r = call i64 @x_slow_typed_field_set(i64 %v, ptr %name, i32 %rid, i32 %idx, i64 %val)
+  ret i64 %r
+}
+
+define internal i64 @x_fast_index_get(i64 %obj, i64 %idx) #26 {
+entry:
+  %otag = lshr i64 %obj, 48
+  %itag = lshr i64 %idx, 48
+  %oisp = icmp eq i64 %otag, 65528
+  %iisint = icmp eq i64 %itag, 65529
+  %ok = and i1 %oisp, %iisint
+  br i1 %ok, label %go, label %slow
+go:
+  %op = and i64 %obj, 281474976710655
+  %pp = inttoptr i64 %op to ptr
+  %tp = getelementptr i8, ptr %pp, i64 12
+  %type = load i32, ptr %tp
+  %kind = and i32 %type, 31
+  %ix = call i64 @x_fast_unbox_i48(i64 %idx)
+  switch i32 %kind, label %slow [ i32 1, label %str i32 2, label %lgen i32 3, label %lint i32 4, label %ldbl i32 5, label %lchar i32 6, label %lbool ]
+str:
+  %slenp = getelementptr i8, ptr %pp, i64 24
+  %slen = load i64, ptr %slenp
+  %sinb = icmp ult i64 %ix, %slen
+  br i1 %sinb, label %str2, label %slow
+str2:
+  %sascp = getelementptr i8, ptr %pp, i64 32
+  %sasc = load i8, ptr %sascp
+  %sisa = icmp ne i8 %sasc, 0
+  br i1 %sisa, label %str3, label %slow
+str3:
+  %sdpp = getelementptr i8, ptr %pp, i64 16
+  %sdp = load ptr, ptr %sdpp
+  %sep = getelementptr i8, ptr %sdp, i64 %ix
+  %sb = load i8, ptr %sep
+  %sbz = zext i8 %sb to i64
+  %sch = or i64 -1688849860263936, %sbz
+  ret i64 %sch
+lgen:
+  %glp = getelementptr i8, ptr %pp, i64 24
+  %glen = load i64, ptr %glp
+  %ginb = icmp ult i64 %ix, %glen
+  br i1 %ginb, label %lgen2, label %slow
+lgen2:
+  %gdpp = getelementptr i8, ptr %pp, i64 16
+  %gdp = load ptr, ptr %gdpp
+  %gep = getelementptr i64, ptr %gdp, i64 %ix
+  %gv = load i64, ptr %gep
+  ret i64 %gv
+lint:
+  %ilp = getelementptr i8, ptr %pp, i64 24
+  %ilen = load i64, ptr %ilp
+  %iinb = icmp ult i64 %ix, %ilen
+  br i1 %iinb, label %lint2, label %slow
+lint2:
+  %idpp = getelementptr i8, ptr %pp, i64 16
+  %idp = load ptr, ptr %idpp
+  %iep = getelementptr i64, ptr %idp, i64 %ix
+  %iv = load i64, ptr %iep
+  %ibox = call i64 @x_fast_box_int(i64 %iv)
+  ret i64 %ibox
+ldbl:
+  %dlp = getelementptr i8, ptr %pp, i64 24
+  %dlen = load i64, ptr %dlp
+  %dinb = icmp ult i64 %ix, %dlen
+  br i1 %dinb, label %ldbl2, label %slow
+ldbl2:
+  %ddpp = getelementptr i8, ptr %pp, i64 16
+  %ddp = load ptr, ptr %ddpp
+  %dep = getelementptr i64, ptr %ddp, i64 %ix
+  %dbits = load i64, ptr %dep
+  %dbig = icmp uge i64 %dbits, -2251799813685248
+  %dnorm = select i1 %dbig, i64 9221120237041090560, i64 %dbits
+  ret i64 %dnorm
+lchar:
+  %clp = getelementptr i8, ptr %pp, i64 24
+  %clen = load i64, ptr %clp
+  %cinb = icmp ult i64 %ix, %clen
+  br i1 %cinb, label %lchar2, label %slow
+lchar2:
+  %cdpp = getelementptr i8, ptr %pp, i64 16
+  %cdp = load ptr, ptr %cdpp
+  %cep = getelementptr i32, ptr %cdp, i64 %ix
+  %cv32 = load i32, ptr %cep
+  %cvz = zext i32 %cv32 to i64
+  %cvm = and i64 %cvz, 2097151
+  %chr = or i64 -1688849860263936, %cvm
+  ret i64 %chr
+lbool:
+  %blp = getelementptr i8, ptr %pp, i64 24
+  %blen = load i64, ptr %blp
+  %binb = icmp ult i64 %ix, %blen
+  br i1 %binb, label %lbool2, label %slow
+lbool2:
+  %bdpp = getelementptr i8, ptr %pp, i64 16
+  %bdp = load ptr, ptr %bdpp
+  %bep = getelementptr i8, ptr %bdp, i64 %ix
+  %bv8 = load i8, ptr %bep
+  %bv1 = and i8 %bv8, 1
+  %bvz = zext i8 %bv1 to i64
+  %br = add i64 -1407374883553280, %bvz
+  ret i64 %br
+slow:
+  %r = call i64 @x_index_get_slow(i64 %obj, i64 %idx)
+  ret i64 %r
+}
+
+define internal void @x_fast_index_set(i64 %obj, i64 %idx, i64 %val) #26 {
+entry:
+  %otag = lshr i64 %obj, 48
+  %itag = lshr i64 %idx, 48
+  %oisp = icmp eq i64 %otag, 65528
+  %iisint = icmp eq i64 %itag, 65529
+  %ok = and i1 %oisp, %iisint
+  br i1 %ok, label %go, label %slow
+go:
+  %op = and i64 %obj, 281474976710655
+  %pp = inttoptr i64 %op to ptr
+  %tp = getelementptr i8, ptr %pp, i64 12
+  %type = load i32, ptr %tp
+  %kind = and i32 %type, 31
+  %ix = call i64 @x_fast_unbox_i48(i64 %idx)
+  switch i32 %kind, label %slow [ i32 2, label %lgen i32 3, label %lint i32 4, label %ldbl i32 5, label %lchar i32 6, label %lbool ]
+lgen:
+  %glp = getelementptr i8, ptr %pp, i64 24
+  %glen = load i64, ptr %glp
+  %ginb = icmp ult i64 %ix, %glen
+  br i1 %ginb, label %lgen2, label %slow
+lgen2:
+  %gdpp = getelementptr i8, ptr %pp, i64 16
+  %gdp = load ptr, ptr %gdpp
+  %gep = getelementptr i64, ptr %gdp, i64 %ix
+  store i64 %val, ptr %gep
+  ret void
+lint:
+  %vt = lshr i64 %val, 48
+  %vint = icmp eq i64 %vt, 65529
+  br i1 %vint, label %lint0, label %slow
+lint0:
+  %ilp = getelementptr i8, ptr %pp, i64 24
+  %ilen = load i64, ptr %ilp
+  %iinb = icmp ult i64 %ix, %ilen
+  br i1 %iinb, label %lint2, label %slow
+lint2:
+  %raw = call i64 @x_fast_unbox_i48(i64 %val)
+  %idpp = getelementptr i8, ptr %pp, i64 16
+  %idp = load ptr, ptr %idpp
+  %iep = getelementptr i64, ptr %idp, i64 %ix
+  store i64 %raw, ptr %iep
+  ret void
+ldbl:
+  %vt2 = lshr i64 %val, 48
+  %vdbl = icmp ult i64 %vt2, 65528
+  br i1 %vdbl, label %ldbl0, label %slow
+ldbl0:
+  %dlp = getelementptr i8, ptr %pp, i64 24
+  %dlen = load i64, ptr %dlp
+  %dinb = icmp ult i64 %ix, %dlen
+  br i1 %dinb, label %ldbl2, label %slow
+ldbl2:
+  %ddpp = getelementptr i8, ptr %pp, i64 16
+  %ddp = load ptr, ptr %ddpp
+  %dep = getelementptr i64, ptr %ddp, i64 %ix
+  store i64 %val, ptr %dep
+  ret void
+lchar:
+  %vt3 = lshr i64 %val, 48
+  %vchr = icmp eq i64 %vt3, 65530
+  br i1 %vchr, label %lchar0, label %slow
+lchar0:
+  %clp = getelementptr i8, ptr %pp, i64 24
+  %clen = load i64, ptr %clp
+  %cinb = icmp ult i64 %ix, %clen
+  br i1 %cinb, label %lchar2, label %slow
+lchar2:
+  %cdpp = getelementptr i8, ptr %pp, i64 16
+  %cdp = load ptr, ptr %cdpp
+  %cep = getelementptr i32, ptr %cdp, i64 %ix
+  %cv32 = trunc i64 %val to i32
+  %cvm = and i32 %cv32, 2097151
+  store i32 %cvm, ptr %cep
+  ret void
+lbool:
+  %vt4 = lshr i64 %val, 48
+  %vbool = icmp eq i64 %vt4, 65531
+  br i1 %vbool, label %lbool0, label %slow
+lbool0:
+  %blp = getelementptr i8, ptr %pp, i64 24
+  %blen = load i64, ptr %blp
+  %binb = icmp ult i64 %ix, %blen
+  br i1 %binb, label %lbool2, label %slow
+lbool2:
+  %bdpp = getelementptr i8, ptr %pp, i64 16
+  %bdp = load ptr, ptr %bdpp
+  %bep = getelementptr i8, ptr %bdp, i64 %ix
+  %bv8 = trunc i64 %val to i8
+  %bv1 = and i8 %bv8, 1
+  store i8 %bv1, ptr %bep
+  ret void
+slow:
+  call void @x_index_set_slow_v(i64 %obj, i64 %idx, i64 %val)
+  ret void
+}
+
+define internal i64 @x_fast_builtin_length(i64 %v) #26 {
+entry:
+  %tag = lshr i64 %v, 48
+  %isp = icmp eq i64 %tag, 65528
+  br i1 %isp, label %go, label %slow
+go:
+  %op = and i64 %v, 281474976710655
+  %pp = inttoptr i64 %op to ptr
+  %tp = getelementptr i8, ptr %pp, i64 12
+  %type = load i32, ptr %tp
+  %kind = and i32 %type, 31
+  %islist1 = icmp uge i32 %kind, 2
+  %islist2 = icmp ule i32 %kind, 6
+  %islist = and i1 %islist1, %islist2
+  br i1 %islist, label %listlen, label %other
+listlen:
+  %lp = getelementptr i8, ptr %pp, i64 24
+  %len = load i64, ptr %lp
+  %r = call i64 @x_fast_box_int(i64 %len)
+  ret i64 %r
+other:
+  %isstr = icmp eq i32 %kind, 1
+  br i1 %isstr, label %strlen, label %chkbytes
+strlen:
+  %ascp = getelementptr i8, ptr %pp, i64 32
+  %asc = load i8, ptr %ascp
+  %isasc = icmp ne i8 %asc, 0
+  br i1 %isasc, label %directlen, label %slow
+chkbytes:
+  %isbytes = icmp eq i32 %kind, 15
+  %isbuilder = icmp eq i32 %kind, 12
+  %bldok = or i1 %isbytes, %isbuilder
+  br i1 %bldok, label %directlen, label %slow
+directlen:
+  %dlp = getelementptr i8, ptr %pp, i64 24
+  %dlen = load i64, ptr %dlp
+  %r2 = call i64 @x_fast_box_int(i64 %dlen)
+  ret i64 %r2
+slow:
+  %r3 = call i64 @x_builtin_length(i64 %v)
+  ret i64 %r3
+}
+
+define internal i64 @x_fast_builtin_bytes_length(i64 %b) #26 {
+entry:
+  %tag = lshr i64 %b, 48
+  %isp = icmp eq i64 %tag, 65528
+  br i1 %isp, label %go, label %slow
+go:
+  %op = and i64 %b, 281474976710655
+  %pp = inttoptr i64 %op to ptr
+  %tp = getelementptr i8, ptr %pp, i64 12
+  %type = load i32, ptr %tp
+  %kind = and i32 %type, 31
+  %is15 = icmp eq i32 %kind, 15
+  br i1 %is15, label %fast, label %slow
+fast:
+  %lp = getelementptr i8, ptr %pp, i64 24
+  %len = load i64, ptr %lp
+  %r = call i64 @x_fast_box_int(i64 %len)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_builtin_bytes_length(i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_builtin_bytes_get(i64 %b, i64 %i) #26 {
+entry:
+  %bt = lshr i64 %b, 48
+  %it = lshr i64 %i, 48
+  %bp = icmp eq i64 %bt, 65528
+  %ip = icmp eq i64 %it, 65529
+  %ok = and i1 %bp, %ip
+  br i1 %ok, label %go, label %slow
+go:
+  %op = and i64 %b, 281474976710655
+  %pp = inttoptr i64 %op to ptr
+  %tp = getelementptr i8, ptr %pp, i64 12
+  %type = load i32, ptr %tp
+  %kind = and i32 %type, 31
+  %is15 = icmp eq i32 %kind, 15
+  br i1 %is15, label %chk, label %slow
+chk:
+  %ix = call i64 @x_fast_unbox_i48(i64 %i)
+  %lp = getelementptr i8, ptr %pp, i64 24
+  %len = load i64, ptr %lp
+  %neg = icmp slt i64 %ix, 0
+  %ge = icmp sge i64 %ix, %len
+  %bad = or i1 %neg, %ge
+  br i1 %bad, label %slow, label %fast
+fast:
+  %dpp = getelementptr i8, ptr %pp, i64 16
+  %dp = load ptr, ptr %dpp
+  %ep = getelementptr i8, ptr %dp, i64 %ix
+  %bv = load i8, ptr %ep
+  %bz = zext i8 %bv to i64
+  %r = or i64 -1970324836974592, %bz
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_builtin_bytes_get(i64 %b, i64 %i)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_builtin_bytes_set(i64 %b, i64 %i, i64 %v) #26 {
+entry:
+  %bt = lshr i64 %b, 48
+  %it = lshr i64 %i, 48
+  %vt = lshr i64 %v, 48
+  %bp = icmp eq i64 %bt, 65528
+  %ip = icmp eq i64 %it, 65529
+  %vp = icmp eq i64 %vt, 65529
+  %ok1 = and i1 %bp, %ip
+  %ok = and i1 %ok1, %vp
+  br i1 %ok, label %go, label %slow
+go:
+  %op = and i64 %b, 281474976710655
+  %pp = inttoptr i64 %op to ptr
+  %tp = getelementptr i8, ptr %pp, i64 12
+  %type = load i32, ptr %tp
+  %kind = and i32 %type, 31
+  %is15 = icmp eq i32 %kind, 15
+  br i1 %is15, label %chk, label %slow
+chk:
+  %ix = call i64 @x_fast_unbox_i48(i64 %i)
+  %vv = call i64 @x_fast_unbox_i48(i64 %v)
+  %lp = getelementptr i8, ptr %pp, i64 24
+  %len = load i64, ptr %lp
+  %neg = icmp slt i64 %ix, 0
+  %ge = icmp sge i64 %ix, %len
+  %bad1 = or i1 %neg, %ge
+  %vneg = icmp slt i64 %vv, 0
+  %vgt = icmp sgt i64 %vv, 255
+  %bad2 = or i1 %vneg, %vgt
+  %bad = or i1 %bad1, %bad2
+  br i1 %bad, label %slow, label %fast
+fast:
+  %dpp = getelementptr i8, ptr %pp, i64 16
+  %dp = load ptr, ptr %dpp
+  %ep = getelementptr i8, ptr %dp, i64 %ix
+  %b8 = trunc i64 %vv to i8
+  store i8 %b8, ptr %ep
+  ret i64 -1125899906842624
+slow:
+  %r2 = call i64 @x_builtin_bytes_set(i64 %b, i64 %i, i64 %v)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_builtin_bytes_new(i64 %n) #26 {
+entry:
+  %tag = lshr i64 %n, 48
+  %isint = icmp eq i64 %tag, 65529
+  br i1 %isint, label %go, label %slow
+go:
+  %cap = call i64 @x_fast_unbox_i48(i64 %n)
+  %neg = icmp slt i64 %cap, 0
+  %big = icmp sgt i64 %cap, 1073741824
+  %bad = or i1 %neg, %big
+  br i1 %bad, label %slow, label %alloc
+alloc:
+  %p = call ptr @x_bytes_alloc(i64 0, i64 %cap)
+  %r = call i64 @x_fast_ptr_val(ptr %p)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_builtin_bytes_new(i64 %n)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_builtin_bytes_from_string(i64 %s) #26 {
+entry:
+  %tag = lshr i64 %s, 48
+  %isp = icmp eq i64 %tag, 65528
+  br i1 %isp, label %chk, label %slow
+chk:
+  %op = and i64 %s, 281474976710655
+  %pp = inttoptr i64 %op to ptr
+  %tp = getelementptr i8, ptr %pp, i64 12
+  %type = load i32, ptr %tp
+  %kind = and i32 %type, 31
+  %isstr = icmp eq i32 %kind, 1
+  br i1 %isstr, label %go, label %slow
+go:
+  %lp = getelementptr i8, ptr %pp, i64 24
+  %len = load i64, ptr %lp
+  %dp = getelementptr i8, ptr %pp, i64 16
+  %src = load ptr, ptr %dp
+  %len1 = add i64 %len, 1
+  %bld = call ptr @x_bytes_alloc(i64 %len, i64 %len1)
+  %bdpp = getelementptr i8, ptr %bld, i64 16
+  %bdp = load ptr, ptr %bdpp
+  %gt0 = icmp sgt i64 %len, 0
+  br i1 %gt0, label %copy, label %done
+copy:
+  call void @llvm.memcpy.p0.p0.i64(ptr %bdp, ptr %src, i64 %len, i1 false)
+  br label %done
+done:
+  %r = call i64 @x_fast_ptr_val(ptr %bld)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_builtin_bytes_from_string(i64 %s)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_string_alloc1(ptr %src, i64 %len, i64 %ascii) {
+entry:
+  %alloc = add i64 %len, 1
+  %raw = call ptr @malloc(i64 %alloc)
+  %isnull = icmp eq ptr %raw, null
+  br i1 %isnull, label %oom, label %copy
+oom:
+  call void @x_panic(ptr @x_fast_oom)
+  unreachable
+copy:
+  %gt0 = icmp sgt i64 %len, 0
+  br i1 %gt0, label %docopy, label %after
+docopy:
+  call void @llvm.memcpy.p0.p0.i64(ptr %raw, ptr %src, i64 %len, i1 false)
+  br label %after
+after:
+  %term = getelementptr i8, ptr %raw, i64 %len
+  store i8 0, ptr %term
+  %obj = call ptr @x_obj_alloc(i64 40)
+  %tpp = getelementptr i8, ptr %obj, i64 12
+  store i32 1, ptr %tpp
+  %dpp = getelementptr i8, ptr %obj, i64 16
+  store ptr %raw, ptr %dpp
+  %lp = getelementptr i8, ptr %obj, i64 24
+  store i64 %len, ptr %lp
+  %ap = getelementptr i8, ptr %obj, i64 32
+  %as8 = trunc i64 %ascii to i8
+  store i8 %as8, ptr %ap
+  %pay = add i64 %len, 1
+  call void @x_payload_add(i64 %pay)
+  %res = call i64 @x_fast_ptr_val(ptr %obj)
+  ret i64 %res
+}
+
+define internal i64 @x_fast_string_alloc2(ptr %src1, i64 %l1, ptr %src2, i64 %l2, i64 %ascii) {
+entry:
+  %sum = add i64 %l1, %l2
+  %alloc = add i64 %sum, 1
+  %raw = call ptr @malloc(i64 %alloc)
+  %isnull = icmp eq ptr %raw, null
+  br i1 %isnull, label %oom, label %copy1
+oom:
+  call void @x_panic(ptr @x_fast_oom)
+  unreachable
+copy1:
+  %g1 = icmp sgt i64 %l1, 0
+  br i1 %g1, label %do1, label %after1
+do1:
+  call void @llvm.memcpy.p0.p0.i64(ptr %raw, ptr %src1, i64 %l1, i1 false)
+  br label %after1
+after1:
+  %dst2 = getelementptr i8, ptr %raw, i64 %l1
+  %g2 = icmp sgt i64 %l2, 0
+  br i1 %g2, label %do2, label %after2
+do2:
+  call void @llvm.memcpy.p0.p0.i64(ptr %dst2, ptr %src2, i64 %l2, i1 false)
+  br label %after2
+after2:
+  %term = getelementptr i8, ptr %raw, i64 %sum
+  store i8 0, ptr %term
+  %obj = call ptr @x_obj_alloc(i64 40)
+  %tpp = getelementptr i8, ptr %obj, i64 12
+  store i32 1, ptr %tpp
+  %dpp = getelementptr i8, ptr %obj, i64 16
+  store ptr %raw, ptr %dpp
+  %lp = getelementptr i8, ptr %obj, i64 24
+  store i64 %sum, ptr %lp
+  %ap = getelementptr i8, ptr %obj, i64 32
+  %as8 = trunc i64 %ascii to i8
+  store i8 %as8, ptr %ap
+  %pay = add i64 %sum, 1
+  call void @x_payload_add(i64 %pay)
+  %res = call i64 @x_fast_ptr_val(ptr %obj)
+  ret i64 %res
+}
+
+define internal i64 @x_fast_make_string(ptr %src, i64 %len) {
+entry:
+  br label %scan
+scan:
+  %i = phi i64 [ 0, %entry ], [ %inext, %next ]
+  %done = icmp sge i64 %i, %len
+  br i1 %done, label %asc_ok, label %body
+body:
+  %bp = getelementptr i8, ptr %src, i64 %i
+  %ch = load i8, ptr %bp
+  %isa = icmp ult i8 %ch, 128
+  br i1 %isa, label %next, label %asc_no
+next:
+  %inext = add i64 %i, 1
+  br label %scan
+asc_ok:
+  br label %mk
+asc_no:
+  br label %mk
+mk:
+  %asc = phi i64 [ 1, %asc_ok ], [ 0, %asc_no ]
+  %r = call i64 @x_fast_string_alloc1(ptr %src, i64 %len, i64 %asc)
+  ret i64 %r
+}
+
+define internal i64 @x_fast_concat_strings(i64 %a, i64 %b) #26 {
+entry:
+  %ta = lshr i64 %a, 48
+  %tb = lshr i64 %b, 48
+  %pa = icmp eq i64 %ta, 65528
+  %pb = icmp eq i64 %tb, 65528
+  %both = and i1 %pa, %pb
+  br i1 %both, label %chk, label %slow
+chk:
+  %oa = and i64 %a, 281474976710655
+  %ob = and i64 %b, 281474976710655
+  %ppa = inttoptr i64 %oa to ptr
+  %ppb = inttoptr i64 %ob to ptr
+  %tpa = getelementptr i8, ptr %ppa, i64 12
+  %typea = load i32, ptr %tpa
+  %ka = and i32 %typea, 31
+  %is1 = icmp eq i32 %ka, 1
+  %tpb = getelementptr i8, ptr %ppb, i64 12
+  %typeb = load i32, ptr %tpb
+  %kb = and i32 %typeb, 31
+  %is2 = icmp eq i32 %kb, 1
+  %ok = and i1 %is1, %is2
+  br i1 %ok, label %go, label %slow
+go:
+  %lap = getelementptr i8, ptr %ppa, i64 24
+  %la = load i64, ptr %lap
+  %lbp = getelementptr i8, ptr %ppb, i64 24
+  %lb = load i64, ptr %lbp
+  %sum = add i64 %la, %lb
+  %wraps = icmp ult i64 %sum, %la
+  %neg = icmp slt i64 %sum, 0
+  %bad = or i1 %wraps, %neg
+  br i1 %bad, label %slow, label %good
+good:
+  %dap = getelementptr i8, ptr %ppa, i64 16
+  %da = load ptr, ptr %dap
+  %dbp = getelementptr i8, ptr %ppb, i64 16
+  %db = load ptr, ptr %dbp
+  %aap = getelementptr i8, ptr %ppa, i64 32
+  %aa8 = load i8, ptr %aap
+  %abp = getelementptr i8, ptr %ppb, i64 32
+  %ab8 = load i8, ptr %abp
+  %aaz = zext i8 %aa8 to i64
+  %abz = zext i8 %ab8 to i64
+  %asc = and i64 %aaz, %abz
+  %r = call i64 @x_fast_string_alloc2(ptr %da, i64 %la, ptr %db, i64 %lb, i64 %asc)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_concat_strings(i64 %a, i64 %b)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_slice_get(i64 %v, i64 %start, i64 %stop, i32 %kind) #26 {
+entry:
+  %isuntil = icmp eq i32 %kind, 1
+  br i1 %isuntil, label %chkobj, label %slow
+chkobj:
+  %tag = lshr i64 %v, 48
+  %isp = icmp eq i64 %tag, 65528
+  br i1 %isp, label %chkstr, label %slow
+chkstr:
+  %op = and i64 %v, 281474976710655
+  %pp = inttoptr i64 %op to ptr
+  %tp = getelementptr i8, ptr %pp, i64 12
+  %type = load i32, ptr %tp
+  %kind0 = and i32 %type, 31
+  %isstr = icmp eq i32 %kind0, 1
+  br i1 %isstr, label %chkstart, label %slow
+chkstart:
+  %sttag = lshr i64 %start, 48
+  %stisint = icmp eq i64 %sttag, 65529
+  %stisnone = icmp eq i64 %start, -844424930131968
+  br i1 %stisint, label %getstart, label %chknone
+chknone:
+  br i1 %stisnone, label %startzero, label %slow
+getstart:
+  %sv = call i64 @x_fast_unbox_i48(i64 %start)
+  br label %chkstop
+startzero:
+  br label %chkstop
+chkstop:
+  %sval = phi i64 [ %sv, %getstart ], [ 0, %startzero ]
+  %eptag = lshr i64 %stop, 48
+  %episint = icmp eq i64 %eptag, 65529
+  br i1 %episint, label %getstop, label %slow
+getstop:
+  %ev = call i64 @x_fast_unbox_i48(i64 %stop)
+  br label %checks
+checks:
+  %lp = getelementptr i8, ptr %pp, i64 24
+  %len = load i64, ptr %lp
+  %sneg = icmp slt i64 %sval, 0
+  %eneg = icmp slt i64 %ev, 0
+  %sgt = icmp sgt i64 %sval, %ev
+  %eover = icmp ugt i64 %ev, %len
+  %bad1 = or i1 %sneg, %eneg
+  %bad2 = or i1 %sgt, %eover
+  %bad = or i1 %bad1, %bad2
+  br i1 %bad, label %slow, label %chkascii
+chkascii:
+  %ascp = getelementptr i8, ptr %pp, i64 32
+  %asc = load i8, ptr %ascp
+  %isasc = icmp ne i8 %asc, 0
+  br i1 %isasc, label %chkfull, label %slow
+chkfull:
+  %iszero = icmp eq i64 %sval, 0
+  %isfull = icmp eq i64 %ev, %len
+  %same = and i1 %iszero, %isfull
+  br i1 %same, label %retorig, label %alloc
+retorig:
+  ret i64 %v
+alloc:
+  %n = sub i64 %ev, %sval
+  %dpp = getelementptr i8, ptr %pp, i64 16
+  %dp = load ptr, ptr %dpp
+  %src = getelementptr i8, ptr %dp, i64 %sval
+  %r = call i64 @x_fast_string_alloc1(ptr %src, i64 %n, i64 1)
+  ret i64 %r
+slow:
+  %r2 = call i64 @x_slice_get(i64 %v, i64 %start, i64 %stop, i32 %kind)
+  ret i64 %r2
+}
+
+define internal i64 @x_fast_method_call_id(i64 %recv, i32 %code, i32 %nargs, ptr %args) #26 {
+entry:
+  %c0 = icmp eq i32 %code, 0
+  br i1 %c0, label %mclen, label %chk2
+mclen:
+  %nc0 = icmp eq i32 %nargs, 0
+  br i1 %nc0, label %mclen2, label %slow
+mclen2:
+  %r0 = call i64 @x_fast_builtin_length(i64 %recv)
+  ret i64 %r0
+chk2:
+  %c2 = icmp eq i32 %code, 2
+  br i1 %c2, label %push, label %slow
+push:
+  %na1 = icmp eq i32 %nargs, 1
+  %hasargs = icmp ne ptr %args, null
+  %okargs = and i1 %na1, %hasargs
+  br i1 %okargs, label %push2, label %slow
+push2:
+  %rtag = lshr i64 %recv, 48
+  %risp = icmp eq i64 %rtag, 65528
+  br i1 %risp, label %push3, label %slow
+push3:
+  %rp = and i64 %recv, 281474976710655
+  %rpp = inttoptr i64 %rp to ptr
+  %rtp = getelementptr i8, ptr %rpp, i64 12
+  %rtype = load i32, ptr %rtp
+  %rkind = and i32 %rtype, 31
+  %ge2 = icmp uge i32 %rkind, 2
+  %le6 = icmp ule i32 %rkind, 6
+  %islist = and i1 %ge2, %le6
+  br i1 %islist, label %push4, label %slow
+push4:
+  %valp = getelementptr i64, ptr %args, i64 0
+  %val = load i64, ptr %valp
+  %lp = getelementptr i8, ptr %rpp, i64 24
+  %len = load i64, ptr %lp
+  %cp = getelementptr i8, ptr %rpp, i64 32
+  %cap = load i64, ptr %cp
+  %hasroom = icmp slt i64 %len, %cap
+  br i1 %hasroom, label %push5, label %push_grow
+push5:
+  switch i32 %rkind, label %push_grow [ i32 2, label %push_gen i32 3, label %push_int i32 4, label %push_dbl i32 5, label %push_char i32 6, label %push_bool ]
+push_gen:
+  %gdpp = getelementptr i8, ptr %rpp, i64 16
+  %gdp = load ptr, ptr %gdpp
+  %gep = getelementptr i64, ptr %gdp, i64 %len
+  store i64 %val, ptr %gep
+  br label %push_done
+push_int:
+  %ivt = lshr i64 %val, 48
+  %ivint = icmp eq i64 %ivt, 65529
+  br i1 %ivint, label %push_int2, label %push_grow
+push_int2:
+  %raw = call i64 @x_fast_unbox_i48(i64 %val)
+  %idpp = getelementptr i8, ptr %rpp, i64 16
+  %idp = load ptr, ptr %idpp
+  %iep = getelementptr i64, ptr %idp, i64 %len
+  store i64 %raw, ptr %iep
+  br label %push_done
+push_dbl:
+  %dvt = lshr i64 %val, 48
+  %dvd = icmp ult i64 %dvt, 65528
+  br i1 %dvd, label %push_dbl2, label %push_grow
+push_dbl2:
+  %ddpp = getelementptr i8, ptr %rpp, i64 16
+  %ddp = load ptr, ptr %ddpp
+  %dep = getelementptr i64, ptr %ddp, i64 %len
+  store i64 %val, ptr %dep
+  br label %push_done
+push_char:
+  %cvt = lshr i64 %val, 48
+  %cvc = icmp eq i64 %cvt, 65530
+  br i1 %cvc, label %push_char2, label %push_grow
+push_char2:
+  %cdpp = getelementptr i8, ptr %rpp, i64 16
+  %cdp = load ptr, ptr %cdpp
+  %cep = getelementptr i32, ptr %cdp, i64 %len
+  %cv32 = trunc i64 %val to i32
+  %cvm = and i32 %cv32, 2097151
+  store i32 %cvm, ptr %cep
+  br label %push_done
+push_bool:
+  %bvt = lshr i64 %val, 48
+  %bvb = icmp eq i64 %bvt, 65531
+  br i1 %bvb, label %push_bool2, label %push_grow
+push_bool2:
+  %bdpp = getelementptr i8, ptr %rpp, i64 16
+  %bdp = load ptr, ptr %bdpp
+  %bep = getelementptr i8, ptr %bdp, i64 %len
+  %bv8 = trunc i64 %val to i8
+  %bv1 = and i8 %bv8, 1
+  store i8 %bv1, ptr %bep
+  br label %push_done
+push_done:
+  %len1 = add i64 %len, 1
+  store i64 %len1, ptr %lp
+  ret i64 -1125899906842624
+push_grow:
+  call void @x_list_push_val(ptr %rpp, i64 %val)
+  ret i64 -1125899906842624
+slow:
+  %r = call i64 @x_method_call_id(i64 %recv, i32 %code, i32 %nargs, ptr %args)
+  ret i64 %r
+}
+`
+}
+
+function stage1_emit_llvm_find_text(text: string, needle: string) -> integer {
+    let n = text.length()
+    let m = needle.length()
+    if m == 0 then { return 0 }
+    let mutable i = 0
+    while i + m <= n {
+        let mutable k = 0
+        let mutable ok = true
+        while k < m and ok {
+            if text[i + k] != needle[k] then { ok = false }
+            k += 1
+        }
+        if ok then { return i }
+        i += 1
+    }
+    return -1
+}
+
+function stage1_emit_llvm_xval_apply_fast_paths(text: string, is_release: boolean) -> string {
+    if not is_release then { return text }
+    let marker = "\n; gc: default="
+    let pos = stage1_emit_llvm_find_text(text, marker)
+    if pos < 0 then { return text }
+    let head = text[from 0 until pos]
+    let mutable tail = text[from pos until text.length()]
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_emit_box_int(", "call i64 @x_fast_box_int(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_bool(", "call i64 @x_fast_bool(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_char(", "call i64 @x_fast_char(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_add(", "call i64 @x_fast_add(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_sub(", "call i64 @x_fast_sub(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_mul(", "call i64 @x_fast_mul(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_div(", "call i64 @x_fast_div(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_mod(", "call i64 @x_fast_mod(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_bitand(", "call i64 @x_fast_bitand(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_bitor(", "call i64 @x_fast_bitor(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_bitxor(", "call i64 @x_fast_bitxor(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_shl(", "call i64 @x_fast_shl(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_shr(", "call i64 @x_fast_shr(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_eq(", "call i64 @x_fast_eq(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_ne(", "call i64 @x_fast_ne(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_lt(", "call i64 @x_fast_lt(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_le(", "call i64 @x_fast_le(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_gt(", "call i64 @x_fast_gt(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_ge(", "call i64 @x_fast_ge(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_bool_and(", "call i64 @x_fast_bool_and(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_bool_or(", "call i64 @x_fast_bool_or(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_not(", "call i64 @x_fast_not(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_neg(", "call i64 @x_fast_neg(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_pos(", "call i64 @x_fast_pos(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_bitnot(", "call i64 @x_fast_bitnot(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_convert(", "call i64 @x_fast_convert(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i1 @x_has_throw(", "call i1 @x_fast_has_throw(")
+    tail = stage1_emit_llvm_replace_all(tail, "call zeroext i1 @x_has_throw(", "call zeroext i1 @x_fast_has_throw(")
+    tail = stage1_emit_llvm_replace_all(tail, "call void @x_emit_frame_push(", "call void @x_fast_emit_frame_push(")
+    tail = stage1_emit_llvm_replace_all(tail, "call void @x_emit_frame_pop(", "call void @x_fast_emit_frame_pop(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_typed_field_get(", "call i64 @x_fast_typed_field_get(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_typed_field_set(", "call i64 @x_fast_typed_field_set(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_index_get(", "call i64 @x_fast_index_get(")
+    tail = stage1_emit_llvm_replace_all(tail, "call void @x_index_set(", "call void @x_fast_index_set(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_method_call_id(", "call i64 @x_fast_method_call_id(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_builtin_length(", "call i64 @x_fast_builtin_length(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_builtin_bytes_new(", "call i64 @x_fast_builtin_bytes_new(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_builtin_bytes_from_string(", "call i64 @x_fast_builtin_bytes_from_string(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_builtin_bytes_length(", "call i64 @x_fast_builtin_bytes_length(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_builtin_bytes_get(", "call i64 @x_fast_builtin_bytes_get(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_builtin_bytes_set(", "call i64 @x_fast_builtin_bytes_set(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_make_string(", "call i64 @x_fast_make_string(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_concat_strings(", "call i64 @x_fast_concat_strings(")
+    tail = stage1_emit_llvm_replace_all(tail, "call i64 @x_slice_get(", "call i64 @x_fast_slice_get(")
+    return head + tail + stage1_emit_llvm_xval_fast_ir_text()
 }
 
 function stage1_emit_llvm_replace_all(text: string, from_str: string, to: string) -> string {
@@ -12367,6 +15937,12 @@ function stage1_emit_llvm_builtin_main_supported(name: string) -> boolean {
     if name == "_runtime_bytes_from_string" or name == "_runtime_io_flush" or name == "_runtime_io_write" then {
         return true
     }
+    if name == "_runtime_bytes_new" or name == "_runtime_bytes_length" or name == "_runtime_bytes_get" or name == "_runtime_bytes_set" or name == "_runtime_bytes_copy" or name == "_runtime_bytes_clear" or name == "_runtime_bytes_slice" or name == "_runtime_bytes_append_byte" or name == "_runtime_bytes_append_bytes" or name == "_runtime_bytes_append_string" or name == "_runtime_bytes_to_string" then {
+        return true
+    }
+    if name == "_runtime_fs_read_all" or name == "_runtime_os_environment" then {
+        return true
+    }
     return false
 }
 
@@ -12405,6 +15981,10 @@ function stage1_emit_llvm_program_requires_xval(prog: Stage1XirProgram) -> boole
         if stage1_emit_llvm_body_requires_xval(prog.functions[fi].xbody) then { return true }
         fi += 1
     }
+    if prog.functions.length() < 4096 then {
+        let sinfo = stage1_emit_llvm_analyze_string_info(prog)
+        if sinfo.lsi_conflict then { return true }
+    }
     return false
 }
 
@@ -12415,7 +15995,12 @@ function stage1_emit_llvm_emit_program_mode_gc(
     let pruned = stage1_emit_llvm_prune_program(prog)
     if pruned.functions.length() >= 4096 or stage1_emit_llvm_program_requires_xval(pruned) then {
         when stage1_emit_llvm_xval_emit_program_result_gc(pruned, is_release, gc_kind) is {
-            Result.ok(value: text) => { return Result.ok(value: text) }
+            Result.ok(value: text) => {
+                if pruned.functions.length() >= 4096 then {
+                    return Result.ok(value: text)
+                }
+                return Result.ok(value: stage1_emit_llvm_xval_apply_fast_paths(text, is_release))
+            }
             Result.error(problem: message) => {
                 return Result.error(problem: Stage1EmitLlvmError(
                     kind: Stage1EmitLlvmErrorKind.le_unsupported_program,
